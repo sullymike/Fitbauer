@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "Fit again from here, step by step",
   "series.menu_refit_from_all": "Fit again from here, in a row",
   "series.menu_reject": "Discard",
-  "series.menu_unreject": "Restore (do not discard)"
+  "series.menu_unreject": "Restore (do not discard)",
+  "series.reading_text": "How files are read (set with the template): {what}",
+  "series.reading_instrument": "instrument {name}",
+  "series.reading_vmax_instrument": "{vmax} if the instrument has no calibration for the date",
+  "series.reading_pattern": "pattern {name}"
 }

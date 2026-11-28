@@ -661,9 +661,36 @@ class ModelWorkflowMixin:
         equipo si el activo se abrió con uno. Devuelve ``(vmax, calibración,
         preparado)``: ``vmax`` es la del equipo (``None`` = la del panel) y la
         calibración, la fila para la tabla de resultados (o ``None``)."""
-        imported = self._read_like_active(path)
-        vmax, cal = self._series_calibration(path, imported)
-        return vmax, cal, self._prepare_like_active(imported.y, vmax=vmax, path=path)
+        from core.batch_fit import prepare_series_spectrum
+        return prepare_series_spectrum(path, self._series_reading(),
+                                       self._instrument_library())
+
+    def _series_reading(self):
+        """Cómo se leen ahora los ficheros de una serie (o de una comparación):
+        como el espectro activo. La ventana de la serie lo fija al tomar la
+        plantilla (:class:`core.batch_fit.SeriesReading`)."""
+        from core.batch_fit import SeriesReading
+        instrument = getattr(self.file, "instrument", None)
+        profile = self._instrument_profile(instrument)
+        if profile is not None:
+            hints = profile.import_hints.to_dict()
+        else:
+            # Correcciones del fichero activo, salvo su rango de líneas, que
+            # es de ese fichero.
+            hints = dict(getattr(self.file, "import_hints", None) or {})
+            hints.pop("data_start", None)
+            hints.pop("data_end", None)
+        st = self.calib.to_view_state()
+        path = getattr(self.file, "path", None)
+        return SeriesReading(
+            import_hints=hints or None,
+            instrument=instrument if profile is not None else None,
+            drive_form=st.drive_form, fold_mode=st.fold_mode,
+            reverse=bool(st.reverse_velocity), vmax=float(st.vmax),
+            edge_trim=int(getattr(self, "_edge_trim", 0)),
+            sextet_pattern=str(getattr(self, "sextet_pattern", "normos")),
+            sigma_vmax=self._calibration_sigma_vmax(),
+            source=Path(path).name if path else "")
 
     def _fold_counts_for_center(self, center: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Dobla las cuentas o las deja sin doblar (seno o modo sin doblar)."""

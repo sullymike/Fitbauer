@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "Подогнать заново отсюда, по шагам",
   "series.menu_refit_from_all": "Подогнать заново отсюда, подряд",
   "series.menu_reject": "Отбросить",
-  "series.menu_unreject": "Вернуть (не отбрасывать)"
+  "series.menu_unreject": "Вернуть (не отбрасывать)",
+  "series.reading_text": "Чтение файлов (задано вместе с шаблоном): {what}",
+  "series.reading_instrument": "прибор {name}",
+  "series.reading_vmax_instrument": "{vmax}, если у прибора нет калибровки на эту дату",
+  "series.reading_pattern": "шаблон {name}"
 }

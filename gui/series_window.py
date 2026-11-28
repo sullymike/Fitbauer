@@ -18,10 +18,11 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 from mossbauer_i18n import tr
-from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, chained_start,
-                            extract_metadata, fit_series_spectrum, series_columns,
-                            series_from_dict, series_to_dict, series_value,
-                            write_results_csv)
+from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, SeriesReading,
+                            chained_start, extract_metadata, fit_series_spectrum,
+                            prepare_series_spectrum, read_series_spectrum,
+                            series_columns, series_from_dict, series_to_dict,
+                            series_value, write_results_csv)
 
 if TYPE_CHECKING:  # pragma: no cover
     from mossbauer_qt import MossbauerQtWindow
@@ -71,6 +72,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self.entries: list[dict] = []
         self.template = None            # core.session.ModelState
         self.template_source = ""
+        self.reading: SeriesReading | None = None   # cómo se leen sus ficheros
         self.current: int | None = None
         self._queue: list[int] = []
         self._running = False
@@ -412,7 +414,8 @@ class SeriesWindow(QtWidgets.QDialog):
     def _measurement_date(self, path: Path):
         try:
             from core.spectrum_import import measurement_date
-            when, _origin = measurement_date(self.win._read_like_active(path), path)
+            when, _origin = measurement_date(
+                read_series_spectrum(path, self._reading()), path)
         except Exception:
             return None
         if when is None:
@@ -428,9 +431,46 @@ class SeriesWindow(QtWidgets.QDialog):
             self.template = None
         path = getattr(self.win.file, "path", None)
         self.template_source = Path(path).name if path else ""
+        # La lectura de los ficheros se fija aquí, con la plantilla: lo que
+        # luego se abra en la ventana principal ya no cambia la serie.
+        try:
+            self.reading = self.win._series_reading()
+        except Exception:
+            self.reading = None
         if not quiet:
             self.progress.setText(tr("series.template_taken"))
         self._refresh_template_label()
+
+    def _reading(self) -> SeriesReading:
+        if self.reading is None:
+            self.reading = self.win._series_reading()
+        return self.reading
+
+    def prepare(self, path: Path):
+        """``(vmax, calibración, preparado)`` de un fichero de la serie, con
+        la lectura de la serie (no la de lo que haya ahora en la ventana)."""
+        return prepare_series_spectrum(path, self._reading(),
+                                       self.win._instrument_library())
+
+    def reading_text(self) -> str:
+        r = self.reading
+        if r is None:
+            return ""
+        parts = []
+        if r.instrument:
+            parts.append(tr("series.reading_instrument", name=html.escape(r.instrument)))
+        parts.append(tr(f"drive.{r.drive_form}", default=r.drive_form))
+        fold = tr(f"fold.{r.fold_mode}", default=r.fold_mode)
+        if r.reverse:
+            fold += " · " + tr("fold.reverse")
+        parts.append(fold)
+        if r.vmax is not None:
+            vm = f"Vmax {r.vmax:.4f} mm/s"
+            if r.instrument:
+                vm = tr("series.reading_vmax_instrument", vmax=vm)
+            parts.append(vm)
+        parts.append(tr("series.reading_pattern", name=html.escape(str(r.sextet_pattern))))
+        return tr("series.reading_text", what=" · ".join(parts))
 
     def _components_text(self, model) -> str:
         if model is None:
@@ -450,7 +490,9 @@ class SeriesWindow(QtWidgets.QDialog):
                if self.template_source else tr("series.template_from_window"))
         self.template_label.setText(
             tr("series.template_text", components=html.escape(self._components_text(self.template)),
-               source=src))
+               source=src)
+            + (f"<br><span style='color:#64748b'>{self.reading_text()}</span>"
+               if self.reading is not None else ""))
 
     def _open_first(self) -> None:
         if not self.entries:
@@ -536,7 +578,8 @@ class SeriesWindow(QtWidgets.QDialog):
         aceptado (o la plantilla, según la opción)."""
         e = self.entries[i]
         try:
-            vmax_file, cal, prep = self.win._prepare_series_file(e["path"])
+            vmax_file, cal, prep = self.prepare(e["path"])
+            reading = self._reading()
             e["data"] = (np.asarray(prep.velocity), np.asarray(prep.y),
                          None if prep.sigma is None else np.asarray(prep.sigma))
             e["calibration"] = cal
@@ -546,7 +589,8 @@ class SeriesWindow(QtWidgets.QDialog):
             result, fitted = fit_series_spectrum(
                 start, velocity=prep.velocity, y_data=prep.y, sigma_data=prep.sigma,
                 counts=prep.counts, norm_factor=prep.norm, center=prep.center,
-                vmax=vmax_file, sigma_vmax=self.win._calibration_sigma_vmax())
+                vmax=vmax_file if vmax_file is not None else reading.vmax,
+                sigma_vmax=reading.sigma_vmax)
             e.update(result=result, model=fitted, error=None,
                      status="review" if review else "ok")
         except Exception as exc:
@@ -688,7 +732,7 @@ class SeriesWindow(QtWidgets.QDialog):
         if e.get("data") is not None:
             return True
         try:
-            _vmax, _cal, prep = self.win._prepare_series_file(e["path"])
+            _vmax, _cal, prep = self.prepare(e["path"])
         except Exception:
             return False
         e["data"] = (np.asarray(prep.velocity), np.asarray(prep.y), None)
@@ -1349,7 +1393,8 @@ class SeriesWindow(QtWidgets.QDialog):
                 "stop_on_bad": self.chk_stop_bad.isChecked(),
                 "meta_source": self.meta_source.currentData(),
                 "regex": self.regex_edit.text(),
-                "template_source": self.template_source}
+                "template_source": self.template_source,
+                "reading": self.reading.to_dict() if self.reading is not None else None}
 
     def _apply_options(self, o: dict) -> None:
         (self.chain_tpl if o.get("chain") == CHAIN_TEMPLATE else self.chain_prev).setChecked(True)
@@ -1360,6 +1405,7 @@ class SeriesWindow(QtWidgets.QDialog):
         if o.get("regex") is not None:
             self.regex_edit.setText(str(o["regex"]))
         self.template_source = str(o.get("template_source") or "")
+        self.reading = SeriesReading.from_dict(o.get("reading")) or self.reading
 
     def series_dict(self) -> dict:
         entries = [dict(e, note=e.get("note", "")) for e in self.entries]

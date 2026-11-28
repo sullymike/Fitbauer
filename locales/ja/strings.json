@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "ここから再フィット（1 つずつ）",
   "series.menu_refit_from_all": "ここから再フィット（続けて）",
   "series.menu_reject": "破棄",
-  "series.menu_unreject": "元に戻す（破棄しない）"
+  "series.menu_unreject": "元に戻す（破棄しない）",
+  "series.reading_text": "ファイルの読み込み（テンプレートと同時に固定）：{what}",
+  "series.reading_instrument": "装置 {name}",
+  "series.reading_vmax_instrument": "日付に対応する校正がない場合は {vmax}",
+  "series.reading_pattern": "パターン {name}"
 }

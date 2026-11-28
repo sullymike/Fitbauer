@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import csv
 import re
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Iterable
 
@@ -206,6 +207,91 @@ def area_percentages(model, values: dict, velocity, free_keys=(), cov=None
         except Exception:
             errs = {}
     return out, errs
+
+
+# ── Cómo se leen los ficheros de la serie ─────────────────────────────────
+@dataclass
+class SeriesReading:
+    """Lectura y preparación de los ficheros de una serie, fijadas al tomar la
+    plantilla: correcciones de lectura, equipo (sus calibraciones por fecha),
+    forma de onda, plegado, sentido, Vmax, recorte y patrón del sextete.
+
+    Antes cada fichero se leía con lo que hubiera EN ESE MOMENTO en la
+    ventana principal: abrir allí otro espectro a mitad de la serie cambiaba
+    cómo se preparaban los siguientes. Ahora la serie lleva la suya.
+    """
+
+    import_hints: dict | None = None
+    instrument: str | None = None
+    drive_form: str = "triangular"
+    fold_mode: str = "fold"
+    reverse: bool = False
+    vmax: float | None = None
+    edge_trim: int = 0
+    sextet_pattern: str = "normos"
+    sigma_vmax: float | None = None
+    source: str = ""            # fichero del que se tomó (solo informativo)
+
+    def acquisition(self):
+        from core.spectrum_loading import Acquisition
+        return Acquisition(self.drive_form, self.fold_mode, bool(self.reverse))
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> "SeriesReading | None":
+        if not d:
+            return None
+        names = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in d.items() if k in names})
+
+
+def read_series_spectrum(path, reading: SeriesReading):
+    """Lee un fichero de la serie con las correcciones de ``reading``. Exige
+    cuentas por canal (la serie dobla y ajusta con estadística de Poisson)."""
+    from mossbauer_i18n import tr
+    from core.spectrum_import import ImportHints, read_spectrum_file
+    hints = ImportHints.from_dict(reading.import_hints) if reading.import_hints else None
+    imported = read_spectrum_file(path, hints)
+    if imported.x_kind != "channel" or not imported.is_counts:
+        raise ValueError(tr("load.not_channel_counts", name=Path(path).name,
+                            default="{name} does not contain counts per channel."))
+    return imported
+
+
+def series_calibration(path, imported, reading: SeriesReading, library=None):
+    """Vmax del fichero según las calibraciones de su equipo (o ``None``: la
+    Vmax de ``reading``) y la fila de calibración para la tabla de resultados."""
+    from core.spectrum_loading import calibration_vmax
+    if not reading.instrument or library is None:
+        return None, None
+    try:
+        library.get(reading.instrument)
+    except (OSError, ValueError, KeyError):
+        return None, None
+    choice = library.choose_calibration(reading.instrument, imported, path)
+    record, date = choice.record, choice.date
+    measured = date.isoformat() if date else ""
+    if record is None:
+        return None, ({"measured": measured, "date": "", "vmax": ""} if date else None)
+    info = library.calibration_info(reading.instrument, choice)
+    vmax = calibration_vmax(info, reading.sextet_pattern)
+    return vmax, {"measured": measured, "date": record.date.isoformat(),
+                  "vmax": vmax, "date_source": choice.origin}
+
+
+def prepare_series_spectrum(path, reading: SeriesReading, library=None):
+    """Un fichero de la serie listo para ajustar: ``(vmax, calibración,
+    preparado)``. ``vmax`` es la de su calibración del equipo (``None`` = la de
+    ``reading``); el preparado trae cuentas, centro, y, σ, norma y velocidad."""
+    from core.spectrum_loading import prepare_spectrum
+    imported = read_series_spectrum(path, reading)
+    vmax, cal = series_calibration(path, imported, reading, library)
+    prep = prepare_spectrum(imported.y, reading.acquisition(),
+                            reading.vmax if vmax is None else vmax,
+                            path=path, edge_trim=int(reading.edge_trim))
+    return vmax, cal, prep
 
 
 def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,

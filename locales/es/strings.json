@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "Ajustar de nuevo desde aquí, paso a paso",
   "series.menu_refit_from_all": "Ajustar de nuevo desde aquí, seguido",
   "series.menu_reject": "Descartar",
-  "series.menu_unreject": "Recuperar (no descartar)"
+  "series.menu_unreject": "Recuperar (no descartar)",
+  "series.reading_text": "Lectura de los ficheros (fijada con la plantilla): {what}",
+  "series.reading_instrument": "equipo {name}",
+  "series.reading_vmax_instrument": "{vmax} si el equipo no tiene calibración para la fecha",
+  "series.reading_pattern": "patrón {name}"
 }

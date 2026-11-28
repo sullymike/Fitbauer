@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "Réajuster à partir d'ici, pas à pas",
   "series.menu_refit_from_all": "Réajuster à partir d'ici, d'affilée",
   "series.menu_reject": "Écarter",
-  "series.menu_unreject": "Rétablir (ne pas écarter)"
+  "series.menu_unreject": "Rétablir (ne pas écarter)",
+  "series.reading_text": "Lecture des fichiers (fixée avec le modèle de départ) : {what}",
+  "series.reading_instrument": "appareil {name}",
+  "series.reading_vmax_instrument": "{vmax} si l'appareil n'a pas d'étalonnage pour la date",
+  "series.reading_pattern": "motif {name}"
 }

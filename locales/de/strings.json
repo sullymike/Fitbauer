@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "Ab hier erneut anpassen, Schritt für Schritt",
   "series.menu_refit_from_all": "Ab hier erneut anpassen, nacheinander",
   "series.menu_reject": "Verwerfen",
-  "series.menu_unreject": "Wiederherstellen (nicht verwerfen)"
+  "series.menu_unreject": "Wiederherstellen (nicht verwerfen)",
+  "series.reading_text": "Einlesen der Dateien (mit der Vorlage festgelegt): {what}",
+  "series.reading_instrument": "Gerät {name}",
+  "series.reading_vmax_instrument": "{vmax}, falls das Gerät keine Kalibrierung für das Datum hat",
+  "series.reading_pattern": "Muster {name}"
 }

@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **Ajuste en serie: la lectura de los ficheros se fija con la plantilla.**
+  Antes cada fichero se leía y se doblaba con lo que hubiera en ese momento
+  en la ventana principal (equipo, plegado, Vmax, recorte); si a mitad de
+  la serie se abría allí otro espectro, los siguientes se preparaban con
+  otra configuración sin avisar. Ahora la serie guarda la suya al tomar la
+  plantilla (`core.batch_fit.SeriesReading`, `prepare_series_spectrum`), la
+  enseña bajo la plantilla y la guarda con la serie. El retoque en la
+  ventana tampoco la cambia.
+
 - **Ajuste en serie (3/3): guardar y reabrir la serie, tabla y reajustar
   desde un fichero.**
   - «Guardar serie...» (JSON) guarda ficheros, metadatos (también los

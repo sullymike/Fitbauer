@@ -1895,5 +1895,9 @@
   "series.menu_refit_from_step": "从这里重新拟合（逐个）",
   "series.menu_refit_from_all": "从这里重新拟合（连续）",
   "series.menu_reject": "舍弃",
-  "series.menu_unreject": "恢复（不舍弃）"
+  "series.menu_unreject": "恢复（不舍弃）",
+  "series.reading_text": "文件读取方式（随模板固定）：{what}",
+  "series.reading_instrument": "仪器 {name}",
+  "series.reading_vmax_instrument": "若仪器在该日期无校准则用 {vmax}",
+  "series.reading_pattern": "模式 {name}"
 }

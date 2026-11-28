@@ -4514,3 +4514,27 @@ def test_serie_guardar_reabrir_tabla_y_reajustar_desde_aqui(make_window, app, tm
     assert sw.entries[1]["status"] == "ok"
     assert sw.entries[2]["status"] in ("rejected", "failed")
     w.mark_saved()
+
+
+def test_serie_lee_con_lo_fijado_al_tomar_la_plantilla(make_window, app, tmp_path):
+    """La lectura (Vmax, plegado…) se fija con la plantilla: cambiar la Vmax
+    de la ventana principal a mitad de la serie no cambia cómo se preparan
+    los ficheros; se guarda con la serie y se enseña junto a la plantilla."""
+    import shutil
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    shutil.copy(root / "Fe3O4.adt", tmp_path / "Fe3O4_100K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    vmax0 = float(w.calib.to_view_state().vmax)
+    w.on_batch_fit()
+    sw = w._series_window
+    assert sw.reading is not None and sw.reading.vmax == pytest.approx(vmax0)
+    assert "Vmax" in sw.template_label.text()
+    sw.add_paths([tmp_path / "Fe3O4_100K.adt"])
+    w.calib.vmax.set_value(vmax0 * 1.1)          # se toca la ventana después
+    _v, _c, prep = sw.prepare(sw.entries[0]["path"])
+    assert prep.velocity.max() == pytest.approx(vmax0, rel=0.02)
+    assert sw.options()["reading"]["vmax"] == pytest.approx(vmax0)
+    w.mark_saved()

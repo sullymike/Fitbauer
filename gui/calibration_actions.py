@@ -33,27 +33,6 @@ class CalibrationActionsMixin:
         return self._instrument_library().choose_calibration(
             instrument, imported, path, record_id=record_id)
 
-    def _series_calibration(self, path, imported):
-        """Vmax de un fichero de una serie según su equipo (o ``None``).
-
-        Solo si el espectro activo se abrió con un equipo. Devuelve también la
-        información para la tabla de resultados.
-        """
-        from core.spectrum_loading import calibration_vmax
-        instrument = getattr(self.file, "instrument", None)
-        if not instrument:
-            return None, None
-        choice = self._instrument_calibration(path, imported, instrument)
-        record, date = choice.record, choice.date
-        measured = date.isoformat() if date else ""
-        if record is None:
-            return None, ({"measured": measured, "date": "", "vmax": ""}
-                          if date else None)
-        info = self._instrument_library().calibration_info(instrument, choice)
-        vmax = calibration_vmax(info, getattr(self, "sextet_pattern", "normos"))
-        return vmax, {"measured": measured, "date": record.date.isoformat(),
-                      "vmax": vmax, "date_source": choice.origin}
-
     def _assign_instrument_calibration(self, path, imported, instrument,
                                        record_id=None) -> None:
         """Fija la calibración del equipo para el fichero: la elegida a mano
