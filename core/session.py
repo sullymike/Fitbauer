@@ -669,53 +669,96 @@ class HeadlessSession:
 
     def batch_fit_sequential(self, files, metadata_list=None,
                              progress_cb=None) -> list[dict]:
-        """Ajusta una serie de espectros con warm-start (espejo de batch_fit_sequential).
+        """Ajusta una serie de espectros con warm-start: las filas de
+        :meth:`fit_series` (se conserva por compatibilidad)."""
+        rows, _entries = self.fit_series(files, metadata_list, progress_cb=progress_cb)
+        return rows
 
-        Para cada fichero: lo carga, restaura los valores del modelo anterior
-        (sin ``center``/``vmax``, que son por-espectro/calibración) y ajusta. Los
-        fallos se registran y no detienen la serie.
+    def series_reading(self):
+        """Cómo se leen los ficheros (para reabrir la serie en la GUI)."""
+        from core.batch_fit import SeriesReading
+        inst = self.instrument
+        return SeriesReading(
+            import_hints=inst.import_hints.to_dict() if inst is not None else None,
+            instrument=inst.name if inst is not None else None,
+            drive_form=self.model.drive_form, fold_mode=self.model.fold_mode,
+            reverse=bool(self.model.reverse_velocity),
+            vmax=float(self.model.vars.get("vmax", 12.0)), edge_trim=int(_EDGE_TRIM),
+            sextet_pattern=str(self.model.sextet_pattern))
+
+    def fit_series(self, files, metadata_list=None, *, chain: str = "previous",
+                   stop_on_bad: bool = False, progress_cb=None) -> tuple[list[dict], list[dict]]:
+        """Ajusta una serie con el mismo camino que la ventana de la serie
+        (``core.batch_fit``): cada fichero parte del anterior aceptado
+        (``chain="previous"``) o de la plantilla (``"template"``), con el
+        diagnóstico de fiabilidad, los avisos de cambio a lo largo de la serie
+        y las áreas relativas. La plantilla es el modelo de la sesión.
+
+        Devuelve ``(filas, entradas)``: las filas, una por fichero (``file``,
+        ``metadata``, ``status``, ``values``, ``errors``, ``stats``,
+        ``verdict``, ``diagnostics``, ``areas``…); las entradas, para
+        ``series_to_dict`` (la serie que se reabre en la GUI). Un fallo no
+        detiene la serie salvo ``stop_on_bad`` (también si el diagnóstico es ✗):
+        los que quedan, ``pending``.
         """
+        import copy
+        from core.batch_fit import fit_series_spectrum, previous_result, series_start
         files = [Path(f) for f in files]
         if metadata_list is None:
             metadata_list = [None] * len(files)
-        results: list[dict] = []
-        for i, (file_path, meta) in enumerate(zip(files, metadata_list), 1):
+        template = copy.deepcopy(self.model)
+        self.last_series_template = template
+        entries = [{"path": f, "metadata": m, "note": "", "status": "pending",
+                    "model": None, "result": None, "calibration": None}
+                   for f, m in zip(files, metadata_list)]
+        rows: list[dict] = []
+        stopped = False
+        for i, e in enumerate(entries):
+            file_path = e["path"]
+            row = {"file": file_path.name, "metadata": e["metadata"],
+                   "status": "failed", "values": {}, "errors": {}, "stats": {}}
+            if stopped:
+                row["status"] = "pending"
+                rows.append(row)
+                continue
             if progress_cb is not None:
                 try:
-                    progress_cb(i, len(files), file_path.name)
+                    progress_cb(i + 1, len(files), file_path.name)
                 except Exception:
                     pass
-            saved = {k: self.model.vars[k] for k in self.model.active_param_keys()}
-            if "voigt_sigma" in self.model.vars:
-                saved["voigt_sigma"] = self.model.vars["voigt_sigma"]
-            row = {"file": file_path.name, "metadata": meta,
-                   "status": "failed", "values": {}, "errors": {}, "stats": {}}
             try:
                 self.calibration_info = None if self.instrument else self.calibration_info
                 self.load_ws5(file_path)
                 if self.instrument is not None:
                     info = self.calibration_info or {}
-                    row["calibration"] = {
+                    row["calibration"] = e["calibration"] = {
                         "measured": info.get("measurement_date") or "",
                         "date": info.get("calibration_date", ""),
                         "vmax": float(self.model.vars.get("vmax", 0.0)),
                     }
                     if self.calibration_warning:
                         row["warning"] = self.calibration_warning
-                for k, v in saved.items():
-                    if k in self.model.vars:
-                        self.model.vars[k] = v
-                fit_result = self.run_fit()
-                row.update({
-                    "status": "ok",
-                    "values": fit_result["values"],
-                    "errors": fit_result["errors"],
-                    "stats": fit_result["stats"],
-                })
+                start, origin, j = series_start(i, template, entries, chain)
+                sp = self._require_spectrum()
+                result, fitted = fit_series_spectrum(
+                    start, velocity=self._velocity(), y_data=sp.y_data,
+                    sigma_data=sp.sigma, counts=sp.counts, norm_factor=sp.norm_factor,
+                    center=sp.center, vmax=float(self.model.vars.get("vmax", 12.0)),
+                    previous=previous_result(i, entries))
+                e.update(model=fitted, result=result, status="ok",
+                         start_from={"origin": origin, "j": j})
+                row.update({k: result[k] for k in ("values", "errors", "stats", "free_keys",
+                                                   "verdict", "diagnostics", "areas",
+                                                   "area_errors")})
+                row["status"] = "ok"
+                if stop_on_bad and result["verdict"] == "fail":
+                    stopped = True
             except Exception as exc:
-                row["error"] = f"{type(exc).__name__}: {exc}"
-            results.append(row)
-        return results
+                row["error"] = e["error"] = f"{type(exc).__name__}: {exc}"
+                e["status"] = "failed"
+                stopped = stopped or stop_on_bad
+            rows.append(row)
+        return rows, entries
 
     def _require_spectrum(self) -> LoadedSpectrum:
         if self.spectrum is None:

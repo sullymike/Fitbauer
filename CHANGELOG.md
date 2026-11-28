@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **CLI de series con el mismo camino que la ventana.** `mossbauer_fit_cli.py`
+  con varios espectros usa ahora `HeadlessSession.fit_series` (el núcleo de
+  la ventana de la serie): cada fila trae el veredicto, el diagnóstico, los
+  avisos de cambio a lo largo de la serie y las áreas relativas con error, y
+  la salida en consola marca ✓/⚠/✗ con los avisos. Opciones nuevas:
+  `--chain previous|template`, `--stop-on-bad`, `--meta-regex` (metadato del
+  nombre), `--series SERIE.json` (se reabre en la GUI con «Abrir serie...») y
+  `--table TABLA.tsv`. `batch_fit_sequential` se mantiene y delega en
+  `fit_series`.
+
 - **Ajuste en serie: aviso al cerrar con ajustes sin guardar.** Al salir del
   programa, si la serie tiene ajustes hechos y cambios desde la última vez
   que se guardó o se abrió, se ofrece guardarla (Guardar / Descartar /

@@ -218,3 +218,30 @@ def test_dist_cli_scan_alpha_usa_el_mismo_kernel(tmp_path):
     summary = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
     scan = np.atleast_2d(np.loadtxt(summary["alpha_scan_file"]))
     assert scan[0, 1] == pytest.approx(summary["rms"], rel=1e-9)
+
+
+def test_cli_serie_con_diagnostico_serie_y_tabla(tmp_path):
+    """El CLI de serie usa el camino de la ventana: veredicto, diagnóstico y
+    áreas por fichero; --series escribe una serie que se reabre (formato de
+    la GUI) y --table, la tabla TSV; --meta-regex saca el metadato."""
+    import csv
+    import shutil
+    from core.batch_fit import series_from_dict
+    for t in (100, 300):
+        shutil.copy(DATA / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    spectra = sorted(tmp_path.glob("*.adt"))
+    out, serie, tabla = tmp_path / "o.json", tmp_path / "s.json", tmp_path / "t.tsv"
+    code = main(["--template", str(DATA / "Fe3O4_session.json"),
+                 "--spectrum", *map(str, spectra), "--out", str(out),
+                 "--meta-regex", r"(?P<v>\d+)K", "--series", str(serie),
+                 "--table", str(tabla), "--quiet"])
+    assert code == 0
+    rows = json.loads(out.read_text(encoding="utf-8"))["results"]
+    assert [r["metadata"] for r in rows] == [100.0, 300.0]
+    assert all(r["verdict"] in ("ok", "warn", "fail") and r["areas"] for r in rows)
+    tpl, entries, opts = series_from_dict(json.loads(serie.read_text(encoding="utf-8")))
+    assert [e["status"] for e in entries] == ["ok", "ok"]
+    assert entries[1]["model"] is not None and tpl is not None
+    assert opts["reading"]["fold_mode"] and opts["chain"] == "previous"
+    head = next(csv.reader(tabla.open(encoding="utf-8"), delimiter="\t"))
+    assert {"verdict", "area_s1", "s1_bhf"} <= set(head)

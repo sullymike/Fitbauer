@@ -222,13 +222,20 @@ def fit_batch(template_path: Path, spectrum_paths: list[Path],
               vmax: float | None = None,
               model_overrides: dict | None = None,
               instrument: str | None = None,
-              instruments_dir: Path | None = None) -> list[dict]:
+              instruments_dir: Path | None = None, *,
+              chain: str = "previous", stop_on_bad: bool = False,
+              meta_regex: str | None = None, series_path: Path | None = None,
+              table_path: Path | None = None) -> list[dict]:
     """Ajusta una serie de espectros con warm-start secuencial.
 
-    Cada espectro parte de los valores convergidos del anterior (espejo del
-    batch de la GUI, ``HeadlessSession.batch_fit_sequential``). Devuelve una
-    fila por fichero con ``status``/``values``/``errors``/``stats``; los
-    fallos individuales no detienen la serie.
+    Mismo camino que la ventana de la serie (``HeadlessSession.fit_series``):
+    cada espectro parte del anterior aceptado (``chain="previous"``) o de la
+    plantilla, con diagnóstico de fiabilidad, avisos de cambio a lo largo de la
+    serie y áreas relativas. Devuelve una fila por fichero con
+    ``status``/``values``/``errors``/``stats``/``verdict``/``areas``…; los
+    fallos no detienen la serie salvo ``stop_on_bad``. ``series_path`` escribe
+    la serie para reabrirla en la GUI (Ajuste en serie → Abrir serie...);
+    ``table_path``, la tabla TSV de la ventana.
     """
     import numpy as np
     if not hasattr(np, "trapezoid"):
@@ -244,7 +251,23 @@ def fit_batch(template_path: Path, spectrum_paths: list[Path],
                                   spectrum_paths[0] if spectrum_paths else None)
     if vmax is not None:
         session_engine.set_vmax(vmax)
-    rows = session_engine.batch_fit_sequential(spectrum_paths)
+    from core.batch_fit import (extract_metadata, series_columns, series_to_dict,
+                                write_results_csv)
+    metas = ([extract_metadata(p.name, meta_regex) for p in spectrum_paths]
+             if meta_regex else None)
+    rows, entries = session_engine.fit_series(spectrum_paths, metas, chain=chain,
+                                              stop_on_bad=stop_on_bad)
+    if series_path is not None:
+        options = {"chain": chain, "stop_on_bad": stop_on_bad,
+                   "meta_source": "name", "regex": meta_regex or "",
+                   "template_source": Path(template_path).name,
+                   "reading": session_engine.series_reading().to_dict()}
+        _write_json(series_path, series_to_dict(session_engine.last_series_template,
+                                                entries, options))
+    if table_path is not None:
+        keys = [k for k in series_columns(rows) if not k.startswith("area_s")
+                and k != "red_chi2"]
+        write_results_csv(table_path, keys, [dict(r, note="") for r in rows if r.get("stats")])
     payload = {
         "template": str(template_path),
         "spectra": [str(p) for p in spectrum_paths],
@@ -269,6 +292,21 @@ def _build_parser() -> argparse.ArgumentParser:
                         "con warm-start secuencial y un único JSON de salida.")
     p.add_argument("--out", required=True, type=Path,
                    help="Fichero .json donde escribir el resultado.")
+    p.add_argument("--chain", choices=("previous", "template"), default="previous",
+                   help="Serie: cada ajuste parte del anterior aceptado (previous, "
+                        "por defecto) o todos de la plantilla (template).")
+    p.add_argument("--stop-on-bad", action="store_true",
+                   help="Serie: parar en el primer ajuste que falle o salga ✗; "
+                        "los siguientes quedan pendientes.")
+    p.add_argument("--meta-regex", default=None, metavar="REGEX",
+                   help="Serie: metadato (temperatura, campo…) sacado del nombre, "
+                        r"p. ej. '(?P<v>\d+(?:\.\d+)?)\s*K'.")
+    p.add_argument("--series", type=Path, default=None, metavar="SERIE.json",
+                   help="Serie: además, la serie para reabrirla en la GUI "
+                        "(Herramientas → Ajuste en serie → Abrir serie...).")
+    p.add_argument("--table", type=Path, default=None, metavar="TABLA.tsv",
+                   help="Serie: además, la tabla de resultados (TSV) con "
+                        "diagnóstico y áreas relativas.")
     p.add_argument("--vmax", type=float, default=None,
                    help="Sobrescribe vmax (mm/s) — útil si la calibración varía.")
     p.add_argument("--bootstrap", type=int, default=0, metavar="N",
@@ -433,7 +471,10 @@ def _run(args) -> int:
             rows = fit_batch(args.template, args.spectrum, args.out, args.vmax,
                              model_overrides=_overrides_from_args(args),
                              instrument=args.instrument,
-                             instruments_dir=args.instruments_dir)
+                             instruments_dir=args.instruments_dir,
+                             chain=args.chain, stop_on_bad=args.stop_on_bad,
+                             meta_regex=args.meta_regex, series_path=args.series,
+                             table_path=args.table)
         except Exception as exc:
             print(f"FAIL  batch  {type(exc).__name__}: {exc}", file=sys.stderr)
             return 1
@@ -446,9 +487,16 @@ def _run(args) -> int:
                     cal = r.get("calibration") or {}
                     cal_txt = (f"  cal. {cal['date']} (medida {cal['measured']})"
                                if cal.get("date") else "")
-                    print(f"OK    {r['file']}  red_χ²={red_txt}{cal_txt}")
+                    mark = {"ok": "✓", "warn": "⚠", "fail": "✗"}.get(r.get("verdict"), "")
+                    print(f"OK    {r['file']}  red_χ²={red_txt}  {mark}{cal_txt}")
                     if r.get("warning"):
                         print(f"      AVISO {r['warning']}")
+                    for d in r.get("diagnostics") or []:
+                        if d.get("status") in ("warn", "fail"):
+                            m = "✗" if d["status"] == "fail" else "⚠"
+                            print(f"      {m} {d['title']}: {d['value']}")
+                elif r.get("status") == "pending":
+                    print(f"--    {r['file']}  (pendiente: serie parada)")
                 else:
                     print(f"FAIL  {r['file']}  {r.get('error', '?')}")
             if rows and rows[0].get("instrument"):
