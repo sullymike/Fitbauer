@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **`docs/ajuste_batch.md` / `docs/batch_fit.md` describen la serie actual.**
+  Solo contaban el bucle por warm-start de antes; ahora explican la ventana
+  (pasos, pestañas, retocar, plantilla nueva, guardar, informe PDF,
+  distribuciones), el núcleo (`SeriesReading`, `series_start`,
+  `fit_series_spectrum`, `check_series` con sus umbrales), `fit_series` sin
+  interfaz, las opciones del CLI, las utilidades y el formato del fichero de
+  serie.
+
 - **Manual (ES y EN) al día con los menús y lo nuevo.** Las rutas de menú
   (`Ajuste > Fijar todos`, `Archivo > Guardar ajuste…`, `Vista > Límites…`,
   `Archivo > NORMOS…`…) siguen la barra actual. Apartados nuevos: la ventana de

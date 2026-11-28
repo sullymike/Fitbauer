@@ -1,116 +1,221 @@
-# Batch (serial) fitting by warm-start
+# Batch fit (series)
 
-Modules: `core/batch_fit.py` (pure helpers) · `core.session.HeadlessSession.batch_fit_sequential`
+Modules: `core/batch_fit.py` (pure core) · `core/fit_diagnostics.py`
+(`check_series`) · `core.session.HeadlessSession.fit_series` (no interface) ·
+`gui/series_window.py` (window) · `gui/series_report.py` (PDF report) ·
+`mossbauer_fit_cli.py` (command line).
 
 ---
 
 ## Motivation
 
-A typical experimental series measures the **same material at several temperatures**,
-or several samples from a family, and one wants to extract the trend of a parameter
-(BHF, ΔEQ, δ, area) against an external variable (temperature, pressure, composition).
-Fitting each spectrum from scratch is slow and prone to local-minimum jumps between
-neighboring spectra. Batch fitting by **warm-start** solves both problems:
-the fitted parameters of one spectrum are used as the starting point of the next.
+A typical experimental series measures the **same material at several
+temperatures**, or several samples from a family, and one wants the trend of a
+parameter (BHF, ΔEQ, δ, area) against an external variable (temperature, field,
+time, composition). Fitting each spectrum from scratch is slow and prone to
+local-minimum jumps between neighbouring spectra. **Warm-start** batch fitting uses
+the fitted parameters of one spectrum as the starting point of the next.
+
+The risk is the opposite one: a bad fit in the middle of the series is carried on
+to the following ones. That is why the series **shows each fit with its
+diagnostics** and lets you correct it and continue from there.
 
 ---
 
-## Warm-start chaining (`batch_fit_sequential`)
+## The window (Tools → Batch fit (series)…)
 
-The headless loop processes the files in order:
+It is not modal: the main window keeps working meanwhile.
 
-1. **Save** the model's current values of the active parameters
-   (`active_param_keys`), plus `voigt_sigma`.
-2. **Load** the next spectrum (`load_ws5`): it detects its own folding point and
-   $V_{\max}$ — these are **per spectrum** and are NOT inherited.
-3. **Restore** the saved values onto the new spectrum (warm-start):
-   the rest of the physical parameters (δ, ΔEQ, BHF, linewidths, depths) start from
-   the previous fit.
-4. **Fit** (`run_fit`).
-5. Record the result. **Failures do not stop the series**: they are marked with
-   `status="failed"` and processing continues with the next file.
+1. **Files.** "Add files…", "Add folder…" or drag them in. They are fitted in the
+   order of the table ("Sort": by name, by metadata or reverse; ↑ ↓ by hand). The
+   **metadata** (axis of the plots) comes from the name through a pattern
+   (`extract_metadata`), from the measurement date, or is typed with a double click.
+2. **Starting point.** The template is the model of the main window ("Use the
+   window's model"). It also fixes **how the files are read** (`SeriesReading`,
+   below). Each fit starts from the previous accepted one (the usual choice) or all
+   from the template.
+3. **Fit.** "Fit step by step" fits one, shows it and waits ("Accept and
+   continue", "Touch up in the window", "Discard and continue"). "Fit all in a row"
+   does them all; "Stop if a fit goes wrong" stops at the first one with a ✗
+   verdict. The window does not freeze: the iteration and the current model are
+   shown, and "Stop" also cuts the fit in progress (that file stays pending).
+
+Tabs: **Fit** (spectrum, subspectra, residual, diagnostics and parameter table),
+**All** (grid, cascade or, in distribution mode, all the P(x)) and **Evolution**
+(the ticked quantities against the metadata or the order; orange = with warnings,
+red = bad; click a point to go to that fit).
+
+Touching up: "Open in the window" loads that file with its fit into the main
+window; after changing it, "Fit again from the window" refits it and the following
+files start from it. Right-click in the table: refit that file or from it to the
+end, discard or recover, and **"New template from here"**.
+
+Saving: "Save series…" (JSON, `series_to_dict`) reopens it as it was with "Open
+series…"; "Save table…" writes the TSV (`write_results_csv`); "PDF report…"
+(`gui/series_report.py`) gathers a cover with the table, the cascade, the evolution
+with its values and one page per fitted file. When quitting the program with unsaved
+series fits, you are offered to save it.
+
+**Distributions.** If the main window is in 1D distribution mode (with or without
+sharp components), each file is fitted right there with the template's settings and
+its curves and P(x) are stored. The evolution ticks the mean and width of P and the
+areas by default. 2D distributions do not support series yet.
+
+---
+
+## The core (`core/batch_fit.py`)
+
+### Fixed reading: `SeriesReading`
+
+Each file used to be read with whatever was **at that moment** in the main window:
+opening another spectrum there halfway through the series changed how the following
+ones were prepared. Now the series carries its own reading, taken with the template:
+reading corrections (`import_hints`), instrument, waveform, folding, direction,
+Vmax, edge trimming and sextet pattern.
+
+- `read_series_spectrum(path, reading)` reads the file (counts per channel required).
+- `series_calibration(path, imported, reading, library)`: if the reading has an
+  instrument, the Vmax is that of **its calibration in force on the measurement
+  date** of that file (and the row records which calibration was used); otherwise,
+  the reading's Vmax.
+- `prepare_series_spectrum(path, reading, library)` → `(vmax, calibration,
+  prepared)`: folding, normalisation and velocity axis, with the same
+  `core.spectrum_loading.prepare_spectrum` as the window.
+
+The **folding centre** is never inherited: each spectrum finds its own.
+
+### Where each file starts: `series_start`
+
+```python
+from core.batch_fit import series_start, CHAIN_PREVIOUS
+
+model, origin, j = series_start(i, template, entries, CHAIN_PREVIOUS)
+# origin: "previous" (starts from file j), "template" or "new_template"
+```
+
+With `CHAIN_PREVIOUS` it starts from the last **accepted** fit (components, fixed
+flags and values: if one was touched up in the window, the following ones continue
+from it); if there is none, from the template. An entry can carry `new_template`
+("New template from here"): from it on, that is the template, and the previous
+accepted fit is only searched back to that boundary, so as not to inherit the old
+model (a collapsing sextet, a phase that appears).
+
+### Fitting one file: `fit_series_spectrum`
+
+```python
+result, fitted_model = fit_series_spectrum(
+    model, velocity=v, y_data=y, sigma_data=s, counts=c, vmax=vmax,
+    progress_cb=cb, previous=previous_result(i, entries))
+```
+
+The result carries values, errors, statistics, free parameters, the **reliability
+diagnostics** (the same as in the main window, ✓/⚠/✗) and the **relative areas**
+with their errors. `progress_cb` receives the iteration and the current values; if
+it raises, the fit is cut (that is how "Stop" works).
+
+### Warnings of change along the series: `check_series`
+
+With `previous` (result of the previous accepted fit), the diagnostics add warnings
+(`core/fit_diagnostics.py`, ⚠ only; what to do is up to whoever fits):
+
+| Warning | Threshold |
+|---|---|
+| `series_area`: a component with almost no area | < `SERIES_AREA_MIN` = 3 % |
+| `series_bhf`: a sextet's field drops from the previous one | > `SERIES_BHF_DROP` = 20 % |
+| `series_chi2`: the χ²ᵣ jumps | > 1.5 × the previous one and +0.3 |
+
+---
+
+## Without the interface: `HeadlessSession.fit_series`
 
 ```python
 from core.session import HeadlessSession, ModelState
 
 session = HeadlessSession(ModelState.defaults())
-session.load_ws5("espectro_300K.ws5")     # primer espectro: define el modelo base
-session.apply_template_model_state(plantilla)  # opcional: plantilla de componentes
+session.load_ws5("spectrum_300K.ws5")          # first spectrum: reading and base model
+session.apply_template_model_state(template)   # optional: component template
 
-files = ["espectro_300K.ws5", "espectro_200K.ws5", "espectro_80K.ws5"]
-temps = [300.0, 200.0, 80.0]
-rows = session.batch_fit_sequential(files, metadata_list=temps)
+files = ["spectrum_300K.ws5", "spectrum_200K.ws5", "spectrum_80K.ws5"]
+rows, entries = session.fit_series(files, metadata_list=[300.0, 200.0, 80.0],
+                                   chain="previous", stop_on_bad=False)
 ```
 
-Each row of `rows` is a dict with `file`, `metadata`, `status`, `values`, `errors`, `stats`.
+It is the same path as the window. Each row of `rows` carries `file`, `metadata`,
+`status`, `values`, `errors`, `stats`, `verdict`, `diagnostics` and `areas`; with
+`stop_on_bad=True` the series stops at the first failure or ✗ and the rest stay
+`pending`. `entries` is passed to `series_to_dict` to save the series and reopen it
+in the GUI. `batch_fit_sequential(files, metadata_list)` is kept and delegates to
+`fit_series`.
+
+The command line does the same with several spectra:
+
+```bash
+python mossbauer_fit_cli.py --template T.json \
+    --spectrum series_*.adt --meta-regex '(?P<v>\d+)\s*K' \
+    --chain previous --stop-on-bad \
+    --out series.batch.json --series series.json --table series.tsv
+```
+
+`--series` writes the series to open it in the window ("Open series…") and review
+it there; `--table`, the same TSV as "Save table…". The console summarises each
+file with ✓/⚠/✗ and its warnings.
 
 ---
 
-## Extracting metadata from the name (`extract_metadata`)
+## Utilities
 
-To associate each spectrum with its external variable without having to type it by
-hand, it can be extracted from the file name with a regular expression:
+### Metadata from the name (`extract_metadata`)
 
 ```python
 from core.batch_fit import extract_metadata
 
-extract_metadata("muestra_80K.ws5", r"(\d+)K")      # → 80.0
+extract_metadata("sample_80K.ws5", r"(\d+)K")       # → 80.0
 extract_metadata("Fe2O3_300.adt", r"_(?P<v>\d+)")   # → 300.0
 ```
 
-- If the pattern has a named group `(?P<v>...)` that one is used; if not, the first
-  capturing group; if there are no groups, the full match.
-- The value is returned as a `float` if convertible, otherwise as a `str`.
+- If the pattern has a named group `(?P<v>...)` it is used; otherwise the first
+  capturing group; with no groups, the whole match.
+- The value is returned as `float` when convertible, otherwise as `str`.
 - Returns `None` if there is no match or the pattern is invalid.
 
----
+### Results table (`write_results_csv`, `series_columns`)
 
-## Exporting results (`write_results_csv`)
+TSV with **one row per spectrum**: `file`, `metadata`, `status`, `chi2`,
+`red_chi2`, and `<key>` / `<key>_err` for each quantity. `series_columns(rows)`
+gives the quantities that can be followed, in a stable order: χ²ᵣ, relative areas
+(`area_s<n>`, if there is more than one component), globals in the order they
+appear, then each component in panel order. `series_value(row, key)` gives the
+(value, error) pair of any of them.
 
-Writes a CSV (actually TSV) with **one row per spectrum**:
-
-| Column | Content |
-|---|---|
-| `file` | File name |
-| `metadata` | External value (temperature, etc.) |
-| `status` | `ok` / `failed` |
-| `chi2`, `red_chi2` | Fit statistics |
-| `<key>`, `<key>_err` | Value and 1σ error of each free parameter |
-
-```python
-from core.batch_fit import write_results_csv
-from pathlib import Path
-
-free_keys = ["s1_bhf", "s1_delta", "s1_quad"]
-write_results_csv(Path("serie.tsv"), free_keys, rows)
-```
-
----
-
-## Trend data (`collect_trend_data`)
-
-To plot a parameter against the external metadata, it groups the valid points:
+### Trend data (`collect_trend_data`)
 
 ```python
 from core.batch_fit import collect_trend_data
 
-trend = collect_trend_data(rows, free_keys)
-# trend["s1_bhf"] = [(80.0, 51.2, 0.3), (200.0, 49.8, 0.4), (300.0, 47.1, 0.5), ...]
-#                    (metadato, valor, error)  ordenado por metadato
+trend = collect_trend_data(rows, ["s1_bhf"])
+# trend["s1_bhf"] = [(80.0, 51.2, 0.3), (200.0, 49.8, 0.4), (300.0, 47.1, 0.5)]
+#                    (metadata, value, error), sorted by metadata
 ```
 
-Only includes rows with `status == "ok"` and numeric metadata, sorted by metadata.
-It is the direct input for a BHF(T), δ(T), etc. plot.
+Only rows with `status == "ok"` and numeric metadata.
+
+### Series file (`series_to_dict` / `series_from_dict`)
+
+JSON with `format = "fitbauer-series"`: the template, the options (chaining,
+reading, mode) and, per file, path, metadata, note, status, fitted model, result,
+calibration used, `new_template`, where it started from (`start_from`) and, for
+distributions, `kind` and `payload` (curves and P(x)).
 
 ---
 
 ## Practical notes
 
-- The order of the files matters: it is best to sort them by the external variable
-  (e.g. from higher to lower temperature) so that the warm-start is smooth.
-- The first spectrum defines the base model: it is best to fit it well (or load a
-  template) before launching the series.
-- `center` and `vmax` are **never** inherited: each spectrum detects its own folding
-  point and uses its own velocity calibration.
-- All of the code in `core/batch_fit.py` is pure (no Qt): it can be tested and run
-  without a display, and it is what the batch tests use.
+- File order matters: sort them by the external variable, starting where the model
+  is clearest (e.g. from the highest to the lowest hyperfine field), so that the
+  warm-start is smooth.
+- Fit the first one well (or use a template) before launching the series: "Open the
+  first one in the window", fit it there and "Use the window's model".
+- If the spectrum really changes along the series, do not force the old model: "New
+  template from here".
+- All of `core/batch_fit.py` is pure (no Qt): it is tested and run without a display
+  (`tests/test_series_fit.py`, `tests/test_cli_extended.py`).
