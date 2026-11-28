@@ -1899,5 +1899,7 @@
   "series.reading_text": "Leitura dos ficheiros (fixada com o modelo inicial): {what}",
   "series.reading_instrument": "equipamento {name}",
   "series.reading_vmax_instrument": "{vmax} se o equipamento não tiver calibração para a data",
-  "series.reading_pattern": "padrão {name}"
+  "series.reading_pattern": "padrão {name}",
+  "series.fitting_now": "A ajustar {name}",
+  "series.fit_iteration": "iteração {n}"
 }

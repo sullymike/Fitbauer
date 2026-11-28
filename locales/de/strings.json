@@ -1899,5 +1899,7 @@
   "series.reading_text": "Einlesen der Dateien (mit der Vorlage festgelegt): {what}",
   "series.reading_instrument": "Gerät {name}",
   "series.reading_vmax_instrument": "{vmax}, falls das Gerät keine Kalibrierung für das Datum hat",
-  "series.reading_pattern": "Muster {name}"
+  "series.reading_pattern": "Muster {name}",
+  "series.fitting_now": "Passe {name} an",
+  "series.fit_iteration": "Iteration {n}"
 }

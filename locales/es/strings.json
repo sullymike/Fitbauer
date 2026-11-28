@@ -1899,5 +1899,7 @@
   "series.reading_text": "Lectura de los ficheros (fijada con la plantilla): {what}",
   "series.reading_instrument": "equipo {name}",
   "series.reading_vmax_instrument": "{vmax} si el equipo no tiene calibración para la fecha",
-  "series.reading_pattern": "patrón {name}"
+  "series.reading_pattern": "patrón {name}",
+  "series.fitting_now": "Ajustando {name}",
+  "series.fit_iteration": "iteración {n}"
 }

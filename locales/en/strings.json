@@ -1899,5 +1899,7 @@
   "series.reading_text": "How files are read (set with the template): {what}",
   "series.reading_instrument": "instrument {name}",
   "series.reading_vmax_instrument": "{vmax} if the instrument has no calibration for the date",
-  "series.reading_pattern": "pattern {name}"
+  "series.reading_pattern": "pattern {name}",
+  "series.fitting_now": "Fitting {name}",
+  "series.fit_iteration": "iteration {n}"
 }

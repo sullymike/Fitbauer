@@ -4538,3 +4538,46 @@ def test_serie_lee_con_lo_fijado_al_tomar_la_plantilla(make_window, app, tmp_pat
     assert prep.velocity.max() == pytest.approx(vmax0, rel=0.02)
     assert sw.options()["reading"]["vmax"] == pytest.approx(vmax0)
     w.mark_saved()
+
+
+def test_serie_parar_corta_el_ajuste_en_curso(make_window, app, tmp_path):
+    """«Parar» corta el ajuste que está en marcha (no espera a que acabe): ese
+    fichero queda pendiente y la serie, parada y lista para seguir. Mientras
+    ajusta, la ventana atiende eventos y enseña la iteración."""
+    from mossbauer_i18n import tr
+    import shutil
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (100, 200):
+        shutil.copy(root / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths(sorted(tmp_path.glob("*.adt")))
+    seen = []
+    orig = sw._fit_progress
+
+    def fp(i, start):
+        cb = orig(i, start)
+
+        def wrapped(info):
+            seen.append(sw.live_label.text())
+            if len(seen) == 3:
+                sw._request_stop()
+            cb(info)
+        return wrapped
+    sw._fit_progress = fp
+    sw._start(step=False)
+    for _ in range(50):
+        app.processEvents()
+    assert not sw._running
+    assert [e["status"] for e in sw.entries] == ["pending", "pending"]
+    assert tr("series.stopped") in sw.progress.text()
+    sw._fit_progress = orig
+    sw._start(step=False)
+    for _ in range(100):
+        app.processEvents()
+    assert [e["status"] for e in sw.entries] == ["ok", "ok"]
+    w.mark_saved()

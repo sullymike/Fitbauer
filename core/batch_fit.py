@@ -296,7 +296,7 @@ def prepare_series_spectrum(path, reading: SeriesReading, library=None):
 
 def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
                         norm_factor=None, center=None, vmax=None,
-                        sigma_vmax=None) -> tuple[dict, object]:
+                        sigma_vmax=None, progress_cb=None) -> tuple[dict, object]:
     """Ajusta un espectro de la serie partiendo de ``model`` (``ModelState``).
 
     Devuelve ``(resultado, modelo_ajustado)``. El resultado lleva valores,
@@ -304,6 +304,9 @@ def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
     (el mismo de la ventana) y las áreas relativas con su error. El modelo
     ajustado es ``model`` con los valores del ajuste: es el punto de partida
     del siguiente fichero y lo que se abre en la ventana para retocarlo.
+
+    ``progress_cb`` se pasa a ``fit_discrete`` (iteración, rms, valores en
+    curso); si lanza una excepción, el ajuste se corta y la propaga.
     """
     import copy
     import numpy as np
@@ -330,7 +333,7 @@ def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
         if key in state.values and not state.fixed.get(key, False):
             state.values[key] = float(np.clip(state.values[key], lo, hi))
     start_values = dict(state.values)
-    result = fit_discrete(state)
+    result = fit_discrete(state, progress_cb=progress_cb)
     kinds = {c.idx: c.kind for c in state.components if c.enabled}
     checks = diagnose_discrete(result, start_values=start_values, kinds=kinds)
     fitted = copy.deepcopy(start)

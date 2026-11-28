@@ -1899,5 +1899,7 @@
   "series.reading_text": "Lecture des fichiers (fixée avec le modèle de départ) : {what}",
   "series.reading_instrument": "appareil {name}",
   "series.reading_vmax_instrument": "{vmax} si l'appareil n'a pas d'étalonnage pour la date",
-  "series.reading_pattern": "motif {name}"
+  "series.reading_pattern": "motif {name}",
+  "series.fitting_now": "Ajustement de {name}",
+  "series.fit_iteration": "itération {n}"
 }

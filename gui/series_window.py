@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import html
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 from mossbauer_i18n import tr
+from gui.fit_workflow import FitCancelledError
 from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, SeriesReading,
                             chained_start, extract_metadata, fit_series_spectrum,
                             prepare_series_spectrum, read_series_spectrum,
@@ -79,6 +81,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self._stepping = False
         self._awaiting: int | None = None
         self._stop = False
+        self._abort = False             # cortar el ajuste en curso
         self._filling = False
         self._build_ui()
         self._take_template_from_window(quiet=True)
@@ -211,6 +214,10 @@ class SeriesWindow(QtWidgets.QDialog):
         self.progress = QtWidgets.QLabel("")
         self.progress.setWordWrap(True)
         rv.addWidget(self.progress)
+        # Lo que hace el ajuste en curso (iteración, rms), en vivo.
+        self.live_label = QtWidgets.QLabel("")
+        self.live_label.setStyleSheet("color:#2563eb")
+        rv.addWidget(self.live_label)
         # Decisión tras cada ajuste en el modo paso a paso.
         self.review_box = QtWidgets.QFrame()
         self.review_box.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
@@ -542,6 +549,7 @@ class SeriesWindow(QtWidgets.QDialog):
 
     def _request_stop(self) -> None:
         self._stop = True
+        self._abort = True
         if self._awaiting is not None:
             self._finish(tr("series.stopped"))
 
@@ -554,12 +562,14 @@ class SeriesWindow(QtWidgets.QDialog):
         self.progress.setText(tr("progress.batch_step", i=done, n=self._total,
                                  name=self.entries[i]["path"].name))
         self._select(i)
-        QtWidgets.QApplication.processEvents()
-        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            self.fit_entry(i, review=self._stepping)
-        finally:
-            QtWidgets.QApplication.restoreOverrideCursor()
+        self._show(i)
+        self.fit_entry(i, review=self._stepping)
+        self.live_label.setText("")
+        if self._stop:
+            self._refresh_table()
+            self._show(i)
+            self._finish(tr("series.stopped"))
+            return
         self._refresh_table()
         self._show(i)
         self._refresh_views()
@@ -573,10 +583,57 @@ class SeriesWindow(QtWidgets.QDialog):
             return
         QtCore.QTimer.singleShot(0, self._run_next)
 
+    def _fit_progress(self, i: int, start):
+        """Callback del ajuste: atiende la interfaz (la ventana no se queda
+        congelada), cuenta iteraciones y rms, dibuja el modelo en curso cada
+        poco y corta el ajuste si se ha pulsado «Parar»."""
+        name = self.entries[i]["path"].name
+        last = {"events": 0.0, "draw": 0.0}
+
+        def cb(info) -> None:
+            if self._abort:
+                raise FitCancelledError()
+            now = time.monotonic()
+            if now - last["events"] < 0.08:
+                return
+            last["events"] = now
+            if isinstance(info, dict):
+                bits = [tr("series.fitting_now", name=name)]
+                if info.get("iteration") is not None:
+                    bits.append(tr("series.fit_iteration", n=int(info["iteration"])))
+                if info.get("rms") is not None:
+                    bits.append(f"rms {float(info['rms']):.4g}")
+                self.live_label.setText(" · ".join(bits))
+                vals = info.get("best_free_values") or info.get("free_values")
+                if (vals is not None and info.get("free_keys")
+                        and now - last["draw"] >= 0.4 and self.current == i
+                        and self.tabs.currentIndex() == 0):
+                    last["draw"] = now
+                    self._draw_live(i, start, info["free_keys"], vals)
+            QtWidgets.QApplication.processEvents()
+            if self._abort:
+                raise FitCancelledError()
+        return cb
+
+    def _draw_live(self, i: int, start, keys, values) -> None:
+        e = self.entries[i]
+        if e.get("data") is None:
+            return
+        live = copy.copy(start)
+        live.vars = dict(start.vars)
+        live.vars.update({k: float(v) for k, v in zip(keys, values)})
+        try:
+            v, y, rec = self.curves(dict(e, model=live))
+        except Exception:
+            return
+        self._render(v, y, rec)
+
     def fit_entry(self, i: int, *, review: bool = False, start=None) -> None:
         """Ajusta el fichero ``i``: desde ``start`` o, si no, desde el anterior
-        aceptado (o la plantilla, según la opción)."""
+        aceptado (o la plantilla, según la opción). Mientras ajusta, la ventana
+        responde y «Parar» corta el ajuste (el fichero queda pendiente)."""
         e = self.entries[i]
+        self._abort = False
         try:
             vmax_file, cal, prep = self.prepare(e["path"])
             reading = self._reading()
@@ -590,9 +647,13 @@ class SeriesWindow(QtWidgets.QDialog):
                 start, velocity=prep.velocity, y_data=prep.y, sigma_data=prep.sigma,
                 counts=prep.counts, norm_factor=prep.norm, center=prep.center,
                 vmax=vmax_file if vmax_file is not None else reading.vmax,
-                sigma_vmax=reading.sigma_vmax)
+                sigma_vmax=reading.sigma_vmax,
+                progress_cb=self._fit_progress(i, start))
             e.update(result=result, model=fitted, error=None,
                      status="review" if review else "ok")
+        except FitCancelledError:
+            e.update(status="pending" if e.get("result") is None else e["status"])
+            self._stop = True
         except Exception as exc:
             e.update(result=None, error=f"{type(exc).__name__}: {exc}", status="failed")
 
@@ -685,11 +746,16 @@ class SeriesWindow(QtWidgets.QDialog):
                    if i is not None and i < len(self.entries) else "—"))
             return
         start = copy.deepcopy(self.win._model_state())
-        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        was_running = self._running
+        self._running = True
+        self._refresh_buttons()
         try:
             self.fit_entry(i, review=self._awaiting == i, start=start)
         finally:
-            QtWidgets.QApplication.restoreOverrideCursor()
+            self._running = was_running
+            self._stop = False
+            self.live_label.setText("")
+            self._refresh_buttons()
         e = self.entries[i]
         if e["status"] == "review" and self._awaiting != i:
             e["status"] = "ok"
@@ -971,6 +1037,10 @@ class SeriesWindow(QtWidgets.QDialog):
         self.btn_step.setEnabled(not running and bool(self.entries))
         self.btn_all.setEnabled(not running and bool(self.entries))
         self.btn_stop.setEnabled(running)
+        self.table.setEditTriggers(
+            QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers if running else
+            QtWidgets.QAbstractItemView.EditTrigger.DoubleClicked
+            | QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed)
         self.review_box.setVisible(awaiting)
         has = self.current is not None and 0 <= self.current < len(self.entries)
         self.btn_prev.setEnabled(has and self.current > 0)
@@ -1504,6 +1574,7 @@ class SeriesWindow(QtWidgets.QDialog):
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API de Qt)
         self._stop = True
+        self._abort = True
         self._awaiting = None
         self._running = False
         super().closeEvent(event)

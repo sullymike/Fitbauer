@@ -1899,5 +1899,7 @@
   "series.reading_text": "ファイルの読み込み（テンプレートと同時に固定）：{what}",
   "series.reading_instrument": "装置 {name}",
   "series.reading_vmax_instrument": "日付に対応する校正がない場合は {vmax}",
-  "series.reading_pattern": "パターン {name}"
+  "series.reading_pattern": "パターン {name}",
+  "series.fitting_now": "{name} をフィット中",
+  "series.fit_iteration": "反復 {n}"
 }

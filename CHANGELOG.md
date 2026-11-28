@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Ajuste en serie: la ventana ya no se congela mientras ajusta.** Cada
+  ajuste atiende la interfaz mientras trabaja: se ve la iteración y el rms
+  bajo la barra de progreso y el modelo en curso dibujándose en la pestaña
+  Ajuste; se pueden mirar las otras pestañas y otros ficheros. «Parar» corta
+  también el ajuste que está en marcha (antes esperaba a que acabara); ese
+  fichero queda pendiente. Durante el ajuste no se pueden quitar, mover ni
+  reordenar ficheros ni editar la tabla.
+
 - **Ajuste en serie: la lectura de los ficheros se fija con la plantilla.**
   Antes cada fichero se leía y se doblaba con lo que hubiera en ese momento
   en la ventana principal (equipo, plegado, Vmax, recorte); si a mitad de
