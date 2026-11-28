@@ -157,7 +157,7 @@ aproximación parabólica de la covarianza:
 
 Si se pasan varios espectros (una serie en temperatura o en composición), cada
 ajuste parte de los valores convergidos del anterior: es el mismo arranque en
-caliente secuencial que la herramienta de lotes de la GUI. La salida es un único
+caliente secuencial que la ventana de la serie de la GUI. La salida es un único
 JSON con una fila por fichero (\code{status}, \code{values}, \code{errors},
 \code{stats}); un fallo individual no detiene la serie:
 
@@ -181,8 +181,25 @@ python mossbauer_fit_cli.py --template T.json --instrument "Lab B" \
 Con \code{-{}-instrument auto} el equipo se elige por el primer espectro y su
 nombre queda en la salida (\code{instrument}).
 
-Para ajustes totalmente independientes (sin arranque en caliente) basta con
-llamar al programa una vez por fichero desde la shell.
+La serie del CLI usa el mismo núcleo que la ventana de la serie
+(§\ref{sec:serie}): cada fila lleva además el veredicto del diagnóstico
+(✓/⚠/✗), sus avisos ---también los de la serie: componente casi sin área, campo
+que cae, $\chi^2_r$ que se dispara--- y las áreas, y la consola los resume
+fichero a fichero. Opciones propias de la serie:
+
+\begin{itemize}[nosep]
+  \item \code{-{}-chain previous|template}: cada ajuste parte del anterior
+        aceptado (por defecto) o todos de la plantilla. Con \code{template} los
+        ajustes son independientes entre sí.
+  \item \code{-{}-stop-on-bad}: para en el primer ajuste que falle o salga ✗; los
+        siguientes quedan pendientes.
+  \item \code{-{}-meta-regex}: el metadato (temperatura, campo…) sacado del
+        nombre, p.\,ej.\ \code{'(?P<v>\textbackslash d+)\textbackslash s*K'}.
+  \item \code{-{}-series S.json}: guarda además la serie para reabrirla en la GUI
+        (\menu{Herramientas > Ajuste en serie… > Abrir serie…}) y revisarla allí.
+  \item \code{-{}-table T.tsv}: la tabla de resultados, la misma que escribe
+        \boton{Guardar tabla…} en la ventana.
+\end{itemize}
 
 \section{Ajustes de distribución: \file{fit\_bhf\_distribution\_cli.py}}
 \label{sec:cli-dist}

@@ -347,6 +347,12 @@ Solo para Histograma (1D o 2D):
         criterio} (§\ref{sec:lcurve}). Es la vía recomendada.
 \end{itemize}
 
+\paragraph{$\alpha$ en directo.} Tras un primer ajuste con la forma
+Histograma, cambiar $\log\alpha$ (campo, deslizador, atajos o la L-curve) reajusta
+solo, 300~ms después del último cambio, sin ventana de progreso ni entrada en el
+historial; si la ventana de $P(x)$ está abierta, se redibuja con cada reajuste. Solo
+actúa si el ajuste anterior tardó menos de 2~s.
+
 \subsection{Controles de la 2D}
 
 Aparecen solo en los modos 2D: \menu{mín/máx/bins del segundo eje} (p.\,ej.\
@@ -927,6 +933,12 @@ discretos y la distribución. El gráfico dibuja entonces cada nítido por separ
 la \textbf{envolvente} de la distribución y el modelo total, de modo que se ve la
 contribución de cada fase.
 
+\paragraph{Reparto del área.} El panel de información y el informe dan el
+\% del área completa de la distribución y de cada nítido (tabla \emph{Reparto del
+área (cuantificación)}). El área de la distribución es la suma de pesos por el área
+de una columna del núcleo. En el sintético \ruta{sintetico\_dist\_bhf\_nitido} el
+$\alpha$-Fe sale con un 14{,}8\,\% (valor verdadero: 15{,}2\,\%).
+
 \section{Paso a paso: ajustar una \texorpdfstring{$P(\BHF)$}{P(BHF)} desde cero}
 \label{sec:paso-a-paso}
 
@@ -961,7 +973,7 @@ explica en detalle.
         bondad del ajuste ($\chi^2_\nu$, AIC y BIC comparables con un ajuste
         discreto del mismo espectro, diagnóstico del residuo), los globales con
         su $\sigma$, la distribución y los avisos, con la figura de $P(x)$— y
-        guarde los datos con \menu{Archivo > Exportar distribución…}.
+        guarde los datos con \menu{Resultados > Exportar distribución…}.
 \end{enumerate}
 
 \begin{truco}

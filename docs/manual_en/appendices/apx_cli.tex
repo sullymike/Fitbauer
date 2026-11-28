@@ -153,7 +153,7 @@ crossings give asymmetric intervals that remain valid when the parabolic
 
 When several spectra are given (a temperature or composition series), each
 fit starts from the converged values of the previous one --- the same
-sequential warm-start as the GUI batch tool. The output is a single JSON with
+sequential warm-start as the GUI series window. The output is a single JSON with
 one row per file (\code{status}, \code{values}, \code{errors}, \code{stats});
 individual failures do not stop the series:
 
@@ -177,8 +177,25 @@ python mossbauer_fit_cli.py --template T.json --instrument "Lab B" \
 With \code{-{}-instrument auto} the instrument is chosen from the first
 spectrum and its name is written to the output (\code{instrument}).
 
-For fully independent fits (no warm-start) simply call the script once per
-file from the shell.
+The CLI series uses the same core as the series window (§\ref{sec:serie}):
+each row also carries the diagnostic verdict (✓/⚠/✗), its warnings ---including
+those of the series: a component with almost no area, a dropping field, a
+jumping $\chi^2_r$--- and the areas, and the console summarises them file by
+file. Series options:
+
+\begin{itemize}[nosep]
+  \item \code{-{}-chain previous|template}: each fit starts from the previous
+        accepted one (default) or all from the template. With \code{template} the
+        fits are independent of each other.
+  \item \code{-{}-stop-on-bad}: stops at the first fit that fails or comes out ✗;
+        the following ones stay pending.
+  \item \code{-{}-meta-regex}: the metadata (temperature, field…) taken from the
+        name, e.g.\ \code{'(?P<v>\textbackslash d+)\textbackslash s*K'}.
+  \item \code{-{}-series S.json}: also saves the series to reopen it in the GUI
+        (\menu{Tools > Batch fit (series)… > Open series…}) and review it there.
+  \item \code{-{}-table T.tsv}: the results table, the same one written by
+        \boton{Save table…} in the window.
+\end{itemize}
 
 \section{Distribution fits: \file{fit\_bhf\_distribution\_cli.py}}
 \label{sec:cli-dist}

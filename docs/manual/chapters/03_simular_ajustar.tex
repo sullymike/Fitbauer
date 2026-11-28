@@ -245,7 +245,11 @@ velocidad (no pueden refinarse ambos a la vez).
 \section{Opciones de ajuste}
 \label{sec:opciones-ajuste}
 
-Los criterios estadísticos se eligen en el menú \menu{Ajuste} / panel de opciones:
+Las opciones se reúnen en \menu{Ajuste > Opciones avanzadas de ajuste…}, una
+ventana con pestañas (\emph{Modelo físico}, \emph{Estadística}, \emph{Búsqueda del
+mínimo}, \emph{Convenios NORMOS} y \emph{Distribución}) en la que cada opción lleva
+una línea que explica qué hace. Los cambios se aplican al momento y se guardan en
+la sesión. Los criterios estadísticos son:
 
 \begin{itemize}[nosep]
   \item \menu{Verosimilitud}: \textbf{Gauss} ($\chi^2$ con la $\sigma$ del dato) o
@@ -284,11 +288,39 @@ Cuando se activa \emph{Ajustar Vmax}, la calibración interviene en el ajuste; p
 eso conviene tener claro qué calibración está fijada (capítulo~\ref{ch:calibracion}).
 \end{nota}
 
+\subsection{Estrategia: Local o Exploración}
+
+Junto a \boton{Ajustar}, el desplegable \menu{Estrategia} decide cómo se busca el
+mínimo:
+
+\begin{itemize}[nosep]
+  \item \textbf{Local} (por defecto): un único ajuste de mínimos cuadrados desde
+        los valores actuales, sin perturbarlos. Es lo indicado cuando los valores
+        de partida vienen de información externa (una fase conocida, un ajuste
+        anterior). \menu{Paso máx.} limita cuánto puede moverse cada parámetro en
+        cada paso, como fracción de su rango de cotas; 0 = sin límite.
+  \item \textbf{Exploración}: ajusta desde sus valores y desde varios arranques
+        perturbados (y, si el resultado es malo, una búsqueda global) y se queda
+        con el menor $\chi^2$. La gráfica en vivo sigue su arranque y, en los
+        demás, el mejor hasta el momento.
+\end{itemize}
+
+\subsection{Límites y cotas por componente}
+
+\menu{Modelo > Límites de parámetros…} fija el mínimo, el máximo, el paso y los
+decimales de cada parámetro: acotan los deslizadores \emph{y} el ajuste, y se
+aplican sin reiniciar. Para acotar un parámetro de \emph{una} componente (por
+ejemplo $\Gamma \le 0{,}4$~mm/s en la nítida de una mezcla) está la cota propia:
+clic derecho sobre el parámetro $\to$ \menu{Cotas de ajuste…}, o la tabla de
+\menu{Modelo > Cotas por componente…}. Basta un lado; vacía, vale la cota general.
+El rótulo del parámetro con cota propia lleva «↔». Si un parámetro acaba en su
+cota, el diagnóstico lo avisa: su error no es fiable.
+
 \subsection{Restricciones y presets físicos}
 
-\menu{Ajuste > Restricciones entre parámetros…} permite \textbf{ligar}
+\menu{Modelo > Restricciones entre parámetros…} permite \textbf{ligar}
 parámetros (por ejemplo, igualar anchuras entre componentes o imponer relaciones
-de intensidad). \menu{Ajuste > Presets físicos de restricciones…} aplica
+de intensidad). \menu{Modelo > Presets físicos de restricciones…} aplica
 conjuntos de restricciones habituales de un vistazo. Reducir el número de
 parámetros libres estabiliza el ajuste y evita degeneraciones.
 
@@ -312,6 +344,23 @@ modo de intensidad: casi siempre es eso. Antes estos parámetros se mostraban en
 gris; ocupaban tres filas por componente sin poder tocarse, y con dos o tres
 componentes abiertos ya no cabían en pantalla.
 \end{truco}
+
+\paragraph{Dos niveles: «Más (n) ▸».} Además, de los que sí se pueden ajustar,
+se ven siempre $\delta$, $\dEQ$, $\BHF$, $\Gamma$, la profundidad y los parámetros
+propios de cada tipo de relajación. Los secundarios ($\Gamma$ relativas,
+intensidades, textura, $\beta/\eta/\phi$, \code{Bex}/\code{Gax}, polarización,
+campo externo, parámetros de Néel) se pliegan tras \boton{Más (n) ▸}, pero
+\textbf{solo si están fijos}: uno libre se ve siempre, también si lo libera una
+sesión o un preset. Si fija uno que está a la vista no desaparece en el acto: el
+botón pasa a \boton{Menos (n) ◂} y, al pulsarlo, se ocultan los fijos.
+
+\paragraph{Candados.} Cada componente tiene un candado en su cabecera (abierto =
+todo libre, medio = algunos fijos, cerrado = todo fijo) que fija de una vez todo
+lo ajustable de esa componente; un segundo clic la deja como estaba (lo fijado a
+mano se respeta). Junto a \boton{Ajustar} está el mismo candado para todo (línea
+base, pendiente, saturación y componentes activas); su rótulo dice lo que hará el
+clic y su flecha ofrece \menu{Fijar todos} y \menu{Liberar todos}. Sirve para
+ajustar por partes: por ejemplo, fijar el sexteto A de la magnetita y ajustar el B.
 
 \paragraph{Parámetros compactos.} \menu{Vista > Parámetros compactos} quita el
 deslizador de cada parámetro, de modo que ocupa una fila en vez de dos. Un
@@ -425,32 +474,142 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
 \section{Herramientas de ayuda al ajuste}
 
 \begin{itemize}[nosep]
-  \item \menu{Ajuste > Inicializar desde mínimos} y \menu{Autoajustar desde
+  \item \menu{Modelo > Inicializar desde mínimos} y \menu{Autoajustar desde
         mínimos}: detectan las posiciones de línea y proponen un punto de
-        partida. El \textbf{editor de mínimos} permite además \emph{curarlos}
-        sobre el propio gráfico: clic para añadir un mínimo, clic sobre un
-        marcador para activarlo/desactivarlo, y un contador de contribuciones por
-        mínimo.
-  \item \menu{Ajuste > Buscar centro}: refina el centro de folding.
-  \item \menu{Ajuste > Fijar todos} / \menu{Liberar todos}: bloquean o liberan
-        todos los parámetros de una vez.
-  \item \menu{Ajuste > Ajuste en serie…}: ajusta una tanda de espectros por
-        \emph{warm-start} (cada ajuste parte del anterior), ideal para series de
-        temperatura o de tratamiento.
-  \item \menu{Ajuste > Deshacer ajuste}: revierte al estado previo.
-  \item \menu{Ajuste > Historial de ajustes…}: tabla con los últimos ajustes
-        terminados (hora, fichero, modo, $\chi^2_r$ y componentes). Cada entrada
-        guarda una \textbf{instantánea completa de la sesión}, de modo que
-        \param{Restaurar} recupera aquel ajuste íntegro (datos, calibración,
-        modelo y opciones). El historial persiste entre sesiones y su tamaño
-        máximo es configurable desde el propio diálogo.
-  \item \menu{Ajuste > IA local Ollama: sugerir inicio…}: si tiene un modelo
-        local, propone valores iniciales a partir de un resumen del espectro.
+        partida. Se comparan varias propuestas por BIC (las reglas, y variantes
+        con menos o más componentes) y gana la mejor. El \textbf{editor de
+        mínimos} (\menu{Modelo > Editar mínimos…}) permite además
+        \emph{curarlos} sobre el propio gráfico: clic para añadir un mínimo,
+        clic sobre un marcador para activarlo/desactivarlo, y un contador de
+        contribuciones por mínimo.
+  \item \menu{Modelo > Autoajustar el residuo}: añade componentes para lo que el
+        modelo actual no explica, sin tocar las que ya hay: busca mínimos en el
+        residuo, coloca las nuevas y ajusta con las previas fijas. Solo se quedan
+        si el BIC baja al menos 6.
+  \item \menu{Modelo > Predicción de fases} (interruptor, apagado por defecto) e
+        \menu{Modelo > Identificar fases…}: comparan $\delta$, $\dEQ$ y $\BHF$ de
+        cada componente con una base de fases de referencia, con su cita. La base
+        da $\delta$ respecto al $\alpha$-Fe; si la calibración trae
+        $\delta(\alpha\text{-Fe})$ se resta antes de comparar. Es una sugerencia,
+        no una identificación.
+  \item \menu{Datos > Buscar centro}: refina el centro de folding.
+  \item \menu{Modelo > Fijar todos} / \menu{Liberar todos} y los candados
+        (§\ref{sec:params-visibles}): fijan o liberan de una vez.
+  \item \menu{Ajuste > Deshacer ajuste} (\texttt{Ctrl+Z}): vuelve a los valores
+        de antes del último ajuste.
+  \item \menu{Ajuste > Historial de ajustes}: los ajustes terminados, en
+        \textbf{árbol}: un grupo por espectro y, debajo, cada ajuste cuelga del
+        que partió. Cada entrada guarda la sesión completa; restaurarla y volver a
+        ajustar abre una rama nueva sin perder las demás. Al elegir una entrada se
+        ve qué cambió respecto a su padre (componentes, tipo, parámetros fijados o
+        liberados, restricciones, cotas, opciones) y $\Delta\chi^2_r$. Admite una
+        nota por entrada; vive en la configuración, no en la sesión.
+  \item \menu{Resultados > Copiar resultados} (\texttt{Ctrl+Shift+C}): la tabla
+        de parámetros de las componentes activas con errores, $\chi^2$, AIC y
+        BIC, en texto tabulado que Excel y Origin pegan en columnas.
+  \item \menu{Herramientas > IA local Ollama: sugerir inicio…}: si tiene un
+        modelo local, propone valores iniciales a partir de un resumen del
+        espectro.
 \end{itemize}
 
 \guicap{gui_minima_editor}{Editor semi-manual de mínimos sobre el gráfico: los
 marcadores incluidos (rojos) y excluidos (huecos) se editan con el ratón y con la
 lista lateral.}
+
+\section{Diagnóstico del ajuste}
+\label{sec:diagnostico}
+
+Tras cada ajuste, abajo a la izquierda aparece el veredicto: \textbf{✓} sin
+avisos, \textbf{⚠} con avisos o \textbf{✗} poco fiable. Al pulsarlo (o con
+\menu{Resultados > Diagnóstico del ajuste…}) se abre una ventana con una fila por
+comprobación: convergencia, $\chi^2$ reducido (alto, y también demasiado bajo,
+$<0{,}7$), estructura del residuo (lag-1 y test de rachas), errores, parámetros en
+una cota, correlaciones $\ge 0{,}95$, de qué arranque sale la solución, si otros
+arranques dan soluciones distintas con un $\chi^2$ casi igual y si dos componentes
+se han intercambiado. Cada fila dice el valor, el umbral (fijo), qué significa y
+qué hacer; el veredicto es el peor de todos. En los ajustes de distribución se
+comprueba además la malla (peso en el borde, paso frente a $\Gamma$), las
+gaussianas del VBF, el área de los nítidos y los globales.
+
+\section{Modo guiado}
+\label{sec:modo-guiado}
+
+\menu{Vista > Modo guiado} abre, en la pestaña \emph{Guiado} de la columna
+izquierda, un asistente con los pasos de un ajuste discreto
+(figura~\ref{fig:gui_guided_mode}). Está pensado para quien no conoce el
+programa, pero no es una caja negra: solo llama a acciones que ya existen, lo que
+se cambie en el resto de la ventana se ve en el asistente y cada paso cuenta qué
+ha hecho y qué ha decidido. Los pasos son:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Calibración}: qué fija (\param{Vmax} y el origen de $\delta$) y
+        cómo conseguirla: un equipo dado de alta, las calibraciones web o un
+        $\alpha$-Fe ajustado en los pasos siguientes.
+  \item \textbf{Espectro}: cargarlo; se ve el fichero y su \param{Vmax}.
+  \item \textbf{Componentes}: \boton{Detectar componentes} dice cuántos mínimos
+        encontró y cómo los agrupó (marcados en el gráfico), cuántas propuestas
+        comparó por BIC y cuál ganó. La fase de referencia más parecida solo se
+        muestra si la similitud es $\ge 75$\,\%.
+  \item \textbf{Ajustar}: con el candado global y una línea con cuántos parámetros
+        se ajustan; después dice qué se movió. \boton{Buscar lo que falta} es
+        \menu{Autoajustar el residuo}.
+  \item \textbf{¿Es fiable?}: el veredicto del diagnóstico en lenguaje llano, con
+        un botón de arreglo por aviso.
+  \item \textbf{Resultado}: tipo, $\delta$, $\dEQ$, $\BHF$, área (con su error) y
+        fase probable, con \boton{Informe PDF…} y \boton{Guardar sesión…}.
+\end{enumerate}
+
+\guicap[0.42\textwidth]{gui_guided_mode}{El modo guiado tras ajustar la magnetita
+sintética: cada paso dice lo que hizo; el paso 5 resume el diagnóstico.}
+
+\section{Ajuste en serie}
+\label{sec:serie}
+
+\menu{Herramientas > Ajuste en serie…} abre una ventana para ajustar una serie de
+espectros (temperatura, campo, tiempo, muestras repetidas) uno tras otro,
+\textbf{viendo cada ajuste}. No es modal: la ventana principal sigue funcionando.
+
+\begin{enumerate}[nosep]
+  \item \textbf{Ficheros}: \boton{Añadir ficheros…}, \boton{Añadir carpeta…} o
+        arrastrarlos. Se ajustan en el orden de la tabla (\boton{Ordenar}: por
+        nombre, por metadato o invertir). El \textbf{metadato}, el eje de las
+        figuras, sale del nombre con una expresión (p.\,ej.\ \code{300K}), de la
+        fecha de medida o se escribe a mano.
+  \item \textbf{Punto de partida}: la plantilla es el modelo de la ventana
+        principal (\boton{Usar el modelo de la ventana}). Con ella se fija también
+        \textbf{cómo se leen los ficheros} (equipo, plegado, \param{Vmax}…):
+        abrir otro espectro en la ventana principal ya no cambia la serie. Cada
+        ajuste parte del anterior aceptado (lo habitual) o todos de la plantilla.
+  \item \textbf{Ajustar}: \boton{Ajustar paso a paso} ajusta uno, lo enseña y
+        espera (\boton{Aceptar y seguir}, \boton{Retocar en la ventana},
+        \boton{Descartar y seguir}); \boton{Ajustar todo seguido} los hace todos
+        y se puede parar en cualquier momento, también en mitad de un ajuste. La
+        ventana no se congela: se ven la iteración y el modelo en curso.
+\end{enumerate}
+
+Cada ajuste pasa el \textbf{diagnóstico} (§\ref{sec:diagnostico}) y, además, el
+de la serie: avisa si una componente se queda casi sin área ($<3$\,\%), si un
+campo cae más de un 20\,\% respecto al ajuste anterior o si el $\chi^2_r$ se
+dispara. Si el espectro cambia de verdad a lo largo de la serie (aparece o
+desaparece una fase), abra ese fichero en la ventana, cambie el modelo y, en la
+tabla, clic derecho $\to$ \menu{Plantilla nueva desde aquí}: desde ese fichero se
+parte del modelo nuevo. Si la ventana principal está en modo distribución (1D),
+la serie ajusta $P(\BHF)$, $P(\dEQ)$\ldots\ fichero a fichero.
+
+\guicap{gui_series_evolution}{Pestaña \emph{Evolución} de una serie sintética de
+temperatura (sexteto + doblete): el campo sigue una ley de Bloch y el área del
+doblete crece. Clic en un punto para ver ese ajuste.}
+
+Las pestañas \emph{Ajuste}, \emph{Todos} y \emph{Evolución} enseñan cada ajuste
+con su residuo y su diagnóstico, todos a la vez (cuadrícula, cascada o
+distribuciones) y la evolución de las magnitudes marcadas frente al metadato
+(figura~\ref{fig:gui_series_evolution}). \boton{Guardar serie…} la guarda en JSON
+para reabrirla tal cual; \boton{Guardar tabla…} escribe un TSV con estado,
+$\chi^2$, diagnóstico, nota, parámetros con error y áreas; \boton{Informe PDF…}
+reúne la tabla, la cascada, la evolución con sus valores y una página por
+fichero. Al salir del programa con ajustes de la serie sin guardar, se ofrece
+guardarla. Sin interfaz, \code{mossbauer\_fit\_cli.py} con varios espectros hace lo
+mismo (anexo~\ref{ap:cli}).
 
 \section{Componentes de relajación magnética}
 
@@ -462,7 +621,7 @@ nanopartículas cerca de la temperatura de bloqueo:
   \item \textbf{Relajación} y \textbf{Blume--Tjon}: modelos de línea con una tasa
         de relajación $\nu$ (parámetro $\log_{10}\nu$).
   \item \textbf{Néel (tamaño)}: distribución de tamaños lognormal con anisotropía
-        $K_{\text{eff}}$ y temperatura de bloqueo; \menu{Ajuste > Ajuste global
+        $K_{\text{eff}}$ y temperatura de bloqueo; \menu{Herramientas > Ajuste global
         Néel (multi-T)…} ajusta a la vez varias temperaturas.
 \end{itemize}
 

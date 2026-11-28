@@ -348,6 +348,12 @@ Only for Histogram (1D or 2D):
         a criterion} (\S\ref{sec:lcurve}). It is the recommended route.
 \end{itemize}
 
+\paragraph{Live $\alpha$.} After a first fit with the Histogram shape,
+changing $\log\alpha$ (field, slider, shortcuts or the L-curve) refits by itself,
+300~ms after the last change, with no progress window and no history entry; if the
+$P(x)$ window is open, it is redrawn at every refit. It only acts if the previous
+fit took less than 2~s.
+
 \subsection{2D controls}
 
 They appear only in the 2D modes: \menu{min/max/bins of the second axis}
@@ -923,6 +929,12 @@ one or several discrete components and the distribution are fitted
 \textbf{envelope} of the distribution and the total model, so that the contribution
 of each phase can be seen.
 
+\paragraph{Area split.} The information panel and the report give the \%
+of the full area of the distribution and of each sharp component (table \emph{Area
+split (quantification)}). The distribution area is the sum of weights times the
+area of one kernel column. In the synthetic \ruta{sintetico\_dist\_bhf\_nitido},
+$\alpha$-Fe comes out at 14{,}8\,\% (true value: 15{,}2\,\%).
+
 \section{Step by step: fitting a \texorpdfstring{$P(\BHF)$}{P(BHF)} from scratch}
 \label{sec:paso-a-paso}
 
@@ -958,7 +970,7 @@ explains it in detail.
         fit ($\chi^2_\nu$, AIC and BIC comparable with a discrete fit of the same
         spectrum, residual diagnostics), the globals with their $\sigma$, the
         distribution and the warnings, with the $P(x)$ plot--- and save the data
-        with \menu{File > Export distribution…}.
+        with \menu{Results > Export distribution…}.
 \end{enumerate}
 
 \begin{truco}

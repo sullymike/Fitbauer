@@ -104,7 +104,7 @@ An instrument only saves repeating corrections and keeps track of which
 calibration belongs to each date.
 
 Each instrument stores its velocity calibrations, each with the date from which
-it applies. In \menu{File > Instruments and calibrations…} (or with the
+it applies. In \menu{Data > Instruments and calibrations…} (or with the
 \emph{Calibrations…} button in the import window) they are added in two ways:
 
 \begin{itemize}[nosep]
@@ -181,12 +181,12 @@ folded.
   \item Fitbauer detects the centre automatically (or reads it from a \ruta{.RES}).
         It is searched for and allowed within $N/2 \pm 20$ channels, with $N$
         the channels read, so it works the same for 512 and 1024 channels. The
-        margin is changed in \menu{View > Parameter limits… > Calibration}
+        margin is changed in \menu{Model > Parameter limits… > Calibration}
         (\texttt{center}), as an offset from $N/2$; with a sine drive the range
         is different, that of the phase ($\sim N/4$).
   \item The \param{Centre} control of the calibration panel adjusts it by hand:
         the spectrum is \textbf{re-folded live} when it is changed.
-  \item \menu{Fit > Find centre} refines it by minimisation.
+  \item \menu{Data > Find centre} refines it by minimisation.
   \item The \param{Fit folding point during the fit} checkbox includes it as a
         \textbf{free parameter of the discrete fit}: at each iteration the
         spectrum is refolded at the proposed centre, renormalised and the
@@ -405,9 +405,9 @@ its navigation toolbar.}
 \section{Comparing spectra}
 \label{sec:comparar}
 
-\menu{File > Compare spectrum…} overlays one or several reference spectra (with
+\menu{Data > Compare spectrum…} overlays one or several reference spectra (with
 their own colour palette) on top of the current one, useful for identifying
-phases or comparing thermal treatments. \menu{File > Clear comparison} removes
+phases or comparing thermal treatments. \menu{Data > Clear comparison} removes
 all overlays. The comparison is purely visual: it does not alter the data or the
 fit.
 
@@ -432,14 +432,14 @@ overlay label says so.
 \menu{File > Save session…} & The \textbf{complete} state in \ruta{.json}
 (data, fixed calibration, model, options, distribution). Reopen it with
 \menu{Load session…}. \\[4pt]
-\menu{File > Save fit…} & The current fit (parameters, curve,
+\menu{Results > Save fit…} & The current fit (parameters, curve,
 distribution) in text. \\[4pt]
-\menu{File > Export distribution…} & The data of the fitted distribution: $P$, its
+\menu{Results > Export distribution…} & The data of the fitted distribution: $P$, its
 $\sigma$ and, in 2D, the full map, with a summary of the fit in the header. Also
 from \menu{Save data…} in the $P(x)$ dialog. \\[4pt]
-\menu{File > Export Markdown/PDF report…} & Readable report with parameters,
+\menu{Results > Export Markdown/PDF report…} & Readable report with parameters,
 statistics and, where appropriate, the distribution table. \\[4pt]
-\menu{File > Export reduced report…} & Abbreviated version of the report. \\
+\menu{Results > Export reduced report…} & Abbreviated version of the report. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -462,7 +462,7 @@ and does not ship it: it only speaks its text format, which is not proprietary.
 
 \subsection*{Importing}
 
-\menu{File > NORMOS (.JOB) > Import NORMOS job…} reads a job and rebuilds the
+\menu{Tools > NORMOS (.JOB) > Import NORMOS job…} reads a job and rebuilds the
 model in Fitbauer's panels. \textbf{The spectrum is loaded too.} A \ruta{.JOB}
 names its files in the first four lines with no path, because NORMOS ran under
 DOS with everything in one directory; Fitbauer looks for the spectrum there,
@@ -487,7 +487,7 @@ Two families of job are recognised automatically:
 
 \subsection*{Exporting}
 
-\menu{File > NORMOS (.JOB) > Export NORMOS job…} writes the current model in
+\menu{Tools > NORMOS (.JOB) > Export NORMOS job…} writes the current model in
 NORMOS format. NORMOS has been verified to accept the file Fitbauer produces,
 reproducing the original theory with a difference of exactly zero.
 

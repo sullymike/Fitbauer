@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Manual (ES y EN) al día con los menús y lo nuevo.** Las rutas de menú
+  (`Ajuste > Fijar todos`, `Archivo > Guardar ajuste…`, `Vista > Límites…`,
+  `Archivo > NORMOS…`…) siguen la barra actual. Apartados nuevos: la ventana de
+  opciones avanzadas, la estrategia Local/Exploración con «Paso máx.», límites
+  y cotas por componente, los dos niveles del panel («Más/Menos») y los
+  candados, herramientas al día (autoajustar el residuo, fases, historial en
+  árbol, copiar resultados), «Diagnóstico del ajuste», «Modo guiado» y «Ajuste
+  en serie» con capturas (una serie sintética de temperatura: el campo sigue
+  la ley de Bloch), σ(Vmax)/σ(IS) de la calibración, α en directo y reparto del
+  área con nítidos; el anexo de la línea de comandos describe las opciones de
+  la serie (`--chain`, `--stop-on-bad`, `--meta-regex`, `--series`, `--table`).
+  PDF recompilados.
+
 - **Ayuda por los menús de verdad.** Los capítulos «Menú Archivo / Ajuste /
   Vista / Ayuda» describían la barra de antes de la v6: el ajuste guardado y los
   informes seguían en Archivo, los límites en Vista y «Menú Ajuste» mezclaba

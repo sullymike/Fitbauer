@@ -246,7 +246,11 @@ velocity is fitted (both cannot be refined at once).
 \section{Fit options}
 \label{sec:opciones-ajuste}
 
-The statistical criteria are chosen in the \menu{Fit} menu / options panel:
+The options are gathered in \menu{Fit > Advanced fit options…}, a window with
+tabs (\emph{Physical model}, \emph{Statistics}, \emph{Minimum search},
+\emph{NORMOS conventions} and \emph{Distribution}) in which each option has one
+line explaining what it does. Changes apply at once and are saved in the session.
+The statistical criteria are:
 
 \begin{itemize}[nosep]
   \item \menu{Likelihood}: \textbf{Gauss} ($\chi^2$ with the data $\sigma$) or
@@ -285,11 +289,39 @@ When \emph{Fit Vmax} is enabled, the calibration takes part in the fit; that
 is why it is worth being clear about which calibration is set (chapter~\ref{ch:calibracion}).
 \end{nota}
 
+\subsection{Strategy: Local or Exploration}
+
+Next to \boton{Fit}, the \menu{Strategy} drop-down decides how the minimum is
+searched for:
+
+\begin{itemize}[nosep]
+  \item \textbf{Local} (default): a single least-squares fit from the current
+        values, without perturbing them. It is the right choice when the starting
+        values come from external information (a known phase, a previous fit).
+        \menu{Max step} limits how far each parameter can move per step, as a
+        fraction of its bounds range; 0 = no limit.
+  \item \textbf{Exploration}: fits from your values and from several perturbed
+        starts (and, if the result is poor, a global search) and keeps the lowest
+        $\chi^2$. The live plot follows your start and, for the others, the best
+        so far.
+\end{itemize}
+
+\subsection{Limits and per-component bounds}
+
+\menu{Model > Parameter limits…} sets the minimum, maximum, step and decimals of
+each parameter: they bound the sliders \emph{and} the fit, and apply without
+restarting. To bound a parameter of \emph{one} component (for example
+$\Gamma \le 0{,}4$~mm/s for the sharp one in a mixture) there is the own bound:
+right-click on the parameter $\to$ \menu{Fit bounds…}, or the table in
+\menu{Model > Bounds per component…}. One side is enough; empty, the general bound
+applies. The label of a parameter with its own bound carries ``↔''. If a parameter
+ends at its bound, the diagnostics warn: its error is not reliable.
+
 \subsection{Constraints and physical presets}
 
-\menu{Fit > Constraints between parameters…} lets you \textbf{tie}
+\menu{Model > Constraints between parameters…} lets you \textbf{tie}
 parameters (for example, equalising linewidths between components or imposing
-intensity relations). \menu{Fit > Physical constraint presets…} applies
+intensity relations). \menu{Model > Physical constraint presets…} applies
 common sets of constraints at a glance. Reducing the number of free
 parameters stabilises the fit and avoids degeneracies.
 
@@ -313,6 +345,23 @@ first --- that is almost always the reason. These parameters used to be shown
 greyed out; they cost three rows per component without being usable, and with
 two or three components open they no longer fitted on screen.
 \end{truco}
+
+\paragraph{Two levels: ``More (n) ▸''.} Moreover, of those that can be
+fitted, $\delta$, $\dEQ$, $\BHF$, $\Gamma$, depth and the parameters of each
+relaxation type are always shown. The secondary ones (relative $\Gamma$,
+intensities, texture, $\beta/\eta/\phi$, \code{Bex}/\code{Gax}, polarisation,
+external field, Néel parameters) fold behind \boton{More (n) ▸}, but \textbf{only
+if they are fixed}: a free one is always visible, also when a session or a preset
+frees it. If you fix one that is on view, it does not vanish at once: the button
+becomes \boton{Less (n) ◂} and pressing it hides the fixed ones.
+
+\paragraph{Locks.} Each component has a lock in its header (open = all free,
+half = some fixed, closed = all fixed) that fixes at once everything fittable in
+that component; a second click leaves it as it was (what you fixed by hand is
+respected). Next to \boton{Fit} there is the same lock for everything (baseline,
+slope, saturation and active components); its label says what the click will do
+and its arrow offers \menu{Fix all} and \menu{Free all}. It is useful for fitting
+in parts: for example, fixing sextet A of magnetite and fitting B.
 
 \paragraph{Compact parameters.} \menu{View > Compact parameters} removes the
 slider from every parameter, so each takes a single row instead of two. A sextet
@@ -425,32 +474,140 @@ you are going to publish, especially if the panel warns of high correlations.
 \section{Fitting-aid tools}
 
 \begin{itemize}[nosep]
-  \item \menu{Fit > Initialise from minima} and \menu{Auto-fit from
+  \item \menu{Model > Initialise from minima} and \menu{Auto-fit from
         minima}: they detect the line positions and propose a starting
-        point. The \textbf{minima editor} also lets you \emph{curate} them
-        on the plot itself: click to add a minimum, click on a
-        marker to activate/deactivate it, and a counter of contributions per
-        minimum.
-  \item \menu{Fit > Find centre}: refines the folding centre.
-  \item \menu{Fit > Fix all} / \menu{Release all}: lock or release
-        all parameters at once.
-  \item \menu{Fit > Batch fit…}: fits a batch of spectra by
-        \emph{warm-start} (each fit starts from the previous one), ideal for
-        temperature or treatment series.
-  \item \menu{Fit > Undo fit}: reverts to the previous state.
-  \item \menu{Fit > Fit history…}: a table with the latest finished fits
-        (time, file, mode, $\chi^2_r$ and components). Each entry stores a
-        \textbf{complete session snapshot}, so \param{Restore} brings that
-        fit back in full (data, calibration, model and options). The history
-        persists across sessions and its maximum size is configurable from
-        the dialog itself.
-  \item \menu{Fit > Local Ollama AI: suggest start…}: if you have a
-        local model, it proposes initial values from a summary of the spectrum.
+        point. Several proposals are compared by BIC (the rules, and variants
+        with fewer or more components) and the best one wins. The \textbf{minima
+        editor} (\menu{Model > Edit minima…}) also lets you \emph{curate} them on
+        the plot itself: click to add a minimum, click on a marker to
+        activate/deactivate it, and a counter of contributions per minimum.
+  \item \menu{Model > Auto-fit the residual}: adds components for what the current
+        model does not explain, without touching the existing ones: it looks for
+        minima in the residual, places the new ones and fits with the previous
+        ones fixed. They are kept only if the BIC drops by at least 6.
+  \item \menu{Model > Phase prediction} (switch, off by default) and
+        \menu{Model > Identify phases…}: compare $\delta$, $\dEQ$ and $\BHF$ of
+        each component with a database of reference phases, with their
+        references. The database gives $\delta$ relative to $\alpha$-Fe; if the
+        calibration has $\delta(\alpha\text{-Fe})$ it is subtracted before
+        comparing. It is a suggestion, not an identification.
+  \item \menu{Data > Find centre}: refines the folding centre.
+  \item \menu{Model > Fix all} / \menu{Free all} and the locks
+        (§\ref{sec:params-visibles}): fix or free everything at once.
+  \item \menu{Fit > Undo fit} (\texttt{Ctrl+Z}): goes back to the values before
+        the last fit.
+  \item \menu{Fit > Fit history}: the finished fits, as a \textbf{tree}: one
+        group per spectrum and, under it, each fit hangs from the one it started
+        from. Each entry stores the complete session; restoring it and fitting
+        again opens a new branch without losing the others. Selecting an entry
+        shows what changed with respect to its parent (components, type, fixed or
+        freed parameters, constraints, bounds, options) and $\Delta\chi^2_r$. It
+        accepts a note per entry; it lives in the settings, not in the session.
+  \item \menu{Results > Copy results} (\texttt{Ctrl+Shift+C}): the parameter
+        table of the active components with errors, $\chi^2$, AIC and BIC, as
+        tab-separated text that Excel and Origin paste into columns.
+  \item \menu{Tools > Local Ollama AI: suggest start…}: if you have a local model,
+        it proposes initial values from a summary of the spectrum.
 \end{itemize}
 
 \guicap{gui_minima_editor}{Semi-manual minima editor on the plot: the
 included (red) and excluded (hollow) markers are edited with the mouse and with the
 side list.}
+
+\section{Fit diagnostics}
+\label{sec:diagnostico}
+
+After each fit, the verdict appears at the bottom left: \textbf{✓} no warnings,
+\textbf{⚠} with warnings or \textbf{✗} unreliable. Clicking it (or
+\menu{Results > Fit diagnostics…}) opens a window with one row per check:
+convergence, reduced $\chi^2$ (high, and also too low, $<0{,}7$), residual
+structure (lag-1 and runs test), errors, parameters at a bound, correlations
+$\ge 0{,}95$, which start the solution comes from, whether other starts give
+different solutions with an almost equal $\chi^2$, and whether two components have
+swapped. Each row gives the value, the (fixed) threshold, what it means and what
+to do; the verdict is the worst of all. Distribution fits also check the grid
+(weight at the edge, step versus $\Gamma$), the VBF Gaussians, the area of the
+sharp components and the globals.
+
+\section{Guided mode}
+\label{sec:modo-guiado}
+
+\menu{View > Guided mode} opens, in the \emph{Guided} tab of the left column, an
+assistant with the steps of a discrete fit (figure~\ref{fig:gui_guided_mode}). It
+is meant for people who do not know the program, but it is not a black box: it
+only calls actions that already exist, what you change elsewhere in the window
+shows in the assistant, and each step tells what it did and what it decided. The
+steps are:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Calibration}: what it fixes (\param{Vmax} and the origin of
+        $\delta$) and how to get it: a registered instrument, the web
+        calibrations or an $\alpha$-Fe fitted in the next steps.
+  \item \textbf{Spectrum}: load it; the file and its \param{Vmax} are shown.
+  \item \textbf{Components}: \boton{Detect components} tells how many minima it
+        found and how it grouped them (marked on the plot), how many proposals it
+        compared by BIC and which won. The most similar reference phase is shown
+        only if the similarity is $\ge 75$\,\%.
+  \item \textbf{Fit}: with the global lock and a line with how many parameters
+        are fitted; afterwards it tells what moved. \boton{Look for what's
+        missing} is \menu{Auto-fit the residual}.
+  \item \textbf{Is it reliable?}: the diagnostic verdict in plain language, with a
+        fix button per warning.
+  \item \textbf{Result}: type, $\delta$, $\dEQ$, $\BHF$, area (with its error) and
+        likely phase, with \boton{PDF report…} and \boton{Save session…}.
+\end{enumerate}
+
+\guicap[0.42\textwidth]{gui_guided_mode}{Guided mode after fitting the synthetic
+magnetite: each step tells what it did; step 5 summarises the diagnostics.}
+
+\section{Batch fit (series)}
+\label{sec:serie}
+
+\menu{Tools > Batch fit (series)…} opens a window to fit a series of spectra
+(temperature, field, time, repeated samples) one after another, \textbf{seeing
+each fit}. It is not modal: the main window keeps working.
+
+\begin{enumerate}[nosep]
+  \item \textbf{Files}: \boton{Add files…}, \boton{Add folder…} or drag them in.
+        They are fitted in the order of the table (\boton{Sort}: by name, by
+        metadata or reverse). The \textbf{metadata}, the axis of the plots, comes
+        from the name through a pattern (e.g.\ \code{300K}), from the measurement
+        date, or is typed by hand.
+  \item \textbf{Starting point}: the template is the model of the main window
+        (\boton{Use the window's model}). It also fixes \textbf{how the files are
+        read} (instrument, folding, \param{Vmax}…): opening another spectrum in
+        the main window no longer changes the series. Each fit starts from the
+        previous accepted one (the usual choice) or all from the template.
+  \item \textbf{Fit}: \boton{Fit step by step} fits one, shows it and waits
+        (\boton{Accept and continue}, \boton{Touch up in the window},
+        \boton{Discard and continue}); \boton{Fit all in a row} does them all and
+        can be stopped at any moment, also in the middle of a fit. The window
+        does not freeze: the iteration and the current model are shown.
+\end{enumerate}
+
+Each fit goes through the \textbf{diagnostics} (§\ref{sec:diagnostico}) and, in
+addition, those of the series: a warning if a component is left with almost no
+area ($<3$\,\%), if a field drops more than 20\,\% from the previous fit or if the
+$\chi^2_r$ jumps. If the spectrum really changes along the series (a phase appears
+or disappears), open that file in the window, change the model and, in the table,
+right-click $\to$ \menu{New template from here}: from that file on, fits start
+from the new model. If the main window is in distribution mode (1D), the series
+fits $P(\BHF)$, $P(\dEQ)$\ldots\ file by file.
+
+\guicap{gui_series_evolution}{\emph{Evolution} tab of a synthetic temperature
+series (sextet + doublet): the field follows a Bloch law and the doublet area
+grows. Click a point to see that fit.}
+
+The \emph{Fit}, \emph{All} and \emph{Evolution} tabs show each fit with its
+residual and diagnostics, all of them at once (grid, cascade or distributions) and
+the evolution of the ticked quantities against the metadata
+(figure~\ref{fig:gui_series_evolution}). \boton{Save series…} stores it as JSON to
+reopen it as it was; \boton{Save table…} writes a TSV with status, $\chi^2$,
+diagnosis, note, parameters with errors and areas; \boton{PDF report…} gathers
+the table, the cascade, the evolution with its values and one page per file. When
+quitting with unsaved series fits, you are offered to save it. Without the
+interface, \code{mossbauer\_fit\_cli.py} with several spectra does the same
+(appendix~\ref{ap:cli}).
 
 \section{Magnetic relaxation components}
 
@@ -462,7 +619,7 @@ nanoparticles near the blocking temperature:
   \item \textbf{Relaxation} and \textbf{Blume--Tjon}: line models with a
         relaxation rate $\nu$ (parameter $\log_{10}\nu$).
   \item \textbf{Néel (size)}: lognormal size distribution with anisotropy
-        $K_{\text{eff}}$ and blocking temperature; \menu{Fit > Néel global
+        $K_{\text{eff}}$ and blocking temperature; \menu{Tools > Néel global
         fit (multi-T)…} fits several temperatures at once.
 \end{itemize}
 

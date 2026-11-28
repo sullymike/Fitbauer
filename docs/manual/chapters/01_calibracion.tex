@@ -58,9 +58,18 @@ posteriores.
         moverá la \param{Vmax} (y afinará $\delta$, $\Gamma$) hasta que las seis
         líneas encajen. Ese valor de \param{Vmax} es la calibración.
   \item Marque el resultado como calibración con
-        \menu{Archivo > Usar fichero actual como calibración…}, o desde el menú
+        \menu{Datos > Usar fichero actual como calibración…}, o desde el menú
         contextual del cuadro de fichero (clic derecho).
 \end{enumerate}
+
+\begin{nota}
+La calibración guarda también sus errores, $\sigma(\text{Vmax})$ y
+$\sigma(\text{IS})$: al crearla desde un $\alpha$-Fe ajustado se rellenan con los
+del ajuste, y se ven y editan en la ventana de calibración y en el gestor de
+equipos («± —» = no consta). El $\delta$ corregido del panel de estado sale con su
+error, $\sigma^2 = \sigma_\delta^2 + \sigma_\text{IS}^2 +
+(\delta_\text{corr}\,\sigma_V/V)^2$.
+\end{nota}
 
 \begin{nota}
 Si en lugar de fijar el campo deja $\BHF$ libre, obtendrá un valor muy cercano a

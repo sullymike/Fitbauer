@@ -57,9 +57,18 @@ spectra.
         will move the \param{Vmax} (and refine $\delta$, $\Gamma$) until the six
         lines match. That \param{Vmax} value is the calibration.
   \item Mark the result as calibration with
-        \menu{File > Use current file as calibration…}, or from the context
+        \menu{Data > Use current file as calibration…}, or from the context
         menu of the file box (right click).
 \end{enumerate}
+
+\begin{nota}
+The calibration also stores its errors, $\sigma(\text{Vmax})$ and
+$\sigma(\text{IS})$: when it is created from a fitted $\alpha$-Fe they are filled
+with those of the fit, and they are shown and edited in the calibration window and
+in the instrument manager (``± —'' = not recorded). The corrected $\delta$ in the
+status panel comes with its error, $\sigma^2 = \sigma_\delta^2 +
+\sigma_\text{IS}^2 + (\delta_\text{corr}\,\sigma_V/V)^2$.
+\end{nota}
 
 \begin{nota}
 If instead of fixing the field you leave $\BHF$ free, you will obtain a value
