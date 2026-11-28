@@ -1922,5 +1922,10 @@
   "series.new_template_set": "С № {n} новый шаблон: {components}.",
   "series.new_template_dropped": "Новый шаблон у № {n} убран.",
   "series.template_from_n": "С № {n}:",
-  "series.unsaved_question": "В серии есть несохранённые подгонки.\n\nСохранить серию перед выходом?"
+  "series.unsaved_question": "В серии есть несохранённые подгонки.\n\nСохранить серию перед выходом?",
+  "series.dist_2d_unsupported": "Двумерные распределения пока нельзя подгонять в серии. Выберите одномерную форму на панели распределения и снова возьмите модель из окна.",
+  "series.template_dist": "распределение {dist} · {shape} · острые компоненты: {sharp}",
+  "series.all_distributions": "Распределения",
+  "series.no_distributions": "Подогнанных распределений пока нет.",
+  "series.dist_cascade_title": "Распределения серии со сдвигом (сверху вниз, в порядке таблицы)"
 }

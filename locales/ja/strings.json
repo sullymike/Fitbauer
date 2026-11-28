@@ -1922,5 +1922,10 @@
   "series.new_template_set": "No. {n} から新しいテンプレート：{components}。",
   "series.new_template_dropped": "No. {n} の新しいテンプレートを解除しました。",
   "series.template_from_n": "No. {n} から：",
-  "series.unsaved_question": "シリーズに保存されていないフィットがあります。\n\n終了する前にシリーズを保存しますか？"
+  "series.unsaved_question": "シリーズに保存されていないフィットがあります。\n\n終了する前にシリーズを保存しますか？",
+  "series.dist_2d_unsupported": "2D 分布はまだシリーズでフィットできません。分布パネルで 1D の形状を選び、もう一度ウィンドウのモデルを使ってください。",
+  "series.template_dist": "分布 {dist} · {shape} · シャープ成分：{sharp}",
+  "series.all_distributions": "分布",
+  "series.no_distributions": "フィット済みの分布はまだありません。",
+  "series.dist_cascade_title": "シリーズの分布（ずらして表示、上から表の順）"
 }

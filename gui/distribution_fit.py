@@ -1069,22 +1069,40 @@ class DistributionFitMixin:
             tr("diag.dist_note"), summary=gui_result.message)
         r.stats = {k: float(v) for k, v in resumen["goodness"].items()
                    if k in ("chi2", "red_chi2", "dof", "aic", "bic", "n_params")}
+        values, errors = self._distribution_values(result, resumen, pair)
+        r.values = values
+        # free_keys guía qué parámetros muestra el panel; sin esto no salía ninguno.
+        r.free_keys = list(r.values.keys())
+        r.errors = errors
+        r.correlations = resumen["correlations"]
+        r.n_starts = 1
+        self.info_panel.show_result(r)
+        if hasattr(self, "_record_fit_history") and not live:
+            self._record_fit_history("distribution", r.stats)
+        # El ajuste en serie no abre la ventana de la distribución por fichero.
+        if not getattr(self, "_series_quiet", False):
+            self._show_distribution_dialog(result)
+
+    def _distribution_values(self, result, resumen: dict, pair=("bhf", "quad")):
+        """Magnitudes de un ajuste de distribución con su σ (las del panel de
+        resultados): fondo, α, globales, media y anchura de P, componentes
+        VBF/2D, reparto de áreas… Las usan el panel y el ajuste en serie."""
         # El resultado 2D expone alpha_bhf/alpha_quad en vez de un único alpha.
         alpha_val = getattr(result, "alpha", None)
         if alpha_val is None:
             alpha_val = getattr(result, "alpha_bhf", 0.0)
-        r.values = {"baseline": result.baseline, "slope": result.slope, "alpha": alpha_val}
+        values = {"baseline": result.baseline, "slope": result.slope, "alpha": alpha_val}
         # Criterio de suavizado de NORMOS-DIST (≈ χ²/N), para quien viene de él.
         hr = resumen["goodness"].get("hesse_ruebartsch")
         if hr is not None:
-            r.values[tr("rep.hesse_ruebartsch")] = hr
+            values[tr("rep.hesse_ruebartsch")] = hr
         # Pendientes de correlación δ(H)/ΔEQ(H): solo si la forma las usó (≠ 0).
         dsl = float(getattr(result, "delta_slope", 0.0) or 0.0)
         qsl = float(getattr(result, "quad_slope", 0.0) or 0.0)
         if dsl:
-            r.values["delta_slope"] = dsl
+            values["delta_slope"] = dsl
         if qsl:
-            r.values["quad_slope"] = qsl
+            values["quad_slope"] = qsl
         # Componentes VBF: A_k ya es el área de cada gaussiana (gauss_weights está
         # normalizada a área unidad); mostramos área y su % relativo (A_k/ΣA) por sitio.
         vbf = getattr(result, "vbf_components", None)
@@ -1094,11 +1112,11 @@ class DistributionFitMixin:
                 try:
                     a, mu, sg = comp
                     a = max(float(a), 0.0)
-                    r.values[f"vbf{i}_area"] = a
-                    r.values[f"vbf{i}_area%"] = (100.0 * a / area_tot) if area_tot > 0 else 0.0
-                    r.values[f"vbf{i}_mu"] = float(mu)
+                    values[f"vbf{i}_area"] = a
+                    values[f"vbf{i}_area%"] = (100.0 * a / area_tot) if area_tot > 0 else 0.0
+                    values[f"vbf{i}_mu"] = float(mu)
                     # σ de cada gaussiana junto a su μ (antes solo salía μ).
-                    r.values[f"vbf{i}_sigma"] = float(sg)
+                    values[f"vbf{i}_sigma"] = float(sg)
                 except Exception:
                     pass
         # Gaussianas 2D: área, % y centro (μx, μy) de cada una.
@@ -1106,53 +1124,45 @@ class DistributionFitMixin:
         if vbf2d:
             area_tot = sum(c[0] for c in vbf2d)
             for i, (a, mx, my, _sx, _sy, rho) in enumerate(vbf2d, start=1):
-                r.values[f"g{i}_area%"] = (100.0 * a / area_tot) if area_tot > 0 else 0.0
-                r.values[f"g{i}_mu_{pair[0]}"] = float(mx)
-                r.values[f"g{i}_mu_{pair[1]}"] = float(my)
-                r.values[f"g{i}_rho"] = float(rho)
+                values[f"g{i}_area%"] = (100.0 * a / area_tot) if area_tot > 0 else 0.0
+                values[f"g{i}_mu_{pair[0]}"] = float(mx)
+                values[f"g{i}_mu_{pair[1]}"] = float(my)
+                values[f"g{i}_rho"] = float(rho)
         for lbl, _idx, _area, pct in (getattr(result, "area_split", None) or ()):
-            r.values[tr("info.area_pct_of", label=lbl)] = pct
+            values[tr("info.area_pct_of", label=lbl)] = pct
         if getattr(result, "binomial_start", None) is not None:
-            r.values["binom_conc%"] = 100.0 * float(result.fitted_dist_p)
-            r.values["binom_start"] = float(result.binomial_start)
-            r.values["binom_step"] = float(result.binomial_step)
+            values["binom_conc%"] = 100.0 * float(result.fitted_dist_p)
+            values["binom_start"] = float(result.binomial_start)
+            values["binom_step"] = float(result.binomial_step)
         # Czjzek: escala σ del desorden y ΔEQ₀ del entorno ordenado (extendido).
-        czjzek_errors = {}
+        errors = {}
         for key in ("czjzek_sigma", "czjzek_delta0"):
             val = getattr(result, key, None)
             if val is not None:
-                r.values[key] = float(val)
+                values[key] = float(val)
                 err = getattr(result, f"{key}_err", None)
                 if err is not None:
-                    czjzek_errors[key] = float(err)
+                    errors[key] = float(err)
         # Globales (δ, ΔEQ, Γ, κ) y media/anchura de P, con su σ: son las
         # magnitudes entre las que se dan las correlaciones de debajo.
         for f in resumen["globals"]:
-            r.values[f["label"]] = f["value"]
+            values[f["label"]] = f["value"]
             if f["sigma"]:
-                czjzek_errors[f["label"]] = f["sigma"]
+                errors[f["label"]] = f["sigma"]
         m = resumen["moments"]
         if m and not resumen["is_2d"]:
             short = {"bhf": "BHF", "quad": "ΔEQ", "delta": "IS"}.get(
                 resumen["variable"], resumen["variable"])
             for mk, lbl in (("mean", tr("info.p_mean", var=short)),
                             ("std", tr("info.p_width", var=short))):
-                r.values[lbl] = m[mk]
+                values[lbl] = m[mk]
                 if m.get(f"{mk}_sigma"):
-                    czjzek_errors[lbl] = m[f"{mk}_sigma"]
+                    errors[lbl] = m[f"{mk}_sigma"]
             # Forma de P frente a una gaussiana, como en NORMOS (sin error).
             for mk, clave in (("skew", "info.p_skew"), ("kurtosis", "info.p_kurtosis")):
                 if mk in m:
-                    r.values[tr(clave, var=short)] = m[mk]
-        # free_keys guía qué parámetros muestra el panel; sin esto no salía ninguno.
-        r.free_keys = list(r.values.keys())
-        r.errors = czjzek_errors
-        r.correlations = resumen["correlations"]
-        r.n_starts = 1
-        self.info_panel.show_result(r)
-        if hasattr(self, "_record_fit_history") and not live:
-            self._record_fit_history("distribution", r.stats)
-        self._show_distribution_dialog(result)
+                    values[tr(clave, var=short)] = m[mk]
+        return values, errors
 
     def _outer_for_diagnostics(self, outer_specs, fitted_x, sharp_indices) -> list:
         """(rótulo, valor, cota_inf, cota_sup) de cada parámetro del bucle externo."""

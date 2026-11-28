@@ -4664,3 +4664,61 @@ def test_serie_sin_guardar_avisa_al_cerrar(make_window, app, tmp_path, monkeypat
     sw._set_status(0, "rejected")
     assert sw.has_unsaved()
     sw.mark_saved()
+
+
+def test_serie_de_distribuciones(make_window, app, tmp_path):
+    """Con la ventana en modo distribución, la serie ajusta P(BHF) (con su
+    nítido) fichero a fichero en la ventana principal, sin abrir el diálogo de
+    la distribución: guarda magnitudes con σ, diagnóstico, curvas y P(x), la
+    evolución marca la media y la anchura de P, «Todos» dibuja las
+    distribuciones y la serie se guarda y se reabre en modo distribución."""
+    import shutil
+    from pathlib import Path
+    from mossbauer_i18n import tr
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (10, 20):
+        shutil.copy(root / "sintetico_dist_bhf_nitido.adt", tmp_path / f"d_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "sintetico_dist_bhf_nitido.adt")
+    w.load_session_file(root / "sintetico_dist_bhf_nitido_session.json")
+    assert w.is_distribution_mode
+    w.mark_saved()
+    dialogs = []
+    w._show_distribution_dialog = lambda r: dialogs.append(r)
+    w.on_batch_fit()
+    sw = w._series_window
+    assert sw.mode == "distribution" and sw.template_payload
+    assert "P(BHF)" in sw.template_label.text()
+    sw.add_paths(sorted(tmp_path.glob("*.adt")))
+    sw._sort("meta")
+    sw._start(step=False)
+    for _ in range(100):
+        app.processEvents()
+    assert [e["status"] for e in sw.entries] == ["ok", "ok"], [e.get("error") for e in sw.entries]
+    assert dialogs == []                         # sin la ventana de la distribución
+    e = sw.entries[1]
+    assert e["kind"] == "distribution" and e["start_from"] == {"origin": "previous", "j": 0}
+    mean = tr("info.p_mean", var="BHF")
+    assert mean in e["result"]["values"]
+    assert e["result"]["curves"]["x"] and e["result"]["verdict"] in ("ok", "warn", "fail")
+    v, y, rec = sw.curves(e)
+    assert len(rec.model_dense) == len(y) and rec.components
+    sw._show(1)
+    assert sw.dist_canvas.isVisible() or not sw.isVisible()
+    assert mean in sw._info_html(e)
+    sw.tabs.setCurrentIndex(2)
+    assert mean in sw.selected_keys()
+    sw.tabs.setCurrentIndex(1)
+    sw.all_mode.setCurrentIndex(sw.all_mode.findData("dist"))
+    assert sw._all_axes
+    data = sw.series_dict()
+    assert data["options"]["mode"] == "distribution"
+    assert data["entries"][0]["payload"] and data["entries"][0]["kind"] == "distribution"
+    out = tmp_path / "s.json"
+    sw.save_series(out)
+    sw.entries = []
+    sw.mode = "discrete"
+    sw.load_series(out)
+    assert sw.mode == "distribution" and sw.entries[1]["result"]["curves"]["p"]
+    w.mark_saved()
+    sw.mark_saved()

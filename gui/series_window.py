@@ -12,6 +12,7 @@ import copy
 import html
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -76,6 +77,10 @@ class SeriesWindow(QtWidgets.QDialog):
         self.template = None            # core.session.ModelState
         self.template_source = ""
         self.reading: SeriesReading | None = None   # cómo se leen sus ficheros
+        # Modo de la serie, fijado con la plantilla: «discrete» (ModelState) o
+        # «distribution» (la sesión de la ventana: forma, α, nítidos…).
+        self.mode = "discrete"
+        self.template_payload: dict | None = None
         self.current: int | None = None
         self._queue: list[int] = []
         self._running = False
@@ -304,6 +309,13 @@ class SeriesWindow(QtWidgets.QDialog):
         self.fit_canvas = SpectrumCanvas(w)
         self.fit_canvas.setMinimumHeight(320)
         v.addWidget(self.fit_canvas, 3)
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        self.dist_fig = Figure(figsize=(6, 1.8), dpi=100, constrained_layout=True)
+        self.dist_canvas = FigureCanvasQTAgg(self.dist_fig)
+        self.dist_canvas.setMinimumHeight(150)
+        self.dist_canvas.setVisible(False)
+        v.addWidget(self.dist_canvas, 1)
         self.fit_info = QtWidgets.QTextBrowser()
         self.fit_info.setOpenExternalLinks(False)
         v.addWidget(self.fit_info, 2)
@@ -450,9 +462,48 @@ class SeriesWindow(QtWidgets.QDialog):
             self.reading = self.win._series_reading()
         except Exception:
             self.reading = None
+        self.mode, self.template_payload = "discrete", None
+        if getattr(self.win, "is_distribution_mode", False):
+            if self._window_dist_is_2d():
+                self.template = None
+                if not quiet:
+                    QtWidgets.QMessageBox.information(self, tr("msg.batch_title"),
+                                                      tr("series.dist_2d_unsupported"))
+                self._refresh_template_label()
+                return
+            self.mode = "distribution"
+            self.template_payload = self._window_payload()
         if not quiet:
             self.progress.setText(tr("series.template_taken"))
         self._refresh_template_label()
+
+    def _window_dist_is_2d(self) -> bool:
+        try:
+            from gui.distribution_fit import is_2d_shape
+            st = self.win.dist_panel.to_view_state(variable=self.win.dist_variable)
+            return bool(is_2d_shape(st.shape))
+        except Exception:
+            return False
+
+    def _window_payload(self) -> dict:
+        """Sesión de la ventana (lo que hace falta para repetir su ajuste de
+        distribución en otro fichero), sin las cuentas del espectro."""
+        p = copy.deepcopy(self.win._session_payload())
+        p["counts"] = None
+        return p
+
+    def _dist_template_text(self) -> str:
+        p = self.template_payload or {}
+        var = {"bhf": "P(BHF)", "quad": "P(ΔEQ)", "delta": "P(IS)"}.get(
+            getattr(self.win, "dist_variable", "bhf"), "P(BHF)")
+        try:
+            from gui.distribution_panel import DistributionPanel
+            shape = DistributionPanel.shape_label(
+                self.win.dist_panel.to_view_state(variable=self.win.dist_variable).shape)
+        except Exception:
+            shape = ""
+        sharp = self._components_text(self.template) if self.template is not None else "—"
+        return tr("series.template_dist", dist=var, shape=shape, sharp=sharp) if p else "—"
 
     def _reading(self) -> SeriesReading:
         if self.reading is None:
@@ -501,8 +552,10 @@ class SeriesWindow(QtWidgets.QDialog):
             return
         src = (tr("series.template_from", name=html.escape(self.template_source))
                if self.template_source else tr("series.template_from_window"))
+        what = (self._dist_template_text() if self.mode == "distribution"
+                else self._components_text(self.template))
         self.template_label.setText(
-            tr("series.template_text", components=html.escape(self._components_text(self.template)),
+            tr("series.template_text", components=html.escape(what),
                source=src)
             + "".join(f"<br><b>{tr('series.template_from_n', n=k + 1)}</b> "
                       f"{html.escape(self._components_text(e['new_template']))}"
@@ -540,6 +593,10 @@ class SeriesWindow(QtWidgets.QDialog):
                        if e["status"] in ("pending", "failed", "review")]
         if not indices:
             self.progress.setText(tr("series.nothing_pending"))
+            return
+        if self.mode == "distribution" and not self.win.confirm_discard():
+            # Cada fichero se ajusta EN la ventana principal: lo que tenga
+            # abierto se sustituye.
             return
         self._queue = list(indices)
         self._total = len(indices)
@@ -635,6 +692,9 @@ class SeriesWindow(QtWidgets.QDialog):
         aceptado (o la plantilla, según la opción). Mientras ajusta, la ventana
         responde y «Parar» corta el ajuste (el fichero queda pendiente)."""
         self.mark_dirty()
+        if self.mode == "distribution":
+            self._fit_entry_dist(i, review=review, from_window=start is not None)
+            return
         e = self.entries[i]
         self._abort = False
         try:
@@ -663,6 +723,110 @@ class SeriesWindow(QtWidgets.QDialog):
             self._stop = True
         except Exception as exc:
             e.update(result=None, error=f"{type(exc).__name__}: {exc}", status="failed")
+
+    # ── Distribuciones (en la ventana principal) ────────────────────────
+    def _dist_start(self, i: int):
+        """Sesión de partida: la del anterior aceptado (sus globales y
+        nítidos ajustados) o la de la plantilla."""
+        if self._chain_mode() == CHAIN_PREVIOUS:
+            for j in range(i - 1, -1, -1):
+                e = self.entries[j]
+                if e["status"] == "ok" and e.get("payload"):
+                    return e["payload"], "previous", j
+        return self.template_payload, "template", None
+
+    def _run_window_dist_fit(self):
+        """Ajuste de distribución de la ventana, sin abrir su ventana de la
+        distribución. Devuelve el resultado o ``None`` si se canceló."""
+        win = self.win
+        before = win.runtime_results.distribution_result
+        win._series_quiet = True
+        try:
+            win.on_fit_distribution()
+        finally:
+            win._series_quiet = False
+        res = win.runtime_results.distribution_result
+        return None if (res is None or res is before) else res
+
+    def _fit_entry_dist(self, i: int, *, review: bool = False,
+                        from_window: bool = False) -> None:
+        """Ajuste de distribución del fichero ``i`` con el ajuste de la
+        ventana principal: se abre allí con la sesión de partida, se ajusta
+        (con su diálogo de progreso y su «Cancelar») y se recoge el resultado."""
+        e = self.entries[i]
+        win = self.win
+        try:
+            if not from_window:
+                start, origin, j = self._dist_start(i)
+                payload = copy.deepcopy(start)
+                payload.update(file_path=str(e["path"]), file_name=e["path"].name,
+                               counts=None)
+                win._apply_session_payload(payload)
+                e["start_from"] = {"origin": origin, "j": j}
+            else:
+                e["start_from"] = {"origin": "window", "j": None}
+            res = self._run_window_dist_fit()
+            if res is None:
+                if e["status"] not in ("ok", "review"):
+                    e["status"] = "pending"
+                self._stop = True
+                return
+            e.update(result=self._dist_result(res), payload=self._window_payload(),
+                     model=None, kind="distribution", error=None, data=None,
+                     status="review" if review else "ok")
+            win.mark_saved()
+        except Exception as exc:
+            e.update(result=None, error=f"{type(exc).__name__}: {exc}", status="failed")
+
+    def _dist_result(self, res) -> dict:
+        """Lo que la serie guarda de un ajuste de distribución: magnitudes con
+        su σ (las del panel de resultados), bondad, diagnóstico y las curvas
+        (datos, modelo, subespectros y P) para verlo sin volver a ajustar."""
+        from core.fit_diagnostics import diagnose_distribution, verdict
+        win = self.win
+        resumen = win._distribution_summary(res)
+        gv = getattr(res, "global_values", None) or {}
+        checks = diagnose_distribution(res, resumen, outer=gv.get("outer"),
+                                       budget_exhausted=bool(gv.get("budget_exhausted")))
+        values, errors = win._distribution_values(res, resumen,
+                                                  getattr(win, "dist_pair", ("bhf", "quad")))
+
+        def num(x):
+            try:
+                x = float(x)
+            except (TypeError, ValueError):
+                return None
+            return x if np.isfinite(x) else None
+        values = {k: num(x) for k, x in values.items() if num(x) is not None}
+        errors = {k: num(x) for k, x in errors.items() if num(x) is not None}
+        gui = win.runtime_results.gui_result
+        comps = []
+        render = getattr(gui, "render", None)
+        for idx, lbl, yy in (getattr(render, "components", None) or []):
+            comps.append([int(idx), str(lbl), np.asarray(yy, float).tolist()])
+        p_sigma = getattr(res, "probability_sigma", None)
+        curves = {
+            "v": np.asarray(win.file.velocity, float).tolist(),
+            "y": np.asarray(win.file.y_data, float).tolist(),
+            "model": np.asarray(res.fitted_curve, float).tolist(),
+            "components": comps,
+            "x": np.asarray(res.bhf_centers, float).tolist(),
+            "p": np.asarray(res.probability, float).tolist(),
+            "p_sigma": None if p_sigma is None else np.asarray(p_sigma, float).tolist(),
+            "variable": resumen.get("variable", "bhf"),
+        }
+        return {
+            "values": values, "errors": errors,
+            "stats": {k: float(x) for k, x in resumen["goodness"].items()
+                      if k in ("chi2", "red_chi2", "dof", "aic", "bic", "n_params")},
+            "free_keys": list(values), "verdict": verdict(checks),
+            "diagnostics": [
+                {"check": c.key, "status": c.status, "title": c.title, "value": c.value,
+                 "threshold": c.threshold, "meaning": c.meaning, "action": c.action}
+                for c in checks],
+            "areas": None, "area_errors": None, "success": bool(res.success),
+            "curves": curves,
+        }
 
     def _await(self, i: int) -> None:
         self._awaiting = i
@@ -717,7 +881,16 @@ class SeriesWindow(QtWidgets.QDialog):
         e = self.entries[i]
         win = self.win
         try:
-            if e.get("model") is not None:
+            if e.get("kind") == "distribution" and e.get("payload"):
+                payload = copy.deepcopy(e["payload"])
+                payload.update(file_path=str(e["path"]), file_name=e["path"].name,
+                               counts=None)
+                win._apply_session_payload(payload)
+                # Se repite su ajuste para que la ventana lo enseñe (mismo
+                # punto de partida: mismo resultado).
+                self._run_window_dist_fit()
+                win.mark_saved()
+            elif e.get("model") is not None:
                 payload = win._session_payload()
                 payload["file_path"] = str(e["path"])
                 payload["file_name"] = e["path"].name
@@ -806,6 +979,10 @@ class SeriesWindow(QtWidgets.QDialog):
     def _ensure_data(self, e: dict) -> bool:
         if e.get("data") is not None:
             return True
+        c = (e.get("result") or {}).get("curves")
+        if c:
+            e["data"] = (np.asarray(c["v"]), np.asarray(c["y"]), None)
+            return True
         try:
             _vmax, _cal, prep = self.prepare(e["path"])
         except Exception:
@@ -815,6 +992,14 @@ class SeriesWindow(QtWidgets.QDialog):
 
     def curves(self, e: dict):
         """Datos, modelo, subespectros y residuo de un fichero ajustado."""
+        c = (e.get("result") or {}).get("curves")
+        if c:
+            # Distribución: las curvas que dio su ajuste (en los puntos).
+            v, y, model = (np.asarray(c[k], float) for k in ("v", "y", "model"))
+            comps = [SimpleNamespace(idx=int(idx), kind=str(lbl), y=np.asarray(yy, float))
+                     for idx, lbl, yy in c.get("components") or []]
+            return v, y, SimpleNamespace(model_dense=model, model_v=v,
+                                         residual=y - model, components=comps)
         from core.constants import sextet_pattern
         from core.fit_engine import Component
         from core.reconstruction import reconstruct_discrete_model
@@ -869,7 +1054,29 @@ class SeriesWindow(QtWidgets.QDialog):
         if not drawn:
             self.fit_canvas.fig.clf()
             self.fit_canvas.draw_idle()
+        self._draw_entry_distribution(e)
         self.fit_info.setHtml(self._info_html(e))
+
+    def _draw_entry_distribution(self, e: dict) -> None:
+        c = (e.get("result") or {}).get("curves")
+        show = bool(c and c.get("x"))
+        self.dist_canvas.setVisible(show or self.mode == "distribution")
+        fig = self.dist_fig
+        fig.clf()
+        if show:
+            ax = fig.add_subplot(1, 1, 1)
+            x, p = np.asarray(c["x"], float), np.asarray(c["p"], float)
+            if c.get("p_sigma"):
+                ps = np.asarray(c["p_sigma"], float)
+                ax.fill_between(x, p - ps, p + ps, step="mid", color="#2563eb", alpha=0.2, lw=0)
+            ax.step(x, p, where="mid", color="#2563eb", lw=1.4)
+            var = c.get("variable", "bhf")
+            ax.set_xlabel({"bhf": "BHF (T)", "quad": "ΔEQ (mm/s)",
+                           "delta": "IS (mm/s)"}.get(var, var), fontsize=8)
+            ax.set_ylabel("P", fontsize=8)
+            ax.tick_params(labelsize=7)
+            ax.grid(True, alpha=0.25)
+        self.dist_canvas.draw_idle()
 
     def _render(self, v, y, rec) -> None:
         canvas = self.fit_canvas
@@ -944,8 +1151,22 @@ class SeriesWindow(QtWidgets.QDialog):
             return tr("series.from_window")
         return ""
 
+    def _dist_table(self, e: dict) -> str:
+        res = e.get("result") or {}
+        vals, errs = res.get("values") or {}, res.get("errors") or {}
+        rows = []
+        for k, x in vals.items():
+            err = errs.get(k)
+            txt = _fmt(x, 4) + (f" ± {_fmt(err, 2)}" if err else "")
+            rows.append(f"<tr><td>{html.escape(str(k))}</td><td align='right'>{txt}</td></tr>")
+        return ("<table cellspacing='0' cellpadding='3' border='1' "
+                "style='border-collapse:collapse;border-color:#cbd5e1'>" + "".join(rows)
+                + "</table>") if rows else ""
+
     def _params_table(self, e: dict) -> str:
         res, model = e.get("result") or {}, e.get("model")
+        if e.get("kind") == "distribution":
+            return self._dist_table(e)
         if model is None:
             return ""
         vals, errs = res.get("values") or {}, res.get("errors") or {}
@@ -1080,6 +1301,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self.btn_open.setEnabled(has and (not running or awaiting))
         self.btn_take.setEnabled(has and (not running or awaiting)
                                  and (self.entries[self.current].get("model") is not None
+                                      or self.entries[self.current].get("payload") is not None
                                       or self._window_has(self.current)))
 
     # ── Todos los espectros ─────────────────────────────────────────────
@@ -1093,6 +1315,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self.all_mode = QtWidgets.QComboBox()
         self.all_mode.addItem(tr("series.all_grid"), "grid")
         self.all_mode.addItem(tr("series.all_cascade"), "cascade")
+        self.all_mode.addItem(tr("series.all_distributions"), "dist")
         self.all_mode.currentIndexChanged.connect(self._on_all_mode)
         row.addWidget(self.all_mode)
         self.all_components = QtWidgets.QCheckBox(tr("series.show_components"))
@@ -1137,6 +1360,10 @@ class SeriesWindow(QtWidgets.QDialog):
             return
         comps_on = self.all_components.isChecked()
         palette = s.get("components_palette") or ("#10b981", "#f59e0b", "#8b5cf6")
+        if self.all_mode.currentData() == "dist":
+            self._draw_all_distributions(fig, idxs)
+            self.all_canvas.draw_idle()
+            return
         if self.all_mode.currentData() == "grid":
             n = len(idxs)
             ncols = int(np.ceil(np.sqrt(n))) if n > 2 else n
@@ -1179,6 +1406,40 @@ class SeriesWindow(QtWidgets.QDialog):
             ax.set_title(tr("series.cascade_title"), fontsize=10)
             ax.grid(True, alpha=0.25)
         self.all_canvas.draw_idle()
+
+    def _draw_all_distributions(self, fig, idxs) -> None:
+        """P(x) de cada fichero, desplazadas en vertical (de arriba abajo en el
+        orden de la tabla), con su metadato y su banda de σ si la hay."""
+        rows = [(i, (self.entries[i].get("result") or {}).get("curves")) for i in idxs]
+        rows = [(i, c) for i, c in rows if c and c.get("x")]
+        self.all_canvas.setMinimumHeight(max(380, 60 * len(rows) + 120))
+        ax = fig.add_subplot(1, 1, 1)
+        if not rows:
+            ax.text(0.5, 0.5, tr("series.no_distributions"), ha="center", va="center",
+                    transform=ax.transAxes, color="#64748b")
+            ax.set_axis_off()
+            return
+        peak = max(float(np.nanmax(c["p"])) for _i, c in rows) or 1.0
+        cmap = __import__("matplotlib").colormaps["viridis"]
+        for k, (i, c) in enumerate(rows):
+            e = self.entries[i]
+            x, p = np.asarray(c["x"], float), np.asarray(c["p"], float)
+            off = -k * peak * 1.15
+            col = cmap(0.1 + 0.8 * k / max(1, len(rows) - 1))
+            if c.get("p_sigma"):
+                ps = np.asarray(c["p_sigma"], float)
+                ax.fill_between(x, p - ps + off, p + ps + off, color=col, alpha=0.2, lw=0)
+            ax.step(x, p + off, where="mid", color=col, lw=1.3)
+            self._all_axes.setdefault(ax, i)
+            meta = _meta_text(e.get("metadata"))
+            ax.annotate(meta or e["path"].stem, xy=(1.0, off), xycoords=("axes fraction", "data"),
+                        xytext=(4, 2), textcoords="offset points", fontsize=8,
+                        color=self._entry_color(e))
+        var = rows[0][1].get("variable", "bhf")
+        ax.set_xlabel({"bhf": "BHF (T)", "quad": "ΔEQ (mm/s)", "delta": "IS (mm/s)"}.get(var, var))
+        ax.set_yticks([])
+        ax.set_title(tr("series.dist_cascade_title"), fontsize=10)
+        ax.grid(True, alpha=0.25)
 
     def _entry_color(self, e: dict) -> str:
         v = (e.get("result") or {}).get("verdict")
@@ -1295,7 +1556,15 @@ class SeriesWindow(QtWidgets.QDialog):
         return self._param_label(key)
 
     def _default_keys(self, keys: list[str]) -> set[str]:
-        """Lo que se marca de entrada: áreas, δ, ΔEQ y BHF libres."""
+        """Lo que se marca de entrada: áreas, δ, ΔEQ y BHF libres; en una
+        distribución, la media y la anchura de P y el reparto de áreas."""
+        if self.mode == "distribution":
+            wanted = set()
+            for short in ("BHF", "ΔEQ", "IS"):
+                wanted.add(tr("info.p_mean", var=short))
+                wanted.add(tr("info.p_width", var=short))
+            pre = tr("info.area_pct_of", label="\x00").split("\x00")[0]
+            return {k for k in keys if k in wanted or (pre and k.startswith(pre))}
         return {k for k in keys if k.startswith("area_")
                 or k.split("_", 1)[-1] in ("delta", "quad", "bhf")}
 
@@ -1398,6 +1667,8 @@ class SeriesWindow(QtWidgets.QDialog):
                     ax.scatter([px[j]], [py[j]], s=110, facecolors="none",
                                edgecolors="#2563eb", linewidths=1.6, zorder=3)
             ax.set_ylabel(self.key_label(k), fontsize=8)
+            # Sin «+1.48e1» encima del eje: el valor se lee tal cual.
+            ax.ticklabel_format(axis="y", useOffset=False)
             ax.tick_params(labelsize=7)
             ax.grid(True, alpha=0.3)
         for ax in axes[-ncols:]:
@@ -1469,6 +1740,7 @@ class SeriesWindow(QtWidgets.QDialog):
         m.addSeparator()
         a = m.addAction(tr("series.menu_new_template"), lambda: self.new_template_here(row))
         a.setToolTip(tr("series.menu_new_template_tip"))
+        a.setEnabled(self.mode == "discrete")
         if self.entries[row].get("new_template") is not None:
             m.addAction(tr("series.menu_drop_template"), lambda: self.drop_template_here(row))
         m.setToolTipsVisible(True)
@@ -1529,7 +1801,8 @@ class SeriesWindow(QtWidgets.QDialog):
                 "meta_source": self.meta_source.currentData(),
                 "regex": self.regex_edit.text(),
                 "template_source": self.template_source,
-                "reading": self.reading.to_dict() if self.reading is not None else None}
+                "reading": self.reading.to_dict() if self.reading is not None else None,
+                "mode": self.mode, "template_payload": self.template_payload}
 
     def _apply_options(self, o: dict) -> None:
         (self.chain_tpl if o.get("chain") == CHAIN_TEMPLATE else self.chain_prev).setChecked(True)
@@ -1541,6 +1814,8 @@ class SeriesWindow(QtWidgets.QDialog):
             self.regex_edit.setText(str(o["regex"]))
         self.template_source = str(o.get("template_source") or "")
         self.reading = SeriesReading.from_dict(o.get("reading")) or self.reading
+        self.mode = o.get("mode") or "discrete"
+        self.template_payload = o.get("template_payload")
 
     def series_dict(self) -> dict:
         entries = [dict(e, note=e.get("note", "")) for e in self.entries]

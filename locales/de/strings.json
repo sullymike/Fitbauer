@@ -1922,5 +1922,10 @@
   "series.new_template_set": "Ab Nr. {n} neue Vorlage: {components}.",
   "series.new_template_dropped": "Neue Vorlage bei Nr. {n} entfernt.",
   "series.template_from_n": "Ab Nr. {n}:",
-  "series.unsaved_question": "Die Serie hat ungespeicherte Anpassungen.\n\nMöchten Sie die Serie vor dem Beenden speichern?"
+  "series.unsaved_question": "Die Serie hat ungespeicherte Anpassungen.\n\nMöchten Sie die Serie vor dem Beenden speichern?",
+  "series.dist_2d_unsupported": "2D-Verteilungen können noch nicht in einer Serie angepasst werden. Wählen Sie im Verteilungsfeld eine 1D-Form und übernehmen Sie das Modell des Fensters erneut.",
+  "series.template_dist": "Verteilung {dist} · {shape} · scharfe Komponenten: {sharp}",
+  "series.all_distributions": "Verteilungen",
+  "series.no_distributions": "Noch keine angepassten Verteilungen.",
+  "series.dist_cascade_title": "Verteilungen der Serie, versetzt (von oben nach unten, in Tabellenreihenfolge)"
 }

@@ -1922,5 +1922,10 @@
   "series.new_template_set": "从第 {n} 个起使用新模板：{components}。",
   "series.new_template_dropped": "已去掉第 {n} 个的新模板。",
   "series.template_from_n": "从第 {n} 个起：",
-  "series.unsaved_question": "系列中有未保存的拟合。\n\n退出前要保存系列吗？"
+  "series.unsaved_question": "系列中有未保存的拟合。\n\n退出前要保存系列吗？",
+  "series.dist_2d_unsupported": "二维分布暂不能在系列中拟合。请在分布面板中选择一维形状，然后重新使用窗口的模型。",
+  "series.template_dist": "分布 {dist} · {shape} · 尖锐分量：{sharp}",
+  "series.all_distributions": "分布",
+  "series.no_distributions": "尚无已拟合的分布。",
+  "series.dist_cascade_title": "系列的分布（错开显示，自上而下按表格顺序）"
 }

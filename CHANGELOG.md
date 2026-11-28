@@ -2,6 +2,26 @@
 
 ## Sin publicar
 
+- **Ajuste en serie de distribuciones.** Con la ventana en modo distribución
+  (1D: Histograma, Gaussiana, VBF, Binomial, Fija…, con o sin nítidos), la
+  plantilla de la serie es la sesión de la ventana y cada fichero se ajusta
+  con el ajuste de distribución de la ventana principal (su diálogo de
+  progreso y su «Cancelar»), partiendo del anterior aceptado o de la
+  plantilla, sin abrir la ventana de la distribución en cada uno.
+  - De cada ajuste se guardan las magnitudes del panel de resultados con su
+    σ (media y anchura de P, globales, reparto de áreas…), la bondad, el
+    diagnóstico de la distribución, las curvas y P(x): se ven sin volver a
+    ajustar y se guardan con la serie.
+  - Pestaña Ajuste: espectro con la envolvente de la distribución y los
+    nítidos, y P(x) con su banda debajo. «Todos» añade la disposición
+    «Distribuciones» (todas las P desplazadas). La evolución marca de entrada
+    la media y la anchura de P y el reparto de áreas.
+  - Como se usa la ventana principal, antes de empezar se pregunta si hay
+    trabajo sin guardar en ella. Las distribuciones 2D aún no admiten serie.
+  - Las magnitudes del panel de una distribución salen de un método común
+    (`_distribution_values`), el mismo para el panel y la serie.
+  - En la evolución, el eje y ya no usa la notación «+1.48e1».
+
 - **CLI de series con el mismo camino que la ventana.** `mossbauer_fit_cli.py`
   con varios espectros usa ahora `HeadlessSession.fit_series` (el núcleo de
   la ventana de la serie): cada fila trae el veredicto, el diagnóstico, los

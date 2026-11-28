@@ -1922,5 +1922,10 @@
   "series.new_template_set": "From no. {n}, new template: {components}.",
   "series.new_template_dropped": "New template removed from no. {n}.",
   "series.template_from_n": "From no. {n}:",
-  "series.unsaved_question": "The series has unsaved fits.\n\nDo you want to save the series before quitting?"
+  "series.unsaved_question": "The series has unsaved fits.\n\nDo you want to save the series before quitting?",
+  "series.dist_2d_unsupported": "2D distributions cannot be fitted in a series yet. Choose a 1D shape in the distribution panel and take the window's model again.",
+  "series.template_dist": "distribution {dist} · {shape} · sharp: {sharp}",
+  "series.all_distributions": "Distributions",
+  "series.no_distributions": "No fitted distributions yet.",
+  "series.dist_cascade_title": "Distributions of the series, offset (top to bottom, in table order)"
 }

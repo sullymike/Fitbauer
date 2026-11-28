@@ -418,7 +418,9 @@ def series_columns(rows: list[dict]) -> list[str]:
         # Globales primero; luego por componente, en el orden de los paneles.
         m = re.fullmatch(r"s(\d+)_(\w+)", k)
         if not m:
-            return (0, 0, 0, k)
+            # Globales (y las magnitudes de una distribución) en el orden en
+            # que aparecen, que es el del panel de resultados.
+            return (0, keys.index(k), 0, "")
         n = m.group(2)
         return (1, int(m.group(1)), names.index(n) if n in names else len(names), n)
     if not rows:
@@ -467,6 +469,8 @@ def series_to_dict(template, entries: list[dict], options: dict) -> dict:
             "calibration": e.get("calibration"),
             "new_template": ms(e.get("new_template")),
             "start_from": e.get("start_from"),
+            "kind": e.get("kind", "discrete"),
+            "payload": e.get("payload"),
         } for e in entries],
     }
 
@@ -508,5 +512,7 @@ def series_from_dict(data: dict, general_bounds: dict | None = None):
             "calibration": e.get("calibration"),
             "new_template": model_from_dict(e.get("new_template"), general_bounds),
             "start_from": e.get("start_from"),
+            "kind": e.get("kind", "discrete"),
+            "payload": e.get("payload"),
         })
     return template, entries, dict(data.get("options") or {})

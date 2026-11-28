@@ -1922,5 +1922,10 @@
   "series.new_template_set": "À partir du n° {n}, nouveau modèle de départ : {components}.",
   "series.new_template_dropped": "Nouveau modèle de départ retiré du n° {n}.",
   "series.template_from_n": "À partir du n° {n} :",
-  "series.unsaved_question": "La série contient des ajustements non enregistrés.\n\nVoulez-vous enregistrer la série avant de quitter ?"
+  "series.unsaved_question": "La série contient des ajustements non enregistrés.\n\nVoulez-vous enregistrer la série avant de quitter ?",
+  "series.dist_2d_unsupported": "Les distributions 2D ne peuvent pas encore être ajustées en série. Choisissez une forme 1D dans le panneau de distribution et reprenez le modèle de la fenêtre.",
+  "series.template_dist": "distribution {dist} · {shape} · composantes nettes : {sharp}",
+  "series.all_distributions": "Distributions",
+  "series.no_distributions": "Aucune distribution ajustée pour l'instant.",
+  "series.dist_cascade_title": "Distributions de la série, décalées (de haut en bas, dans l'ordre du tableau)"
 }

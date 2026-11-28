@@ -1922,5 +1922,10 @@
   "series.new_template_set": "A partir do n.º {n}, modelo inicial novo: {components}.",
   "series.new_template_dropped": "Retirado o modelo inicial novo do n.º {n}.",
   "series.template_from_n": "A partir do n.º {n}:",
-  "series.unsaved_question": "A série tem ajustes por guardar.\n\nQuer guardar a série antes de sair?"
+  "series.unsaved_question": "A série tem ajustes por guardar.\n\nQuer guardar a série antes de sair?",
+  "series.dist_2d_unsupported": "As distribuições 2D ainda não podem ser ajustadas em série. Escolha uma forma 1D no painel de distribuição e volte a usar o modelo da janela.",
+  "series.template_dist": "distribuição {dist} · {shape} · nítidos: {sharp}",
+  "series.all_distributions": "Distribuições",
+  "series.no_distributions": "Ainda não há distribuições ajustadas.",
+  "series.dist_cascade_title": "Distribuições da série, deslocadas (de cima para baixo, pela ordem da tabela)"
 }
