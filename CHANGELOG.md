@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Agradecimientos en «Acerca de».** Se añade al Dr Benedek Stadler (Neidig
+  group, University of Oxford) por sus comentarios y sugerencias para mejorar
+  el programa.
+
 - **`docs/ajuste_batch.md` / `docs/batch_fit.md` describen la serie actual.**
   Solo contaban el bucle por warm-start de antes; ahora explican la ventana
   (pasos, pestañas, retocar, plantilla nueva, guardar, informe PDF,

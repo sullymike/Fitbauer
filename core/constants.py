@@ -29,7 +29,9 @@ def app_web_url(lang: str) -> str:
 #: Agradecimientos de «Acerca de»: (nombre, aportación) de quienes colaboran
 #: probando, informando de errores o proponiendo mejoras. La aportación es
 #: texto libre (vacío si no se quiere detallar); se muestra tal cual.
-APP_ACKNOWLEDGMENTS: tuple[tuple[str, str], ...] = ()
+APP_ACKNOWLEDGMENTS: tuple[tuple[str, str], ...] = (
+    ("Dr Benedek Stadler", "Neidig group, University of Oxford"),
+)
 
 # ── Rutas del proyecto ────────────────────────────────────────────────────────
 # Raíz del repositorio (carpeta padre de core/).
