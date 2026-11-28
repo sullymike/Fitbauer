@@ -279,6 +279,7 @@ class HelpMixin:
         """
         return [
             ("overview",      tr("help.tree_overview", default="🚀 Overview")),
+            ("menus",         tr("help.tree_menus",    default="🧭 Menus")),
             ("files",         tr("help.tree_files",    default="📁 Files and data")),
             ("fitting",       tr("help.tree_fitting",  default="🧮 Fitting")),
             ("distributions", tr("help.tree_distrib",
@@ -348,7 +349,7 @@ class HelpMixin:
                 chapter: str | None = None) -> None:
         """Abre la ayuda, opcionalmente en un capítulo concreto.
 
-        ``chapter`` es ``"grupo.n"`` (p. ej. ``"fitting.1"``): el grupo temático
+        ``chapter`` es ``"grupo.n"`` (p. ej. ``"fitting.0"``): el grupo temático
         y la posición dentro de él; ``"grupo.n#id"`` además desplaza el texto
         hasta el ancla ``[[#id]]`` del capítulo. NO es el índice global, porque los
         catálogos de los ocho idiomas no llevan los capítulos en el mismo

@@ -1936,5 +1936,6 @@
   "series.report_values": "変化の値",
   "series.report_saved": "レポートを保存しました（{n} ページ）：{path}",
   "series.value": "値",
-  "series.report_cont": "続き"
+  "series.report_cont": "続き",
+  "help.tree_menus": "🧭 メニュー"
 }

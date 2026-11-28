@@ -1936,5 +1936,6 @@
   "series.report_values": "演变数值",
   "series.report_saved": "报告已保存（{n} 页）：{path}",
   "series.value": "值",
-  "series.report_cont": "续"
+  "series.report_cont": "续",
+  "help.tree_menus": "🧭 菜单"
 }

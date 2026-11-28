@@ -1936,5 +1936,6 @@
   "series.report_values": "Valores de la evolución",
   "series.report_saved": "Informe guardado ({n} páginas): {path}",
   "series.value": "Valor",
-  "series.report_cont": "continuación"
+  "series.report_cont": "continuación",
+  "help.tree_menus": "🧭 Menús"
 }

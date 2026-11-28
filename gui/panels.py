@@ -35,27 +35,27 @@ CONTEXT_HINTS = {
 #: mismos capítulos en el mismo orden (lo fija un test), pero el identificador
 #: no depende del orden global, solo del de cada grupo.
 PARAM_HELP_CHAPTER = {
-    # Modelo discreto (fitting.1)
-    **{k: "fitting.1" for k in (
+    # Modelo discreto (fitting.0)
+    **{k: "fitting.0" for k in (
         "delta", "quad", "bhf", "gamma1", "gamma2", "gamma3", "depth",
         "int1", "int2", "texture", "beta", "eta", "phi", "bex", "gax")},
-    # Relajación magnética (fitting.2)
-    **{k: "fitting.2" for k in (
+    # Relajación magnética (fitting.1)
+    **{k: "fitting.1" for k in (
         "relax_fraction", "relax_log_nu", "relax_polarization", "relax_bext")},
-    # Ajuste global Néel-Arrhenius (fitting.3)
-    **{k: "fitting.3" for k in (
+    # Ajuste global Néel-Arrhenius (fitting.2)
+    **{k: "fitting.2" for k in (
         "neel_temp_k", "neel_log10_keff", "neel_mean_d_nm", "neel_sigma",
         "neel_log10_tau0", "neel_bins")},
 }
 
 #: Ídem para los parámetros de calibración.
 CALIB_HELP_CHAPTER = {
-    # Folding, velocidad y fondo (files.3)
-    **{k: "files.3" for k in (
+    # Folding, velocidad y fondo (files.2)
+    **{k: "files.2" for k in (
         "vmax", "center", "baseline", "slope", "curv", "curv3", "curv4")},
-    "voigt_sigma": "fitting.4",   # Perfil de línea
-    "sat_scale": "fitting.0",     # Menú Ajuste (opciones de absorbente)
-    "src_fwhm": "fitting.0",
+    "voigt_sigma": "fitting.3",   # Perfil de línea
+    "sat_scale": "menus.3",       # Menú Ajuste (opciones de absorbente)
+    "src_fwhm": "menus.3",
 }
 
 

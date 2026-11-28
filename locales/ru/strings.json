@@ -1936,5 +1936,6 @@
   "series.report_values": "Значения эволюции",
   "series.report_saved": "Отчёт сохранён ({n} стр.): {path}",
   "series.value": "Значение",
-  "series.report_cont": "продолжение"
+  "series.report_cont": "продолжение",
+  "help.tree_menus": "🧭 Меню"
 }

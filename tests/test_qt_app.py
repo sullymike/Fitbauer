@@ -2842,7 +2842,7 @@ def test_mas_informacion_abre_el_capitulo_del_parametro(win, app):
     from mossbauer_i18n import get_language
 
     grupos = get_help_groups(get_language())
-    esperado = [i for i, g in enumerate(grupos) if g == "fitting"][1]
+    esperado = [i for i, g in enumerate(grupos) if g == "fitting"][0]
     assert seleccionado.data(0, QtCore.Qt.UserRole) == esperado
     assert seleccionado.text(0) == get_help_sections(lang=get_language())[esperado][0]
 

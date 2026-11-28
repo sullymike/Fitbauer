@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+- **Ayuda por los menús de verdad.** Los capítulos «Menú Archivo / Ajuste /
+  Vista / Ayuda» describían la barra de antes de la v6: el ajuste guardado y los
+  informes seguían en Archivo, los límites en Vista y «Menú Ajuste» mezclaba
+  cinco menús. Ahora hay un grupo «Menús» con un capítulo por menú (Archivo,
+  Datos, Modelo, Ajuste, Resultados, Herramientas, Vista, Ayuda), cada entrada en
+  su sitio, y las remisiones de los demás capítulos («→ Menú Ajuste») apuntan al
+  menú correcto. Se añade lo que faltaba: capítulo «Modo guiado»; Importar,
+  Equipos, Comparar, Autoajustar el residuo, Predicción e identificación de
+  fases, candados, Deshacer, la ventana de opciones avanzadas, Diagnóstico, Ver
+  distribución, Copiar resultados, informe reducido, Néel, NORMOS y atajos;
+  σ(Vmax)/σ(IS) de las calibraciones; el panel de componente en dos niveles
+  («Más/Menos») y su candado (Modelo discreto); α en directo y el reparto del
+  área con nítidos (distribuciones). En los ocho idiomas. Los enlaces «Más
+  información» de los parámetros siguen llevando al mismo capítulo.
+
 - **Ajuste en serie: informe PDF.** «Informe PDF...» escribe un documento
   con todo lo de la ventana: portada con la plantilla (y las plantillas
   nuevas), cómo se leyeron los ficheros, las opciones, el resumen y la

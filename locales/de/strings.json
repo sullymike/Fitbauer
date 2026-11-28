@@ -1936,5 +1936,6 @@
   "series.report_values": "Werte des Verlaufs",
   "series.report_saved": "Bericht gespeichert ({n} Seiten): {path}",
   "series.value": "Wert",
-  "series.report_cont": "Fortsetzung"
+  "series.report_cont": "Fortsetzung",
+  "help.tree_menus": "🧭 Menüs"
 }
