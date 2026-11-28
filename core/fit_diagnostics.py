@@ -291,6 +291,62 @@ def diagnose_discrete(result, *, start_values: dict | None = None,
     return checks
 
 
+# ── A lo largo de una serie ────────────────────────────────────────────────
+SERIES_AREA_MIN = 3.0       # % de área por debajo: la componente apenas está
+SERIES_BHF_DROP = 0.20      # caída relativa del campo respecto al anterior
+SERIES_CHI2_RATIO = 1.5     # χ²ᵣ respecto al anterior aceptado …
+SERIES_CHI2_DELTA = 0.3     # … y además al menos esto más
+
+
+def check_series(*, areas: dict | None, values: dict, kinds: dict[int, str],
+                 red_chi2: float, previous: dict | None = None) -> list[Check]:
+    """Señales de que el espectro ha cambiado a lo largo de la serie y el
+    modelo heredado ya no le va (un sextete que colapsa, una componente que
+    desaparece, un ajuste que empeora de golpe). ``previous`` es el resultado
+    del ajuste anterior aceptado (``values``, ``stats``). Solo avisos: qué
+    hacer lo decide quien ajusta."""
+    out: list[Check] = []
+    for idx, pct in sorted((areas or {}).items()):
+        try:
+            pct = float(pct)
+        except (TypeError, ValueError):
+            continue
+        if len(areas) > 1 and math.isfinite(pct) and pct < SERIES_AREA_MIN:
+            out.append(Check(
+                "series_area", "warn", tr("diag.series_area_title", i=idx),
+                f"{pct:.1f} %", tr("diag.series_area_thr", pct=SERIES_AREA_MIN),
+                tr("diag.series_area_meaning"), tr("diag.series_change_action"),
+                (f"s{idx}_depth",)))
+    prev_vals = (previous or {}).get("values") or {}
+    for idx, kind in sorted(kinds.items()):
+        if kind != "Sextete":
+            continue
+        key = f"s{idx}_bhf"
+        b, b0 = values.get(key), prev_vals.get(key)
+        try:
+            b, b0 = float(b), float(b0)
+        except (TypeError, ValueError):
+            continue
+        if b0 > 0 and (b0 - b) / b0 > SERIES_BHF_DROP:
+            out.append(Check(
+                "series_bhf", "warn", tr("diag.series_bhf_title", i=idx),
+                f"{b0:.2f} → {b:.2f} T", tr("diag.series_bhf_thr",
+                                            pct=round(100 * SERIES_BHF_DROP)),
+                tr("diag.series_bhf_meaning"), tr("diag.series_change_action"), (key,)))
+    try:
+        r0 = float(((previous or {}).get("stats") or {}).get("red_chi2"))
+    except (TypeError, ValueError):
+        r0 = float("nan")
+    if (math.isfinite(r0) and math.isfinite(red_chi2) and r0 > 0
+            and red_chi2 > SERIES_CHI2_RATIO * r0 and red_chi2 - r0 > SERIES_CHI2_DELTA):
+        out.append(Check(
+            "series_chi2", "warn", tr("diag.series_chi2_title"),
+            f"{_fmt(r0)} → {_fmt(red_chi2)}",
+            tr("diag.series_chi2_thr", ratio=SERIES_CHI2_RATIO, delta=SERIES_CHI2_DELTA),
+            tr("diag.series_chi2_meaning"), tr("diag.series_change_action")))
+    return out
+
+
 # ── Ajustes de distribución ───────────────────────────────────────────────
 def _at_bounds(outer, rel_tol: float = 1e-4) -> list:
     """``outer``: (clave, valor, cota_inf, cota_sup) → las que tocan una cota."""

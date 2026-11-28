@@ -4581,3 +4581,46 @@ def test_serie_parar_corta_el_ajuste_en_curso(make_window, app, tmp_path):
         app.processEvents()
     assert [e["status"] for e in sw.entries] == ["ok", "ok"]
     w.mark_saved()
+
+
+def test_serie_plantilla_nueva_desde_un_fichero(make_window, app, tmp_path):
+    """Clic derecho → plantilla nueva desde aquí: ese fichero y los
+    siguientes parten del modelo de la ventana (aquí, un solo sextete), se
+    marca en la tabla, se ve de dónde partió cada uno y se guarda con la
+    serie."""
+    import shutil
+    from pathlib import Path
+    from mossbauer_i18n import tr
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (100, 200, 300):
+        shutil.copy(root / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths(sorted(tmp_path.glob("*.adt")))
+    sw._start(step=False)
+    for _ in range(100):
+        app.processEvents()
+    assert sw.entries[1]["start_from"] == {"origin": "previous", "j": 0}
+    # En la ventana: solo el sextete 1.
+    w.components_panels[1].enabled.setChecked(False)
+    sw.chk_stop_bad.setChecked(False)       # un sextete solo ajusta mal: sigue
+    sw.new_template_here(1, run=False)
+    assert sw.table.item(1, 0).text().endswith("▸")
+    assert tr("series.template_from_n", n=2) in sw.template_label.text()
+    sw.refit_from(1, step=False)
+    for _ in range(100):
+        app.processEvents()
+    assert sw.entries[1]["start_from"]["origin"] == "new_template"
+    assert sw.entries[2]["start_from"] == {"origin": "previous", "j": 1}
+    assert not sw.entries[2]["model"].sextet_enabled.get(2)
+    assert "s2_bhf" not in sw.entries[2]["result"]["free_keys"]
+    assert tr("series.from_previous", n=2, name="Fe3O4_200K.adt") in sw._info_html(sw.entries[2])
+    data = sw.series_dict()
+    assert data["entries"][1]["new_template"] is not None
+    sw.drop_template_here(1)
+    assert sw.entries[1]["new_template"] is None
+    w.mark_saved()
+

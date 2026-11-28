@@ -91,3 +91,52 @@ def test_la_serie_se_guarda_y_se_reabre_igual(fe3o4, tmp_path):
     assert back[1]["model"] is None and back[1]["status"] == "pending"
     with pytest.raises(ValueError):
         series_from_dict({"format": "otra cosa"})
+
+
+def test_series_start_respeta_la_plantilla_nueva():
+    """Con una plantilla nueva en el fichero k, los de después parten del
+    anterior aceptado solo hasta k (no heredan el modelo viejo) y k parte de
+    ella; sin anterior aceptado tras k, de la plantilla nueva."""
+    from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, series_start)
+    from core.session import ModelState
+    tpl = ModelState.defaults(n_components=2)
+    new = ModelState.defaults(n_components=1)
+    new.vars["s1_bhf"] = 1.0
+    m0 = ModelState.defaults(n_components=2)
+    m0.vars["s1_bhf"] = 40.0
+    entries = [{"status": "ok", "model": m0}, {"status": "ok", "model": m0},
+               {"status": "pending", "new_template": new}, {"status": "pending"}]
+    s, o, j = series_start(1, tpl, entries, CHAIN_PREVIOUS)
+    assert (o, j) == ("previous", 0) and s.vars["s1_bhf"] == 40.0
+    s, o, j = series_start(2, tpl, entries, CHAIN_PREVIOUS)
+    assert (o, j) == ("new_template", 2) and s.vars["s1_bhf"] == 1.0
+    s, o, j = series_start(3, tpl, entries, CHAIN_PREVIOUS)
+    assert (o, j) == ("new_template", 2)
+    m2 = ModelState.defaults(n_components=1)
+    m2.vars["s1_bhf"] = 2.0
+    entries[2].update(status="ok", model=m2)
+    s, o, j = series_start(3, tpl, entries, CHAIN_PREVIOUS)
+    assert (o, j) == ("previous", 2) and s.vars["s1_bhf"] == 2.0
+    s, o, j = series_start(3, tpl, entries, CHAIN_TEMPLATE)
+    assert o == "new_template" and s.vars["s1_bhf"] == 1.0
+    s, o, j = series_start(0, tpl, entries, CHAIN_PREVIOUS)
+    assert o == "template"
+
+
+def test_check_series_avisa_de_cambios():
+    """Componente casi sin área, campo que cae > 20 % y χ²ᵣ que se dispara:
+    avisos (nunca fallos); sin anterior, solo el de área."""
+    from core.fit_diagnostics import check_series
+    prev = {"values": {"s1_bhf": 45.0, "s2_bhf": 49.0}, "stats": {"red_chi2": 1.0}}
+    kinds = {1: "Sextete", 2: "Sextete"}
+    out = check_series(areas={1: 98.0, 2: 2.0}, values={"s1_bhf": 30.0, "s2_bhf": 48.5},
+                       kinds=kinds, red_chi2=2.0, previous=prev)
+    assert [c.key for c in out] == ["series_area", "series_bhf", "series_chi2"]
+    assert all(c.status == "warn" for c in out)
+    assert out[1].params == ("s1_bhf",)
+    out = check_series(areas={1: 60.0, 2: 40.0}, values={"s1_bhf": 44.0, "s2_bhf": 49.0},
+                       kinds=kinds, red_chi2=1.2, previous=prev)
+    assert out == []
+    out = check_series(areas={1: 99.0, 2: 1.0}, values={}, kinds=kinds,
+                       red_chi2=1.0, previous=None)
+    assert [c.key for c in out] == ["series_area"]

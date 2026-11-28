@@ -21,8 +21,9 @@ from PySide6.QtCore import Qt
 from mossbauer_i18n import tr
 from gui.fit_workflow import FitCancelledError
 from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, SeriesReading,
-                            chained_start, extract_metadata, fit_series_spectrum,
-                            prepare_series_spectrum, read_series_spectrum,
+                            extract_metadata, fit_series_spectrum,
+                            prepare_series_spectrum, previous_result,
+                            read_series_spectrum, series_start,
                             series_columns, series_from_dict, series_to_dict,
                             series_value, write_results_csv)
 
@@ -498,6 +499,9 @@ class SeriesWindow(QtWidgets.QDialog):
         self.template_label.setText(
             tr("series.template_text", components=html.escape(self._components_text(self.template)),
                source=src)
+            + "".join(f"<br><b>{tr('series.template_from_n', n=k + 1)}</b> "
+                      f"{html.escape(self._components_text(e['new_template']))}"
+                      for k, e in enumerate(self.entries) if e.get("new_template") is not None)
             + (f"<br><span style='color:#64748b'>{self.reading_text()}</span>"
                if self.reading is not None else ""))
 
@@ -512,13 +516,6 @@ class SeriesWindow(QtWidgets.QDialog):
     # ── Ajuste ───────────────────────────────────────────────────────────
     def _chain_mode(self) -> str:
         return CHAIN_PREVIOUS if self.chain_prev.isChecked() else CHAIN_TEMPLATE
-
-    def _previous_model(self, i: int):
-        for j in range(i - 1, -1, -1):
-            e = self.entries[j]
-            if e["status"] == "ok" and e.get("model") is not None:
-                return e["model"]
-        return None
 
     def _start(self, step: bool, indices: list[int] | None = None) -> None:
         if self._running:
@@ -641,14 +638,18 @@ class SeriesWindow(QtWidgets.QDialog):
                          None if prep.sigma is None else np.asarray(prep.sigma))
             e["calibration"] = cal
             if start is None:
-                start = chained_start(self.template, self._previous_model(i),
-                                      mode=self._chain_mode())
+                start, origin, j = series_start(i, self.template, self.entries,
+                                                self._chain_mode())
+                e["start_from"] = {"origin": origin, "j": j}
+            else:
+                e["start_from"] = {"origin": "window", "j": None}
             result, fitted = fit_series_spectrum(
                 start, velocity=prep.velocity, y_data=prep.y, sigma_data=prep.sigma,
                 counts=prep.counts, norm_factor=prep.norm, center=prep.center,
                 vmax=vmax_file if vmax_file is not None else reading.vmax,
                 sigma_vmax=reading.sigma_vmax,
-                progress_cb=self._fit_progress(i, start))
+                progress_cb=self._fit_progress(i, start),
+                previous=previous_result(i, self.entries))
             e.update(result=result, model=fitted, error=None,
                      status="review" if review else "ok")
         except FitCancelledError:
@@ -909,12 +910,31 @@ class SeriesWindow(QtWidgets.QDialog):
             for d in bad:
                 mark = "✗" if d["status"] == "fail" else "⚠"
                 act = f"<br><i>→ {html.escape(d['action'])}</i>" if d.get("action") else ""
+                if str(d.get("check", "")).startswith("series_") and d.get("meaning"):
+                    act = f"<br>{html.escape(d['meaning'])}" + act
                 out.append(f"<li>{mark} <b>{html.escape(d['title'])}</b>: "
                            f"{html.escape(str(d['value']))} "
                            f"({tr('series.threshold')}: {html.escape(str(d['threshold']))}){act}</li>")
             out.append("</ul>")
+        origin = self._origin_text(e)
+        if origin:
+            out.append(f"<p style='color:#64748b'>{origin}</p>")
         out.append(self._params_table(e))
         return "".join(out)
+
+    def _origin_text(self, e: dict) -> str:
+        sf = e.get("start_from") or {}
+        o, j = sf.get("origin"), sf.get("j")
+        if o == "previous" and j is not None and j < len(self.entries):
+            return tr("series.from_previous", n=j + 1,
+                      name=html.escape(self.entries[j]["path"].name))
+        if o == "new_template" and j is not None:
+            return tr("series.from_new_template", n=j + 1)
+        if o == "template":
+            return tr("series.from_template")
+        if o == "window":
+            return tr("series.from_window")
+        return ""
 
     def _params_table(self, e: dict) -> str:
         res, model = e.get("result") or {}, e.get("model")
@@ -976,10 +996,13 @@ class SeriesWindow(QtWidgets.QDialog):
         try:
             self.table.setRowCount(len(self.entries))
             for i, e in enumerate(self.entries):
-                res = e.get("result") or {}
+                # Un pendiente (p. ej. a la espera de ajustarse de nuevo) no
+                # enseña el resultado que tuvo.
+                res = (e.get("result") or {}) if e["status"] != "pending" else {}
                 v = res.get("verdict")
                 cells = [
-                    (str(i + 1), False), (e["path"].name, False),
+                    (str(i + 1) + (" ▸" if e.get("new_template") is not None else ""), False),
+                    (e["path"].name, False),
                     (_meta_text(e.get("metadata")), True),
                     (tr(f"series.status_{e['status']}"), False),
                     (_fmt((res.get("stats") or {}).get("red_chi2")) if res else "", False),
@@ -1435,12 +1458,42 @@ class SeriesWindow(QtWidgets.QDialog):
         m.addAction(tr("series.menu_refit_from_step"), lambda: self.refit_from(row, step=True))
         m.addAction(tr("series.menu_refit_from_all"), lambda: self.refit_from(row, step=False))
         m.addSeparator()
+        a = m.addAction(tr("series.menu_new_template"), lambda: self.new_template_here(row))
+        a.setToolTip(tr("series.menu_new_template_tip"))
+        if self.entries[row].get("new_template") is not None:
+            m.addAction(tr("series.menu_drop_template"), lambda: self.drop_template_here(row))
+        m.setToolTipsVisible(True)
+        m.addSeparator()
         if self.entries[row]["status"] == "rejected":
             m.addAction(tr("series.menu_unreject"), lambda: self._set_status(row, "ok"
                         if self.entries[row].get("result") else "pending"))
         else:
             m.addAction(tr("series.menu_reject"), lambda: self._set_status(row, "rejected"))
         m.exec(self.table.viewport().mapToGlobal(pos))
+
+    def new_template_here(self, i: int, *, run: bool = True) -> None:
+        """Desde el fichero ``i`` la plantilla pasa a ser el modelo de la
+        ventana (para cuando el espectro cambia a lo largo de la serie) y se
+        vuelve a ajustar desde él, paso a paso."""
+        try:
+            model = copy.deepcopy(self.win._model_state())
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, tr("msg.batch_title"),
+                                          f"{type(exc).__name__}: {exc}")
+            return
+        self.entries[i]["new_template"] = model
+        self.progress.setText(tr("series.new_template_set", n=i + 1,
+                                 components=self._components_text(model)))
+        self._refresh_template_label()
+        self._refresh_table()
+        if run:
+            self.refit_from(i, step=True)
+
+    def drop_template_here(self, i: int) -> None:
+        self.entries[i]["new_template"] = None
+        self.progress.setText(tr("series.new_template_dropped", n=i + 1))
+        self._refresh_template_label()
+        self._refresh_table()
 
     def _set_status(self, i: int, status: str) -> None:
         self.entries[i]["status"] = status

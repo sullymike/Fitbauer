@@ -135,6 +135,40 @@ def collect_trend_data(rows: list[dict], free_keys: Iterable[str]
 CHAIN_PREVIOUS = "previous"
 CHAIN_TEMPLATE = "template"
 
+START_PREVIOUS, START_TEMPLATE, START_NEW_TEMPLATE = "previous", "template", "new_template"
+
+
+def series_start(i: int, template, entries: list[dict], mode: str = CHAIN_PREVIOUS):
+    """De qué parte el fichero ``i``: ``(modelo, origen, j)``.
+
+    Una entrada puede llevar ``new_template`` (el modelo cambió a lo largo de
+    la serie: un sextete que colapsa, una componente que aparece): desde ella
+    la plantilla es esa. El anterior aceptado solo se busca hasta esa
+    frontera, para no heredar el modelo viejo. ``origen`` es
+    ``previous`` (``j`` = fichero del que parte), ``template`` o
+    ``new_template`` (``j`` = fichero que la fija).
+    """
+    k = next((j for j in range(i, -1, -1) if entries[j].get("new_template") is not None), None)
+    base = template if k is None else entries[k]["new_template"]
+    lo = 0 if k is None else k
+    if mode == CHAIN_PREVIOUS:
+        for j in range(i - 1, lo - 1, -1):
+            e = entries[j]
+            if e.get("status") == "ok" and e.get("model") is not None:
+                return chained_start(base, e["model"], mode=mode), START_PREVIOUS, j
+    start = chained_start(base, None, mode=CHAIN_TEMPLATE)
+    return start, (START_TEMPLATE if k is None else START_NEW_TEMPLATE), k
+
+
+def previous_result(i: int, entries: list[dict]) -> dict | None:
+    """Resultado del anterior aceptado (para los avisos de cambio)."""
+    for j in range(i - 1, -1, -1):
+        e = entries[j]
+        if e.get("status") == "ok" and e.get("result"):
+            return e["result"]
+    return None
+
+
 def chained_start(template, previous=None, *, mode: str = CHAIN_PREVIOUS):
     """``ModelState`` de partida de un fichero de la serie.
 
@@ -296,7 +330,8 @@ def prepare_series_spectrum(path, reading: SeriesReading, library=None):
 
 def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
                         norm_factor=None, center=None, vmax=None,
-                        sigma_vmax=None, progress_cb=None) -> tuple[dict, object]:
+                        sigma_vmax=None, progress_cb=None,
+                        previous: dict | None = None) -> tuple[dict, object]:
     """Ajusta un espectro de la serie partiendo de ``model`` (``ModelState``).
 
     Devuelve ``(resultado, modelo_ajustado)``. El resultado lleva valores,
@@ -307,10 +342,12 @@ def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
 
     ``progress_cb`` se pasa a ``fit_discrete`` (iteración, rms, valores en
     curso); si lanza una excepción, el ajuste se corta y la propaga.
+    ``previous`` (resultado del anterior aceptado) añade al diagnóstico los
+    avisos de cambio a lo largo de la serie (:func:`check_series`).
     """
     import copy
     import numpy as np
-    from core.fit_diagnostics import diagnose_discrete, verdict
+    from core.fit_diagnostics import check_series, diagnose_discrete, verdict
     from core.fit_engine import fit_discrete
 
     start = copy.deepcopy(model)
@@ -342,6 +379,9 @@ def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
             fitted.vars[k] = float(v)
     areas, area_err = area_percentages(fitted, dict(result.values), velocity,
                                        list(result.free_keys), result.cov)
+    checks += check_series(areas=areas, values=dict(result.values), kinds=kinds,
+                           red_chi2=float(result.stats.get("red_chi2", float("nan"))),
+                           previous=previous)
     out = {
         "values": {k: float(v) for k, v in result.values.items()},
         "errors": {k: float(v) for k, v in result.errors.items()},
@@ -425,6 +465,8 @@ def series_to_dict(template, entries: list[dict], options: dict) -> dict:
             "model": ms(e.get("model")),
             "result": e.get("result"),
             "calibration": e.get("calibration"),
+            "new_template": ms(e.get("new_template")),
+            "start_from": e.get("start_from"),
         } for e in entries],
     }
 
@@ -464,5 +506,7 @@ def series_from_dict(data: dict, general_bounds: dict | None = None):
             "model": model_from_dict(e.get("model"), general_bounds),
             "result": res,
             "calibration": e.get("calibration"),
+            "new_template": model_from_dict(e.get("new_template"), general_bounds),
+            "start_from": e.get("start_from"),
         })
     return template, entries, dict(data.get("options") or {})

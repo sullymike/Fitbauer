@@ -2,6 +2,24 @@
 
 ## Sin publicar
 
+- **Ajuste en serie: cuando el espectro cambia a lo largo de la serie.**
+  - El diagnóstico de cada ajuste avisa (⚠, nunca ✗) de tres señales de que
+    el modelo heredado ya no le va: una componente casi sin área (< 3 %), un
+    campo de sextete que cae más de un 20 % respecto al anterior aceptado
+    (colapso por relajación, superparamagnetismo o una transición) y un χ²ᵣ
+    que pasa de 1,5 veces el anterior. Cada aviso dice qué significa y qué
+    hacer (`core.fit_diagnostics.check_series`).
+  - Clic derecho → «Plantilla nueva desde aquí (el modelo de la ventana) y
+    ajustar de nuevo»: desde ese fichero se parte del modelo que hay en la
+    ventana (otras componentes o tipos) y los siguientes ya no heredan el
+    modelo viejo (`core.batch_fit.series_start`). Se marca con ▸ en la
+    tabla, se lista bajo la plantilla, se puede quitar y se guarda con la
+    serie.
+  - Cada ajuste dice de dónde partió: del anterior (n.º y fichero), de la
+    plantilla, de la plantilla nueva o del modelo retocado en la ventana.
+  - Un fichero pendiente de ajustarse de nuevo ya no enseña en la tabla el
+    resultado que tuvo.
+
 - **Ajuste en serie: la ventana ya no se congela mientras ajusta.** Cada
   ajuste atiende la interfaz mientras trabaja: se ve la iteración y el rms
   bajo la barra de progreso y el modelo en curso dibujándose en la pestaña
