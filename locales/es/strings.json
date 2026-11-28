@@ -1879,5 +1879,21 @@
   "series.evo_hint": "Cada punto es un fichero, con su error. Naranja: ajuste con avisos; rojo: mal. Clic en un punto para ver ese ajuste.",
   "series.area_of": "Área · comp. {idx} (%)",
   "series.evo_empty": "Marca alguna magnitud a la izquierda. Solo entran los ficheros ajustados y aceptados.",
-  "series.saved": "Guardado: {path}"
+  "series.saved": "Guardado: {path}",
+  "series.open_series": "Abrir serie...",
+  "series.open_series_tip": "Abre una serie guardada: ficheros, metadatos, notas, plantilla, opciones y el ajuste de cada uno.",
+  "series.save_series": "Guardar serie...",
+  "series.save_series_tip": "Guarda la serie para reabrirla tal cual (JSON): ficheros, metadatos, notas, plantilla, opciones y el modelo y resultado de cada fichero.",
+  "series.save_table": "Guardar tabla...",
+  "series.save_table_tip": "Tabla de resultados (TSV): un fichero por fila con estado, χ², diagnóstico, nota, parámetros libres con error y áreas relativas.",
+  "series.series_filter": "Serie de Fitbauer (*.json);;Todos (*.*)",
+  "series.opened": "Serie abierta: {path}",
+  "series.missing_file": "El fichero ya no está en su sitio.",
+  "series.missing_files": "Estos ficheros ya no están en su sitio (se ven sus resultados, pero no sus datos):\n{names}",
+  "series.menu_view": "Ver este ajuste",
+  "series.menu_refit_one": "Ajustar de nuevo este",
+  "series.menu_refit_from_step": "Ajustar de nuevo desde aquí, paso a paso",
+  "series.menu_refit_from_all": "Ajustar de nuevo desde aquí, seguido",
+  "series.menu_reject": "Descartar",
+  "series.menu_unreject": "Recuperar (no descartar)"
 }

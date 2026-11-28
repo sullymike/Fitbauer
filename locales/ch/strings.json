@@ -1879,5 +1879,21 @@
   "series.evo_hint": "每个点是一个文件，带误差。橙色：有警告；红色：不良。单击某点可查看该拟合。",
   "series.area_of": "面积 · 分量 {idx} (%)",
   "series.evo_empty": "请在左侧勾选一个量。只计入已拟合并已接受的文件。",
-  "series.saved": "已保存：{path}"
+  "series.saved": "已保存：{path}",
+  "series.open_series": "打开系列...",
+  "series.open_series_tip": "打开已保存的系列：文件、元数据、备注、模板、选项以及每个文件的拟合。",
+  "series.save_series": "保存系列...",
+  "series.save_series_tip": "保存系列以便原样重新打开 (JSON)：文件、元数据、备注、模板、选项，以及每个文件的模型和结果。",
+  "series.save_table": "保存表格...",
+  "series.save_table_tip": "结果表 (TSV)：每行一个文件，含状态、χ²、诊断、备注、带误差的自由参数和相对面积。",
+  "series.series_filter": "Fitbauer 系列 (*.json);;全部 (*.*)",
+  "series.opened": "已打开系列：{path}",
+  "series.missing_file": "文件已不在原位置。",
+  "series.missing_files": "这些文件已不在原位置（显示其结果，但不显示数据）：\n{names}",
+  "series.menu_view": "查看此拟合",
+  "series.menu_refit_one": "重新拟合这个",
+  "series.menu_refit_from_step": "从这里重新拟合（逐个）",
+  "series.menu_refit_from_all": "从这里重新拟合（连续）",
+  "series.menu_reject": "舍弃",
+  "series.menu_unreject": "恢复（不舍弃）"
 }

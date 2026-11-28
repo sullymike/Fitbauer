@@ -1879,5 +1879,21 @@
   "series.evo_hint": "各点は 1 ファイルで、誤差付き。オレンジ：警告あり、赤：不良。点をクリックするとそのフィットを表示します。",
   "series.area_of": "面積 · 成分 {idx} (%)",
   "series.evo_empty": "左で量を選んでください。フィット済みで採用したファイルだけが入ります。",
-  "series.saved": "保存しました：{path}"
+  "series.saved": "保存しました：{path}",
+  "series.open_series": "シリーズを開く...",
+  "series.open_series_tip": "保存したシリーズを開きます：ファイル、メタデータ、メモ、テンプレート、オプション、各ファイルのフィット。",
+  "series.save_series": "シリーズを保存...",
+  "series.save_series_tip": "シリーズをそのまま再び開けるよう保存します (JSON)：ファイル、メタデータ、メモ、テンプレート、オプション、各ファイルのモデルと結果。",
+  "series.save_table": "表を保存...",
+  "series.save_table_tip": "結果の表 (TSV)：1 行 1 ファイルで、状態、χ²、診断、メモ、誤差付きの自由パラメータ、相対面積。",
+  "series.series_filter": "Fitbauer シリーズ (*.json);;すべて (*.*)",
+  "series.opened": "シリーズを開きました：{path}",
+  "series.missing_file": "ファイルが元の場所にありません。",
+  "series.missing_files": "次のファイルが元の場所にありません（結果は表示されますが、データは表示されません）：\n{names}",
+  "series.menu_view": "このフィットを見る",
+  "series.menu_refit_one": "これを再フィット",
+  "series.menu_refit_from_step": "ここから再フィット（1 つずつ）",
+  "series.menu_refit_from_all": "ここから再フィット（続けて）",
+  "series.menu_reject": "破棄",
+  "series.menu_unreject": "元に戻す（破棄しない）"
 }

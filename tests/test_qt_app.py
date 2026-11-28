@@ -4451,3 +4451,66 @@ def test_serie_vista_de_todos_y_evolucion(make_window, app, tmp_path):
     sw._goto(1)
     assert sw.current == 1 and sw.tabs.currentIndex() == 0
     w.mark_saved()
+
+
+def test_serie_guardar_reabrir_tabla_y_reajustar_desde_aqui(make_window, app, tmp_path):
+    """La serie se guarda y se reabre tal cual (notas, metadato a mano,
+    descartados, modelos); la tabla TSV lleva diagnóstico, nota y áreas; y
+    «desde aquí» vuelve a ajustar ese fichero y los siguientes."""
+    import csv
+    import shutil
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (300, 100, 200):
+        shutil.copy(root / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths(sorted(tmp_path.glob("*.adt")))
+    sw._sort("meta")
+    sw.chain_tpl.setChecked(True)
+    sw._start(step=False)
+    for _ in range(100):
+        app.processEvents()
+    sw.entries[0]["note"] = "referencia"
+    sw.entries[1]["metadata"] = 150.0
+    sw.entries[1]["meta_manual"] = True
+    sw._set_status(2, "rejected")
+
+    serie = tmp_path / "serie.json"
+    sw.save_series(serie)
+    tabla = tmp_path / "tabla.tsv"
+    keys, rows = sw.table_rows()
+    from core.batch_fit import write_results_csv
+    write_results_csv(tabla, keys, rows)
+    lines = list(csv.reader(tabla.open(encoding="utf-8"), delimiter="\t"))
+    head = lines[0]
+    assert {"verdict", "note", "area_s1", "area_s2_err"} <= set(head)
+    assert lines[1][head.index("note")] == "referencia"
+
+    # Otra ventana de serie vacía y se reabre.
+    sw.entries = []
+    sw.chain_prev.setChecked(True)
+    (tmp_path / "Fe3O4_300K.adt").unlink()
+    missing = sw.load_series(serie)
+    assert missing == ["Fe3O4_300K.adt"]
+    assert [e["status"] for e in sw.entries] == ["ok", "ok", "rejected"]
+    assert sw.entries[0]["note"] == "referencia"
+    assert sw.entries[1]["metadata"] == 150.0 and sw.entries[1]["meta_manual"]
+    assert sw.chain_tpl.isChecked()
+    assert sw.entries[0]["model"].vars["s1_bhf"] == pytest.approx(
+        sw.entries[0]["result"]["values"]["s1_bhf"])
+    # Los datos se vuelven a leer al verlos (el fichero sigue ahí).
+    sw._show(0)
+    assert sw.entries[0].get("data") is not None
+
+    # Desde el segundo: se reajusta él (el descartado y borrado da error).
+    sw.refit_from(1, step=False)
+    for _ in range(100):
+        app.processEvents()
+    assert sw.entries[0]["status"] == "ok"
+    assert sw.entries[1]["status"] == "ok"
+    assert sw.entries[2]["status"] in ("rejected", "failed")
+    w.mark_saved()

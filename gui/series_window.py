@@ -20,7 +20,8 @@ from PySide6.QtCore import Qt
 from mossbauer_i18n import tr
 from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, chained_start,
                             extract_metadata, fit_series_spectrum, series_columns,
-                            series_value)
+                            series_from_dict, series_to_dict, series_value,
+                            write_results_csv)
 
 if TYPE_CHECKING:  # pragma: no cover
     from mossbauer_qt import MossbauerQtWindow
@@ -137,6 +138,8 @@ class SeriesWindow(QtWidgets.QDialog):
             | QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed)
         self.table.setToolTip(tr("series.table_tip"))
         self.table.itemSelectionChanged.connect(self._on_selection)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._table_menu)
         self.table.itemChanged.connect(self._on_item_changed)
         fv.addWidget(self.table, 1)
 
@@ -245,6 +248,17 @@ class SeriesWindow(QtWidgets.QDialog):
         split.setSizes([560, 800])
 
         bottom = QtWidgets.QHBoxLayout()
+        self.btn_load = QtWidgets.QPushButton(tr("series.open_series"))
+        self.btn_load.setToolTip(tr("series.open_series_tip"))
+        self.btn_load.clicked.connect(self._open_series)
+        self.btn_save = QtWidgets.QPushButton(tr("series.save_series"))
+        self.btn_save.setToolTip(tr("series.save_series_tip"))
+        self.btn_save.clicked.connect(self._save_series)
+        self.btn_tsv = QtWidgets.QPushButton(tr("series.save_table"))
+        self.btn_tsv.setToolTip(tr("series.save_table_tip"))
+        self.btn_tsv.clicked.connect(self._save_table)
+        for b in (self.btn_load, self.btn_save, self.btn_tsv):
+            bottom.addWidget(b)
         bottom.addStretch(1)
         self.btn_close = QtWidgets.QPushButton(tr("button.close"))
         self.btn_close.clicked.connect(self.close)
@@ -907,6 +921,9 @@ class SeriesWindow(QtWidgets.QDialog):
                   self.btn_sort, self.btn_meta, self.btn_take_tpl, self.btn_open_first,
                   self.chain_prev, self.chain_tpl):
             w.setEnabled(not running)
+        self.btn_load.setEnabled(not running)
+        self.btn_save.setEnabled(not running and bool(self.entries))
+        self.btn_tsv.setEnabled(not running and any(e.get("result") for e in self.entries))
         self.btn_step.setEnabled(not running and bool(self.entries))
         self.btn_all.setEnabled(not running and bool(self.entries))
         self.btn_stop.setEnabled(running)
@@ -1287,6 +1304,156 @@ class SeriesWindow(QtWidgets.QDialog):
             self.progress.setText(tr("series.saved", path=path))
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("series.save_evolution_data"),
+                                           f"{type(exc).__name__}: {exc}")
+
+    # ── Menú de la tabla: volver a ajustar ──────────────────────────────
+    def _table_menu(self, pos) -> None:
+        row = self.table.rowAt(pos.y())
+        if self._running or not (0 <= row < len(self.entries)):
+            return
+        self._select(row)
+        self._show(row)
+        m = QtWidgets.QMenu(self)
+        m.addAction(tr("series.menu_view"), lambda: self._goto(row))
+        m.addAction(tr("series.open_in_window"), lambda: self._open_in_window(row))
+        m.addSeparator()
+        m.addAction(tr("series.menu_refit_one"), lambda: self.refit_from(row, step=False, only=True))
+        m.addAction(tr("series.menu_refit_from_step"), lambda: self.refit_from(row, step=True))
+        m.addAction(tr("series.menu_refit_from_all"), lambda: self.refit_from(row, step=False))
+        m.addSeparator()
+        if self.entries[row]["status"] == "rejected":
+            m.addAction(tr("series.menu_unreject"), lambda: self._set_status(row, "ok"
+                        if self.entries[row].get("result") else "pending"))
+        else:
+            m.addAction(tr("series.menu_reject"), lambda: self._set_status(row, "rejected"))
+        m.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _set_status(self, i: int, status: str) -> None:
+        self.entries[i]["status"] = status
+        self._refresh_table()
+        self._refresh_views()
+
+    def refit_from(self, i: int, *, step: bool, only: bool = False) -> None:
+        """Vuelve a ajustar el fichero ``i`` (solo él) o desde él hasta el
+        final, cada uno desde el anterior aceptado o la plantilla."""
+        idx = [i] if only else list(range(i, len(self.entries)))
+        idx = [j for j in idx if self.entries[j]["status"] != "rejected" or j == i]
+        for j in idx:
+            self.entries[j]["status"] = "pending"
+        self._refresh_table()
+        self._start(step=step, indices=idx)
+
+    # ── Guardar y abrir la serie ────────────────────────────────────────
+    def options(self) -> dict:
+        return {"chain": self._chain_mode(),
+                "stop_on_bad": self.chk_stop_bad.isChecked(),
+                "meta_source": self.meta_source.currentData(),
+                "regex": self.regex_edit.text(),
+                "template_source": self.template_source}
+
+    def _apply_options(self, o: dict) -> None:
+        (self.chain_tpl if o.get("chain") == CHAIN_TEMPLATE else self.chain_prev).setChecked(True)
+        self.chk_stop_bad.setChecked(bool(o.get("stop_on_bad", True)))
+        k = self.meta_source.findData(o.get("meta_source", "name"))
+        if k >= 0:
+            self.meta_source.setCurrentIndex(k)
+        if o.get("regex") is not None:
+            self.regex_edit.setText(str(o["regex"]))
+        self.template_source = str(o.get("template_source") or "")
+
+    def series_dict(self) -> dict:
+        entries = [dict(e, note=e.get("note", "")) for e in self.entries]
+        return series_to_dict(self.template, entries, self.options())
+
+    def save_series(self, path: Path) -> None:
+        import json
+        data = self.series_dict()
+        for e, src in zip(data["entries"], self.entries):
+            if src.get("meta_manual"):
+                e["meta_manual"] = True
+        Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def load_series(self, path: Path) -> list[str]:
+        """Abre una serie guardada. Devuelve los ficheros que ya no están."""
+        import json
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        gb = getattr(self.win._model_state(), "general_bounds", None)
+        template, entries, options = series_from_dict(data, gb)
+        raw = data.get("entries") or []
+        for e, r in zip(entries, raw):
+            e["meta_manual"] = bool(r.get("meta_manual"))
+        self.template = template
+        self.entries = entries
+        self._apply_options(options)
+        self.current = 0 if entries else None
+        missing = [e["path"].name for e in entries if not e["path"].is_file()]
+        for e in entries:
+            if not e["path"].is_file():
+                e["error"] = tr("series.missing_file")
+        self._evo_keys_known = []
+        self._refresh_all()
+        return missing
+
+    def _save_series(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, tr("series.save_series"), self._start_dir(), tr("series.series_filter"))
+        if not path:
+            return
+        if not path.lower().endswith(".json"):
+            path += ".json"
+        try:
+            self.save_series(Path(path))
+            self.progress.setText(tr("series.saved", path=path))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("series.save_series"),
+                                           f"{type(exc).__name__}: {exc}")
+
+    def _open_series(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, tr("series.open_series"), self._start_dir(), tr("series.series_filter"))
+        if not path:
+            return
+        try:
+            missing = self.load_series(Path(path))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("series.open_series"),
+                                           f"{type(exc).__name__}: {exc}")
+            return
+        self.progress.setText(tr("series.opened", path=Path(path).name))
+        if missing:
+            QtWidgets.QMessageBox.warning(self, tr("series.open_series"),
+                                          tr("series.missing_files", names="\n".join(missing)))
+
+    def table_rows(self) -> tuple[list[str], list[dict]]:
+        """Parámetros libres y filas para la tabla de resultados (TSV)."""
+        rows, keys = [], []
+        for e in self.entries:
+            res = e.get("result")
+            if not res:
+                continue
+            for k in res.get("free_keys") or []:
+                if k not in keys:
+                    keys.append(k)
+            rows.append({"file": e["path"].name, "metadata": e.get("metadata"),
+                         "free_keys": res.get("free_keys") or [],
+                         "status": e["status"], "values": res.get("values", {}),
+                         "errors": res.get("errors", {}), "stats": res.get("stats", {}),
+                         "calibration": e.get("calibration"), "verdict": res.get("verdict"),
+                         "note": e.get("note", ""), "areas": res.get("areas"),
+                         "area_errors": res.get("area_errors")})
+        return [k for k in series_columns(rows) if k in keys], rows
+
+    def _save_table(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, tr("series.save_table"), self._start_dir(), "TSV (*.tsv);;All (*.*)")
+        if not path:
+            return
+        keys, rows = self.table_rows()
+        try:
+            write_results_csv(Path(path), keys, rows)
+            self.progress.setText(tr("batch.tsv_saved", path=path))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("series.save_table"),
                                            f"{type(exc).__name__}: {exc}")
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API de Qt)

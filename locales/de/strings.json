@@ -1879,5 +1879,21 @@
   "series.evo_hint": "Jeder Punkt ist eine Datei, mit ihrem Fehler. Orange: mit Warnungen; rot: schlecht. Klick auf einen Punkt zeigt diese Anpassung.",
   "series.area_of": "Fläche · Komp. {idx} (%)",
   "series.evo_empty": "Hake links eine Größe an. Nur angepasste und akzeptierte Dateien gehen ein.",
-  "series.saved": "Gespeichert: {path}"
+  "series.saved": "Gespeichert: {path}",
+  "series.open_series": "Serie öffnen...",
+  "series.open_series_tip": "Öffnet eine gespeicherte Serie: Dateien, Metadaten, Notizen, Vorlage, Optionen und die Anpassung jeder Datei.",
+  "series.save_series": "Serie speichern...",
+  "series.save_series_tip": "Speichert die Serie, um sie unverändert wieder zu öffnen (JSON): Dateien, Metadaten, Notizen, Vorlage, Optionen sowie Modell und Ergebnis jeder Datei.",
+  "series.save_table": "Tabelle speichern...",
+  "series.save_table_tip": "Ergebnistabelle (TSV): eine Datei pro Zeile mit Status, χ², Diagnose, Notiz, freien Parametern mit Fehler und relativen Flächen.",
+  "series.series_filter": "Fitbauer-Serie (*.json);;Alle (*.*)",
+  "series.opened": "Serie geöffnet: {path}",
+  "series.missing_file": "Die Datei ist nicht mehr an ihrem Ort.",
+  "series.missing_files": "Diese Dateien sind nicht mehr an ihrem Ort (ihre Ergebnisse werden gezeigt, ihre Daten nicht):\n{names}",
+  "series.menu_view": "Diese Anpassung ansehen",
+  "series.menu_refit_one": "Diese erneut anpassen",
+  "series.menu_refit_from_step": "Ab hier erneut anpassen, Schritt für Schritt",
+  "series.menu_refit_from_all": "Ab hier erneut anpassen, nacheinander",
+  "series.menu_reject": "Verwerfen",
+  "series.menu_unreject": "Wiederherstellen (nicht verwerfen)"
 }

@@ -1879,5 +1879,21 @@
   "series.evo_hint": "Each point is a file, with its error. Orange: fit with warnings; red: bad. Click a point to see that fit.",
   "series.area_of": "Area · comp. {idx} (%)",
   "series.evo_empty": "Tick a quantity on the left. Only fitted and accepted files enter.",
-  "series.saved": "Saved: {path}"
+  "series.saved": "Saved: {path}",
+  "series.open_series": "Open series...",
+  "series.open_series_tip": "Opens a saved series: files, metadata, notes, template, options and each file's fit.",
+  "series.save_series": "Save series...",
+  "series.save_series_tip": "Saves the series to reopen it as it is (JSON): files, metadata, notes, template, options and each file's model and result.",
+  "series.save_table": "Save table...",
+  "series.save_table_tip": "Results table (TSV): one file per row with status, χ², diagnosis, note, free parameters with errors and relative areas.",
+  "series.series_filter": "Fitbauer series (*.json);;All (*.*)",
+  "series.opened": "Series opened: {path}",
+  "series.missing_file": "The file is no longer where it was.",
+  "series.missing_files": "These files are no longer where they were (their results are shown, but not their data):\n{names}",
+  "series.menu_view": "See this fit",
+  "series.menu_refit_one": "Fit this one again",
+  "series.menu_refit_from_step": "Fit again from here, step by step",
+  "series.menu_refit_from_all": "Fit again from here, in a row",
+  "series.menu_reject": "Discard",
+  "series.menu_unreject": "Restore (do not discard)"
 }

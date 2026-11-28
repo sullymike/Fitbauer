@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+- **Ajuste en serie (3/3): guardar y reabrir la serie, tabla y reajustar
+  desde un fichero.**
+  - «Guardar serie...» (JSON) guarda ficheros, metadatos (también los
+    escritos a mano), notas, plantilla, opciones y el modelo y el resultado
+    de cada fichero; «Abrir serie...» la reabre tal cual y avisa de los
+    ficheros que ya no están (se ven sus resultados, no sus datos).
+  - «Guardar tabla...» (TSV) añade al formato anterior el diagnóstico, la
+    nota y las áreas relativas con error (`write_results_csv` las escribe al
+    final y solo si existen, así que las columnas de antes no se mueven).
+  - Clic derecho en la tabla: ajustar de nuevo ese fichero, o desde él hasta
+    el final (paso a paso o seguido), y descartarlo o recuperarlo.
+  - Ayuda (menú Ajuste › Herramientas → Ajuste en serie) reescrita en los
+    ocho idiomas.
+
 - **Ajuste en serie (2/3): todos los espectros y figuras de evolución.**
   - Pestaña «Todos»: cuadrícula con un panel por fichero (datos, modelo y,
     si se quiere, subespectros; título con ✓/⚠/✗ y χ²ᵣ) o cascada de los

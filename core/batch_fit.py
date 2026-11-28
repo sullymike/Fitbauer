@@ -45,16 +45,29 @@ def write_results_csv(path: Path, free_keys: Iterable[str],
     Cabeceras: ``file``, ``metadata``, ``status``, ``chi2``, ``red_chi2``,
     y para cada parámetro libre ``<key>`` y ``<key>_err``. Si alguna fila
     trae ``calibration`` (calibración del equipo asignada por fecha), se
-    añaden ``measured``, ``calibration`` y ``vmax_cal``.
+    añaden ``measured``, ``calibration`` y ``vmax_cal``. Al final, si alguna
+    fila los trae (ventana de la serie): ``verdict`` (diagnóstico), ``note`` y
+    las áreas relativas ``area_s<i>`` / ``area_s<i>_err``.
     """
     free_keys = list(free_keys)
     with_cal = any(row.get("calibration") for row in rows)
+    with_verdict = any(row.get("verdict") for row in rows)
+    with_note = any(row.get("note") for row in rows)
+    area_idx = sorted({int(i) for row in rows for i in (row.get("areas") or {})})
+    if len(area_idx) < 2:
+        area_idx = []
     headers = ["file", "metadata", "status", "chi2", "red_chi2"]
     if with_cal:
         headers += ["measured", "calibration", "vmax_cal"]
     for k in free_keys:
         headers.append(k)
         headers.append(f"{k}_err")
+    if with_verdict:
+        headers.append("verdict")
+    if with_note:
+        headers.append("note")
+    for i in area_idx:
+        headers += [f"area_s{i}", f"area_s{i}_err"]
     with path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh, delimiter="\t")
         writer.writerow(headers)
@@ -75,6 +88,14 @@ def write_results_csv(path: Path, free_keys: Iterable[str],
             for k in free_keys:
                 line.append(values.get(k, ""))
                 line.append(errors.get(k, ""))
+            if with_verdict:
+                line.append(row.get("verdict", ""))
+            if with_note:
+                line.append(row.get("note", ""))
+            areas = {int(i): v for i, v in (row.get("areas") or {}).items()}
+            aerr = {int(i): v for i, v in (row.get("area_errors") or {}).items()}
+            for i in area_idx:
+                line += [areas.get(i, ""), aerr.get(i, "")]
             writer.writerow(line)
 
 
