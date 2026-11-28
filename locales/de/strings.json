@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "Neue Vorlage hier entfernen",
   "series.new_template_set": "Ab Nr. {n} neue Vorlage: {components}.",
   "series.new_template_dropped": "Neue Vorlage bei Nr. {n} entfernt.",
-  "series.template_from_n": "Ab Nr. {n}:"
+  "series.template_from_n": "Ab Nr. {n}:",
+  "series.unsaved_question": "Die Serie hat ungespeicherte Anpassungen.\n\nMöchten Sie die Serie vor dem Beenden speichern?"
 }

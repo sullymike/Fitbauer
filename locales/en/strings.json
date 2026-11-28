@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "Remove the new template from here",
   "series.new_template_set": "From no. {n}, new template: {components}.",
   "series.new_template_dropped": "New template removed from no. {n}.",
-  "series.template_from_n": "From no. {n}:"
+  "series.template_from_n": "From no. {n}:",
+  "series.unsaved_question": "The series has unsaved fits.\n\nDo you want to save the series before quitting?"
 }

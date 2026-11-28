@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **Ajuste en serie: aviso al cerrar con ajustes sin guardar.** Al salir del
+  programa, si la serie tiene ajustes hechos y cambios desde la última vez
+  que se guardó o se abrió, se ofrece guardarla (Guardar / Descartar /
+  Cancelar), como con la sesión. Si hay un ajuste en marcha, se para. Una
+  serie sin ningún ajuste no pregunta.
+
 - **Ajuste en serie: cuando el espectro cambia a lo largo de la serie.**
   - El diagnóstico de cada ajuste avisa (⚠, nunca ✗) de tres señales de que
     el modelo heredado ya no le va: una componente casi sin área (< 3 %), un

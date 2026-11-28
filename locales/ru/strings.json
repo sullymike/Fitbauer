@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "Убрать новый шаблон отсюда",
   "series.new_template_set": "С № {n} новый шаблон: {components}.",
   "series.new_template_dropped": "Новый шаблон у № {n} убран.",
-  "series.template_from_n": "С № {n}:"
+  "series.template_from_n": "С № {n}:",
+  "series.unsaved_question": "В серии есть несохранённые подгонки.\n\nСохранить серию перед выходом?"
 }

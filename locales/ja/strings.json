@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "ここの新しいテンプレートを解除",
   "series.new_template_set": "No. {n} から新しいテンプレート：{components}。",
   "series.new_template_dropped": "No. {n} の新しいテンプレートを解除しました。",
-  "series.template_from_n": "No. {n} から："
+  "series.template_from_n": "No. {n} から：",
+  "series.unsaved_question": "シリーズに保存されていないフィットがあります。\n\n終了する前にシリーズを保存しますか？"
 }

@@ -4405,6 +4405,7 @@ def test_ajuste_en_serie_paso_a_paso_y_retoque_en_la_ventana(make_window, app, t
     assert e["model"].fixed["s2_bhf"] is True
     assert "s2_bhf" not in e["result"]["free_keys"]
     w.mark_saved()
+    w._series_window.mark_saved()
 
 
 def test_serie_vista_de_todos_y_evolucion(make_window, app, tmp_path):
@@ -4451,6 +4452,7 @@ def test_serie_vista_de_todos_y_evolucion(make_window, app, tmp_path):
     sw._goto(1)
     assert sw.current == 1 and sw.tabs.currentIndex() == 0
     w.mark_saved()
+    w._series_window.mark_saved()
 
 
 def test_serie_guardar_reabrir_tabla_y_reajustar_desde_aqui(make_window, app, tmp_path):
@@ -4514,6 +4516,7 @@ def test_serie_guardar_reabrir_tabla_y_reajustar_desde_aqui(make_window, app, tm
     assert sw.entries[1]["status"] == "ok"
     assert sw.entries[2]["status"] in ("rejected", "failed")
     w.mark_saved()
+    w._series_window.mark_saved()
 
 
 def test_serie_lee_con_lo_fijado_al_tomar_la_plantilla(make_window, app, tmp_path):
@@ -4538,6 +4541,7 @@ def test_serie_lee_con_lo_fijado_al_tomar_la_plantilla(make_window, app, tmp_pat
     assert prep.velocity.max() == pytest.approx(vmax0, rel=0.02)
     assert sw.options()["reading"]["vmax"] == pytest.approx(vmax0)
     w.mark_saved()
+    w._series_window.mark_saved()
 
 
 def test_serie_parar_corta_el_ajuste_en_curso(make_window, app, tmp_path):
@@ -4581,6 +4585,7 @@ def test_serie_parar_corta_el_ajuste_en_curso(make_window, app, tmp_path):
         app.processEvents()
     assert [e["status"] for e in sw.entries] == ["ok", "ok"]
     w.mark_saved()
+    w._series_window.mark_saved()
 
 
 def test_serie_plantilla_nueva_desde_un_fichero(make_window, app, tmp_path):
@@ -4623,4 +4628,39 @@ def test_serie_plantilla_nueva_desde_un_fichero(make_window, app, tmp_path):
     sw.drop_template_here(1)
     assert sw.entries[1]["new_template"] is None
     w.mark_saved()
+    w._series_window.mark_saved()
 
+
+def test_serie_sin_guardar_avisa_al_cerrar(make_window, app, tmp_path, monkeypatch):
+    """Al cerrar el programa con una serie ajustada y sin guardar se ofrece
+    guardarla: Cancelar no cierra; Guardar escribe la serie; tras guardarla
+    (o sin ajustes) no se pregunta."""
+    import shutil
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    shutil.copy(root / "Fe3O4.adt", tmp_path / "Fe3O4_100K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.mark_saved()
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths([tmp_path / "Fe3O4_100K.adt"])
+    assert not sw.has_unsaved()                  # sin ajustes: nada que perder
+    sw._start(step=False)
+    for _ in range(50):
+        app.processEvents()
+    assert sw.has_unsaved()
+    asked = []
+    monkeypatch.setattr(sw, "_ask_unsaved", lambda: asked.append(1) or "cancel")
+    assert not w.close()
+    assert asked and w.isVisible() is not None
+    out = tmp_path / "serie.json"
+    monkeypatch.setattr(sw, "_ask_unsaved", lambda: "save")
+    monkeypatch.setattr(mq.QtWidgets.QFileDialog, "getSaveFileName",
+                        staticmethod(lambda *a, **k: (str(out), "")))
+    assert sw.confirm_close()
+    assert out.is_file() and not sw.has_unsaved()
+    sw._set_status(0, "rejected")
+    assert sw.has_unsaved()
+    sw.mark_saved()

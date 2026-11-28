@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "Retirar o modelo inicial novo daqui",
   "series.new_template_set": "A partir do n.º {n}, modelo inicial novo: {components}.",
   "series.new_template_dropped": "Retirado o modelo inicial novo do n.º {n}.",
-  "series.template_from_n": "A partir do n.º {n}:"
+  "series.template_from_n": "A partir do n.º {n}:",
+  "series.unsaved_question": "A série tem ajustes por guardar.\n\nQuer guardar a série antes de sair?"
 }

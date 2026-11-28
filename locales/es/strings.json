@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "Quitar la plantilla nueva de aquí",
   "series.new_template_set": "Desde el n.º {n}, plantilla nueva: {components}.",
   "series.new_template_dropped": "Quitada la plantilla nueva del n.º {n}.",
-  "series.template_from_n": "Desde el n.º {n}:"
+  "series.template_from_n": "Desde el n.º {n}:",
+  "series.unsaved_question": "La serie tiene ajustes sin guardar.\n\n¿Quieres guardar la serie antes de salir?"
 }

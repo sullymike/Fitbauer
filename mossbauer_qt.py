@@ -60,6 +60,15 @@ class MossbauerQtWindow(WindowMixins, QtWidgets.QMainWindow):
                 return
         except Exception:
             pass
+        # La ventana del ajuste en serie: si tiene ajustes sin guardar, se
+        # ofrece guardarla (también para el ajuste que esté en marcha).
+        series = getattr(self, "_series_window", None)
+        try:
+            if series is not None and not series.confirm_close():
+                event.ignore()
+                return
+        except Exception:
+            pass
         try:
             self._save_settings()
         except Exception:

@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "Retirer le nouveau modèle de départ d'ici",
   "series.new_template_set": "À partir du n° {n}, nouveau modèle de départ : {components}.",
   "series.new_template_dropped": "Nouveau modèle de départ retiré du n° {n}.",
-  "series.template_from_n": "À partir du n° {n} :"
+  "series.template_from_n": "À partir du n° {n} :",
+  "series.unsaved_question": "La série contient des ajustements non enregistrés.\n\nVoulez-vous enregistrer la série avant de quitter ?"
 }

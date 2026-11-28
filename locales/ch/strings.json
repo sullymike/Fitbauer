@@ -1921,5 +1921,6 @@
   "series.menu_drop_template": "去掉这里的新模板",
   "series.new_template_set": "从第 {n} 个起使用新模板：{components}。",
   "series.new_template_dropped": "已去掉第 {n} 个的新模板。",
-  "series.template_from_n": "从第 {n} 个起："
+  "series.template_from_n": "从第 {n} 个起：",
+  "series.unsaved_question": "系列中有未保存的拟合。\n\n退出前要保存系列吗？"
 }

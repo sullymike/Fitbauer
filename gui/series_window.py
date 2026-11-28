@@ -84,6 +84,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self._stop = False
         self._abort = False             # cortar el ajuste en curso
         self._filling = False
+        self.dirty = False              # ajustes o cambios sin guardar
         self._build_ui()
         self._take_template_from_window(quiet=True)
         self._refresh_all()
@@ -362,6 +363,7 @@ class SeriesWindow(QtWidgets.QDialog):
         return sorted({i.row() for i in self.table.selectedIndexes()})
 
     def _remove_selected(self) -> None:
+        self.mark_dirty()
         if self._running:
             return
         for r in reversed(self._selected_rows()):
@@ -372,6 +374,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self._refresh_all()
 
     def _move(self, delta: int) -> None:
+        self.mark_dirty()
         rows = self._selected_rows()
         if self._running or len(rows) != 1:
             return
@@ -384,6 +387,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self.table.selectRow(t)
 
     def _sort(self, how: str) -> None:
+        self.mark_dirty()
         if self._running:
             return
         cur = self.entries[self.current] if self.current is not None and self.entries else None
@@ -407,6 +411,7 @@ class SeriesWindow(QtWidgets.QDialog):
     def _apply_metadata(self, quiet: bool = False) -> None:
         """Metadato de cada fichero sin uno puesto a mano: del nombre (con la
         expresión) o la fecha de medida."""
+        self.mark_dirty()
         source = self.meta_source.currentData()
         for e in self.entries:
             if e.get("meta_manual"):
@@ -629,6 +634,7 @@ class SeriesWindow(QtWidgets.QDialog):
         """Ajusta el fichero ``i``: desde ``start`` o, si no, desde el anterior
         aceptado (o la plantilla, según la opción). Mientras ajusta, la ventana
         responde y «Parar» corta el ajuste (el fichero queda pendiente)."""
+        self.mark_dirty()
         e = self.entries[i]
         self._abort = False
         try:
@@ -677,12 +683,14 @@ class SeriesWindow(QtWidgets.QDialog):
         QtCore.QTimer.singleShot(0, self._run_next)
 
     def _accept_current(self) -> None:
+        self.mark_dirty()
         if self._awaiting is None:
             return
         self.entries[self._awaiting]["status"] = "ok"
         self._continue_after_review()
 
     def _reject_current(self) -> None:
+        self.mark_dirty()
         if self._awaiting is None:
             return
         self.entries[self._awaiting]["status"] = "rejected"
@@ -1037,6 +1045,7 @@ class SeriesWindow(QtWidgets.QDialog):
     def _on_item_changed(self, item) -> None:
         if self._filling:
             return
+        self.mark_dirty()
         r, c = item.row(), item.column()
         if not (0 <= r < len(self.entries)):
             return
@@ -1475,6 +1484,7 @@ class SeriesWindow(QtWidgets.QDialog):
         """Desde el fichero ``i`` la plantilla pasa a ser el modelo de la
         ventana (para cuando el espectro cambia a lo largo de la serie) y se
         vuelve a ajustar desde él, paso a paso."""
+        self.mark_dirty()
         try:
             model = copy.deepcopy(self.win._model_state())
         except Exception as exc:
@@ -1490,12 +1500,14 @@ class SeriesWindow(QtWidgets.QDialog):
             self.refit_from(i, step=True)
 
     def drop_template_here(self, i: int) -> None:
+        self.mark_dirty()
         self.entries[i]["new_template"] = None
         self.progress.setText(tr("series.new_template_dropped", n=i + 1))
         self._refresh_template_label()
         self._refresh_table()
 
     def _set_status(self, i: int, status: str) -> None:
+        self.mark_dirty()
         self.entries[i]["status"] = status
         self._refresh_table()
         self._refresh_views()
@@ -1534,6 +1546,42 @@ class SeriesWindow(QtWidgets.QDialog):
         entries = [dict(e, note=e.get("note", "")) for e in self.entries]
         return series_to_dict(self.template, entries, self.options())
 
+    # ── Cambios sin guardar ─────────────────────────────────────────────
+    def mark_dirty(self) -> None:
+        self.dirty = True
+
+    def mark_saved(self) -> None:
+        self.dirty = False
+
+    def has_unsaved(self) -> bool:
+        """Hay algo que se perdería al salir: cambios desde la última vez que
+        se guardó o abrió la serie, y al menos un ajuste hecho."""
+        return self.dirty and any(e.get("result") for e in self.entries)
+
+    def _ask_unsaved(self) -> str:
+        resp = QtWidgets.QMessageBox.question(
+            self, tr("msg.batch_title"), tr("series.unsaved_question"),
+            QtWidgets.QMessageBox.Save | QtWidgets.QMessageBox.Discard
+            | QtWidgets.QMessageBox.Cancel, QtWidgets.QMessageBox.Save)
+        return {QtWidgets.QMessageBox.Save: "save",
+                QtWidgets.QMessageBox.Discard: "discard"}.get(resp, "cancel")
+
+    def confirm_close(self) -> bool:
+        """Antes de cerrar el programa: si la serie tiene ajustes sin guardar,
+        ofrece guardarla. Devuelve si se puede seguir cerrando."""
+        if self._running:
+            self._request_stop()
+        if not self.has_unsaved():
+            return True
+        self.show()
+        self.raise_()
+        answer = self._ask_unsaved()
+        if answer == "cancel":
+            return False
+        if answer == "save":
+            return self._save_series()
+        return True
+
     def save_series(self, path: Path) -> None:
         import json
         data = self.series_dict()
@@ -1541,6 +1589,7 @@ class SeriesWindow(QtWidgets.QDialog):
             if src.get("meta_manual"):
                 e["meta_manual"] = True
         Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        self.mark_saved()
 
     def load_series(self, path: Path) -> list[str]:
         """Abre una serie guardada. Devuelve los ficheros que ya no están."""
@@ -1560,22 +1609,25 @@ class SeriesWindow(QtWidgets.QDialog):
             if not e["path"].is_file():
                 e["error"] = tr("series.missing_file")
         self._evo_keys_known = []
+        self.mark_saved()
         self._refresh_all()
         return missing
 
-    def _save_series(self) -> None:
+    def _save_series(self) -> bool:
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("series.save_series"), self._start_dir(), tr("series.series_filter"))
         if not path:
-            return
+            return False
         if not path.lower().endswith(".json"):
             path += ".json"
         try:
             self.save_series(Path(path))
             self.progress.setText(tr("series.saved", path=path))
+            return True
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("series.save_series"),
                                            f"{type(exc).__name__}: {exc}")
+            return False
 
     def _open_series(self) -> None:
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
