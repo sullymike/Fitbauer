@@ -19,7 +19,8 @@ from PySide6.QtCore import Qt
 
 from mossbauer_i18n import tr
 from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, chained_start,
-                            extract_metadata, fit_series_spectrum)
+                            extract_metadata, fit_series_spectrum, series_columns,
+                            series_value)
 
 if TYPE_CHECKING:  # pragma: no cover
     from mossbauer_qt import MossbauerQtWindow
@@ -235,6 +236,9 @@ class SeriesWindow(QtWidgets.QDialog):
         # Derecha: lo que se ve.
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.addTab(self._build_fit_tab(), tr("series.tab_fit"))
+        self.tabs.addTab(self._build_all_tab(), tr("series.tab_all"))
+        self.tabs.addTab(self._build_evolution_tab(), tr("series.tab_evolution"))
+        self.tabs.currentChanged.connect(lambda _i: self._refresh_views())
         split.addWidget(self.tabs)
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
@@ -389,6 +393,7 @@ class SeriesWindow(QtWidgets.QDialog):
                 e["metadata"] = extract_metadata(e["path"].name, self.regex_edit.text().strip())
         if not quiet:
             self._refresh_table()
+            self._refresh_views()
 
     def _measurement_date(self, path: Path):
         try:
@@ -501,6 +506,7 @@ class SeriesWindow(QtWidgets.QDialog):
             QtWidgets.QApplication.restoreOverrideCursor()
         self._refresh_table()
         self._show(i)
+        self._refresh_views()
         e = self.entries[i]
         bad = e["status"] == "failed" or (e.get("result") or {}).get("verdict") == "fail"
         if self._stepping and e["status"] == "review":
@@ -546,6 +552,7 @@ class SeriesWindow(QtWidgets.QDialog):
     def _continue_after_review(self) -> None:
         self._awaiting = None
         self._refresh_table()
+        self._refresh_views()
         self._refresh_buttons()
         QtCore.QTimer.singleShot(0, self._run_next)
 
@@ -633,6 +640,7 @@ class SeriesWindow(QtWidgets.QDialog):
             self._await(i)
         self._refresh_table()
         self._show(i)
+        self._refresh_views()
 
     # ── Vista ────────────────────────────────────────────────────────────
     def _select(self, i: int) -> None:
@@ -651,6 +659,7 @@ class SeriesWindow(QtWidgets.QDialog):
             self.current = rows[0]
             self._show(self.current)
             self._refresh_buttons()
+            self._refresh_views()
 
     def _step_view(self, delta: int) -> None:
         if not self.entries:
@@ -836,6 +845,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self._refresh_table()
         self._refresh_buttons()
         self._show(self.current)
+        self._refresh_views()
 
     def _refresh_table(self) -> None:
         self._filling = True
@@ -888,6 +898,7 @@ class SeriesWindow(QtWidgets.QDialog):
             self.entries[r]["meta_manual"] = True
         elif c == COL_NOTE:
             self.entries[r]["note"] = item.text()
+        self._refresh_views()
 
     def _refresh_buttons(self) -> None:
         running = self._running
@@ -907,6 +918,376 @@ class SeriesWindow(QtWidgets.QDialog):
         self.btn_take.setEnabled(has and (not running or awaiting)
                                  and (self.entries[self.current].get("model") is not None
                                       or self._window_has(self.current)))
+
+    # ── Todos los espectros ─────────────────────────────────────────────
+    def _build_all_tab(self) -> QtWidgets.QWidget:
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        w = QtWidgets.QWidget()
+        v = QtWidgets.QVBoxLayout(w)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel(tr("series.all_layout")))
+        self.all_mode = QtWidgets.QComboBox()
+        self.all_mode.addItem(tr("series.all_grid"), "grid")
+        self.all_mode.addItem(tr("series.all_cascade"), "cascade")
+        self.all_mode.currentIndexChanged.connect(self._on_all_mode)
+        row.addWidget(self.all_mode)
+        self.all_components = QtWidgets.QCheckBox(tr("series.show_components"))
+        self.all_components.setChecked(True)
+        self.all_components.toggled.connect(lambda _b: self._refresh_views())
+        row.addWidget(self.all_components)
+        row.addStretch(1)
+        btn = QtWidgets.QPushButton(tr("series.save_figure"))
+        btn.clicked.connect(lambda: self._save_figure(self.all_fig))
+        row.addWidget(btn)
+        v.addLayout(row)
+        hint = QtWidgets.QLabel(tr("series.all_hint"))
+        hint.setStyleSheet("color: palette(mid);")
+        v.addWidget(hint)
+        self.all_fig = Figure(figsize=(8, 6), dpi=100, constrained_layout=True)
+        self.all_canvas = FigureCanvasQTAgg(self.all_fig)
+        self.all_canvas.mpl_connect("button_press_event", self._on_all_click)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.all_canvas)
+        self.all_scroll = scroll
+        v.addWidget(scroll, 1)
+        self._all_axes: dict = {}
+        return w
+
+    def _on_all_mode(self) -> None:
+        self.all_components.setEnabled(self.all_mode.currentData() == "grid")
+        self._refresh_views()
+
+    def _shown_entries(self) -> list[int]:
+        """Ficheros con datos que se pueden dibujar (los descartados no)."""
+        return [i for i, e in enumerate(self.entries) if e["status"] != "rejected"]
+
+    def _draw_all(self) -> None:
+        fig = self.all_fig
+        fig.clf()
+        self._all_axes = {}
+        idxs = self._shown_entries()
+        s = self._style()
+        if not idxs:
+            self.all_canvas.draw_idle()
+            return
+        comps_on = self.all_components.isChecked()
+        palette = s.get("components_palette") or ("#10b981", "#f59e0b", "#8b5cf6")
+        if self.all_mode.currentData() == "grid":
+            n = len(idxs)
+            ncols = int(np.ceil(np.sqrt(n))) if n > 2 else n
+            nrows = int(np.ceil(n / ncols))
+            self.all_canvas.setMinimumHeight(max(380, 210 * nrows))
+            for k, i in enumerate(idxs):
+                ax = fig.add_subplot(nrows, ncols, k + 1)
+                self._all_axes[ax] = i
+                self._draw_small(ax, i, s, palette, comps_on)
+        else:
+            self.all_canvas.setMinimumHeight(max(380, 70 * len(idxs) + 120))
+            ax = fig.add_subplot(1, 1, 1)
+            offset = 0.0
+            for i in idxs:
+                e = self.entries[i]
+                if not self._ensure_data(e):
+                    continue
+                c = None
+                try:
+                    c = self.curves(e)
+                except Exception:
+                    pass
+                v_, y_, _s = e["data"]
+                depth = float(np.nanmax(y_) - np.nanmin(y_)) or 0.05
+                ax.plot(v_, y_ - offset, ".", ms=2, color=s.get("data", "#2563eb"), alpha=0.6)
+                if c is not None:
+                    _v, _y, rec = c
+                    mv = rec.model_v if rec.model_v is not None else v_
+                    ax.plot(mv, rec.model_dense - offset, "-", lw=1.2,
+                            color=s.get("model", "#dc2626"))
+                label = e["path"].stem
+                meta = _meta_text(e.get("metadata"))
+                ax.annotate(meta or label, xy=(1.0, float(np.nanmedian(y_)) - offset),
+                            xycoords=("axes fraction", "data"), xytext=(4, 0),
+                            textcoords="offset points", va="center", fontsize=8,
+                            color=self._entry_color(e))
+                offset += depth * 1.15
+            ax.set_yticks([])
+            ax.set_xlabel(tr("plot.velocity_xlabel"))
+            ax.set_title(tr("series.cascade_title"), fontsize=10)
+            ax.grid(True, alpha=0.25)
+        self.all_canvas.draw_idle()
+
+    def _entry_color(self, e: dict) -> str:
+        v = (e.get("result") or {}).get("verdict")
+        return _VERDICT_COLOR.get(v, "#334155") if v != "ok" else "#334155"
+
+    def _draw_small(self, ax, i: int, s: dict, palette, comps_on: bool) -> None:
+        e = self.entries[i]
+        ax.tick_params(labelsize=7)
+        ax.grid(True, alpha=0.25)
+        if not self._ensure_data(e):
+            ax.set_title(e["path"].name, fontsize=8)
+            return
+        v_, y_, _s = e["data"]
+        ax.plot(v_, y_, ".", ms=1.6, color=s.get("data", "#2563eb"), alpha=0.6)
+        c = None
+        try:
+            c = self.curves(e)
+        except Exception:
+            pass
+        if c is not None:
+            _v, _y, rec = c
+            mv = rec.model_v if rec.model_v is not None else v_
+            if comps_on:
+                for comp in rec.components:
+                    ax.plot(mv, comp.y, "-", lw=0.8, alpha=0.8,
+                            color=palette[(comp.idx - 1) % len(palette)])
+            ax.plot(mv, rec.model_dense, "-", lw=1.1, color=s.get("model", "#dc2626"))
+        res = e.get("result") or {}
+        v = res.get("verdict")
+        mark = _VERDICT_MARK.get(v, "") if v else ""
+        chi = (res.get("stats") or {}).get("red_chi2")
+        meta = _meta_text(e.get("metadata"))
+        title = f"{mark} {e['path'].stem}" + (f" · {meta}" if meta else "")
+        if chi is not None:
+            title += f"\nχ²ᵣ {chi:.2f}"
+        ax.set_title(title.strip(), fontsize=8, color=self._entry_color(e))
+        if i == self.current:
+            for sp in ax.spines.values():
+                sp.set_color("#2563eb")
+                sp.set_linewidth(2)
+
+    def _on_all_click(self, event) -> None:
+        i = None
+        if event.inaxes in self._all_axes:
+            i = self._all_axes[event.inaxes]
+        if i is None:
+            return
+        self._goto(i)
+
+    def _goto(self, i: int) -> None:
+        """Muestra el fichero ``i`` en la pestaña Ajuste."""
+        self._select(i)
+        self._show(i)
+        self._refresh_buttons()
+        self.tabs.setCurrentIndex(0)
+
+    # ── Evolución de los parámetros ─────────────────────────────────────
+    def _build_evolution_tab(self) -> QtWidgets.QWidget:
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        w = QtWidgets.QWidget()
+        h = QtWidgets.QHBoxLayout(w)
+        side = QtWidgets.QVBoxLayout()
+        side.addWidget(QtWidgets.QLabel(tr("series.evo_params")))
+        self.evo_list = QtWidgets.QListWidget()
+        self.evo_list.setMaximumWidth(260)
+        self.evo_list.itemChanged.connect(lambda _it: self._draw_evolution())
+        side.addWidget(self.evo_list, 1)
+        side.addWidget(QtWidgets.QLabel(tr("series.evo_x")))
+        self.evo_x = QtWidgets.QComboBox()
+        self.evo_x.addItem(tr("series.evo_x_meta"), "meta")
+        self.evo_x.addItem(tr("series.evo_x_order"), "order")
+        self.evo_x.currentIndexChanged.connect(lambda _i: self._draw_evolution())
+        side.addWidget(self.evo_x)
+        self.evo_review = QtWidgets.QCheckBox(tr("series.evo_include_review"))
+        self.evo_review.setToolTip(tr("series.evo_include_review_tip"))
+        self.evo_review.setChecked(True)
+        self.evo_review.toggled.connect(lambda _b: self._draw_evolution())
+        side.addWidget(self.evo_review)
+        b1 = QtWidgets.QPushButton(tr("series.save_figure"))
+        b1.clicked.connect(lambda: self._save_figure(self.evo_fig))
+        b2 = QtWidgets.QPushButton(tr("series.save_evolution_data"))
+        b2.clicked.connect(self._save_evolution_data)
+        side.addWidget(b1)
+        side.addWidget(b2)
+        h.addLayout(side)
+        right = QtWidgets.QVBoxLayout()
+        hint = QtWidgets.QLabel(tr("series.evo_hint"))
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: palette(mid);")
+        right.addWidget(hint)
+        self.evo_fig = Figure(figsize=(7, 6), dpi=100, constrained_layout=True)
+        self.evo_canvas = FigureCanvasQTAgg(self.evo_fig)
+        self.evo_canvas.mpl_connect("pick_event", self._on_evo_pick)
+        right.addWidget(self.evo_canvas, 1)
+        h.addLayout(right, 1)
+        self._evo_keys_known: list[str] = []
+        return w
+
+    def evolution_rows(self) -> list[tuple[int, dict]]:
+        """(índice, resultado) de los ficheros que entran en la evolución:
+        aceptados y, si se marca, los que están por revisar."""
+        ok = {"ok", "review"} if self.evo_review.isChecked() else {"ok"}
+        return [(i, e["result"]) for i, e in enumerate(self.entries)
+                if e["status"] in ok and e.get("result")]
+
+    def key_label(self, key: str) -> str:
+        """Nombre legible de una magnitud de la evolución."""
+        if key == "red_chi2":
+            return "χ²ᵣ"
+        if key.startswith("area_s"):
+            idx = key[len("area_s"):]
+            return tr("series.area_of", idx=idx)
+        return self._param_label(key)
+
+    def _default_keys(self, keys: list[str]) -> set[str]:
+        """Lo que se marca de entrada: áreas, δ, ΔEQ y BHF libres."""
+        return {k for k in keys if k.startswith("area_")
+                or k.split("_", 1)[-1] in ("delta", "quad", "bhf")}
+
+    def _sync_evo_list(self) -> None:
+        keys = series_columns([r for _i, r in self.evolution_rows()])
+        if keys == self._evo_keys_known:
+            return
+        checked = {self.evo_list.item(i).data(Qt.ItemDataRole.UserRole)
+                   for i in range(self.evo_list.count())
+                   if self.evo_list.item(i).checkState() == Qt.CheckState.Checked}
+        first = not self._evo_keys_known
+        self.evo_list.blockSignals(True)
+        self.evo_list.clear()
+        defaults = self._default_keys(keys)
+        for k in keys:
+            it = QtWidgets.QListWidgetItem(self.key_label(k))
+            it.setData(Qt.ItemDataRole.UserRole, k)
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            on = (k in defaults) if first else (k in checked or (
+                k not in self._evo_keys_known and k in defaults))
+            it.setCheckState(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+            self.evo_list.addItem(it)
+        self.evo_list.blockSignals(False)
+        self._evo_keys_known = keys
+
+    def selected_keys(self) -> list[str]:
+        return [self.evo_list.item(i).data(Qt.ItemDataRole.UserRole)
+                for i in range(self.evo_list.count())
+                if self.evo_list.item(i).checkState() == Qt.CheckState.Checked]
+
+    def _x_values(self, rows) -> tuple[list, str]:
+        """Eje x: el metadato si todos lo tienen numérico; si no, el orden."""
+        metas = [self.entries[i].get("metadata") for i, _r in rows]
+        if (self.evo_x.currentData() == "meta" and metas
+                and all(isinstance(m, (int, float)) for m in metas)):
+            return [float(m) for m in metas], tr("batch.col_meta")
+        return [i + 1 for i, _r in rows], tr("series.evo_x_order")
+
+    def evolution_table(self) -> tuple[list[str], list[list]]:
+        """Cabecera y filas de lo que se dibuja (para guardar los datos)."""
+        rows = self.evolution_rows()
+        xs, xlabel = self._x_values(rows)
+        keys = self.selected_keys()
+        head = [tr("batch.col_file"), xlabel]
+        for k in keys:
+            head += [self.key_label(k), "±"]
+        out = []
+        d_off = self.delta_offset()
+        for (i, r), x in zip(rows, xs):
+            line = [self.entries[i]["path"].name, x]
+            for k in keys:
+                val, err = series_value(r, k)
+                if val is not None and k.endswith("_delta"):
+                    val -= d_off
+                line += ["" if val is None else val, "" if err is None else err]
+            out.append(line)
+        return head, out
+
+    def _draw_evolution(self) -> None:
+        fig = self.evo_fig
+        fig.clf()
+        rows = self.evolution_rows()
+        keys = self.selected_keys()
+        if not rows or not keys:
+            ax = fig.add_subplot(1, 1, 1)
+            ax.axis("off")
+            ax.text(0.5, 0.5, tr("series.evo_empty"), ha="center", va="center",
+                    transform=ax.transAxes, color="#64748b")
+            self.evo_canvas.draw_idle()
+            return
+        xs, xlabel = self._x_values(rows)
+        ncols = 1 if len(keys) <= 3 else 2
+        nrows = int(np.ceil(len(keys) / ncols))
+        d_off = self.delta_offset()
+        axes = []
+        for n, k in enumerate(keys):
+            ax = fig.add_subplot(nrows, ncols, n + 1, sharex=axes[0] if axes else None)
+            axes.append(ax)
+            pts = []
+            for (i, r), x in zip(rows, xs):
+                val, err = series_value(r, k)
+                if val is None:
+                    continue
+                if k.endswith("_delta"):
+                    val -= d_off
+                pts.append((x, val, err or 0.0, r.get("verdict"), i))
+            if pts:
+                pts.sort(key=lambda p: p[0])
+                px = [p[0] for p in pts]
+                py = [p[1] for p in pts]
+                ax.errorbar(px, py, yerr=[p[2] for p in pts], fmt="-", color="#94a3b8",
+                            lw=1, ecolor="#94a3b8", elinewidth=1, capsize=2, zorder=1)
+                colors = [_VERDICT_COLOR.get(p[3], "#2563eb") if p[3] != "ok" else "#2563eb"
+                          for p in pts]
+                sc = ax.scatter(px, py, c=colors, s=28, zorder=2, picker=6,
+                                edgecolors="white", linewidths=0.6)
+                sc._series_idx = [p[4] for p in pts]
+                if self.current in sc._series_idx:
+                    j = sc._series_idx.index(self.current)
+                    ax.scatter([px[j]], [py[j]], s=110, facecolors="none",
+                               edgecolors="#2563eb", linewidths=1.6, zorder=3)
+            ax.set_ylabel(self.key_label(k), fontsize=8)
+            ax.tick_params(labelsize=7)
+            ax.grid(True, alpha=0.3)
+        for ax in axes[-ncols:]:
+            ax.set_xlabel(xlabel, fontsize=8)
+        self.evo_canvas.draw_idle()
+
+    def _on_evo_pick(self, event) -> None:
+        idxs = getattr(event.artist, "_series_idx", None)
+        if idxs and len(event.ind):
+            self._goto(idxs[int(event.ind[0])])
+
+    # ── Refresco y exportación ──────────────────────────────────────────
+    def _refresh_views(self) -> None:
+        """Redibuja solo la pestaña visible (las otras, al mostrarlas)."""
+        if not hasattr(self, "tabs"):
+            return
+        tab = self.tabs.currentIndex()
+        if tab == 1:
+            self._draw_all()
+        elif tab == 2:
+            self._sync_evo_list()
+            self._draw_evolution()
+
+    def _save_figure(self, fig) -> None:
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, tr("series.save_figure"), self._start_dir(),
+            "PNG (*.png);;PDF (*.pdf);;SVG (*.svg)")
+        if not path:
+            return
+        try:
+            fig.savefig(path, dpi=200)
+            self.progress.setText(tr("series.saved", path=path))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("series.save_figure"),
+                                           f"{type(exc).__name__}: {exc}")
+
+    def _save_evolution_data(self) -> None:
+        import csv
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, tr("series.save_evolution_data"), self._start_dir(),
+            "TSV (*.tsv);;CSV (*.csv)")
+        if not path:
+            return
+        head, rows = self.evolution_table()
+        try:
+            with open(path, "w", newline="", encoding="utf-8") as fh:
+                wr = csv.writer(fh, delimiter="," if path.lower().endswith(".csv") else "\t")
+                wr.writerow(head)
+                wr.writerows(rows)
+            self.progress.setText(tr("series.saved", path=path))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("series.save_evolution_data"),
+                                           f"{type(exc).__name__}: {exc}")
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API de Qt)
         self._stop = True

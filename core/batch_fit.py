@@ -261,9 +261,16 @@ def series_columns(rows: list[dict]) -> list[str]:
             if k not in keys:
                 keys.append(k)
         areas.update(int(i) for i in (r.get("areas") or {}))
+    from core.constants import SEXTET_PARAM_NAMES
+    names = list(SEXTET_PARAM_NAMES)
+
     def order(k: str):
+        # Globales primero; luego por componente, en el orden de los paneles.
         m = re.fullmatch(r"s(\d+)_(\w+)", k)
-        return (1, int(m.group(1)), k) if m else (0, 0, k)
+        if not m:
+            return (0, 0, 0, k)
+        n = m.group(2)
+        return (1, int(m.group(1)), names.index(n) if n in names else len(names), n)
     if not rows:
         return []
     # Con una sola componente el área relativa es siempre 100 %.

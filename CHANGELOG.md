@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Ajuste en serie (2/3): todos los espectros y figuras de evolución.**
+  - Pestaña «Todos»: cuadrícula con un panel por fichero (datos, modelo y,
+    si se quiere, subespectros; título con ✓/⚠/✗ y χ²ᵣ) o cascada de los
+    espectros desplazados. Clic en uno para verlo en la pestaña Ajuste.
+  - Pestaña «Evolución»: se eligen con casillas las magnitudes (χ²ᵣ, áreas
+    relativas y los parámetros libres, con su nombre legible), frente al
+    metadato o al orden. Barras de error, puntos en naranja o rojo si el
+    ajuste tiene avisos o sale mal, clic en un punto para ver ese ajuste.
+    Los descartados no entran; los que están por revisar, solo si se marca.
+    δ sigue Vista › δ respecto al α-Fe.
+  - Guardar cada figura (PNG/PDF/SVG) y los datos de la evolución (TSV/CSV).
+
 - **Ajuste en serie, ventana nueva (1/3): preparar, ajustar viendo cada paso
   y revisar uno a uno.** Herramientas › Ajuste en serie abre una ventana no
   modal que sustituye al diálogo anterior:

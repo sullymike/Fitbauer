@@ -4405,3 +4405,49 @@ def test_ajuste_en_serie_paso_a_paso_y_retoque_en_la_ventana(make_window, app, t
     assert e["model"].fixed["s2_bhf"] is True
     assert "s2_bhf" not in e["result"]["free_keys"]
     w.mark_saved()
+
+
+def test_serie_vista_de_todos_y_evolucion(make_window, app, tmp_path):
+    """Tras ajustar la serie seguida: la cuadrícula tiene un panel por
+    fichero, la evolución marca de entrada áreas, δ, ΔEQ y BHF, usa el
+    metadato como eje x y sus datos salen en orden; con δ respecto al α-Fe
+    se resta el δ(α-Fe) de la calibración."""
+    import shutil
+    from pathlib import Path
+    from mossbauer_i18n import tr
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (300, 100):
+        shutil.copy(root / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths(sorted(tmp_path.iterdir()))
+    sw._sort("meta")
+    sw._start(step=False)
+    for _ in range(100):
+        app.processEvents()
+    assert [e["status"] for e in sw.entries] == ["ok", "ok"]
+
+    sw.tabs.setCurrentIndex(1)
+    assert len(sw._all_axes) == 2
+    sw.all_mode.setCurrentIndex(1)                 # cascada: un solo eje
+    assert not sw.all_components.isEnabled()
+
+    sw.tabs.setCurrentIndex(2)
+    keys = sw.selected_keys()
+    assert "area_s1" in keys and "s1_bhf" in keys and "s1_delta" in keys
+    assert "baseline" not in keys and "red_chi2" not in keys
+    head, rows = sw.evolution_table()
+    assert head[1] == tr("batch.col_meta")
+    assert [r[1] for r in rows] == [100.0, 300.0]
+    col = head.index(sw.key_label("s1_delta"))
+    d_src = rows[0][col]
+    w.act_delta_vs_alpha.setChecked(True)
+    _h, rows2 = sw.evolution_table()
+    assert rows2[0][col] == pytest.approx(d_src - w.calibration_iso_ref())
+    w.act_delta_vs_alpha.setChecked(False)
+    sw._goto(1)
+    assert sw.current == 1 and sw.tabs.currentIndex() == 0
+    w.mark_saved()
