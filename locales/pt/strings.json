@@ -1927,5 +1927,14 @@
   "series.template_dist": "distribuição {dist} · {shape} · nítidos: {sharp}",
   "series.all_distributions": "Distribuições",
   "series.no_distributions": "Ainda não há distribuições ajustadas.",
-  "series.dist_cascade_title": "Distribuições da série, deslocadas (de cima para baixo, pela ordem da tabela)"
+  "series.dist_cascade_title": "Distribuições da série, deslocadas (de cima para baixo, pela ordem da tabela)",
+  "series.save_report": "Relatório PDF...",
+  "series.save_report_tip": "Um PDF com tudo: modelo inicial, leitura e opções, a tabela da série, a cascata de espetros, as figuras de evolução com os seus valores e uma página por ficheiro (espetro, diagnóstico e parâmetros).",
+  "series.report_title": "Ajuste em série",
+  "series.report_generated": "Gerado em {date} com o Fitbauer {version}",
+  "series.report_template": "Modelo inicial",
+  "series.report_values": "Valores da evolução",
+  "series.report_saved": "Relatório guardado ({n} páginas): {path}",
+  "series.value": "Valor",
+  "series.report_cont": "continuação"
 }

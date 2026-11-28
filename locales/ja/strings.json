@@ -1927,5 +1927,14 @@
   "series.template_dist": "分布 {dist} · {shape} · シャープ成分：{sharp}",
   "series.all_distributions": "分布",
   "series.no_distributions": "フィット済みの分布はまだありません。",
-  "series.dist_cascade_title": "シリーズの分布（ずらして表示、上から表の順）"
+  "series.dist_cascade_title": "シリーズの分布（ずらして表示、上から表の順）",
+  "series.save_report": "PDF レポート...",
+  "series.save_report_tip": "すべてを含む PDF：テンプレート、読み込みとオプション、シリーズの表、スペクトルのカスケード、値付きの変化の図、ファイルごとに 1 ページ（スペクトル、診断、パラメータ）。",
+  "series.report_title": "シリーズフィット",
+  "series.report_generated": "{date} に Fitbauer {version} で作成",
+  "series.report_template": "テンプレート",
+  "series.report_values": "変化の値",
+  "series.report_saved": "レポートを保存しました（{n} ページ）：{path}",
+  "series.value": "値",
+  "series.report_cont": "続き"
 }

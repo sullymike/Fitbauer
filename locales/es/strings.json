@@ -1927,5 +1927,14 @@
   "series.template_dist": "distribución {dist} · {shape} · nítidos: {sharp}",
   "series.all_distributions": "Distribuciones",
   "series.no_distributions": "Aún no hay distribuciones ajustadas.",
-  "series.dist_cascade_title": "Distribuciones de la serie, desplazadas (de arriba abajo, en el orden de la tabla)"
+  "series.dist_cascade_title": "Distribuciones de la serie, desplazadas (de arriba abajo, en el orden de la tabla)",
+  "series.save_report": "Informe PDF...",
+  "series.save_report_tip": "Un PDF con todo: plantilla, lectura y opciones, la tabla de la serie, la cascada de espectros, las figuras de evolución con sus valores y una página por fichero (espectro, diagnóstico y parámetros).",
+  "series.report_title": "Ajuste en serie",
+  "series.report_generated": "Generado el {date} con Fitbauer {version}",
+  "series.report_template": "Plantilla",
+  "series.report_values": "Valores de la evolución",
+  "series.report_saved": "Informe guardado ({n} páginas): {path}",
+  "series.value": "Valor",
+  "series.report_cont": "continuación"
 }

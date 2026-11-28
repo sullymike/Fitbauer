@@ -1927,5 +1927,14 @@
   "series.template_dist": "distribution {dist} · {shape} · sharp: {sharp}",
   "series.all_distributions": "Distributions",
   "series.no_distributions": "No fitted distributions yet.",
-  "series.dist_cascade_title": "Distributions of the series, offset (top to bottom, in table order)"
+  "series.dist_cascade_title": "Distributions of the series, offset (top to bottom, in table order)",
+  "series.save_report": "PDF report...",
+  "series.save_report_tip": "A PDF with everything: template, reading and options, the series table, the cascade of spectra, the evolution plots with their values and one page per file (spectrum, diagnosis and parameters).",
+  "series.report_title": "Series fit",
+  "series.report_generated": "Generated on {date} with Fitbauer {version}",
+  "series.report_template": "Template",
+  "series.report_values": "Evolution values",
+  "series.report_saved": "Report saved ({n} pages): {path}",
+  "series.value": "Value",
+  "series.report_cont": "continued"
 }

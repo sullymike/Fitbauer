@@ -1927,5 +1927,14 @@
   "series.template_dist": "распределение {dist} · {shape} · острые компоненты: {sharp}",
   "series.all_distributions": "Распределения",
   "series.no_distributions": "Подогнанных распределений пока нет.",
-  "series.dist_cascade_title": "Распределения серии со сдвигом (сверху вниз, в порядке таблицы)"
+  "series.dist_cascade_title": "Распределения серии со сдвигом (сверху вниз, в порядке таблицы)",
+  "series.save_report": "Отчёт PDF...",
+  "series.save_report_tip": "PDF со всем: шаблон, чтение и параметры, таблица серии, каскад спектров, графики эволюции с их значениями и по странице на файл (спектр, диагностика и параметры).",
+  "series.report_title": "Подгонка серии",
+  "series.report_generated": "Создано {date} в Fitbauer {version}",
+  "series.report_template": "Шаблон",
+  "series.report_values": "Значения эволюции",
+  "series.report_saved": "Отчёт сохранён ({n} стр.): {path}",
+  "series.value": "Значение",
+  "series.report_cont": "продолжение"
 }

@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+- **Ajuste en serie: informe PDF.** «Informe PDF...» escribe un documento
+  con todo lo de la ventana: portada con la plantilla (y las plantillas
+  nuevas), cómo se leyeron los ficheros, las opciones, el resumen y la
+  tabla de la serie; la cascada de espectros (y de distribuciones); las
+  figuras de evolución de las magnitudes marcadas con una tabla de sus
+  valores ± error; y una página por fichero ajustado (no los descartados)
+  con espectro, subespectros y residuo, P(x) si es una distribución, de
+  dónde partió, los avisos del diagnóstico con qué hacer, la nota y sus
+  parámetros (`gui/series_report.py`). Las figuras las dibujan las mismas
+  funciones que las pestañas (`draw_evolution`, `draw_cascade`,
+  `draw_distributions`, `params_rows`), así que el informe enseña lo mismo.
+  Los errores de las magnitudes de una distribución se dan con dos cifras
+  significativas (antes podía salir «± 0.00»).
+
 - **Ajuste en serie de distribuciones.** Con la ventana en modo distribución
   (1D: Histograma, Gaussiana, VBF, Binomial, Fija…, con o sin nítidos), la
   plantilla de la serie es la sesión de la ventana y cada fichero se ajusta

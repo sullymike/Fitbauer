@@ -1927,5 +1927,14 @@
   "series.template_dist": "Verteilung {dist} · {shape} · scharfe Komponenten: {sharp}",
   "series.all_distributions": "Verteilungen",
   "series.no_distributions": "Noch keine angepassten Verteilungen.",
-  "series.dist_cascade_title": "Verteilungen der Serie, versetzt (von oben nach unten, in Tabellenreihenfolge)"
+  "series.dist_cascade_title": "Verteilungen der Serie, versetzt (von oben nach unten, in Tabellenreihenfolge)",
+  "series.save_report": "PDF-Bericht...",
+  "series.save_report_tip": "Ein PDF mit allem: Vorlage, Einlesen und Optionen, die Tabelle der Serie, die Kaskade der Spektren, die Verlaufsdiagramme mit ihren Werten und eine Seite pro Datei (Spektrum, Diagnose und Parameter).",
+  "series.report_title": "Serienanpassung",
+  "series.report_generated": "Erstellt am {date} mit Fitbauer {version}",
+  "series.report_template": "Vorlage",
+  "series.report_values": "Werte des Verlaufs",
+  "series.report_saved": "Bericht gespeichert ({n} Seiten): {path}",
+  "series.value": "Wert",
+  "series.report_cont": "Fortsetzung"
 }

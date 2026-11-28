@@ -1927,5 +1927,14 @@
   "series.template_dist": "分布 {dist} · {shape} · 尖锐分量：{sharp}",
   "series.all_distributions": "分布",
   "series.no_distributions": "尚无已拟合的分布。",
-  "series.dist_cascade_title": "系列的分布（错开显示，自上而下按表格顺序）"
+  "series.dist_cascade_title": "系列的分布（错开显示，自上而下按表格顺序）",
+  "series.save_report": "PDF 报告...",
+  "series.save_report_tip": "包含全部内容的 PDF：模板、读取方式和选项、系列表格、谱的瀑布图、带数值的演变图，以及每个文件一页（谱、诊断和参数）。",
+  "series.report_title": "系列拟合",
+  "series.report_generated": "由 Fitbauer {version} 于 {date} 生成",
+  "series.report_template": "模板",
+  "series.report_values": "演变数值",
+  "series.report_saved": "报告已保存（{n} 页）：{path}",
+  "series.value": "值",
+  "series.report_cont": "续"
 }

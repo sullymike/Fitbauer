@@ -4722,3 +4722,33 @@ def test_serie_de_distribuciones(make_window, app, tmp_path):
     assert sw.mode == "distribution" and sw.entries[1]["result"]["curves"]["p"]
     w.mark_saved()
     sw.mark_saved()
+
+
+def test_serie_informe_pdf(make_window, app, tmp_path):
+    """El informe PDF de la serie se escribe con portada, cascada, evolución,
+    sus valores y una página por fichero ajustado (los descartados no)."""
+    import shutil
+    from pathlib import Path
+    from gui.series_report import write_series_pdf
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (100, 200, 300):
+        shutil.copy(root / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths(sorted(tmp_path.glob("*.adt")))
+    sw._start(step=False)
+    for _ in range(100):
+        app.processEvents()
+    sw._set_status(2, "rejected")
+    sw.tabs.setCurrentIndex(2)
+    out = tmp_path / "informe.pdf"
+    n = write_series_pdf(sw, out)
+    assert out.read_bytes()[:4] == b"%PDF"
+    # portada + cascada + evolución + valores + 2 ficheros
+    assert n == 6
+    assert sw.btn_pdf.isEnabled()
+    w.mark_saved()
+    sw.mark_saved()

@@ -273,7 +273,10 @@ class SeriesWindow(QtWidgets.QDialog):
         self.btn_tsv = QtWidgets.QPushButton(tr("series.save_table"))
         self.btn_tsv.setToolTip(tr("series.save_table_tip"))
         self.btn_tsv.clicked.connect(self._save_table)
-        for b in (self.btn_load, self.btn_save, self.btn_tsv):
+        self.btn_pdf = QtWidgets.QPushButton(tr("series.save_report"))
+        self.btn_pdf.setToolTip(tr("series.save_report_tip"))
+        self.btn_pdf.clicked.connect(self._save_report)
+        for b in (self.btn_load, self.btn_save, self.btn_tsv, self.btn_pdf):
             bottom.addWidget(b)
         bottom.addStretch(1)
         self.btn_close = QtWidgets.QPushButton(tr("button.close"))
@@ -1151,31 +1154,37 @@ class SeriesWindow(QtWidgets.QDialog):
             return tr("series.from_window")
         return ""
 
-    def _dist_table(self, e: dict) -> str:
-        res = e.get("result") or {}
-        vals, errs = res.get("values") or {}, res.get("errors") or {}
-        rows = []
-        for k, x in vals.items():
-            err = errs.get(k)
-            txt = _fmt(x, 4) + (f" ± {_fmt(err, 2)}" if err else "")
-            rows.append(f"<tr><td>{html.escape(str(k))}</td><td align='right'>{txt}</td></tr>")
-        return ("<table cellspacing='0' cellpadding='3' border='1' "
-                "style='border-collapse:collapse;border-color:#cbd5e1'>" + "".join(rows)
-                + "</table>") if rows else ""
-
     def _params_table(self, e: dict) -> str:
+        head, rows = self.params_rows(e)
+        if not rows:
+            return ""
+        return ("<table cellspacing='0' cellpadding='3' border='1' "
+                "style='border-collapse:collapse;border-color:#cbd5e1'><tr>"
+                + "".join(f"<th>{html.escape(h)}</th>" for h in head) + "</tr>"
+                + "".join("<tr>" + "".join(
+                    f"<td{' align=right' if c else ''}>{html.escape(x)}</td>"
+                    for c, x in enumerate(r)) + "</tr>" for r in rows)
+                + "</table>")
+
+    def params_rows(self, e: dict) -> tuple[list[str], list[list[str]]]:
+        """Parámetros de un ajuste como tabla (cabecera, filas de texto): una
+        fila por componente (δ, ΔEQ, BHF, Γ y área) o, en una distribución,
+        una por magnitud. La usan la pestaña Ajuste y el informe PDF."""
         res, model = e.get("result") or {}, e.get("model")
         if e.get("kind") == "distribution":
-            return self._dist_table(e)
+            vals, errs = res.get("values") or {}, res.get("errors") or {}
+            return ["", tr("series.value")], [
+                [str(k), _fmt(x, 4) + (f" ± {float(errs[k]):.2g}" if errs.get(k) else "")]
+                for k, x in vals.items()]
         if model is None:
-            return ""
+            return [], []
         vals, errs = res.get("values") or {}, res.get("errors") or {}
         areas = {int(k): x for k, x in (res.get("areas") or {}).items()}
         aerr = {int(k): x for k, x in (res.get("area_errors") or {}).items()}
         free = set(res.get("free_keys") or [])
         names = ("delta", "quad", "bhf", "gamma1")
-        head = "".join(f"<th>{html.escape(self._param_label('s1_' + n).split(' · ')[0])}</th>"
-                       for n in names)
+        head = [""] + [self._param_label("s1_" + n).split(" · ")[0] for n in names] \
+            + [tr("series.area")]
         from core.params import relevant_params
         # δ en la referencia de los paneles (Vista › δ respecto al α-Fe).
         d_off = self.delta_offset()
@@ -1202,15 +1211,11 @@ class SeriesWindow(QtWidgets.QDialog):
                 elif k in free:
                     cells.append(_fmt(x))
                 else:
-                    cells.append(f"{_fmt(x)} <i>({html.escape(tr('series.fixed'))})</i>")
+                    cells.append(f"{_fmt(x)} ({tr('series.fixed')})")
             area = (f"{areas[idx]:.1f} ± {aerr[idx]:.1f}" if idx in areas and idx in aerr
                     else (f"{areas[idx]:.1f}" if idx in areas else "—"))
-            rows.append(f"<tr><td>{idx} · {html.escape(tr(f'kind.{kind}', default=kind))}</td>"
-                        + "".join(f"<td>{c}</td>" for c in cells) + f"<td>{area}</td></tr>")
-        return ("<table cellspacing='0' cellpadding='3' border='1' "
-                "style='border-collapse:collapse;border-color:#cbd5e1'>"
-                f"<tr><th></th>{head}<th>{tr('series.area')}</th></tr>"
-                + "".join(rows) + "</table>")
+            rows.append([f"{idx} · {tr(f'kind.{kind}', default=kind)}"] + cells + [area])
+        return head, rows
 
     # ── Tabla y botones ──────────────────────────────────────────────────
     def _refresh_all(self) -> None:
@@ -1287,6 +1292,7 @@ class SeriesWindow(QtWidgets.QDialog):
         self.btn_load.setEnabled(not running)
         self.btn_save.setEnabled(not running and bool(self.entries))
         self.btn_tsv.setEnabled(not running and any(e.get("result") for e in self.entries))
+        self.btn_pdf.setEnabled(not running and any(e.get("result") for e in self.entries))
         self.btn_step.setEnabled(not running and bool(self.entries))
         self.btn_all.setEnabled(not running and bool(self.entries))
         self.btn_stop.setEnabled(running)
@@ -1375,45 +1381,54 @@ class SeriesWindow(QtWidgets.QDialog):
                 self._draw_small(ax, i, s, palette, comps_on)
         else:
             self.all_canvas.setMinimumHeight(max(380, 70 * len(idxs) + 120))
-            ax = fig.add_subplot(1, 1, 1)
-            offset = 0.0
-            for i in idxs:
-                e = self.entries[i]
-                if not self._ensure_data(e):
-                    continue
-                c = None
-                try:
-                    c = self.curves(e)
-                except Exception:
-                    pass
-                v_, y_, _s = e["data"]
-                depth = float(np.nanmax(y_) - np.nanmin(y_)) or 0.05
-                ax.plot(v_, y_ - offset, ".", ms=2, color=s.get("data", "#2563eb"), alpha=0.6)
-                if c is not None:
-                    _v, _y, rec = c
-                    mv = rec.model_v if rec.model_v is not None else v_
-                    ax.plot(mv, rec.model_dense - offset, "-", lw=1.2,
-                            color=s.get("model", "#dc2626"))
-                label = e["path"].stem
-                meta = _meta_text(e.get("metadata"))
-                ax.annotate(meta or label, xy=(1.0, float(np.nanmedian(y_)) - offset),
-                            xycoords=("axes fraction", "data"), xytext=(4, 0),
-                            textcoords="offset points", va="center", fontsize=8,
-                            color=self._entry_color(e))
-                offset += depth * 1.15
-            ax.set_yticks([])
-            ax.set_xlabel(tr("plot.velocity_xlabel"))
-            ax.set_title(tr("series.cascade_title"), fontsize=10)
-            ax.grid(True, alpha=0.25)
+            self.draw_cascade(fig.add_subplot(1, 1, 1), idxs)
         self.all_canvas.draw_idle()
 
+    def draw_cascade(self, ax, idxs: list[int]) -> None:
+        """Espectros y modelos desplazados, de arriba abajo en el orden de la
+        tabla (pestaña Todos e informe PDF)."""
+        s = self._style()
+        offset = 0.0
+        for i in idxs:
+            e = self.entries[i]
+            if not self._ensure_data(e):
+                continue
+            c = None
+            try:
+                c = self.curves(e)
+            except Exception:
+                pass
+            v_, y_, _s = e["data"]
+            depth = float(np.nanmax(y_) - np.nanmin(y_)) or 0.05
+            ax.plot(v_, y_ - offset, ".", ms=2, color=s.get("data", "#2563eb"), alpha=0.6)
+            if c is not None:
+                _v, _y, rec = c
+                mv = rec.model_v if rec.model_v is not None else v_
+                ax.plot(mv, rec.model_dense - offset, "-", lw=1.2,
+                        color=s.get("model", "#dc2626"))
+            label = e["path"].stem
+            meta = _meta_text(e.get("metadata"))
+            ax.annotate(meta or label, xy=(1.0, float(np.nanmedian(y_)) - offset),
+                        xycoords=("axes fraction", "data"), xytext=(4, 0),
+                        textcoords="offset points", va="center", fontsize=8,
+                        color=self._entry_color(e))
+            offset += depth * 1.15
+        ax.set_yticks([])
+        ax.set_xlabel(tr("plot.velocity_xlabel"))
+        ax.set_title(tr("series.cascade_title"), fontsize=10)
+        ax.grid(True, alpha=0.25)
+
     def _draw_all_distributions(self, fig, idxs) -> None:
+        n = sum(1 for i in idxs if ((self.entries[i].get("result") or {}).get("curves") or {}).get("x"))
+        self.all_canvas.setMinimumHeight(max(380, 60 * n + 120))
+        self.draw_distributions(fig.add_subplot(1, 1, 1), idxs)
+
+    def draw_distributions(self, ax, idxs) -> None:
         """P(x) de cada fichero, desplazadas en vertical (de arriba abajo en el
-        orden de la tabla), con su metadato y su banda de σ si la hay."""
+        orden de la tabla), con su metadato y su banda de σ si la hay
+        (pestaña Todos e informe PDF)."""
         rows = [(i, (self.entries[i].get("result") or {}).get("curves")) for i in idxs]
         rows = [(i, c) for i, c in rows if c and c.get("x")]
-        self.all_canvas.setMinimumHeight(max(380, 60 * len(rows) + 120))
-        ax = fig.add_subplot(1, 1, 1)
         if not rows:
             ax.text(0.5, 0.5, tr("series.no_distributions"), ha="center", va="center",
                     transform=ax.transAxes, color="#64748b")
@@ -1430,7 +1445,8 @@ class SeriesWindow(QtWidgets.QDialog):
                 ps = np.asarray(c["p_sigma"], float)
                 ax.fill_between(x, p - ps + off, p + ps + off, color=col, alpha=0.2, lw=0)
             ax.step(x, p + off, where="mid", color=col, lw=1.3)
-            self._all_axes.setdefault(ax, i)
+            if ax.figure is self.all_fig:
+                self._all_axes.setdefault(ax, i)
             meta = _meta_text(e.get("metadata"))
             ax.annotate(meta or e["path"].stem, xy=(1.0, off), xycoords=("axes fraction", "data"),
                         xytext=(4, 2), textcoords="offset points", fontsize=8,
@@ -1624,17 +1640,22 @@ class SeriesWindow(QtWidgets.QDialog):
         return head, out
 
     def _draw_evolution(self) -> None:
-        fig = self.evo_fig
+        self.draw_evolution(self.evo_fig)
+        self.evo_canvas.draw_idle()
+
+    def draw_evolution(self, fig, keys: list[str] | None = None, *,
+                       highlight: bool = True) -> bool:
+        """Figuras de evolución de ``keys`` (por defecto, las marcadas) en
+        ``fig``: la pestaña y el informe PDF dibujan lo mismo."""
         fig.clf()
         rows = self.evolution_rows()
-        keys = self.selected_keys()
+        keys = self.selected_keys() if keys is None else keys
         if not rows or not keys:
             ax = fig.add_subplot(1, 1, 1)
             ax.axis("off")
             ax.text(0.5, 0.5, tr("series.evo_empty"), ha="center", va="center",
                     transform=ax.transAxes, color="#64748b")
-            self.evo_canvas.draw_idle()
-            return
+            return False
         xs, xlabel = self._x_values(rows)
         ncols = 1 if len(keys) <= 3 else 2
         nrows = int(np.ceil(len(keys) / ncols))
@@ -1662,7 +1683,7 @@ class SeriesWindow(QtWidgets.QDialog):
                 sc = ax.scatter(px, py, c=colors, s=28, zorder=2, picker=6,
                                 edgecolors="white", linewidths=0.6)
                 sc._series_idx = [p[4] for p in pts]
-                if self.current in sc._series_idx:
+                if highlight and self.current in sc._series_idx:
                     j = sc._series_idx.index(self.current)
                     ax.scatter([px[j]], [py[j]], s=110, facecolors="none",
                                edgecolors="#2563eb", linewidths=1.6, zorder=3)
@@ -1673,7 +1694,7 @@ class SeriesWindow(QtWidgets.QDialog):
             ax.grid(True, alpha=0.3)
         for ax in axes[-ncols:]:
             ax.set_xlabel(xlabel, fontsize=8)
-        self.evo_canvas.draw_idle()
+        return True
 
     def _on_evo_pick(self, event) -> None:
         idxs = getattr(event.artist, "_series_idx", None)
@@ -1938,6 +1959,24 @@ class SeriesWindow(QtWidgets.QDialog):
                          "note": e.get("note", ""), "areas": res.get("areas"),
                          "area_errors": res.get("area_errors")})
         return [k for k in series_columns(rows) if k in keys], rows
+
+    def _save_report(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, tr("series.save_report"), self._start_dir(), "PDF (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        from gui.series_report import write_series_pdf
+        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            n = write_series_pdf(self, Path(path))
+            self.progress.setText(tr("series.report_saved", path=path, n=n))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("series.save_report"),
+                                           f"{type(exc).__name__}: {exc}")
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
 
     def _save_table(self) -> None:
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
