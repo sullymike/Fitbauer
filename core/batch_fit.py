@@ -101,3 +101,251 @@ def collect_trend_data(rows: list[dict], free_keys: Iterable[str]
         if points:
             trend[k] = points
     return trend
+
+
+# ── Serie con modelo propio por fichero (ventana «Ajuste en serie») ───────
+#
+# La ventana de la serie no toca los widgets de la principal: cada fichero
+# guarda su ``ModelState`` (el de partida y, tras ajustar, el ajustado), así
+# que se puede revisar uno, retocarlo en la ventana y seguir desde él.
+
+#: Cómo arranca cada ajuste: del último ajuste aceptado o de la plantilla.
+CHAIN_PREVIOUS = "previous"
+CHAIN_TEMPLATE = "template"
+
+def chained_start(template, previous=None, *, mode: str = CHAIN_PREVIOUS):
+    """``ModelState`` de partida de un fichero de la serie.
+
+    Con ``mode == CHAIN_PREVIOUS`` y un ajuste anterior aceptado, se parte de
+    él entero (componentes, parámetros fijos y valores ajustados): si se
+    retocó uno en la ventana, los siguientes siguen desde ese. Si no, de la
+    plantilla. El centro de plegado nunca se hereda.
+    """
+    import copy
+    base = previous if (mode == CHAIN_PREVIOUS and previous is not None) else template
+    start = copy.deepcopy(base)
+    start.vars["center"] = template.vars.get("center", start.vars.get("center"))
+    return start
+
+
+class _AreaComponent:
+    """Lo mínimo que pide ``component_area_percentages``."""
+
+    def __init__(self, idx: int, kind: str, intensity_mode: str, quad_treatment: str,
+                 values: dict):
+        self.idx, self.kind = idx, kind
+        self.intensity_mode, self.quad_treatment = intensity_mode, quad_treatment
+        self._values = values
+
+    def prefixed_values(self) -> dict:
+        p = f"s{self.idx}_"
+        return {k: float(v) for k, v in self._values.items() if k.startswith(p)}
+
+
+def area_percentages(model, values: dict, velocity, free_keys=(), cov=None
+                     ) -> tuple[dict[int, float], dict[int, float]]:
+    """Área relativa (%) de cada componente activa y su error (propagado con
+    la covarianza del ajuste, por diferencias centradas). Componentes con el
+    índice como clave."""
+    from core.reconstruction import component_area_percentages
+
+    comps = [_AreaComponent(idx, model.component_kind.get(idx, "Sextete"),
+                            model.intensity_mode.get(idx, "free"),
+                            model.quad_treatment.get(idx, "1st_order"), values)
+             for idx in sorted(model.sextet_enabled) if model.sextet_enabled[idx]]
+    if not comps:
+        return {}, {}
+
+    def pct(vals: dict):
+        for c in comps:
+            c._values = vals
+        return component_area_percentages(
+            comps, velocity, vals, constraints=model.constraints,
+            line_profile_kind=model.line_profile,
+            voigt_sigma=float(vals.get("voigt_sigma", 0.05)))
+
+    active, _areas, p0 = pct(values)
+    out = {int(i): float(p) for i, p in zip(active, p0)}
+    errs: dict[int, float] = {}
+    keys = [k for k in free_keys if k in values]
+    if cov is not None and keys and len(active) > 1:
+        import numpy as np
+        try:
+            jac = np.zeros((len(active), len(free_keys)))
+            for j, key in enumerate(free_keys):
+                if key not in values:
+                    continue
+                x = float(values[key])
+                h = max(1e-6, abs(x) * 1e-5)
+                _a, _r, pp = pct(dict(values, **{key: x + h}))
+                _a, _r, pm = pct(dict(values, **{key: x - h}))
+                jac[:, j] = (pp - pm) / (2.0 * h)
+            var = np.diag(jac @ np.asarray(cov) @ jac.T)
+            errs = {int(i): float(np.sqrt(v)) for i, v in zip(active, var) if v >= 0}
+        except Exception:
+            errs = {}
+    return out, errs
+
+
+def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
+                        norm_factor=None, center=None, vmax=None,
+                        sigma_vmax=None) -> tuple[dict, object]:
+    """Ajusta un espectro de la serie partiendo de ``model`` (``ModelState``).
+
+    Devuelve ``(resultado, modelo_ajustado)``. El resultado lleva valores,
+    errores, estadísticos, parámetros libres, el diagnóstico de fiabilidad
+    (el mismo de la ventana) y las áreas relativas con su error. El modelo
+    ajustado es ``model`` con los valores del ajuste: es el punto de partida
+    del siguiente fichero y lo que se abre en la ventana para retocarlo.
+    """
+    import copy
+    import numpy as np
+    from core.fit_diagnostics import diagnose_discrete, verdict
+    from core.fit_engine import fit_discrete
+
+    start = copy.deepcopy(model)
+    if center is not None:
+        start.vars["center"] = float(center)
+    if vmax is not None:
+        start.vars["vmax"] = float(vmax)
+    state = start.build_fit_state(velocity=velocity, y_data=y_data, sigma_data=sigma_data,
+                                  counts=counts, norm_factor=norm_factor)
+    if counts is None:
+        # Eje de velocidad del fichero: no hay plegado ni Poisson.
+        state.fold_mode = "single_sweep"
+        state.fit_center = False
+        state.likelihood = "gauss"
+        state.norm_factor = None
+    state.sigma_vmax = sigma_vmax
+    # Un valor de partida libre fuera de sus cotas se lleva a la cota (como
+    # en la ventana); si no, el optimizador ni arranca.
+    for key, (lo, hi) in (state.bounds or {}).items():
+        if key in state.values and not state.fixed.get(key, False):
+            state.values[key] = float(np.clip(state.values[key], lo, hi))
+    start_values = dict(state.values)
+    result = fit_discrete(state)
+    kinds = {c.idx: c.kind for c in state.components if c.enabled}
+    checks = diagnose_discrete(result, start_values=start_values, kinds=kinds)
+    fitted = copy.deepcopy(start)
+    for k, v in result.values.items():
+        if k in fitted.vars:
+            fitted.vars[k] = float(v)
+    areas, area_err = area_percentages(fitted, dict(result.values), velocity,
+                                       list(result.free_keys), result.cov)
+    out = {
+        "values": {k: float(v) for k, v in result.values.items()},
+        "errors": {k: float(v) for k, v in result.errors.items()},
+        "stats": {k: float(v) for k, v in result.stats.items()
+                  if isinstance(v, (int, float))},
+        "free_keys": list(result.free_keys),
+        "verdict": verdict(checks),
+        "diagnostics": [
+            {"check": c.key, "status": c.status, "title": c.title, "value": c.value,
+             "threshold": c.threshold, "meaning": c.meaning, "action": c.action}
+            for c in checks],
+        "areas": areas,
+        "area_errors": area_err,
+        "success": bool(result.success),
+    }
+    return out, fitted
+
+
+def series_columns(rows: list[dict]) -> list[str]:
+    """Magnitudes que se pueden seguir a lo largo de la serie, en orden:
+    χ²ᵣ, áreas relativas (``area_s<i>``) y los parámetros que quedaron libres
+    en algún ajuste."""
+    keys: list[str] = []
+    areas: set[int] = set()
+    for r in rows:
+        for k in r.get("free_keys", []) or []:
+            if k not in keys:
+                keys.append(k)
+        areas.update(int(i) for i in (r.get("areas") or {}))
+    def order(k: str):
+        m = re.fullmatch(r"s(\d+)_(\w+)", k)
+        return (1, int(m.group(1)), k) if m else (0, 0, k)
+    if not rows:
+        return []
+    # Con una sola componente el área relativa es siempre 100 %.
+    area_keys = [f"area_s{i}" for i in sorted(areas)] if len(areas) > 1 else []
+    return ["red_chi2"] + area_keys + sorted(keys, key=order)
+
+
+def series_value(row: dict, key: str) -> tuple[float | None, float | None]:
+    """(valor, error) de ``key`` en una fila de la serie (ver :func:`series_columns`)."""
+    if key == "red_chi2":
+        v = (row.get("stats") or {}).get("red_chi2")
+        return (None if v is None else float(v)), None
+    m = re.fullmatch(r"area_s(\d+)", key)
+    if m:
+        idx = int(m.group(1))
+        areas = {int(k): v for k, v in (row.get("areas") or {}).items()}
+        errs = {int(k): v for k, v in (row.get("area_errors") or {}).items()}
+        v = areas.get(idx)
+        return (None if v is None else float(v)), errs.get(idx)
+    v = (row.get("values") or {}).get(key)
+    e = (row.get("errors") or {}).get(key)
+    return (None if v is None else float(v)), (None if e is None else float(e))
+
+
+SERIES_FORMAT = "fitbauer-series"
+
+
+def series_to_dict(template, entries: list[dict], options: dict) -> dict:
+    """Serie completa para guardarla (JSON): plantilla, opciones y, por
+    fichero, ruta, metadato, nota, estado, modelo ajustado y resultado."""
+    def ms(m):
+        return None if m is None else m.to_model_state_dict()
+    return {
+        "format": SERIES_FORMAT, "version": 1,
+        "template": ms(template),
+        "options": dict(options),
+        "entries": [{
+            "path": str(e["path"]),
+            "metadata": e.get("metadata"),
+            "note": e.get("note", ""),
+            "status": e.get("status", "pending"),
+            "model": ms(e.get("model")),
+            "result": e.get("result"),
+            "calibration": e.get("calibration"),
+        } for e in entries],
+    }
+
+
+def model_from_dict(state: dict | None, general_bounds: dict | None = None):
+    """``ModelState`` a partir del bloque ``model_state`` guardado."""
+    if not isinstance(state, dict):
+        return None
+    from core.session import ModelState
+    n = int(state.get("n_components") or max(
+        [int(k) for k in (state.get("sextet_enabled") or {}) if str(k).isdigit()] or [1]))
+    m = ModelState.defaults(n_components=max(1, n))
+    m.apply_template(state)
+    if general_bounds:
+        m.general_bounds = dict(general_bounds)
+    return m
+
+
+def series_from_dict(data: dict, general_bounds: dict | None = None):
+    """Inversa de :func:`series_to_dict`: ``(plantilla, entradas, opciones)``.
+    Las rutas son ``Path``; los modelos, ``ModelState``."""
+    if not isinstance(data, dict) or data.get("format") != SERIES_FORMAT:
+        raise ValueError("not a Fitbauer series file")
+    template = model_from_dict(data.get("template"), general_bounds)
+    entries = []
+    for e in data.get("entries") or []:
+        res = e.get("result")
+        if isinstance(res, dict):
+            for k in ("areas", "area_errors"):
+                if isinstance(res.get(k), dict):
+                    res[k] = {int(i): v for i, v in res[k].items()}
+        entries.append({
+            "path": Path(e["path"]),
+            "metadata": e.get("metadata"),
+            "note": e.get("note", ""),
+            "status": e.get("status", "pending"),
+            "model": model_from_dict(e.get("model"), general_bounds),
+            "result": res,
+            "calibration": e.get("calibration"),
+        })
+    return template, entries, dict(data.get("options") or {})

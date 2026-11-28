@@ -4352,3 +4352,56 @@ def test_tabla_del_guiado_sigue_la_referencia_de_delta(win):
     win.act_delta_vs_alpha.setChecked(False)
     win.set_guided_mode(False)
     win.mark_saved()
+
+
+def test_ajuste_en_serie_paso_a_paso_y_retoque_en_la_ventana(make_window, app, tmp_path):
+    """La serie se prepara sin ajuste previo, se ajusta paso a paso (aceptar,
+    descartar) y un fichero se retoca en la ventana y se vuelve a ajustar
+    desde ella. Los siguientes parten del último aceptado."""
+    import shutil
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    for t in (300, 100, 200):
+        shutil.copy(root / "Fe3O4.adt", tmp_path / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    assert sw.template is not None and "2" in sw.template_label.text()
+    sw.add_paths(sorted(tmp_path.iterdir()))
+    sw.add_paths([tmp_path / "Fe3O4_100K.adt"])          # repetido: no se añade
+    assert len(sw.entries) == 3
+    sw._sort("meta")
+    assert [e["metadata"] for e in sw.entries] == [100.0, 200.0, 300.0]
+
+    def spin():
+        for _ in range(40):
+            app.processEvents()
+
+    sw._start(step=True)
+    spin()
+    assert sw._awaiting == 0 and sw.entries[0]["status"] == "review"
+    assert sw.review_box.isVisibleTo(sw)
+    assert "χ²ᵣ" in sw.fit_info.toPlainText()
+    sw._accept_current(); spin()
+    assert sw._awaiting == 1
+    sw._reject_current(); spin()
+    assert sw._awaiting == 2
+    # El tercero parte del primero (el segundo se descartó).
+    sw._accept_current(); spin()
+    assert [e["status"] for e in sw.entries] == ["ok", "rejected", "ok"]
+    assert not sw._running
+
+    # Retocar el descartado en la ventana: se abre con su ajuste, se fija un
+    # parámetro allí y se vuelve a ajustar desde la ventana.
+    sw.current = 1
+    sw._open_in_window(1)
+    assert w.file.path.name == "Fe3O4_200K.adt"
+    w.components_panels[1].params["bhf"].set_fixed(True)
+    sw._take_from_window()
+    e = sw.entries[1]
+    assert e["status"] == "ok"
+    assert e["model"].fixed["s2_bhf"] is True
+    assert "s2_bhf" not in e["result"]["free_keys"]
+    w.mark_saved()

@@ -2,6 +2,27 @@
 
 ## Sin publicar
 
+- **Ajuste en serie, ventana nueva (1/3): preparar, ajustar viendo cada paso
+  y revisar uno a uno.** Herramientas › Ajuste en serie abre una ventana no
+  modal que sustituye al diálogo anterior:
+  - Se preparan los ficheros sin haber ajustado nada antes (añadir ficheros o
+    una carpeta, arrastrarlos, ordenarlos por nombre, por metadato o a mano;
+    metadato del nombre o de la fecha de medida, o escrito en la tabla).
+  - Plantilla: el modelo de la ventana principal, o «Abrir el primero en la
+    ventana» para ajustarlo allí (también en modo guiado) y «Usar el modelo
+    de la ventana».
+  - «Ajustar paso a paso» ajusta uno, lo enseña y espera: aceptar y seguir,
+    retocarlo en la ventana o descartarlo. «Ajustar todo seguido» enseña cada
+    uno, se puede parar y, si se quiere, se para en el primer ajuste malo.
+  - Cada fichero se ve con su gráfico (datos, subespectros, modelo y
+    residuo), χ²ᵣ, el diagnóstico de fiabilidad (lo que falla, con su umbral
+    y qué hacer) y una tabla de δ, ΔEQ, BHF, Γ y áreas relativas con error.
+  - Cada fichero guarda su modelo: «Abrir en la ventana» lo carga con su
+    ajuste para retocarlo y «Ajustar de nuevo desde la ventana» lo vuelve a
+    ajustar desde lo retocado; los siguientes parten de él.
+  El ajuste de cada fichero vive en `core.batch_fit` (`fit_series_spectrum`,
+  `chained_start`), sin Qt.
+
 - **Modo guiado: δ en la referencia de los paneles.** La tabla del paso 6 y
   los «δ ≈» de la detección y de «Buscar lo que falta» siguen Vista ›
   Mostrar δ respecto al α-Fe (la cabecera dice «δ (α-Fe)»), y la fase

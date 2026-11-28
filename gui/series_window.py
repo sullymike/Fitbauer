@@ -1,0 +1,915 @@
+"""Ventana del ajuste en serie (Herramientas › Ajuste en serie…).
+
+Se preparan los ficheros sin haber ajustado nada antes, se ajustan uno a uno
+viendo cada resultado (o seguidos, con botón de parar) y se revisan después:
+cada fichero guarda su modelo, así que se puede abrir en la ventana principal,
+retocarlo y seguir la serie desde él. El ajuste de cada fichero vive en
+``core.batch_fit`` (sin Qt); aquí solo se orquesta y se muestra.
+"""
+from __future__ import annotations
+
+import copy
+import html
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import numpy as np
+from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6.QtCore import Qt
+
+from mossbauer_i18n import tr
+from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, chained_start,
+                            extract_metadata, fit_series_spectrum)
+
+if TYPE_CHECKING:  # pragma: no cover
+    from mossbauer_qt import MossbauerQtWindow
+
+#: Columnas de la tabla.
+COL_N, COL_FILE, COL_META, COL_STATUS, COL_CHI2, COL_DIAG, COL_NOTE = range(7)
+
+_VERDICT_MARK = {"ok": "✓", "warn": "⚠", "fail": "✗"}
+_VERDICT_COLOR = {"ok": "#15803d", "warn": "#b45309", "fail": "#b91c1c"}
+
+
+def _fmt(x, nd: int = 3) -> str:
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return "—"
+    return "—" if not np.isfinite(x) else f"{x:.{nd}f}"
+
+
+def _meta_text(meta) -> str:
+    if meta is None:
+        return ""
+    return f"{meta:g}" if isinstance(meta, (int, float)) else str(meta)
+
+
+def _parse_meta(text: str):
+    text = (text or "").strip()
+    if not text:
+        return None
+    try:
+        return float(text.replace(",", "."))
+    except ValueError:
+        return text
+
+
+class SeriesWindow(QtWidgets.QDialog):
+    """Ajuste en serie: preparar, ajustar viendo cada paso y revisar."""
+
+    def __init__(self, parent: "MossbauerQtWindow"):
+        super().__init__(parent)
+        self.win = parent
+        self.setWindowTitle(tr("msg.batch_title"))
+        self.setWindowFlag(Qt.WindowType.Window, True)
+        self.setModal(False)
+        self.resize(1360, 820)
+        self.setAcceptDrops(True)
+        self.entries: list[dict] = []
+        self.template = None            # core.session.ModelState
+        self.template_source = ""
+        self.current: int | None = None
+        self._queue: list[int] = []
+        self._running = False
+        self._stepping = False
+        self._awaiting: int | None = None
+        self._stop = False
+        self._filling = False
+        self._build_ui()
+        self._take_template_from_window(quiet=True)
+        self._refresh_all()
+
+    # ── Construcción ─────────────────────────────────────────────────────
+    def _build_ui(self) -> None:
+        outer = QtWidgets.QVBoxLayout(self)
+        split = QtWidgets.QSplitter(Qt.Orientation.Horizontal)
+        outer.addWidget(split, 1)
+
+        # Izquierda: preparar y ajustar.
+        left = QtWidgets.QWidget()
+        lv = QtWidgets.QVBoxLayout(left)
+        lv.setContentsMargins(0, 0, 6, 0)
+
+        g_files = QtWidgets.QGroupBox(tr("series.step_files"))
+        fv = QtWidgets.QVBoxLayout(g_files)
+        row = QtWidgets.QHBoxLayout()
+        self.btn_add = QtWidgets.QPushButton(tr("batch.add_files"))
+        self.btn_add.clicked.connect(self._add_files)
+        self.btn_add_dir = QtWidgets.QPushButton(tr("series.add_folder"))
+        self.btn_add_dir.clicked.connect(self._add_folder)
+        self.btn_rm = QtWidgets.QPushButton(tr("batch.remove"))
+        self.btn_rm.clicked.connect(self._remove_selected)
+        self.btn_up = QtWidgets.QToolButton(text="↑")
+        self.btn_up.setToolTip(tr("series.move_up"))
+        self.btn_up.clicked.connect(lambda: self._move(-1))
+        self.btn_down = QtWidgets.QToolButton(text="↓")
+        self.btn_down.setToolTip(tr("series.move_down"))
+        self.btn_down.clicked.connect(lambda: self._move(1))
+        self.btn_sort = QtWidgets.QToolButton(text=tr("series.sort"))
+        self.btn_sort.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        sort_menu = QtWidgets.QMenu(self.btn_sort)
+        sort_menu.addAction(tr("series.sort_name"), lambda: self._sort("name"))
+        sort_menu.addAction(tr("series.sort_meta"), lambda: self._sort("meta"))
+        sort_menu.addAction(tr("series.sort_reverse"), lambda: self._sort("reverse"))
+        self.btn_sort.setMenu(sort_menu)
+        for w in (self.btn_add, self.btn_add_dir, self.btn_rm):
+            row.addWidget(w)
+        row.addStretch(1)
+        for w in (self.btn_up, self.btn_down, self.btn_sort):
+            row.addWidget(w)
+        fv.addLayout(row)
+
+        self.table = QtWidgets.QTableWidget(0, 7)
+        self.table.setHorizontalHeaderLabels([
+            "#", tr("batch.col_file"), tr("batch.col_meta"), tr("batch.col_status"),
+            "χ²ᵣ", tr("series.col_diag"), tr("series.col_note")])
+        hh = self.table.horizontalHeader()
+        for c in range(7):
+            hh.setSectionResizeMode(c, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        hh.setSectionResizeMode(COL_FILE, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        hh.setSectionResizeMode(COL_NOTE, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setEditTriggers(
+            QtWidgets.QAbstractItemView.EditTrigger.DoubleClicked
+            | QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed)
+        self.table.setToolTip(tr("series.table_tip"))
+        self.table.itemSelectionChanged.connect(self._on_selection)
+        self.table.itemChanged.connect(self._on_item_changed)
+        fv.addWidget(self.table, 1)
+
+        mrow = QtWidgets.QHBoxLayout()
+        mrow.addWidget(QtWidgets.QLabel(tr("series.meta_from")))
+        self.meta_source = QtWidgets.QComboBox()
+        self.meta_source.addItem(tr("series.meta_name"), "name")
+        self.meta_source.addItem(tr("series.meta_date"), "date")
+        self.meta_source.currentIndexChanged.connect(self._on_meta_source)
+        mrow.addWidget(self.meta_source)
+        self.regex_edit = QtWidgets.QLineEdit(r"(?P<v>[-+]?\d+(?:\.\d+)?)\s*K")
+        self.regex_edit.setToolTip(tr("batch.regex_label"))
+        mrow.addWidget(self.regex_edit, 1)
+        self.btn_meta = QtWidgets.QPushButton(tr("batch.apply_regex"))
+        self.btn_meta.clicked.connect(self._apply_metadata)
+        mrow.addWidget(self.btn_meta)
+        fv.addLayout(mrow)
+        hint = QtWidgets.QLabel(tr("series.meta_hint"))
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: palette(mid);")
+        fv.addWidget(hint)
+        lv.addWidget(g_files, 1)
+
+        g_tpl = QtWidgets.QGroupBox(tr("series.step_template"))
+        tv = QtWidgets.QVBoxLayout(g_tpl)
+        self.template_label = QtWidgets.QLabel()
+        self.template_label.setWordWrap(True)
+        self.template_label.setTextFormat(Qt.TextFormat.RichText)
+        tv.addWidget(self.template_label)
+        trow = QtWidgets.QHBoxLayout()
+        self.btn_open_first = QtWidgets.QPushButton(tr("series.open_first"))
+        self.btn_open_first.setToolTip(tr("series.open_first_tip"))
+        self.btn_open_first.clicked.connect(self._open_first)
+        self.btn_take_tpl = QtWidgets.QPushButton(tr("series.use_window_model"))
+        self.btn_take_tpl.setToolTip(tr("series.use_window_model_tip"))
+        self.btn_take_tpl.clicked.connect(lambda: self._take_template_from_window())
+        trow.addWidget(self.btn_open_first)
+        trow.addWidget(self.btn_take_tpl)
+        tv.addLayout(trow)
+        self.chain_prev = QtWidgets.QRadioButton(tr("series.chain_previous"))
+        self.chain_prev.setToolTip(tr("series.chain_previous_tip"))
+        self.chain_tpl = QtWidgets.QRadioButton(tr("series.chain_template"))
+        self.chain_tpl.setToolTip(tr("series.chain_template_tip"))
+        self.chain_prev.setChecked(True)
+        tv.addWidget(self.chain_prev)
+        tv.addWidget(self.chain_tpl)
+        self.chk_stop_bad = QtWidgets.QCheckBox(tr("series.stop_on_bad"))
+        self.chk_stop_bad.setToolTip(tr("series.stop_on_bad_tip"))
+        self.chk_stop_bad.setChecked(True)
+        tv.addWidget(self.chk_stop_bad)
+        lv.addWidget(g_tpl)
+
+        g_run = QtWidgets.QGroupBox(tr("series.step_run"))
+        rv = QtWidgets.QVBoxLayout(g_run)
+        rrow = QtWidgets.QHBoxLayout()
+        self.btn_step = QtWidgets.QPushButton(tr("series.run_step"))
+        self.btn_step.setToolTip(tr("series.run_step_tip"))
+        self.btn_step.clicked.connect(lambda: self._start(step=True))
+        self.btn_all = QtWidgets.QPushButton(tr("series.run_all"))
+        self.btn_all.setToolTip(tr("series.run_all_tip"))
+        self.btn_all.clicked.connect(lambda: self._start(step=False))
+        self.btn_stop = QtWidgets.QPushButton(tr("series.stop"))
+        self.btn_stop.clicked.connect(self._request_stop)
+        for w in (self.btn_step, self.btn_all, self.btn_stop):
+            rrow.addWidget(w)
+        rv.addLayout(rrow)
+        self.progress = QtWidgets.QLabel("")
+        self.progress.setWordWrap(True)
+        rv.addWidget(self.progress)
+        # Decisión tras cada ajuste en el modo paso a paso.
+        self.review_box = QtWidgets.QFrame()
+        self.review_box.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
+        self.review_box.setStyleSheet(
+            "QFrame { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 6px; }"
+            "QLabel { border: none; background: transparent; }")
+        bv = QtWidgets.QVBoxLayout(self.review_box)
+        self.review_label = QtWidgets.QLabel()
+        self.review_label.setWordWrap(True)
+        bv.addWidget(self.review_label)
+        brow = QtWidgets.QHBoxLayout()
+        self.btn_accept = QtWidgets.QPushButton(tr("series.accept"))
+        self.btn_accept.setDefault(True)
+        self.btn_accept.clicked.connect(self._accept_current)
+        self.btn_touch = QtWidgets.QPushButton(tr("series.touch_up"))
+        self.btn_touch.setToolTip(tr("series.touch_up_tip"))
+        self.btn_touch.clicked.connect(lambda: self._open_in_window(self._awaiting))
+        self.btn_reject = QtWidgets.QPushButton(tr("series.reject"))
+        self.btn_reject.setToolTip(tr("series.reject_tip"))
+        self.btn_reject.clicked.connect(self._reject_current)
+        for w in (self.btn_accept, self.btn_touch, self.btn_reject):
+            brow.addWidget(w)
+        bv.addLayout(brow)
+        rv.addWidget(self.review_box)
+        lv.addWidget(g_run)
+        split.addWidget(left)
+
+        # Derecha: lo que se ve.
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.addTab(self._build_fit_tab(), tr("series.tab_fit"))
+        split.addWidget(self.tabs)
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+        split.setSizes([560, 800])
+
+        bottom = QtWidgets.QHBoxLayout()
+        bottom.addStretch(1)
+        self.btn_close = QtWidgets.QPushButton(tr("button.close"))
+        self.btn_close.clicked.connect(self.close)
+        bottom.addWidget(self.btn_close)
+        outer.addLayout(bottom)
+
+    def _build_fit_tab(self) -> QtWidgets.QWidget:
+        from gui.canvas import SpectrumCanvas
+        w = QtWidgets.QWidget()
+        v = QtWidgets.QVBoxLayout(w)
+        nav = QtWidgets.QHBoxLayout()
+        self.btn_prev = QtWidgets.QToolButton(text="◀")
+        self.btn_prev.setToolTip(tr("series.prev"))
+        self.btn_prev.clicked.connect(lambda: self._step_view(-1))
+        self.btn_next = QtWidgets.QToolButton(text="▶")
+        self.btn_next.setToolTip(tr("series.next"))
+        self.btn_next.clicked.connect(lambda: self._step_view(1))
+        self.view_title = QtWidgets.QLabel()
+        self.view_title.setTextFormat(Qt.TextFormat.RichText)
+        nav.addWidget(self.btn_prev)
+        nav.addWidget(self.btn_next)
+        nav.addWidget(self.view_title, 1)
+        self.btn_open = QtWidgets.QPushButton(tr("series.open_in_window"))
+        self.btn_open.setToolTip(tr("series.open_in_window_tip"))
+        self.btn_open.clicked.connect(lambda: self._open_in_window(self.current))
+        self.btn_take = QtWidgets.QPushButton(tr("series.take_from_window"))
+        self.btn_take.setToolTip(tr("series.take_from_window_tip"))
+        self.btn_take.clicked.connect(self._take_from_window)
+        nav.addWidget(self.btn_open)
+        nav.addWidget(self.btn_take)
+        v.addLayout(nav)
+        self.fit_canvas = SpectrumCanvas(w)
+        self.fit_canvas.setMinimumHeight(320)
+        v.addWidget(self.fit_canvas, 3)
+        self.fit_info = QtWidgets.QTextBrowser()
+        self.fit_info.setOpenExternalLinks(False)
+        v.addWidget(self.fit_info, 2)
+        QtGui.QShortcut(QtGui.QKeySequence(Qt.Key.Key_PageUp), self,
+                        activated=lambda: self._step_view(-1))
+        QtGui.QShortcut(QtGui.QKeySequence(Qt.Key.Key_PageDown), self,
+                        activated=lambda: self._step_view(1))
+        return w
+
+    # ── Ficheros ─────────────────────────────────────────────────────────
+    def _start_dir(self) -> str:
+        if self.entries:
+            return str(self.entries[-1]["path"].parent)
+        p = getattr(self.win.file, "path", None)
+        return str(Path(p).parent) if p else str(Path.home())
+
+    def add_paths(self, paths) -> None:
+        """Añade ficheros (los repetidos no)."""
+        have = {e["path"].resolve() for e in self.entries}
+        for p in paths:
+            p = Path(p)
+            if not p.is_file() or p.resolve() in have:
+                continue
+            if p.suffix.lower() in getattr(self.win, "_NOT_SPECTRUM", ()):
+                continue
+            have.add(p.resolve())
+            self.entries.append({"path": p, "metadata": None, "note": "",
+                                 "status": "pending", "result": None, "model": None})
+        if self.entries and self.current is None:
+            self.current = 0
+        self._apply_metadata(quiet=True)
+        self._refresh_all()
+
+    def _add_files(self) -> None:
+        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(
+            self, tr("batch.add_files"), self._start_dir(), tr("series.file_filter"))
+        self.add_paths(sorted(paths))
+
+    def _add_folder(self) -> None:
+        d = QtWidgets.QFileDialog.getExistingDirectory(self, tr("series.add_folder"),
+                                                       self._start_dir())
+        if d:
+            self.add_paths(sorted(p for p in Path(d).iterdir() if p.is_file()))
+
+    def dragEnterEvent(self, event) -> None:  # noqa: N802 (API de Qt)
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event) -> None:  # noqa: N802 (API de Qt)
+        paths = []
+        for url in event.mimeData().urls():
+            p = Path(url.toLocalFile())
+            paths.extend(sorted(x for x in p.iterdir() if x.is_file()) if p.is_dir() else [p])
+        self.add_paths(paths)
+
+    def _selected_rows(self) -> list[int]:
+        return sorted({i.row() for i in self.table.selectedIndexes()})
+
+    def _remove_selected(self) -> None:
+        if self._running:
+            return
+        for r in reversed(self._selected_rows()):
+            if 0 <= r < len(self.entries):
+                del self.entries[r]
+        self.current = (min(self.current, len(self.entries) - 1)
+                        if self.entries and self.current is not None else None)
+        self._refresh_all()
+
+    def _move(self, delta: int) -> None:
+        rows = self._selected_rows()
+        if self._running or len(rows) != 1:
+            return
+        r, t = rows[0], rows[0] + delta
+        if not (0 <= t < len(self.entries)):
+            return
+        self.entries[r], self.entries[t] = self.entries[t], self.entries[r]
+        self.current = t
+        self._refresh_all()
+        self.table.selectRow(t)
+
+    def _sort(self, how: str) -> None:
+        if self._running:
+            return
+        cur = self.entries[self.current] if self.current is not None and self.entries else None
+        if how == "reverse":
+            self.entries.reverse()
+        elif how == "name":
+            self.entries.sort(key=lambda e: e["path"].name.lower())
+        else:
+            def key(e):
+                m = e.get("metadata")
+                return ((0, float(m), "") if isinstance(m, (int, float))
+                        else (1, 0.0, str(m or "")))
+            self.entries.sort(key=key)
+        if cur is not None:
+            self.current = self.entries.index(cur)
+        self._refresh_all()
+
+    def _on_meta_source(self) -> None:
+        self.regex_edit.setEnabled(self.meta_source.currentData() == "name")
+
+    def _apply_metadata(self, quiet: bool = False) -> None:
+        """Metadato de cada fichero sin uno puesto a mano: del nombre (con la
+        expresión) o la fecha de medida."""
+        source = self.meta_source.currentData()
+        for e in self.entries:
+            if e.get("meta_manual"):
+                continue
+            if source == "date":
+                e["metadata"] = self._measurement_date(e["path"])
+            else:
+                e["metadata"] = extract_metadata(e["path"].name, self.regex_edit.text().strip())
+        if not quiet:
+            self._refresh_table()
+
+    def _measurement_date(self, path: Path):
+        try:
+            from core.spectrum_import import measurement_date
+            when, _origin = measurement_date(self.win._read_like_active(path), path)
+        except Exception:
+            return None
+        if when is None:
+            return None
+        return when.strftime("%Y-%m-%d %H:%M") if hasattr(when, "hour") else str(when)
+
+    # ── Plantilla ────────────────────────────────────────────────────────
+    def _take_template_from_window(self, quiet: bool = False) -> None:
+        """La plantilla pasa a ser el modelo que hay ahora en la ventana."""
+        try:
+            self.template = copy.deepcopy(self.win._model_state())
+        except Exception:
+            self.template = None
+        path = getattr(self.win.file, "path", None)
+        self.template_source = Path(path).name if path else ""
+        if not quiet:
+            self.progress.setText(tr("series.template_taken"))
+        self._refresh_template_label()
+
+    def _components_text(self, model) -> str:
+        if model is None:
+            return "—"
+        parts = []
+        for idx in sorted(model.sextet_enabled):
+            if model.sextet_enabled[idx]:
+                kind = model.component_kind.get(idx, "Sextete")
+                parts.append(f"{tr(f'kind.{kind}', default=kind)} {idx}")
+        return ", ".join(parts) or "—"
+
+    def _refresh_template_label(self) -> None:
+        if self.template is None:
+            self.template_label.setText(tr("series.template_none"))
+            return
+        src = (tr("series.template_from", name=html.escape(self.template_source))
+               if self.template_source else tr("series.template_from_window"))
+        self.template_label.setText(
+            tr("series.template_text", components=html.escape(self._components_text(self.template)),
+               source=src))
+
+    def _open_first(self) -> None:
+        if not self.entries:
+            QtWidgets.QMessageBox.information(self, tr("msg.batch_title"),
+                                              tr("msg.batch_no_files"))
+            return
+        self._open_in_window(0)
+        self.progress.setText(tr("series.open_first_done", name=self.entries[0]["path"].name))
+
+    # ── Ajuste ───────────────────────────────────────────────────────────
+    def _chain_mode(self) -> str:
+        return CHAIN_PREVIOUS if self.chain_prev.isChecked() else CHAIN_TEMPLATE
+
+    def _previous_model(self, i: int):
+        for j in range(i - 1, -1, -1):
+            e = self.entries[j]
+            if e["status"] == "ok" and e.get("model") is not None:
+                return e["model"]
+        return None
+
+    def _start(self, step: bool, indices: list[int] | None = None) -> None:
+        if self._running:
+            return
+        if not self.entries:
+            QtWidgets.QMessageBox.information(self, tr("msg.batch_title"),
+                                              tr("msg.batch_no_files"))
+            return
+        if self.template is None:
+            self._take_template_from_window(quiet=True)
+            if self.template is None:
+                QtWidgets.QMessageBox.information(self, tr("msg.batch_title"),
+                                                  tr("series.template_none"))
+                return
+        if indices is None:
+            indices = [i for i, e in enumerate(self.entries)
+                       if e["status"] in ("pending", "failed", "review")]
+        if not indices:
+            self.progress.setText(tr("series.nothing_pending"))
+            return
+        self._queue = list(indices)
+        self._total = len(indices)
+        self._stepping = step
+        self._stop = False
+        self._running = True
+        self._refresh_buttons()
+        QtCore.QTimer.singleShot(0, self._run_next)
+
+    def _request_stop(self) -> None:
+        self._stop = True
+        if self._awaiting is not None:
+            self._finish(tr("series.stopped"))
+
+    def _run_next(self) -> None:
+        if self._stop or not self._queue:
+            self._finish(tr("series.stopped") if self._stop else None)
+            return
+        i = self._queue.pop(0)
+        done = self._total - len(self._queue)
+        self.progress.setText(tr("progress.batch_step", i=done, n=self._total,
+                                 name=self.entries[i]["path"].name))
+        self._select(i)
+        QtWidgets.QApplication.processEvents()
+        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.fit_entry(i, review=self._stepping)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        self._refresh_table()
+        self._show(i)
+        e = self.entries[i]
+        bad = e["status"] == "failed" or (e.get("result") or {}).get("verdict") == "fail"
+        if self._stepping and e["status"] == "review":
+            self._await(i)
+            return
+        if bad and self.chk_stop_bad.isChecked():
+            self._finish(tr("series.stopped_bad", name=e["path"].name))
+            return
+        QtCore.QTimer.singleShot(0, self._run_next)
+
+    def fit_entry(self, i: int, *, review: bool = False, start=None) -> None:
+        """Ajusta el fichero ``i``: desde ``start`` o, si no, desde el anterior
+        aceptado (o la plantilla, según la opción)."""
+        e = self.entries[i]
+        try:
+            vmax_file, cal, prep = self.win._prepare_series_file(e["path"])
+            e["data"] = (np.asarray(prep.velocity), np.asarray(prep.y),
+                         None if prep.sigma is None else np.asarray(prep.sigma))
+            e["calibration"] = cal
+            if start is None:
+                start = chained_start(self.template, self._previous_model(i),
+                                      mode=self._chain_mode())
+            result, fitted = fit_series_spectrum(
+                start, velocity=prep.velocity, y_data=prep.y, sigma_data=prep.sigma,
+                counts=prep.counts, norm_factor=prep.norm, center=prep.center,
+                vmax=vmax_file, sigma_vmax=self.win._calibration_sigma_vmax())
+            e.update(result=result, model=fitted, error=None,
+                     status="review" if review else "ok")
+        except Exception as exc:
+            e.update(result=None, error=f"{type(exc).__name__}: {exc}", status="failed")
+
+    def _await(self, i: int) -> None:
+        self._awaiting = i
+        e = self.entries[i]
+        res = e.get("result") or {}
+        v = res.get("verdict", "ok")
+        self.review_label.setText(tr(
+            "series.review_question", name=html.escape(e["path"].name),
+            mark=_VERDICT_MARK.get(v, ""), verdict=tr(f"series.verdict_{v}")))
+        self._refresh_buttons()
+        self.btn_accept.setFocus()
+
+    def _continue_after_review(self) -> None:
+        self._awaiting = None
+        self._refresh_table()
+        self._refresh_buttons()
+        QtCore.QTimer.singleShot(0, self._run_next)
+
+    def _accept_current(self) -> None:
+        if self._awaiting is None:
+            return
+        self.entries[self._awaiting]["status"] = "ok"
+        self._continue_after_review()
+
+    def _reject_current(self) -> None:
+        if self._awaiting is None:
+            return
+        self.entries[self._awaiting]["status"] = "rejected"
+        self._continue_after_review()
+
+    def _finish(self, message: str | None = None) -> None:
+        if self._awaiting is not None:
+            # Parado mientras se revisaba: ese ajuste queda «por revisar».
+            self._awaiting = None
+        self._running = False
+        self._queue = []
+        counts = {s: sum(1 for e in self.entries if e["status"] == s)
+                  for s in ("ok", "review", "failed", "rejected", "pending")}
+        summary = tr("series.summary", **counts, n=len(self.entries))
+        self.progress.setText((message + " " if message else "") + summary)
+        self._refresh_all()
+
+    # ── Ida y vuelta con la ventana principal ────────────────────────────
+    def _open_in_window(self, i: int | None) -> None:
+        """Abre el fichero ``i`` en la ventana principal, con su modelo
+        ajustado si lo tiene (si no, con el modelo que haya allí)."""
+        if i is None or not (0 <= i < len(self.entries)):
+            return
+        e = self.entries[i]
+        win = self.win
+        try:
+            if e.get("model") is not None:
+                payload = win._session_payload()
+                payload["file_path"] = str(e["path"])
+                payload["file_name"] = e["path"].name
+                payload["counts"] = None
+                payload["model_state"] = e["model"].to_model_state_dict()
+                win._apply_session_payload(payload)
+                win._refresh_plot()
+            else:
+                win._open_spectrum(e["path"])
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, tr("msg.batch_title"),
+                                          f"{type(exc).__name__}: {exc}")
+            return
+        win.raise_()
+        win.activateWindow()
+        self._refresh_buttons()
+
+    def _window_has(self, i: int | None) -> bool:
+        if i is None or not (0 <= i < len(self.entries)):
+            return False
+        p = getattr(self.win.file, "path", None)
+        try:
+            return p is not None and Path(p).resolve() == self.entries[i]["path"].resolve()
+        except OSError:
+            return False
+
+    def _take_from_window(self) -> None:
+        """Vuelve a ajustar el fichero visto partiendo del modelo que hay en la
+        ventana (lo que se haya retocado allí: componentes, fijos, valores)."""
+        i = self._awaiting if self._awaiting is not None else self.current
+        if not self._window_has(i):
+            QtWidgets.QMessageBox.information(
+                self, tr("msg.batch_title"),
+                tr("series.window_other_file", name=self.entries[i]["path"].name
+                   if i is not None and i < len(self.entries) else "—"))
+            return
+        start = copy.deepcopy(self.win._model_state())
+        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.fit_entry(i, review=self._awaiting == i, start=start)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        e = self.entries[i]
+        if e["status"] == "review" and self._awaiting != i:
+            e["status"] = "ok"
+        self.progress.setText(tr("series.taken_from_window", name=e["path"].name))
+        if self._awaiting == i:
+            self._await(i)
+        self._refresh_table()
+        self._show(i)
+
+    # ── Vista ────────────────────────────────────────────────────────────
+    def _select(self, i: int) -> None:
+        self.current = i
+        self._filling = True
+        try:
+            self.table.selectRow(i)
+        finally:
+            self._filling = False
+
+    def _on_selection(self) -> None:
+        if self._filling:
+            return
+        rows = self._selected_rows()
+        if rows:
+            self.current = rows[0]
+            self._show(self.current)
+            self._refresh_buttons()
+
+    def _step_view(self, delta: int) -> None:
+        if not self.entries:
+            return
+        i = 0 if self.current is None else self.current + delta
+        i = max(0, min(len(self.entries) - 1, i))
+        self._select(i)
+        self._show(i)
+        self._refresh_buttons()
+
+    def _ensure_data(self, e: dict) -> bool:
+        if e.get("data") is not None:
+            return True
+        try:
+            _vmax, _cal, prep = self.win._prepare_series_file(e["path"])
+        except Exception:
+            return False
+        e["data"] = (np.asarray(prep.velocity), np.asarray(prep.y), None)
+        return True
+
+    def curves(self, e: dict):
+        """Datos, modelo, subespectros y residuo de un fichero ajustado."""
+        from core.constants import sextet_pattern
+        from core.fit_engine import Component
+        from core.reconstruction import reconstruct_discrete_model
+        model = e.get("model")
+        if model is None or not self._ensure_data(e):
+            return None
+        v, y, _s = e["data"]
+        comps = [Component(idx=idx, enabled=bool(model.sextet_enabled.get(idx)),
+                           kind=model.component_kind.get(idx, "Sextete"),
+                           intensity_mode=model.intensity_mode.get(idx, "free"),
+                           quad_treatment=model.quad_treatment.get(idx, "1st_order"))
+                 for idx in sorted(model.sextet_enabled)]
+        with sextet_pattern(model.sextet_pattern):
+            rec = reconstruct_discrete_model(
+                v, y, dict(model.vars), comps, model.constraints,
+                absorber_model=model.absorber_model,
+                line_profile_kind=model.line_profile,
+                voigt_sigma=float(model.vars.get("voigt_sigma", 0.05)))
+        return v, y, rec
+
+    def _style(self) -> dict:
+        from core.plot_styles import get_style
+        return get_style(getattr(self.win, "plot_style_name", "classic"))
+
+    def _show(self, i: int | None) -> None:
+        if i is None or not (0 <= i < len(self.entries)):
+            self.view_title.setText(tr("series.nothing_to_show"))
+            self.fit_canvas.fig.clf()
+            self.fit_canvas.draw_idle()
+            self.fit_info.setHtml("")
+            return
+        self.current = i
+        e = self.entries[i]
+        meta = _meta_text(e.get("metadata"))
+        self.view_title.setText(
+            f"<b>{html.escape(e['path'].name)}</b>"
+            + (f" · {html.escape(meta)}" if meta else "")
+            + f" · {i + 1}/{len(self.entries)} · {tr('series.status_' + e['status'])}")
+        drawn = False
+        try:
+            c = self.curves(e)
+        except Exception:
+            c = None
+        if c is not None:
+            v, y, rec = c
+            self._render(v, y, rec)
+            drawn = True
+        elif self._ensure_data(e):
+            v, y, _s = e["data"]
+            self._render(v, y, None)
+            drawn = True
+        if not drawn:
+            self.fit_canvas.fig.clf()
+            self.fit_canvas.draw_idle()
+        self.fit_info.setHtml(self._info_html(e))
+
+    def _render(self, v, y, rec) -> None:
+        canvas = self.fit_canvas
+        canvas.last_render = None
+        if rec is None:
+            canvas.render(v, y, None, None, style=self._style(), show_residual=False,
+                          style_name=getattr(self.win, "plot_style_name", None))
+            return
+        comps = [(c.idx, c.kind, c.y) for c in rec.components]
+        canvas.render(v, y, rec.model_dense, comps, style=self._style(),
+                      model_v=rec.model_v, residual=rec.residual,
+                      style_name=getattr(self.win, "plot_style_name", None))
+
+    def delta_offset(self) -> float:
+        """Lo que se resta a δ para mostrarlo como en los paneles: el δ(α-Fe)
+        de la calibración si está activo «δ respecto al α-Fe»; si no, 0."""
+        try:
+            off, _state = self.win.delta_reference()
+            return float(off)
+        except Exception:
+            return 0.0
+
+    def _param_label(self, key: str) -> str:
+        try:
+            return self.win._param_display_name(key)
+        except Exception:
+            return key
+
+    def _info_html(self, e: dict) -> str:
+        """Resumen legible del ajuste de un fichero: χ²ᵣ, diagnóstico con lo
+        que falla y los parámetros de cada componente con sus áreas."""
+        if e["status"] == "failed":
+            return (f"<p style='color:#b91c1c'><b>{tr('series.status_failed')}</b>: "
+                    f"{html.escape(str(e.get('error') or ''))}</p>")
+        res = e.get("result")
+        if not res:
+            return f"<p>{tr('series.not_fitted')}</p>"
+        stats = res.get("stats") or {}
+        v = res.get("verdict", "ok")
+        out = [f"<p><b>χ²ᵣ = {_fmt(stats.get('red_chi2'))}</b> · "
+               f"<span style='color:{_VERDICT_COLOR.get(v, '#000')}'><b>"
+               f"{_VERDICT_MARK.get(v, '')} {tr(f'series.verdict_{v}')}</b></span></p>"]
+        bad = [d for d in res.get("diagnostics") or [] if d.get("status") in ("warn", "fail")]
+        if bad:
+            out.append("<ul style='margin-top:0'>")
+            for d in bad:
+                mark = "✗" if d["status"] == "fail" else "⚠"
+                act = f"<br><i>→ {html.escape(d['action'])}</i>" if d.get("action") else ""
+                out.append(f"<li>{mark} <b>{html.escape(d['title'])}</b>: "
+                           f"{html.escape(str(d['value']))} "
+                           f"({tr('series.threshold')}: {html.escape(str(d['threshold']))}){act}</li>")
+            out.append("</ul>")
+        out.append(self._params_table(e))
+        return "".join(out)
+
+    def _params_table(self, e: dict) -> str:
+        res, model = e.get("result") or {}, e.get("model")
+        if model is None:
+            return ""
+        vals, errs = res.get("values") or {}, res.get("errors") or {}
+        areas = {int(k): x for k, x in (res.get("areas") or {}).items()}
+        aerr = {int(k): x for k, x in (res.get("area_errors") or {}).items()}
+        free = set(res.get("free_keys") or [])
+        names = ("delta", "quad", "bhf", "gamma1")
+        head = "".join(f"<th>{html.escape(self._param_label('s1_' + n).split(' · ')[0])}</th>"
+                       for n in names)
+        from core.params import relevant_params
+        # δ en la referencia de los paneles (Vista › δ respecto al α-Fe).
+        d_off = self.delta_offset()
+        rows = []
+        for idx in sorted(model.sextet_enabled):
+            if not model.sextet_enabled[idx]:
+                continue
+            kind = model.component_kind.get(idx, "Sextete")
+            try:
+                used = relevant_params(kind, model.intensity_mode.get(idx, "free"),
+                                       model.quad_treatment.get(idx, "1st_order"))
+            except Exception:
+                used = set(names)
+            cells = []
+            for n in names:
+                k = f"s{idx}_{n}"
+                x = vals.get(k, model.vars.get(k))
+                if n == "delta" and x is not None:
+                    x = float(x) - d_off
+                if n not in used:
+                    cells.append("—")
+                elif k in free and errs.get(k):
+                    cells.append(f"{_fmt(x)} ± {_fmt(errs[k])}")
+                elif k in free:
+                    cells.append(_fmt(x))
+                else:
+                    cells.append(f"{_fmt(x)} <i>({html.escape(tr('series.fixed'))})</i>")
+            area = (f"{areas[idx]:.1f} ± {aerr[idx]:.1f}" if idx in areas and idx in aerr
+                    else (f"{areas[idx]:.1f}" if idx in areas else "—"))
+            rows.append(f"<tr><td>{idx} · {html.escape(tr(f'kind.{kind}', default=kind))}</td>"
+                        + "".join(f"<td>{c}</td>" for c in cells) + f"<td>{area}</td></tr>")
+        return ("<table cellspacing='0' cellpadding='3' border='1' "
+                "style='border-collapse:collapse;border-color:#cbd5e1'>"
+                f"<tr><th></th>{head}<th>{tr('series.area')}</th></tr>"
+                + "".join(rows) + "</table>")
+
+    # ── Tabla y botones ──────────────────────────────────────────────────
+    def _refresh_all(self) -> None:
+        self._refresh_template_label()
+        self._refresh_table()
+        self._refresh_buttons()
+        self._show(self.current)
+
+    def _refresh_table(self) -> None:
+        self._filling = True
+        try:
+            self.table.setRowCount(len(self.entries))
+            for i, e in enumerate(self.entries):
+                res = e.get("result") or {}
+                v = res.get("verdict")
+                cells = [
+                    (str(i + 1), False), (e["path"].name, False),
+                    (_meta_text(e.get("metadata")), True),
+                    (tr(f"series.status_{e['status']}"), False),
+                    (_fmt((res.get("stats") or {}).get("red_chi2")) if res else "", False),
+                    ((_VERDICT_MARK.get(v, "") + " " + tr(f"series.verdict_{v}")) if v else "",
+                     False),
+                    (e.get("note", ""), True),
+                ]
+                for c, (text, editable) in enumerate(cells):
+                    item = QtWidgets.QTableWidgetItem(text)
+                    flags = item.flags()
+                    if not editable:
+                        flags &= ~Qt.ItemFlag.ItemIsEditable
+                    item.setFlags(flags)
+                    if c == COL_DIAG and v:
+                        item.setForeground(QtGui.QColor(_VERDICT_COLOR[v]))
+                        bad = [d["title"] for d in res.get("diagnostics") or []
+                               if d.get("status") in ("warn", "fail")]
+                        if bad:
+                            item.setToolTip("\n".join(bad))
+                    if c == COL_FILE:
+                        item.setToolTip(str(e["path"]))
+                        if e.get("error"):
+                            item.setToolTip(f"{e['path']}\n{e['error']}")
+                    if c == COL_STATUS and e["status"] in ("failed", "rejected"):
+                        item.setForeground(QtGui.QColor("#b91c1c"))
+                    self.table.setItem(i, c, item)
+            if self.current is not None and self.current < len(self.entries):
+                self.table.selectRow(self.current)
+        finally:
+            self._filling = False
+
+    def _on_item_changed(self, item) -> None:
+        if self._filling:
+            return
+        r, c = item.row(), item.column()
+        if not (0 <= r < len(self.entries)):
+            return
+        if c == COL_META:
+            self.entries[r]["metadata"] = _parse_meta(item.text())
+            self.entries[r]["meta_manual"] = True
+        elif c == COL_NOTE:
+            self.entries[r]["note"] = item.text()
+
+    def _refresh_buttons(self) -> None:
+        running = self._running
+        awaiting = self._awaiting is not None
+        for w in (self.btn_add, self.btn_add_dir, self.btn_rm, self.btn_up, self.btn_down,
+                  self.btn_sort, self.btn_meta, self.btn_take_tpl, self.btn_open_first,
+                  self.chain_prev, self.chain_tpl):
+            w.setEnabled(not running)
+        self.btn_step.setEnabled(not running and bool(self.entries))
+        self.btn_all.setEnabled(not running and bool(self.entries))
+        self.btn_stop.setEnabled(running)
+        self.review_box.setVisible(awaiting)
+        has = self.current is not None and 0 <= self.current < len(self.entries)
+        self.btn_prev.setEnabled(has and self.current > 0)
+        self.btn_next.setEnabled(has and self.current < len(self.entries) - 1)
+        self.btn_open.setEnabled(has and (not running or awaiting))
+        self.btn_take.setEnabled(has and (not running or awaiting)
+                                 and (self.entries[self.current].get("model") is not None
+                                      or self._window_has(self.current)))
+
+    def closeEvent(self, event) -> None:  # noqa: N802 (API de Qt)
+        self._stop = True
+        self._awaiting = None
+        self._running = False
+        super().closeEvent(event)

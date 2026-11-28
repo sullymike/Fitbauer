@@ -10,7 +10,7 @@ from matplotlib.figure import Figure
 
 from mossbauer_i18n import tr
 from core.fit_engine import profile_likelihood
-from gui.dialogs import BatchFitDialog, ConstraintsDialog, GlobalNeelFitDialog
+from gui.dialogs import ConstraintsDialog, GlobalNeelFitDialog
 
 
 class FitToolsMixin:
@@ -297,12 +297,16 @@ class FitToolsMixin:
 
     # ── Ajuste en serie (batch) ─────────────────────────────────────────
     def on_batch_fit(self) -> None:
-        dlg = BatchFitDialog(self)
-        dlg.exec()
-        # El warm-start del batch escribe en los widgets con señales bloqueadas:
-        # al cerrar, sincroniza plot y panel de info con el último ajuste.
-        self._simulate_enabled = True
-        self._refresh_plot()
+        """Abre (o trae al frente) la ventana de la serie. No es modal: se
+        puede abrir un fichero en la ventana principal, retocarlo y volver."""
+        from gui.series_window import SeriesWindow
+        dlg = getattr(self, "_series_window", None)
+        if dlg is None:
+            dlg = SeriesWindow(self)
+            self._series_window = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     # ── Ajuste global Néel-Arrhenius multi-temperatura ──────────────────
     def on_global_neel_fit(self) -> None:
