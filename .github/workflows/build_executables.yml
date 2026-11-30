@@ -13,8 +13,6 @@ on:
   push:
     tags:
       - 'v*'
-    branches:                      # TEMPORAL: construir v5.3.0 desde la rama
-      - ccr-b8568bdb-jfoli2
   release:
     types: [published]
   workflow_dispatch:
@@ -45,7 +43,7 @@ jobs:
             label: macos-arm64
     runs-on: ${{ matrix.os }}
     env:
-      TAG: ${{ inputs.tag || github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || 'v5.3.0' }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
 
     steps:
       - name: Código del tag
