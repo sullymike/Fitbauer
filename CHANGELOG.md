@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Ejecutables para Windows, Linux y macOS en cada release.** Nuevo workflow
+  `build_executables.yml`: compila con PyInstaller (`Fitbauer.spec`) en los
+  tres sistemas y adjunta a la release `Fitbauer-<tag>-windows-x64.zip`,
+  `-linux-x64.tar.gz` y `-macos-arm64.zip` (con `Fitbauer.app`), cada uno con
+  su `.sha256`. Se lanza al empujar un tag `v*`, al publicar una release o a
+  mano con el tag. El `.spec` pone el icono y, en macOS, genera el `.app`.
+
 - **Agradecimientos en «Acerca de».** Se añade al Dr Benedek Stadler (Neidig
   group, University of Oxford) por sus comentarios y sugerencias para mejorar
   el programa.

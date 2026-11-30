@@ -1,0 +1,139 @@
+name: Build executables
+
+# Ejecutables PyInstaller (Windows, Linux, macOS) adjuntos a la release.
+# - Al empujar un tag v*: se construye ese tag y se espera a que
+#   release_assets.yml cree la release (la crea con GITHUB_TOKEN, así que su
+#   evento `release: published` no dispara este workflow).
+# - Release publicada a mano: se construye su tag.
+# - A mano (workflow_dispatch): se construye el tag indicado, que debe existir.
+# Se compila el código del tag con el Fitbauer.spec de la rama del workflow
+# (así una release antigua también sale como Fitbauer.app en macOS).
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:                      # TEMPORAL: construir v5.3.0 desde la rama
+      - ccr-b8568bdb-jfoli2
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release ya existente (p. ej. v5.3.0)"
+        required: true
+        type: string
+
+concurrency:
+  group: build-executables-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-x64
+          - os: ubuntu-22.04        # glibc 2.35: corre en distros algo antiguas
+            label: linux-x64
+          - os: macos-latest
+            label: macos-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || 'v5.3.0' }}
+
+    steps:
+      - name: Código del tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: src
+
+      - name: Fitbauer.spec de la rama del workflow
+        uses: actions/checkout@v4
+        with:
+          path: wf
+          sparse-checkout: Fitbauer.spec
+          sparse-checkout-cone-mode: false
+
+      - name: Usar ese .spec
+        shell: bash
+        run: cp wf/Fitbauer.spec src/Fitbauer.spec
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/requirements.txt
+
+      - name: Dependencias
+        working-directory: src
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+
+      - name: PyInstaller
+        working-directory: src
+        run: pyinstaller --noconfirm --clean Fitbauer.spec
+
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "Fitbauer-$env:TAG-${{ matrix.label }}.zip"
+          Compress-Archive -Path src/dist/Fitbauer -DestinationPath $name
+          "ASSET=$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Empaquetar (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          NAME="Fitbauer-${TAG}-${{ matrix.label }}.tar.gz"
+          tar -C src/dist -czf "$NAME" Fitbauer
+          echo "ASSET=$NAME" >> "$GITHUB_ENV"
+
+      - name: Empaquetar (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          NAME="Fitbauer-${TAG}-${{ matrix.label }}.zip"
+          ditto -c -k --sequesterRsrc --keepParent src/dist/Fitbauer.app "$NAME"
+          echo "ASSET=$NAME" >> "$GITHUB_ENV"
+
+      - name: Prueba de arranque (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libegl1 libxkbcommon0
+          set +e
+          QT_QPA_PLATFORM=offscreen timeout 30 src/dist/Fitbauer/Fitbauer
+          rc=$?
+          # 124 = sigue abierto al cumplirse el plazo: ha arrancado.
+          if [ "$rc" -ne 124 ]; then echo "El ejecutable terminó con código $rc"; exit 1; fi
+
+      - name: Checksum
+        shell: bash
+        run: |
+          if command -v sha256sum >/dev/null; then
+            sha256sum "$ASSET" > "$ASSET.sha256"
+          else
+            shasum -a 256 "$ASSET" > "$ASSET.sha256"
+          fi
+          cat "$ASSET.sha256"
+
+      - name: Subir a la release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Con push de tag la release la crea release_assets.yml en paralelo.
+          for i in $(seq 1 60); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            echo "Esperando a la release $TAG… ($i)"; sleep 20
+          done
+          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber --repo "$GITHUB_REPOSITORY"
