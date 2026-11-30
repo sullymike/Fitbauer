@@ -139,6 +139,18 @@ jobs:
           $u.WaitForExit()
           if ($u.ExitCode -ne 0) { throw "El desinstalador terminó con $($u.ExitCode)" }
 
+      - name: Prueba de arranque (.exe portable)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $p = Start-Process "out\Fitbauer-$env:TAG-windows-x64.exe" -PassThru
+          # Un solo fichero: primero se descomprime, así que se le da margen.
+          Start-Sleep -Seconds 45
+          if ($p.HasExited) { throw "El .exe portable terminó con $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Get-Process Fitbauer -ErrorAction SilentlyContinue | Stop-Process -Force
+
       # ── Linux ────────────────────────────────────────────────────────────
       - name: Paquetes de Linux (AppImage y .deb)
         if: runner.os == 'Linux'
