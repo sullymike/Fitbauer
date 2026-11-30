@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fitbauer
+GenericName=Mössbauer spectrum fitting
+Comment=Mössbauer spectrum fitting and analysis
+Exec=fitbauer %F
+Icon=fitbauer
+Terminal=false
+Categories=Science;Physics;Education;
+StartupWMClass=Fitbauer

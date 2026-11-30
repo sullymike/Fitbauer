@@ -1528,6 +1528,65 @@ def test_qt_update_available_dialog_can_offer_release_download(win, monkeypatch)
     win._show_update_available_dialog(release, "solo estables", verify_checksum=True)
 
     assert opened == []
+
+
+def test_qt_update_without_package_for_this_install_opens_release_page(win, monkeypatch):
+    """Una instalación sin paquete propio (p. ej. la carpeta en ZIP de la v5.3.0)
+    no descarga nada: abre la página de la release."""
+    import gui.updates as gu
+    release = mq.ReleaseInfo(
+        tag="v999.0.0", name="future", html_url="https://example.invalid/rel",
+        body="", zipball_url="", assets=[])
+    monkeypatch.setattr(mq.QtWidgets.QDialog, "exec", lambda self: QtWidgets.QDialog.Accepted)
+    monkeypatch.setattr(gu, "install_kind", lambda: "frozen-other")
+    opened, downloads = [], []
+    monkeypatch.setattr(mq.webbrowser, "open", lambda url: opened.append(url))
+    monkeypatch.setattr(win, "_download_update_in_background",
+                        lambda *a, **k: downloads.append(a))
+
+    win._show_update_available_dialog(release, "solo estables", verify_checksum=True)
+
+    assert opened == ["https://example.invalid/rel"]
+    assert downloads == []
+
+
+@pytest.mark.parametrize("closed", [True, False])
+def test_qt_portable_update_replaces_exe_and_restarts(win, monkeypatch, tmp_path, closed):
+    """El .exe portable / AppImage se sustituye y, si la ventana se cierra, se
+    abre la versión nueva; si se cancela el cierre, queda para el próximo arranque."""
+    import gui.updates as gu
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question",
+                        staticmethod(lambda *a, **k: QtWidgets.QMessageBox.Yes))
+    current = tmp_path / "Fitbauer.exe"
+    replaced, launched, quits = [], [], []
+    monkeypatch.setattr(gu, "current_executable", lambda kind: current)
+    monkeypatch.setattr(gu, "replace_executable",
+                        lambda new, cur: replaced.append((new, cur)) or cur)
+    monkeypatch.setattr(gu, "launch_detached", lambda args: launched.append(args))
+    monkeypatch.setattr(gu.QtWidgets.QApplication, "quit", staticmethod(lambda: quits.append(1)))
+    monkeypatch.setattr(win, "_close_for_update", lambda: closed)
+
+    new = tmp_path / "Fitbauer-v999.0.0-windows-x64.exe"
+    win._finish_downloaded_update(new, True, True, kind=gu.INSTALL_WINDOWS_PORTABLE)
+
+    assert replaced == [(new, current)]
+    assert launched == ([[str(current)]] if closed else [])
+    assert quits == ([1] if closed else [])
+
+
+def test_qt_windows_setup_update_runs_installer_after_closing(win, monkeypatch, tmp_path):
+    import gui.updates as gu
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question",
+                        staticmethod(lambda *a, **k: QtWidgets.QMessageBox.Yes))
+    order = []
+    monkeypatch.setattr(win, "_close_for_update", lambda: order.append("close") or True)
+    monkeypatch.setattr(gu, "launch_windows_setup", lambda p: order.append(("setup", p)))
+    monkeypatch.setattr(gu.QtWidgets.QApplication, "quit", staticmethod(lambda: order.append("quit")))
+    setup = tmp_path / "Fitbauer-v999.0.0-windows-x64-setup.exe"
+
+    win._finish_downloaded_update(setup, True, True, kind=gu.INSTALL_WINDOWS_SETUP)
+
+    assert order == ["close", ("setup", setup), "quit"]
 def test_qt_distribution_range_limits_follow_mode(win):
     """Qt también ajusta límites de P(BHF) frente a P(ΔEQ)."""
     win.mode_combo.setCurrentIndex(1)

@@ -303,11 +303,31 @@ Con **L-curve α** se busca un buen compromiso entre residuo y suavidad. Además
 
 ## Instalación
 
-Fitbauer es una aplicación de Python: **no hay un `.exe` compilado**. Se ejecuta
-con Python, ya sea con el script instalador incluido (recomendado) o preparando el
-entorno a mano. La versión en una línea está en [Arranque rápido](#arranque-rápido);
-esta sección cubre todos los casos. La referencia independiente es
-[`INSTALL.md`](INSTALL.md).
+### Paquetes listos para usar (sin instalar Python)
+
+Cada release de la [página de Releases](https://github.com/sullymike/Fitbauer/releases)
+trae paquetes que incluyen Python y todas las dependencias:
+
+| Sistema | Fichero | Cómo se usa |
+|---|---|---|
+| **Windows** | `Fitbauer-<versión>-windows-x64-setup.exe` | Instalador: menú Inicio, desinstalador, sin permisos de administrador. |
+| | `Fitbauer-<versión>-windows-x64.exe` | Portable: un solo fichero, doble clic para abrirlo. |
+| **Linux** | `Fitbauer-<versión>-linux-x86_64.AppImage` | Un solo fichero: `chmod +x` y ejecutarlo. |
+| | `Fitbauer-<versión>-linux-amd64.deb` | Paquete Debian/Ubuntu: `sudo apt install ./Fitbauer-…deb`. |
+| **macOS** | `Fitbauer-<versión>-macos-arm64.dmg` / `-macos-x86_64.dmg` | Abrirlo y arrastrar **Fitbauer** a *Aplicaciones* (Apple Silicon / Intel). |
+
+*Ayuda ▸ Buscar actualizaciones* actualiza cada uno en su sitio con el paquete
+equivalente de la release nueva y reinicia el programa. Los paquetes aún no están
+firmados: SmartScreen de Windows puede pedir confirmación (*Más información ▸
+Ejecutar de todas formas*), y en macOS la primera vez hay que abrirlo con clic
+derecho ▸ *Abrir*.
+
+### Desde el código Python
+
+También se puede ejecutar desde el código Python, con el script instalador
+incluido (recomendado) o preparando el entorno a mano. La versión en una línea está
+en [Arranque rápido](#arranque-rápido); esta sección cubre todos los casos. La
+referencia independiente es [`INSTALL.md`](INSTALL.md).
 
 ### 1. Requisitos
 

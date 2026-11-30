@@ -1,0 +1,4 @@
+#!/bin/sh
+# Punto de entrada del AppImage: la carpeta de PyInstaller va en usr/lib/fitbauer.
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/lib/fitbauer/Fitbauer" "$@"

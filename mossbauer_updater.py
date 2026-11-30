@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import os
+import platform
 import re
 import shutil
 import subprocess
@@ -367,6 +369,268 @@ def install_zip_update(archive_path: Path, app_dir: Path) -> None:
             launcher.chmod(launcher.stat().st_mode | _stat.S_IXUSR | _stat.S_IXGRP | _stat.S_IXOTH)
 
 
+# ── Ejecutables empaquetados (PyInstaller): tipo de instalación y paquete ─────
+# Cada forma de distribuir Fitbauer se actualiza con su propio paquete de la
+# release (los publica .github/workflows/build_executables.yml):
+#   código fuente        → Fitbauer-<tag>.zip, descomprimido sobre la carpeta
+#   instalador Windows   → Fitbauer-<tag>-windows-x64-setup.exe (se lanza)
+#   .exe portable        → Fitbauer-<tag>-windows-x64.exe (sustituye al actual)
+#   AppImage (Linux)     → Fitbauer-<tag>-linux-x86_64.AppImage (lo sustituye)
+#   paquete .deb         → Fitbauer-<tag>-linux-amd64.deb (apt vía pkexec)
+#   Fitbauer.app (macOS) → Fitbauer-<tag>-macos-<arch>.dmg (se cambia el .app)
+
+INSTALL_SOURCE = "source"
+INSTALL_WINDOWS_SETUP = "windows-setup"
+INSTALL_WINDOWS_PORTABLE = "windows-portable"
+INSTALL_APPIMAGE = "linux-appimage"
+INSTALL_DEB = "linux-deb"
+INSTALL_MACOS_APP = "macos-app"
+INSTALL_FROZEN_OTHER = "frozen-other"  # p. ej. la carpeta en ZIP de la v5.3.0
+
+#: Fichero junto al ejecutable que marca la instalación del paquete .deb.
+DEB_MARKER = "fitbauer-package-deb"
+
+
+def is_frozen() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
+def _macos_arch(machine: str | None = None) -> str:
+    m = (machine or platform.machine() or "").lower()
+    return "arm64" if m in {"arm64", "aarch64"} else "x86_64"
+
+
+def install_kind(
+    *,
+    frozen: bool | None = None,
+    executable: str | Path | None = None,
+    platform_name: str | None = None,
+    environ: dict | None = None,
+    meipass: str | Path | None = None,
+) -> str:
+    """Cómo está instalado este Fitbauer. Los argumentos son para los tests."""
+    frozen = is_frozen() if frozen is None else frozen
+    if not frozen:
+        return INSTALL_SOURCE
+    env = os.environ if environ is None else environ
+    plat = platform_name or sys.platform
+    exe = Path(executable or sys.executable).resolve()
+    if meipass is None:
+        meipass = getattr(sys, "_MEIPASS", None)
+    if plat == "win32":
+        if (exe.parent / "unins000.exe").exists():
+            return INSTALL_WINDOWS_SETUP
+        # Un único fichero: PyInstaller descomprime fuera de su carpeta.
+        if meipass is not None and Path(meipass).resolve().parent != exe.parent:
+            return INSTALL_WINDOWS_PORTABLE
+        return INSTALL_FROZEN_OTHER
+    if plat.startswith("linux"):
+        if env.get("APPIMAGE"):
+            return INSTALL_APPIMAGE
+        if (exe.parent / DEB_MARKER).exists():
+            return INSTALL_DEB
+        return INSTALL_FROZEN_OTHER
+    if plat == "darwin":
+        if exe.parent.name == "MacOS" and exe.parents[2].suffix == ".app":
+            return INSTALL_MACOS_APP
+        return INSTALL_FROZEN_OTHER
+    return INSTALL_FROZEN_OTHER
+
+
+def update_asset_name(tag: str, kind: str, *, machine: str | None = None) -> str | None:
+    """Nombre del paquete de la release que actualiza ese tipo de instalación."""
+    names = {
+        INSTALL_SOURCE: f"Fitbauer-{tag}.zip",
+        INSTALL_WINDOWS_SETUP: f"Fitbauer-{tag}-windows-x64-setup.exe",
+        INSTALL_WINDOWS_PORTABLE: f"Fitbauer-{tag}-windows-x64.exe",
+        INSTALL_APPIMAGE: f"Fitbauer-{tag}-linux-x86_64.AppImage",
+        INSTALL_DEB: f"Fitbauer-{tag}-linux-amd64.deb",
+        INSTALL_MACOS_APP: f"Fitbauer-{tag}-macos-{_macos_arch(machine)}.dmg",
+    }
+    return names.get(kind)
+
+
+def choose_update_download(
+    release: ReleaseInfo, kind: str, *, machine: str | None = None,
+) -> tuple[str, str] | None:
+    """(url, nombre) del paquete de ``release`` para este tipo de instalación.
+
+    ``None`` si la release no lo publica (o el tipo no se puede actualizar solo):
+    entonces la GUI abre la página de la release. Sin lista de assets (feed
+    atom) se construye la URL canónica del workflow.
+    """
+    if kind == INSTALL_SOURCE and not release.tag:
+        return choose_download(release)
+    name = update_asset_name(release.tag, kind, machine=machine) if release.tag else None
+    if not name:
+        return None
+    if release.assets:
+        for asset in release.assets:
+            url = str(asset.get("browser_download_url") or "")
+            if str(asset.get("name") or "") == name and url:
+                return url, name
+        if kind == INSTALL_SOURCE:
+            return choose_download(release)  # releases antiguas: otro nombre de ZIP
+        return None
+    return f"{RELEASE_DOWNLOAD_URL}/{release.tag}/{name}", name
+
+
+def relaunch_environment(environ: dict | None = None) -> dict:
+    """Entorno para lanzar otro ejecutable empaquetado desde este.
+
+    PyInstaller cambia ``LD_LIBRARY_PATH`` (guarda el original en ``*_ORIG``) y
+    deja variables propias; el AppImage añade las suyas. El proceso nuevo
+    tiene que partir de cero o reutilizaría las librerías del viejo.
+    """
+    env = dict(os.environ if environ is None else environ)
+    for key in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        orig = env.pop(f"{key}_ORIG", None)
+        if orig is not None:
+            env[key] = orig
+        else:
+            env.pop(key, None)
+    for key in ("APPIMAGE", "APPDIR", "OWD", "ARGV0", "_MEIPASS2"):
+        env.pop(key, None)
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
+def launch_detached(args: list[str], environ: dict | None = None) -> None:
+    """Lanza un proceso que sobrevive al cierre de Fitbauer."""
+    kwargs: dict = {"env": relaunch_environment(environ), "close_fds": True}
+    if sys.platform == "win32":
+        kwargs["creationflags"] = (
+            getattr(subprocess, "DETACHED_PROCESS", 0x8)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+        )
+    else:
+        kwargs["start_new_session"] = True
+    subprocess.Popen(args, **kwargs)  # noqa: S603 (rutas propias)
+
+
+def current_executable(kind: str, environ: dict | None = None) -> Path:
+    """El fichero o .app que se sustituye al actualizar."""
+    env = os.environ if environ is None else environ
+    if kind == INSTALL_APPIMAGE and env.get("APPIMAGE"):
+        return Path(env["APPIMAGE"])
+    exe = Path(sys.executable).resolve()
+    if kind == INSTALL_MACOS_APP:
+        return exe.parents[2]
+    return exe
+
+
+def replace_executable(new_file: Path, current: Path) -> Path:
+    """Pone ``new_file`` en lugar de ``current`` (que puede estar en marcha).
+
+    Windows no deja sobrescribir un .exe abierto pero sí renombrarlo: el actual
+    pasa a ``<nombre>.old`` (se borra en el siguiente arranque). En Linux el
+    reemplazo atómico deja al proceso viejo con su copia. Devuelve ``current``.
+    """
+    current = Path(current)
+    staged = current.with_name(current.name + ".new")
+    shutil.copy2(new_file, staged)
+    staged.chmod(staged.stat().st_mode | 0o755)
+    if sys.platform == "win32":
+        old = current.with_name(current.name + ".old")
+        if old.exists():
+            old.unlink()
+        current.replace(old)
+        try:
+            staged.replace(current)
+        except Exception:
+            old.replace(current)  # deja el programa como estaba
+            raise
+    else:
+        os.replace(staged, current)
+    return current
+
+
+def cleanup_previous_update(kind: str | None = None) -> None:
+    """Borra el ``.old`` que deja la actualización del .exe portable."""
+    kind = install_kind() if kind is None else kind
+    if kind not in (INSTALL_WINDOWS_PORTABLE, INSTALL_APPIMAGE):
+        return
+    current = current_executable(kind)
+    for suffix in (".old", ".new"):
+        leftover = current.with_name(current.name + suffix)
+        try:
+            leftover.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def launch_windows_setup(setup: Path) -> None:
+    """Lanza el instalador en modo silencioso; al acabar vuelve a abrir Fitbauer."""
+    launch_detached([str(setup), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+
+
+def install_deb(deb: Path) -> tuple[bool, str]:
+    """Instala el .deb con ``pkexec apt-get`` (pide la contraseña en una ventana)."""
+    pkexec = shutil.which("pkexec")
+    if not pkexec:
+        return False, "pkexec no disponible"
+    try:
+        result = subprocess.run(
+            [pkexec, "apt-get", "install", "-y", "--reinstall", str(Path(deb).resolve())],
+            capture_output=True, text=True, timeout=900, env=relaunch_environment(),
+        )
+    except Exception as exc:
+        return False, str(exc)
+    if result.returncode == 0:
+        return True, ""
+    return False, (result.stderr or result.stdout or "").strip()[-600:]
+
+
+def macos_swap_script(pid: int, staged_app: Path, current_app: Path) -> str:
+    """Script que espera a que Fitbauer se cierre, cambia el .app y lo abre."""
+    import shlex
+    cur = shlex.quote(str(current_app))
+    new = shlex.quote(str(staged_app))
+    return (
+        "#!/bin/sh\n"
+        f"while kill -0 {int(pid)} 2>/dev/null; do sleep 0.5; done\n"
+        f"rm -rf {cur}.old\n"
+        f"mv {cur} {cur}.old && mv {new} {cur} || {{ mv {cur}.old {cur}; open {cur}; exit 1; }}\n"
+        f"rm -rf {cur}.old\n"
+        f"xattr -dr com.apple.quarantine {cur} 2>/dev/null\n"
+        f"open {cur}\n"
+        'rm -f "$0"\n'
+    )
+
+
+def stage_macos_update(dmg: Path, current_app: Path) -> Path:
+    """Copia el .app del .dmg junto al actual (``.Fitbauer-update.app``)."""
+    current_app = Path(current_app)
+    staged = current_app.with_name(".Fitbauer-update.app")
+    if staged.exists():
+        shutil.rmtree(staged)
+    with tempfile.TemporaryDirectory(prefix="fitbauer_dmg_") as mnt:
+        subprocess.run(
+            ["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen",
+             "-mountpoint", mnt, str(dmg)],
+            check=True, capture_output=True, timeout=300,
+        )
+        try:
+            apps = sorted(Path(mnt).glob("*.app"))
+            if not apps:
+                raise RuntimeError("El .dmg no contiene ninguna aplicación.")
+            subprocess.run(["ditto", str(apps[0]), str(staged)],
+                           check=True, capture_output=True, timeout=600)
+        finally:
+            subprocess.run(["hdiutil", "detach", mnt, "-force"],
+                           capture_output=True, timeout=120)
+    return staged
+
+
+def schedule_macos_swap(staged_app: Path, current_app: Path, pid: int | None = None) -> None:
+    script = Path(tempfile.mkstemp(prefix="fitbauer_update_", suffix=".sh")[1])
+    script.write_text(
+        macos_swap_script(os.getpid() if pid is None else pid, staged_app, current_app),
+        encoding="utf-8")
+    script.chmod(0o755)
+    launch_detached(["/bin/sh", str(script)])
+
+
 # ── Ajustes de actualización y refresco de dependencias (sin GUI) ─────────────
 # Lógica headless usada por la interfaz Qt; antes vivía en mossbauer_updater_ui
 # (Tk). Aquí no hay ningún diálogo: solo ficheros de configuración y pip.
@@ -378,6 +642,8 @@ def _pip_install_requirements(install_dir: Path) -> str:
     Devuelve una cadena con el resultado (vacía si no hay requirements.txt).
     Nunca lanza excepción.
     """
+    if is_frozen():
+        return ""  # ejecutable empaquetado: no hay pip ni requirements.txt
     req_file = install_dir / "requirements.txt"
     if not req_file.exists():
         return ""
@@ -412,6 +678,8 @@ def _update_pip_stamp(install_dir: Path, config_dir: Path) -> None:
 
 def check_requirements_if_needed(install_dir: Path, config_dir: Path) -> None:
     """Lanza pip en background si requirements.txt es más nuevo que el último chequeo."""
+    if is_frozen():
+        return
     req_file = install_dir / "requirements.txt"
     if not req_file.exists():
         return

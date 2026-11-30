@@ -146,7 +146,11 @@ pytest -q                                           # local con display
 - Suite en `tests/` (física core, fit_engine, folding, CLI, headless golden, distribución,
   batch, profile-likelihood, GUI Qt con pytest-qt).
 - CI: `.github/workflows/tests.yml` (Python 3.12, PySide6 offscreen). `release_assets.yml`
-  construye ejecutables PyInstaller (`Fitbauer.spec`).
+  publica el ZIP de código; `build_executables.yml` construye con PyInstaller
+  (`Fitbauer.spec`, `packaging/`) el instalador y el `.exe` de Windows, el AppImage
+  y el `.deb` de Linux y los `.dmg` de macOS. Sus nombres son un contrato con
+  `mossbauer_updater.update_asset_name`, que actualiza cada tipo de instalación con
+  su paquete (ver `docs/ejecutables.md`).
 - Hay un **golden test headless** (`tests/test_headless_golden.py`): si tocas el núcleo de
   ajuste, espera que sea sensible — revisa que los cambios sean intencionados.
 
