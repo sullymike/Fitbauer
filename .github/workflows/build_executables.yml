@@ -22,8 +22,6 @@ on:
   push:
     tags:
       - 'v*'
-    branches:                      # TEMPORAL: probar el empaquetado desde la rama
-      - ccr-b8568bdb-jfoli2
   release:
     types: [published]
   workflow_dispatch:
