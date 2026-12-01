@@ -1,6 +1,6 @@
 # NORMOS interoperability: `.JOB` files
 
-Module: `core/normos_job.py` (pure functions) · GUI: **File ▸ NORMOS (.JOB)**
+Module: `core/normos_job.py` (pure functions) · GUI: **File ▸ Other programs**
 
 ---
 
@@ -17,7 +17,7 @@ it**: it only speaks its text format, which is not proprietary.
 
 ## Importing
 
-**File ▸ NORMOS (.JOB) ▸ Import NORMOS job…**
+**File ▸ Other programs ▸ Import NORMOS job…**
 
 It rebuilds the model in the panels **and loads the spectrum**. A `.JOB` names its
 files in the first four lines, with no path, because NORMOS ran under DOS with
@@ -57,7 +57,7 @@ the centres fall exactly on the NORMOS nodes.
 
 ## Exporting
 
-**File ▸ NORMOS (.JOB) ▸ Export NORMOS job…** writes the current model in NORMOS
+**File ▸ Other programs ▸ Export NORMOS job…** writes the current model in NORMOS
 format. NORMOS has been verified to **accept the file Fitbauer produces**,
 reproducing the original theory with a difference of exactly zero.
 

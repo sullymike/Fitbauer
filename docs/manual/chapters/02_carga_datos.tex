@@ -458,7 +458,7 @@ lo distribuye: solo habla su formato de texto, que no es propietario.
 
 \subsection*{Importar}
 
-\menu{Herramientas > NORMOS (.JOB) > Importar trabajo de NORMOS…} lee un trabajo y
+\menu{Archivo > Otros programas > Importar trabajo de NORMOS…} lee un trabajo y
 reconstruye el modelo en los paneles de Fitbauer. \textbf{El espectro se carga
 también.} Un \ruta{.JOB} nombra sus ficheros en las cuatro primeras líneas, sin
 ruta, porque NORMOS corría en DOS con todo en el mismo directorio; Fitbauer
@@ -484,7 +484,7 @@ Se reconocen solas dos familias de trabajo:
 
 \subsection*{Exportar}
 
-\menu{Herramientas > NORMOS (.JOB) > Exportar trabajo de NORMOS…} escribe el modelo
+\menu{Archivo > Otros programas > Exportar trabajo de NORMOS…} escribe el modelo
 actual en formato NORMOS. Se ha comprobado que NORMOS acepta el fichero que
 produce Fitbauer y reproduce la teoría original con diferencia exactamente cero.
 
@@ -562,3 +562,49 @@ SITE como \code{NLINE}, \code{DEP}, \code{W13} o \code{W23}. Si vienen copiadas
 de otro trabajo, NORMOS las lee y las descarta \textbf{sin decir nada}, de modo
 que ese subespectro nunca entró en su ajuste. Fitbauer sí lo avisa.
 \end{aviso}
+
+\section{Modelos de WMOSS y WinNormos}
+\label{sec:otros-programas}
+
+En el mismo submenú, \menu{Archivo > Otros programas}, están también los modelos
+de WMOSS y de WinNormos. Como con los \ruta{.JOB}, solo se leen sus ficheros; el
+modelo se pone sobre el espectro \textbf{cargado} (ninguno de los dos guarda su
+espectro aparte) y los avisos del final dicen lo que no se ha trasladado.
+También vale arrastrar el fichero a la ventana.
+
+\subsection*{WMOSS (\texorpdfstring{\texttt{.po}}{.po})}
+
+\menu{Archivo > Otros programas > Importar modelo de WMOSS (.po)…} lee un fichero
+de parámetros de WMOSS. Se traduce el modelo de dobletes de Lorentzianas
+(\code{Theor.Modl 3}); con otro, avisa y no importa nada.
+\begin{itemize}
+  \item \code{Shift} y \code{dEq} pasan a $\delta$ y $\DEQ$. \code{Shift} va
+        referido al $\alpha$-Fe: se le suma el $\delta(\alpha\text{-Fe})$ de la
+        calibración activa, salvo que el eje del espectro ya esté referido al
+        $\alpha$-Fe (un espectro procesado por WMOSS).
+  \item \code{Gamma L} y \code{Gamma R} son las anchuras (FWHM) de la línea
+        izquierda y la derecha. WMOSS da a las dos la \textbf{misma área}
+        aunque sus anchuras difieran, así que se activan las intensidades por
+        área; al cargar otro espectro se vuelve a los convenios de Fitbauer.
+  \item \code{Rel. Area} es la fracción del área total: se pasa a profundidades
+        con el área de absorción del espectro cargado.
+  \item \code{kon}: el número del propio parámetro, libre; \code{0}, fijo; el de
+        otro parámetro, ligado a él (\code{Gamma R} → \code{Gamma L} deja las dos
+        anchuras iguales). \code{lb}/\code{ub} pasan a cotas propias.
+\end{itemize}
+
+\subsection*{WinNormos (\texorpdfstring{\texttt{.pxp}}{.pxp})}
+
+\menu{Archivo > Otros programas > Importar ajuste de WinNormos (.pxp)…} lee un
+experimento de Igor de WinNormos. Un experimento guarda varios espectros: si hay
+más de uno, pregunta cuál (los de ejemplo de la plantilla aparecen al final). De
+ese espectro se toma el ajuste SITE ---sitios, valores ajustados y qué parámetros
+estaban libres--- y se traduce como un \ruta{.JOB}, con los convenios de NORMOS.
+\begin{itemize}
+  \item Singletes y dobletes reproducen exactamente la curva teórica que guarda
+        WinNormos.
+  \item WinNormos~2020 usa para el $^{57}$Fe otras constantes nucleares que el
+        NORMOS de DOS, cuyo patrón de líneas usa Fitbauer: el campo de un
+        sextete sale un $\sim$0{,}25\,\% distinto al reajustar. Se avisa.
+  \item Su Vmax no se aplica: se conserva la calibración de Fitbauer.
+\end{itemize}

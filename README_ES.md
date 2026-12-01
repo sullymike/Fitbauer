@@ -120,7 +120,7 @@ están en [`validacion/informe/`](validacion/informe/).
 
 ### Abre y escribe ficheros `.JOB`
 
-**Archivo ▸ NORMOS (.JOB)**
+**Archivo ▸ Otros programas**
 
 - **Importar** un trabajo de NORMOS reconstruye el modelo **y carga su
   espectro**: el `.JOB` nombra sus ficheros en la cabecera, y Fitbauer los busca
@@ -134,6 +134,9 @@ están en [`validacion/informe/`](validacion/informe/).
   razones de área `D13`/`D23` frente a razones de profundidad, la numeración
   global de las ligaduras `NDEX`— se hacen solas, y el importador **avisa de
   todo lo que no ha podido trasladar**.
+- En el mismo submenú se importan **modelos de WMOSS (`.po`) y ajustes de
+  WinNormos (`.pxp`)** sobre el espectro cargado, también con la lista de lo que
+  no se ha trasladado.
 
 Fitbauer **no ejecuta NORMOS ni lo distribuye**: solo habla su formato de texto,
 que no es propietario.

@@ -15,7 +15,8 @@ from gui.themes import COLOR_THEMES
 # acción registrada con ``_reg`` (``self._action_registry[id]``).
 MENU_LAYOUT: list[tuple[str, list[str]]] = [
     ("menu.file", ["file.open", "file.import", "@recent", "-", "@web", "-",
-                   "file.save_session", "file.load_session", "-", "file.exit"]),
+                   "file.save_session", "file.load_session", "-", "@other_programs", "-",
+                   "file.exit"]),
     ("menu.data", ["file.instruments", "file.use_as_calibration", "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
     ("menu.model", ["fit.init_from_minima", "fit.auto_from_minima", "fit.auto_residual",
@@ -28,7 +29,7 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                       "fit.bootstrap", "fit.profile_likelihood", "fit.lcurve", "-",
                       "file.copy_results", "file.save_fit", "file.export_distribution",
                       "file.export_report", "file.export_short_report"]),
-    ("menu.tools", ["fit.batch_fit", "fit.global_neel_fit", "-", "@normos", "@other_programs", "-",
+    ("menu.tools", ["fit.batch_fit", "fit.global_neel_fit", "-",
                     "fit.ollama_start"]),
     ("menu.view", ["view.guided_mode", "-", "view.show_residual", "view.show_legend", "view.show_component_fill",
                    "view.compact_params", "view.delta_vs_alpha", "-", "@theme", "@plot_style", "@color_theme",
@@ -86,10 +87,10 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     # ── Herramientas ──
     ("fit.batch_fit", "menu.tools", "fit.batch_fit", ""),
     ("fit.global_neel_fit", "menu.tools", "fit.global_neel_fit", ""),
-    ("file.import_normos_job", "menu.tools", "file.import_normos_job", ""),
-    ("file.export_normos_job", "menu.tools", "file.export_normos_job", ""),
-    ("file.import_wmoss_po", "menu.tools", "file.import_wmoss_po", ""),
-    ("file.import_winnormos_pxp", "menu.tools", "file.import_winnormos_pxp", ""),
+    ("file.import_normos_job", "menu.file", "file.import_normos_job", ""),
+    ("file.export_normos_job", "menu.file", "file.export_normos_job", ""),
+    ("file.import_wmoss_po", "menu.file", "file.import_wmoss_po", ""),
+    ("file.import_winnormos_pxp", "menu.file", "file.import_winnormos_pxp", ""),
     ("fit.ollama_start", "menu.tools", "fit.ollama_start", ""),
     # ── Vista ──
     ("view.guided_mode", "menu.view", "guided.menu", ""),
@@ -230,22 +231,19 @@ class MenuBuilderMixin:
         file_menu.addAction(act_load_session)
         self._reg("file.load_session", act_load_session)
         file_menu.addSeparator()
-        # Interoperabilidad con NORMOS: solo ficheros, no se ejecuta nada suyo.
-        normos_menu = file_menu.addMenu(
-            tr("file.normos", default="NORMOS (.JOB)"))
-        self._submenus["normos"] = normos_menu
-        act_import_job = QtGui.QAction(tr("file.import_normos_job"), self)
-        act_import_job.triggered.connect(self.on_import_normos_job)
-        normos_menu.addAction(act_import_job)
-        self._reg("file.import_normos_job", act_import_job)
-        act_export_job = QtGui.QAction(tr("file.export_normos_job"), self)
-        act_export_job.triggered.connect(self.on_export_normos_job)
-        normos_menu.addAction(act_export_job)
-        self._reg("file.export_normos_job", act_export_job)
-        # Modelos de otros programas: también solo lectura de sus ficheros.
+        # Modelos de otros programas (NORMOS, WMOSS, WinNormos), todos juntos:
+        # solo se leen o escriben sus ficheros; no se ejecuta nada suyo.
         otros_menu = file_menu.addMenu(
             tr("file.other_programs", default="Otros programas"))
         self._submenus["other_programs"] = otros_menu
+        act_import_job = QtGui.QAction(tr("file.import_normos_job"), self)
+        act_import_job.triggered.connect(self.on_import_normos_job)
+        otros_menu.addAction(act_import_job)
+        self._reg("file.import_normos_job", act_import_job)
+        act_export_job = QtGui.QAction(tr("file.export_normos_job"), self)
+        act_export_job.triggered.connect(self.on_export_normos_job)
+        otros_menu.addAction(act_export_job)
+        self._reg("file.export_normos_job", act_export_job)
         act_import_po = QtGui.QAction(tr("file.import_wmoss_po"), self)
         act_import_po.triggered.connect(self.on_import_wmoss_po)
         otros_menu.addAction(act_import_po)

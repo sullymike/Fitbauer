@@ -1,6 +1,6 @@
 # Interoperabilidad con NORMOS: ficheros `.JOB`
 
-Módulo: `core/normos_job.py` (funciones puras) · GUI: **Archivo ▸ NORMOS (.JOB)**
+Módulo: `core/normos_job.py` (funciones puras) · GUI: **Archivo ▸ Otros programas**
 
 ---
 
@@ -18,7 +18,7 @@ habla su formato de texto, que no es propietario.
 
 ## Importar
 
-**Archivo ▸ NORMOS (.JOB) ▸ Importar trabajo de NORMOS…**
+**Archivo ▸ Otros programas ▸ Importar trabajo de NORMOS…**
 
 Reconstruye el modelo en los paneles **y carga el espectro**. Un `.JOB` nombra sus
 ficheros en las cuatro primeras líneas, sin ruta, porque NORMOS corría en DOS con
@@ -59,7 +59,7 @@ del primer y el último nodo: los centros caen exactamente en los nodos de NORMO
 
 ## Exportar
 
-**Archivo ▸ NORMOS (.JOB) ▸ Exportar trabajo de NORMOS…** escribe el modelo actual
+**Archivo ▸ Otros programas ▸ Exportar trabajo de NORMOS…** escribe el modelo actual
 en formato NORMOS. Se ha comprobado que **NORMOS acepta el fichero que produce
 Fitbauer** y reproduce la teoría original con diferencia exactamente cero.
 

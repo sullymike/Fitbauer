@@ -3,9 +3,12 @@
 ## Sin publicar
 
 - **Importar modelos de WMOSS (`.po`) y de WinNormos (`.pxp`).** Nuevo
-  submenú *Herramientas › Otros programas* (y arrastrar el fichero a la ventana).
-  El modelo se aplica al espectro cargado; lo que no se traslada sale en los
-  avisos, como con los `.JOB`.
+  submenú *Archivo › Otros programas*, que reúne también importar y exportar
+  los `.JOB` de NORMOS (antes en *Herramientas › NORMOS (.JOB)*): todos los
+  formatos de otros programas en un sitio. También vale arrastrar el fichero a
+  la ventana. El modelo se aplica al espectro cargado; lo que no se traslada
+  sale en los avisos, como con los `.JOB`. Ayuda (8 idiomas), manual (ES/EN),
+  `docs/normos_job*.md` y README al día.
   - **WMOSS** (`core/wmoss_po.py`): dobletes de Lorentzianas (`Theor.Modl 3`).
     `Gamma L/R` son las FWHM de cada línea, con la misma área las dos
     (convenio de intensidades por área); `Rel. Area` es la fracción del área

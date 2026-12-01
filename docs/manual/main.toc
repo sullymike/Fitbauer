@@ -35,198 +35,199 @@
 \contentsline {section}{\numberline {3.9}Guardar, exportar y reutilizar}{20}{section.3.9}%
 \contentsline {section}{\numberline {3.10}Interoperabilidad con NORMOS: ficheros \texttt {.JOB}}{22}{section.3.10}%
 \contentsline {paragraph}{Los convenios de NORMOS.}{23}{section*.17}%
-\contentsline {chapter}{\numberline {4}Simular y ajustar}{24}{chapter.4}%
-\contentsline {section}{\numberline {4.1}El modelo directo}{24}{section.4.1}%
-\contentsline {subsection}{\numberline {4.1.1}Las matemáticas del modelo}{25}{subsection.4.1.1}%
-\contentsline {subsection}{\numberline {4.1.2}Perfil de línea y modelo de absorbente}{25}{subsection.4.1.2}%
-\contentsline {subsection}{\numberline {4.1.3}Intensidades y textura del sexteto}{26}{subsection.4.1.3}%
-\contentsline {section}{\numberline {4.2}Simular sin ajustar}{26}{section.4.2}%
-\contentsline {paragraph}{Para qué sirve simular.}{26}{section*.21}%
-\contentsline {section}{\numberline {4.3}Ajustar un calibrado de $\alpha $-Fe}{27}{section.4.3}%
-\contentsline {section}{\numberline {4.4}Opciones de ajuste}{28}{section.4.4}%
-\contentsline {subsection}{\numberline {4.4.1}Estrategia: Local o Exploración}{28}{subsection.4.4.1}%
-\contentsline {subsection}{\numberline {4.4.2}Límites y cotas por componente}{29}{subsection.4.4.2}%
-\contentsline {subsection}{\numberline {4.4.3}Restricciones y presets físicos}{29}{subsection.4.4.3}%
-\contentsline {section}{\numberline {4.5}Qué parámetros se ven}{29}{section.4.5}%
-\contentsline {paragraph}{Dos niveles: «Más (n) ▸».}{29}{section*.23}%
-\contentsline {paragraph}{Candados.}{29}{section*.24}%
-\contentsline {paragraph}{Parámetros compactos.}{29}{section*.25}%
-\contentsline {section}{\numberline {4.6}Calidad del ajuste y errores}{30}{section.4.6}%
-\contentsline {subsection}{\numberline {4.6.1}Los estadísticos y para qué sirven}{30}{subsection.4.6.1}%
-\contentsline {subsection}{\numberline {4.6.2}El $\chi ^2$ de otros programas}{30}{subsection.4.6.2}%
-\contentsline {subsection}{\numberline {4.6.3}Estimación de incertidumbres}{31}{subsection.4.6.3}%
-\contentsline {section}{\numberline {4.7}Herramientas de ayuda al ajuste}{31}{section.4.7}%
-\contentsline {section}{\numberline {4.8}Diagnóstico del ajuste}{32}{section.4.8}%
-\contentsline {section}{\numberline {4.9}Modo guiado}{32}{section.4.9}%
-\contentsline {section}{\numberline {4.10}Ajuste en serie}{32}{section.4.10}%
-\contentsline {section}{\numberline {4.11}Componentes de relajación magnética}{35}{section.4.11}%
-\contentsline {chapter}{\numberline {5}Distribuciones de campo hiperfino}{37}{chapter.5}%
-\contentsline {section}{\numberline {5.1}La física: por qué aparecen las distribuciones}{37}{section.5.1}%
-\contentsline {subsection}{\numberline {5.1.1}Del cristal perfecto al material real}{37}{subsection.5.1.1}%
-\contentsline {subsection}{\numberline {5.1.2}Qué es $P(B_{\mathrm {hf}})$}{37}{subsection.5.1.2}%
-\contentsline {subsection}{\numberline {5.1.3}Distribución no es lo mismo que línea ancha}{38}{subsection.5.1.3}%
-\contentsline {subsection}{\numberline {5.1.4}Qué le dice cada rasgo de la distribución}{38}{subsection.5.1.4}%
-\contentsline {section}{\numberline {5.2}Idea: de un sexteto a una distribución}{39}{section.5.2}%
-\contentsline {section}{\numberline {5.3}Simular el espectro de un caso cristalino}{39}{section.5.3}%
-\contentsline {section}{\numberline {5.4}El panel de distribución, control a control}{39}{section.5.4}%
-\contentsline {subsection}{\numberline {5.4.1}Qué se distribuye: la variable}{40}{subsection.5.4.1}%
-\contentsline {subsection}{\numberline {5.4.2}Forma y regularizador}{41}{subsection.5.4.2}%
-\contentsline {subsection}{\numberline {5.4.3}Parámetros del núcleo (cada subespectro)}{41}{subsection.5.4.3}%
-\contentsline {subsection}{\numberline {5.4.4}Física del kernel: 1er orden o Hamiltoniano (v4.19)}{41}{subsection.5.4.4}%
-\contentsline {subsection}{\numberline {5.4.5}Fuente polarizada (v4.20)}{42}{subsection.5.4.5}%
-\contentsline {subsection}{\numberline {5.4.6}Correlación con el campo: $\kappa _\delta $ y $\kappa _q$}{42}{subsection.5.4.6}%
-\contentsline {subsection}{\numberline {5.4.7}La malla de valores}{42}{subsection.5.4.7}%
-\contentsline {subsection}{\numberline {5.4.8}La regularización: $\log \alpha $ y atajos}{42}{subsection.5.4.8}%
-\contentsline {paragraph}{$\alpha $ en directo.}{42}{section*.31}%
-\contentsline {subsection}{\numberline {5.4.9}Controles de la 2D}{43}{subsection.5.4.9}%
-\contentsline {subsection}{\numberline {5.4.10}Otros}{43}{subsection.5.4.10}%
-\contentsline {section}{\numberline {5.5}Formas de la distribución}{43}{section.5.5}%
-\contentsline {subsection}{\numberline {5.5.1}Histograma (Hesse--Rübartsch)}{43}{subsection.5.5.1}%
-\contentsline {subsection}{\numberline {5.5.2}Gaussiana}{44}{subsection.5.5.2}%
-\contentsline {subsection}{\numberline {5.5.3}VBF (Voigt-Based Fitting, Rancourt--Ping)}{44}{subsection.5.5.3}%
-\contentsline {paragraph}{Anchura acotada.}{44}{section*.32}%
-\contentsline {subsection}{\numberline {5.5.4}Binomial}{45}{subsection.5.5.4}%
-\contentsline {subsection}{\numberline {5.5.5}Fija}{45}{subsection.5.5.5}%
-\contentsline {subsection}{\numberline {5.5.6}Czjzek y Czjzek extendido}{45}{subsection.5.5.6}%
-\contentsline {subsection}{\numberline {5.5.7}Le Caër (con campo)}{46}{subsection.5.5.7}%
-\contentsline {subsection}{\numberline {5.5.8}2D: dos variables a la vez}{46}{subsection.5.5.8}%
-\contentsline {subsection}{\numberline {5.5.9}Áreas de cada gaussiana (VBF)}{46}{subsection.5.5.9}%
-\contentsline {section}{\numberline {5.6}Regularización del histograma}{46}{section.5.6}%
-\contentsline {subsection}{\numberline {5.6.1}Regularizadores}{47}{subsection.5.6.1}%
-\contentsline {subsection}{\numberline {5.6.2}El parámetro $\alpha $}{47}{subsection.5.6.2}%
-\contentsline {subsection}{\numberline {5.6.3}Anclaje de los bordes de la malla}{47}{subsection.5.6.3}%
-\contentsline {section}{\numberline {5.7}La L-curve: elegir $\alpha $ con criterio}{47}{section.5.7}%
-\contentsline {subsection}{\numberline {5.7.1}Qué es y por qué tiene forma de L}{47}{subsection.5.7.1}%
-\contentsline {subsection}{\numberline {5.7.2}El diálogo, panel a panel}{48}{subsection.5.7.2}%
-\contentsline {subsection}{\numberline {5.7.3}Elegir $\alpha $: automático o a mano}{48}{subsection.5.7.3}%
-\contentsline {subsection}{\numberline {5.7.4}Cómo interpretarla en la práctica}{49}{subsection.5.7.4}%
-\contentsline {section}{\numberline {5.8}Correlación $\delta (H)$ y $\Delta E_{Q}(H)$}{49}{section.5.8}%
-\contentsline {section}{\numberline {5.9}Distribuciones 2D: $P(B_{\mathrm {hf}}, \Delta E_{Q})$}{50}{section.5.9}%
-\contentsline {section}{\numberline {5.10}Componentes nítidos junto a la distribución}{50}{section.5.10}%
-\contentsline {paragraph}{Reparto del área.}{51}{section*.34}%
-\contentsline {section}{\numberline {5.11}Paso a paso: ajustar una $P(B_{\mathrm {hf}})$ desde cero}{51}{section.5.11}%
-\contentsline {part}{Anexos matemáticos}{51}{Item.44}%
-\contentsline {chapter}{\numberline {A}Manual matemático del motor de ajuste}{52}{appendix.Alph1}%
-\contentsline {section}{\numberline {A.1}Modelo directo}{52}{section.Alph1.1}%
-\contentsline {subsection}{\numberline {A.1.1}Espectro de transmisión}{52}{subsection.Alph1.1.1}%
-\contentsline {subsubsection}{Forma de onda del drive y eje de velocidad}{52}{section*.35}%
-\contentsline {subsection}{\numberline {A.1.2}Perfiles de línea}{53}{subsection.Alph1.1.2}%
-\contentsline {subsubsection}{Lorentziana}{53}{section*.36}%
-\contentsline {subsubsection}{Pseudo-Voigt (Faddeeva)}{53}{section*.37}%
-\contentsline {subsection}{\numberline {A.1.3}Sextete magnético}{54}{subsection.Alph1.1.3}%
-\contentsline {subsubsection}{Tratamiento de primer orden}{54}{section*.40}%
-\contentsline {subsubsection}{Tratamiento de Kündig (Hamiltoniano completo axial)}{54}{section*.42}%
-\contentsline {subsubsection}{Promedio policristalino}{56}{section*.43}%
-\contentsline {subsection}{\numberline {A.1.4}Intensidades y textura}{57}{subsection.Alph1.1.4}%
-\contentsline {subsubsection}{Intensidades libres}{57}{section*.45}%
-\contentsline {subsubsection}{Parámetro de textura}{57}{section*.46}%
-\contentsline {subsection}{\numberline {A.1.5}Doblete y singlete}{57}{subsection.Alph1.1.5}%
-\contentsline {section}{\numberline {A.2}Ajuste discreto}{58}{section.Alph1.2}%
-\contentsline {subsection}{\numberline {A.2.1}Parametrización y restricciones}{58}{subsection.Alph1.2.1}%
-\contentsline {subsection}{\numberline {A.2.2}Estadística de los datos}{58}{subsection.Alph1.2.2}%
-\contentsline {subsubsection}{Modo Gauss}{58}{section*.48}%
-\contentsline {subsubsection}{Modo Poisson (IRLS)}{58}{section*.49}%
-\contentsline {subsubsection}{Propagación de la incertidumbre de calibración}{58}{section*.50}%
-\contentsline {subsection}{\numberline {A.2.3}Funcional de coste y pérdidas robustas}{59}{subsection.Alph1.2.3}%
-\contentsline {subsection}{\numberline {A.2.4}Optimización}{59}{subsection.Alph1.2.4}%
-\contentsline {subsubsection}{Región de confianza (TRF)}{59}{section*.52}%
-\contentsline {subsubsection}{Arranque múltiple}{59}{section*.53}%
-\contentsline {subsubsection}{Optimización global (opcional)}{60}{section*.55}%
-\contentsline {subsection}{\numberline {A.2.5}Incertidumbres y diagnósticos}{60}{subsection.Alph1.2.5}%
-\contentsline {subsubsection}{Covarianza}{60}{section*.56}%
-\contentsline {subsubsection}{Estadísticos de bondad de ajuste}{60}{section*.58}%
-\contentsline {subsubsection}{Diagnósticos del residuo}{61}{section*.59}%
-\contentsline {subsubsection}{Bootstrap}{61}{section*.60}%
-\contentsline {section}{\numberline {A.3}Ajuste de distribución}{61}{section.Alph1.3}%
-\contentsline {subsection}{\numberline {A.3.1}Discretización y núcleo}{61}{subsection.Alph1.3.1}%
-\contentsline {subsection}{\numberline {A.3.2}Sistema lineal aumentado}{62}{subsection.Alph1.3.2}%
-\contentsline {subsubsection}{Preacondicionamiento por escala de columnas}{62}{section*.61}%
-\contentsline {subsection}{\numberline {A.3.3}Regularización}{62}{subsection.Alph1.3.3}%
-\contentsline {subsubsection}{Tikhonov (suavidad, L2)}{62}{section*.63}%
-\contentsline {subsubsection}{Variación total (bordes, L1)}{63}{section*.64}%
-\contentsline {subsubsection}{Máxima entropía (MaxEnt)}{63}{section*.65}%
-\contentsline {subsection}{\numberline {A.3.4}Verosimilitud Poisson en la distribución}{63}{subsection.Alph1.3.4}%
-\contentsline {subsection}{\numberline {A.3.5}Grados de libertad efectivos}{63}{subsection.Alph1.3.5}%
-\contentsline {subsection}{\numberline {A.3.6}Selección del parámetro de regularización}{63}{subsection.Alph1.3.6}%
-\contentsline {subsubsection}{$\alpha $ adimensional}{63}{section*.66}%
-\contentsline {subsection}{\numberline {A.3.7}Barras de error de $P(B_{\mathrm {hf}})$}{64}{subsection.Alph1.3.7}%
-\contentsline {subsection}{\numberline {A.3.8}Distribuciones paramétricas}{65}{subsection.Alph1.3.8}%
-\contentsline {paragraph}{VBF (Voigt-Based Fitting, Rancourt--Ping 1991).}{65}{section*.67}%
-\contentsline {subsection}{\numberline {A.3.9}Correlación $\delta (H)$ y $\Delta E_{Q}(H)$ en el núcleo}{65}{subsection.Alph1.3.9}%
-\contentsline {subsection}{\numberline {A.3.10}Refinamiento global (VARPRO)}{65}{subsection.Alph1.3.10}%
-\contentsline {paragraph}{Correlación de $P$ con los globales.}{66}{section*.68}%
-\contentsline {section}{\numberline {A.4}Apéndices}{66}{section.Alph1.4}%
-\contentsline {subsection}{\numberline {A.4.1}Calibración del sextete}{66}{subsection.Alph1.4.1}%
-\contentsline {subsection}{\numberline {A.4.2}Cotas de los parámetros}{66}{subsection.Alph1.4.2}%
-\contentsline {subsection}{\numberline {A.4.3}Función de Faddeeva}{67}{subsection.Alph1.4.3}%
-\contentsline {subsection}{\numberline {A.4.4}Resumen de la pila de optimización}{67}{subsection.Alph1.4.4}%
-\contentsline {chapter}{\numberline {B}Ajuste por Voigt (VBF)}{68}{appendix.Alph2}%
-\contentsline {section}{\numberline {B.1}Motivación: una base de gaussianas para $P(B_{\mathrm {hf}})$}{68}{section.Alph2.1}%
-\contentsline {section}{\numberline {B.2}Del campo al espectro: el modelo directo}{68}{section.Alph2.2}%
-\contentsline {paragraph}{Núcleo gaussiano normalizado a área unidad.}{69}{section*.69}%
-\contentsline {section}{\numberline {B.3}Por qué «basado en Voigt»}{69}{section.Alph2.3}%
-\contentsline {paragraph}{La doble lectura del ensanchamiento gaussiano.}{69}{section*.70}%
-\contentsline {section}{\numberline {B.4}Problema de mínimos cuadrados y parametrización}{69}{section.Alph2.4}%
-\contentsline {section}{\numberline {B.5}Áreas, poblaciones y porcentajes}{70}{section.Alph2.5}%
-\contentsline {section}{\numberline {B.6}Correlación $\delta (H)$ y $\Delta E_{Q}(H)$}{71}{section.Alph2.6}%
-\contentsline {section}{\numberline {B.7}Caso $N=1$: la forma «Gaussiana»}{71}{section.Alph2.7}%
-\contentsline {section}{\numberline {B.8}VBF frente al histograma}{71}{section.Alph2.8}%
-\contentsline {section}{\numberline {B.9}Buenas prácticas}{71}{section.Alph2.9}%
-\contentsline {chapter}{\numberline {C}Distribuciones de desplazamiento isomérico $P(\mathrm {IS})$}{73}{appendix.Alph3}%
-\contentsline {section}{\numberline {C.1}Motivación física}{73}{section.Alph3.1}%
-\contentsline {section}{\numberline {C.2}Distribución unidimensional $P(\delta )$}{74}{section.Alph3.2}%
-\contentsline {section}{\numberline {C.3}Distribución bidimensional $P(\delta ,\Delta E_Q)$}{74}{section.Alph3.3}%
-\contentsline {section}{\numberline {C.4}Interpretación de $P(\delta ,\Delta E_Q)$}{74}{section.Alph3.4}%
-\contentsline {section}{\numberline {C.5}Distribución $P(B_{\mathrm {hf}},\delta )$}{75}{section.Alph3.5}%
-\contentsline {section}{\numberline {C.6}Riesgos de identificabilidad}{75}{section.Alph3.6}%
-\contentsline {section}{\numberline {C.7}Buenas prácticas}{75}{section.Alph3.7}%
-\contentsline {chapter}{\numberline {D}Distribuciones bidimensionales $P(B_{\mathrm {hf}},\Delta E_{Q})$}{77}{appendix.Alph4}%
-\contentsline {section}{\numberline {D.1}Motivación}{77}{section.Alph4.1}%
-\contentsline {section}{\numberline {D.2}Modelo espectral}{77}{section.Alph4.2}%
-\contentsline {section}{\numberline {D.3}Regularización 2D}{77}{section.Alph4.3}%
-\contentsline {paragraph}{$\alpha _B$, $\alpha _Q$ adimensionales.}{78}{section*.74}%
-\contentsline {section}{\numberline {D.4}Marginales, momentos y correlación}{78}{section.Alph4.4}%
-\contentsline {section}{\numberline {D.5}Componentes nítidas simultáneas}{79}{section.Alph4.5}%
-\contentsline {section}{\numberline {D.6}Elección de $\alpha _B$ y $\alpha _Q$}{79}{section.Alph4.6}%
-\contentsline {section}{\numberline {D.7}Riesgo de sobreajuste}{80}{section.Alph4.7}%
-\contentsline {section}{\numberline {D.8}Buenas prácticas}{80}{section.Alph4.8}%
-\contentsline {chapter}{\numberline {E}Modelos de relajación magnética}{81}{appendix.Alph5}%
-\contentsline {section}{\numberline {E.1}Motivación física}{81}{section.Alph5.1}%
-\contentsline {section}{\numberline {E.2}Notación común}{81}{section.Alph5.2}%
-\contentsline {section}{\numberline {E.3}Modelo fenomenológico \texttt {\small Relajacion}}{82}{section.Alph5.3}%
-\contentsline {subsection}{\numberline {E.3.1}Definición}{82}{subsection.Alph5.3.1}%
-\contentsline {subsection}{\numberline {E.3.2}Fracción bloqueada y tasa fenomenológica}{83}{subsection.Alph5.3.2}%
-\contentsline {section}{\numberline {E.4}Modelo dinámico \texttt {\small BlumeTjon}: dos estados}{83}{section.Alph5.4}%
-\contentsline {subsection}{\numberline {E.4.1}Matriz de intercambio}{83}{subsection.Alph5.4.1}%
-\contentsline {subsection}{\numberline {E.4.2}Perfil de intercambio para una transición}{83}{subsection.Alph5.4.2}%
-\contentsline {subsection}{\numberline {E.4.3}Límites}{84}{subsection.Alph5.4.3}%
-\contentsline {subsection}{\numberline {E.4.4}Polarización de poblaciones}{84}{subsection.Alph5.4.4}%
-\contentsline {subsection}{\numberline {E.4.5}Campo externo}{85}{subsection.Alph5.4.5}%
-\contentsline {section}{\numberline {E.5}Néel--Arrhenius y distribución de tamaños}{85}{section.Alph5.5}%
-\contentsline {section}{\numberline {E.6}Ajuste global multi-temperatura}{86}{section.Alph5.6}%
-\contentsline {section}{\numberline {E.7}Relación con el ajuste y los informes}{87}{section.Alph5.7}%
-\contentsline {chapter}{\numberline {F}Corrección por espesor}{88}{appendix.Alph6}%
-\contentsline {section}{\numberline {F.1}El problema: absorbente delgado vs. grueso}{88}{section.Alph6.1}%
-\contentsline {section}{\numberline {F.2}Modelo de saturación exponencial}{88}{section.Alph6.2}%
-\contentsline {section}{\numberline {F.3}Beneficios}{89}{section.Alph6.3}%
-\contentsline {section}{\numberline {F.4}Cuándo aplicarla}{89}{section.Alph6.4}%
-\contentsline {section}{\numberline {F.5}Cómo se aplica en el ajuste}{90}{section.Alph6.5}%
-\contentsline {subsection}{\numberline {F.5.1}Selección y parámetro}{90}{subsection.Alph6.5.1}%
-\contentsline {subsection}{\numberline {F.5.2}Modo discreto}{90}{subsection.Alph6.5.2}%
-\contentsline {subsection}{\numberline {F.5.3}Modo distribución: no se aplica}{90}{subsection.Alph6.5.3}%
-\contentsline {section}{\numberline {F.6}Qué cambia en la vista}{90}{section.Alph6.6}%
-\contentsline {section}{\numberline {F.7}Varios subespectros}{91}{section.Alph6.7}%
-\contentsline {section}{\numberline {F.8}Resumen}{91}{section.Alph6.8}%
-\contentsline {chapter}{\numberline {G}Herramientas de línea de comandos}{92}{appendix.Alph7}%
-\contentsline {section}{\numberline {G.1}Ajustes discretos: \textcolor {black!70}{\texttt {\small mossbauer\_fit\_cli.py}}}{92}{section.Alph7.1}%
-\contentsline {subsection}{\numberline {G.1.1}Opciones}{93}{subsection.Alph7.1.1}%
-\contentsline {subsection}{\numberline {G.1.2}Convenios de NORMOS}{93}{subsection.Alph7.1.2}%
-\contentsline {subsection}{\numberline {G.1.3}Errores avanzados}{94}{subsection.Alph7.1.3}%
-\contentsline {subsection}{\numberline {G.1.4}Series con arranque en caliente}{94}{subsection.Alph7.1.4}%
-\contentsline {section}{\numberline {G.2}Ajustes de distribución: \textcolor {black!70}{\texttt {\small fit\_bhf\_distribution\_cli.py}}}{95}{section.Alph7.2}%
-\contentsline {subsection}{\numberline {G.2.1}Distribución y forma}{96}{subsection.Alph7.2.1}%
-\contentsline {subsection}{\numberline {G.2.2}Kernel}{97}{subsection.Alph7.2.2}%
-\contentsline {subsection}{\numberline {G.2.3}Malla, fondo y doblado}{97}{subsection.Alph7.2.3}%
-\contentsline {subsection}{\numberline {G.2.4}Distribuciones bidimensionales}{97}{subsection.Alph7.2.4}%
-\contentsline {subsection}{\numberline {G.2.5}Elección de $\alpha $}{98}{subsection.Alph7.2.5}%
-\contentsline {subsection}{\numberline {G.2.6}Ficheros de salida}{98}{subsection.Alph7.2.6}%
+\contentsline {section}{\numberline {3.11}Modelos de WMOSS y WinNormos}{23}{section.3.11}%
+\contentsline {chapter}{\numberline {4}Simular y ajustar}{25}{chapter.4}%
+\contentsline {section}{\numberline {4.1}El modelo directo}{25}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Las matemáticas del modelo}{26}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Perfil de línea y modelo de absorbente}{26}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Intensidades y textura del sexteto}{27}{subsection.4.1.3}%
+\contentsline {section}{\numberline {4.2}Simular sin ajustar}{27}{section.4.2}%
+\contentsline {paragraph}{Para qué sirve simular.}{27}{section*.23}%
+\contentsline {section}{\numberline {4.3}Ajustar un calibrado de $\alpha $-Fe}{28}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Opciones de ajuste}{29}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Estrategia: Local o Exploración}{29}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Límites y cotas por componente}{30}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Restricciones y presets físicos}{30}{subsection.4.4.3}%
+\contentsline {section}{\numberline {4.5}Qué parámetros se ven}{30}{section.4.5}%
+\contentsline {paragraph}{Dos niveles: «Más (n) ▸».}{30}{section*.25}%
+\contentsline {paragraph}{Candados.}{30}{section*.26}%
+\contentsline {paragraph}{Parámetros compactos.}{30}{section*.27}%
+\contentsline {section}{\numberline {4.6}Calidad del ajuste y errores}{31}{section.4.6}%
+\contentsline {subsection}{\numberline {4.6.1}Los estadísticos y para qué sirven}{31}{subsection.4.6.1}%
+\contentsline {subsection}{\numberline {4.6.2}El $\chi ^2$ de otros programas}{31}{subsection.4.6.2}%
+\contentsline {subsection}{\numberline {4.6.3}Estimación de incertidumbres}{32}{subsection.4.6.3}%
+\contentsline {section}{\numberline {4.7}Herramientas de ayuda al ajuste}{32}{section.4.7}%
+\contentsline {section}{\numberline {4.8}Diagnóstico del ajuste}{33}{section.4.8}%
+\contentsline {section}{\numberline {4.9}Modo guiado}{33}{section.4.9}%
+\contentsline {section}{\numberline {4.10}Ajuste en serie}{33}{section.4.10}%
+\contentsline {section}{\numberline {4.11}Componentes de relajación magnética}{36}{section.4.11}%
+\contentsline {chapter}{\numberline {5}Distribuciones de campo hiperfino}{38}{chapter.5}%
+\contentsline {section}{\numberline {5.1}La física: por qué aparecen las distribuciones}{38}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}Del cristal perfecto al material real}{38}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}Qué es $P(B_{\mathrm {hf}})$}{38}{subsection.5.1.2}%
+\contentsline {subsection}{\numberline {5.1.3}Distribución no es lo mismo que línea ancha}{39}{subsection.5.1.3}%
+\contentsline {subsection}{\numberline {5.1.4}Qué le dice cada rasgo de la distribución}{39}{subsection.5.1.4}%
+\contentsline {section}{\numberline {5.2}Idea: de un sexteto a una distribución}{40}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Simular el espectro de un caso cristalino}{40}{section.5.3}%
+\contentsline {section}{\numberline {5.4}El panel de distribución, control a control}{40}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Qué se distribuye: la variable}{41}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Forma y regularizador}{42}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Parámetros del núcleo (cada subespectro)}{42}{subsection.5.4.3}%
+\contentsline {subsection}{\numberline {5.4.4}Física del kernel: 1er orden o Hamiltoniano (v4.19)}{42}{subsection.5.4.4}%
+\contentsline {subsection}{\numberline {5.4.5}Fuente polarizada (v4.20)}{43}{subsection.5.4.5}%
+\contentsline {subsection}{\numberline {5.4.6}Correlación con el campo: $\kappa _\delta $ y $\kappa _q$}{43}{subsection.5.4.6}%
+\contentsline {subsection}{\numberline {5.4.7}La malla de valores}{43}{subsection.5.4.7}%
+\contentsline {subsection}{\numberline {5.4.8}La regularización: $\log \alpha $ y atajos}{43}{subsection.5.4.8}%
+\contentsline {paragraph}{$\alpha $ en directo.}{43}{section*.33}%
+\contentsline {subsection}{\numberline {5.4.9}Controles de la 2D}{44}{subsection.5.4.9}%
+\contentsline {subsection}{\numberline {5.4.10}Otros}{44}{subsection.5.4.10}%
+\contentsline {section}{\numberline {5.5}Formas de la distribución}{44}{section.5.5}%
+\contentsline {subsection}{\numberline {5.5.1}Histograma (Hesse--Rübartsch)}{44}{subsection.5.5.1}%
+\contentsline {subsection}{\numberline {5.5.2}Gaussiana}{45}{subsection.5.5.2}%
+\contentsline {subsection}{\numberline {5.5.3}VBF (Voigt-Based Fitting, Rancourt--Ping)}{45}{subsection.5.5.3}%
+\contentsline {paragraph}{Anchura acotada.}{45}{section*.34}%
+\contentsline {subsection}{\numberline {5.5.4}Binomial}{46}{subsection.5.5.4}%
+\contentsline {subsection}{\numberline {5.5.5}Fija}{46}{subsection.5.5.5}%
+\contentsline {subsection}{\numberline {5.5.6}Czjzek y Czjzek extendido}{46}{subsection.5.5.6}%
+\contentsline {subsection}{\numberline {5.5.7}Le Caër (con campo)}{47}{subsection.5.5.7}%
+\contentsline {subsection}{\numberline {5.5.8}2D: dos variables a la vez}{47}{subsection.5.5.8}%
+\contentsline {subsection}{\numberline {5.5.9}Áreas de cada gaussiana (VBF)}{47}{subsection.5.5.9}%
+\contentsline {section}{\numberline {5.6}Regularización del histograma}{47}{section.5.6}%
+\contentsline {subsection}{\numberline {5.6.1}Regularizadores}{48}{subsection.5.6.1}%
+\contentsline {subsection}{\numberline {5.6.2}El parámetro $\alpha $}{48}{subsection.5.6.2}%
+\contentsline {subsection}{\numberline {5.6.3}Anclaje de los bordes de la malla}{48}{subsection.5.6.3}%
+\contentsline {section}{\numberline {5.7}La L-curve: elegir $\alpha $ con criterio}{48}{section.5.7}%
+\contentsline {subsection}{\numberline {5.7.1}Qué es y por qué tiene forma de L}{48}{subsection.5.7.1}%
+\contentsline {subsection}{\numberline {5.7.2}El diálogo, panel a panel}{49}{subsection.5.7.2}%
+\contentsline {subsection}{\numberline {5.7.3}Elegir $\alpha $: automático o a mano}{49}{subsection.5.7.3}%
+\contentsline {subsection}{\numberline {5.7.4}Cómo interpretarla en la práctica}{50}{subsection.5.7.4}%
+\contentsline {section}{\numberline {5.8}Correlación $\delta (H)$ y $\Delta E_{Q}(H)$}{50}{section.5.8}%
+\contentsline {section}{\numberline {5.9}Distribuciones 2D: $P(B_{\mathrm {hf}}, \Delta E_{Q})$}{51}{section.5.9}%
+\contentsline {section}{\numberline {5.10}Componentes nítidos junto a la distribución}{51}{section.5.10}%
+\contentsline {paragraph}{Reparto del área.}{52}{section*.36}%
+\contentsline {section}{\numberline {5.11}Paso a paso: ajustar una $P(B_{\mathrm {hf}})$ desde cero}{52}{section.5.11}%
+\contentsline {part}{Anexos matemáticos}{52}{Item.44}%
+\contentsline {chapter}{\numberline {A}Manual matemático del motor de ajuste}{53}{appendix.Alph1}%
+\contentsline {section}{\numberline {A.1}Modelo directo}{53}{section.Alph1.1}%
+\contentsline {subsection}{\numberline {A.1.1}Espectro de transmisión}{53}{subsection.Alph1.1.1}%
+\contentsline {subsubsection}{Forma de onda del drive y eje de velocidad}{53}{section*.37}%
+\contentsline {subsection}{\numberline {A.1.2}Perfiles de línea}{54}{subsection.Alph1.1.2}%
+\contentsline {subsubsection}{Lorentziana}{54}{section*.38}%
+\contentsline {subsubsection}{Pseudo-Voigt (Faddeeva)}{54}{section*.39}%
+\contentsline {subsection}{\numberline {A.1.3}Sextete magnético}{55}{subsection.Alph1.1.3}%
+\contentsline {subsubsection}{Tratamiento de primer orden}{55}{section*.42}%
+\contentsline {subsubsection}{Tratamiento de Kündig (Hamiltoniano completo axial)}{55}{section*.44}%
+\contentsline {subsubsection}{Promedio policristalino}{57}{section*.45}%
+\contentsline {subsection}{\numberline {A.1.4}Intensidades y textura}{58}{subsection.Alph1.1.4}%
+\contentsline {subsubsection}{Intensidades libres}{58}{section*.47}%
+\contentsline {subsubsection}{Parámetro de textura}{58}{section*.48}%
+\contentsline {subsection}{\numberline {A.1.5}Doblete y singlete}{58}{subsection.Alph1.1.5}%
+\contentsline {section}{\numberline {A.2}Ajuste discreto}{59}{section.Alph1.2}%
+\contentsline {subsection}{\numberline {A.2.1}Parametrización y restricciones}{59}{subsection.Alph1.2.1}%
+\contentsline {subsection}{\numberline {A.2.2}Estadística de los datos}{59}{subsection.Alph1.2.2}%
+\contentsline {subsubsection}{Modo Gauss}{59}{section*.50}%
+\contentsline {subsubsection}{Modo Poisson (IRLS)}{59}{section*.51}%
+\contentsline {subsubsection}{Propagación de la incertidumbre de calibración}{59}{section*.52}%
+\contentsline {subsection}{\numberline {A.2.3}Funcional de coste y pérdidas robustas}{60}{subsection.Alph1.2.3}%
+\contentsline {subsection}{\numberline {A.2.4}Optimización}{60}{subsection.Alph1.2.4}%
+\contentsline {subsubsection}{Región de confianza (TRF)}{60}{section*.54}%
+\contentsline {subsubsection}{Arranque múltiple}{60}{section*.55}%
+\contentsline {subsubsection}{Optimización global (opcional)}{61}{section*.57}%
+\contentsline {subsection}{\numberline {A.2.5}Incertidumbres y diagnósticos}{61}{subsection.Alph1.2.5}%
+\contentsline {subsubsection}{Covarianza}{61}{section*.58}%
+\contentsline {subsubsection}{Estadísticos de bondad de ajuste}{61}{section*.60}%
+\contentsline {subsubsection}{Diagnósticos del residuo}{62}{section*.61}%
+\contentsline {subsubsection}{Bootstrap}{62}{section*.62}%
+\contentsline {section}{\numberline {A.3}Ajuste de distribución}{62}{section.Alph1.3}%
+\contentsline {subsection}{\numberline {A.3.1}Discretización y núcleo}{62}{subsection.Alph1.3.1}%
+\contentsline {subsection}{\numberline {A.3.2}Sistema lineal aumentado}{63}{subsection.Alph1.3.2}%
+\contentsline {subsubsection}{Preacondicionamiento por escala de columnas}{63}{section*.63}%
+\contentsline {subsection}{\numberline {A.3.3}Regularización}{63}{subsection.Alph1.3.3}%
+\contentsline {subsubsection}{Tikhonov (suavidad, L2)}{63}{section*.65}%
+\contentsline {subsubsection}{Variación total (bordes, L1)}{64}{section*.66}%
+\contentsline {subsubsection}{Máxima entropía (MaxEnt)}{64}{section*.67}%
+\contentsline {subsection}{\numberline {A.3.4}Verosimilitud Poisson en la distribución}{64}{subsection.Alph1.3.4}%
+\contentsline {subsection}{\numberline {A.3.5}Grados de libertad efectivos}{64}{subsection.Alph1.3.5}%
+\contentsline {subsection}{\numberline {A.3.6}Selección del parámetro de regularización}{64}{subsection.Alph1.3.6}%
+\contentsline {subsubsection}{$\alpha $ adimensional}{64}{section*.68}%
+\contentsline {subsection}{\numberline {A.3.7}Barras de error de $P(B_{\mathrm {hf}})$}{65}{subsection.Alph1.3.7}%
+\contentsline {subsection}{\numberline {A.3.8}Distribuciones paramétricas}{66}{subsection.Alph1.3.8}%
+\contentsline {paragraph}{VBF (Voigt-Based Fitting, Rancourt--Ping 1991).}{66}{section*.69}%
+\contentsline {subsection}{\numberline {A.3.9}Correlación $\delta (H)$ y $\Delta E_{Q}(H)$ en el núcleo}{66}{subsection.Alph1.3.9}%
+\contentsline {subsection}{\numberline {A.3.10}Refinamiento global (VARPRO)}{66}{subsection.Alph1.3.10}%
+\contentsline {paragraph}{Correlación de $P$ con los globales.}{67}{section*.70}%
+\contentsline {section}{\numberline {A.4}Apéndices}{67}{section.Alph1.4}%
+\contentsline {subsection}{\numberline {A.4.1}Calibración del sextete}{67}{subsection.Alph1.4.1}%
+\contentsline {subsection}{\numberline {A.4.2}Cotas de los parámetros}{67}{subsection.Alph1.4.2}%
+\contentsline {subsection}{\numberline {A.4.3}Función de Faddeeva}{68}{subsection.Alph1.4.3}%
+\contentsline {subsection}{\numberline {A.4.4}Resumen de la pila de optimización}{68}{subsection.Alph1.4.4}%
+\contentsline {chapter}{\numberline {B}Ajuste por Voigt (VBF)}{69}{appendix.Alph2}%
+\contentsline {section}{\numberline {B.1}Motivación: una base de gaussianas para $P(B_{\mathrm {hf}})$}{69}{section.Alph2.1}%
+\contentsline {section}{\numberline {B.2}Del campo al espectro: el modelo directo}{69}{section.Alph2.2}%
+\contentsline {paragraph}{Núcleo gaussiano normalizado a área unidad.}{70}{section*.71}%
+\contentsline {section}{\numberline {B.3}Por qué «basado en Voigt»}{70}{section.Alph2.3}%
+\contentsline {paragraph}{La doble lectura del ensanchamiento gaussiano.}{70}{section*.72}%
+\contentsline {section}{\numberline {B.4}Problema de mínimos cuadrados y parametrización}{70}{section.Alph2.4}%
+\contentsline {section}{\numberline {B.5}Áreas, poblaciones y porcentajes}{71}{section.Alph2.5}%
+\contentsline {section}{\numberline {B.6}Correlación $\delta (H)$ y $\Delta E_{Q}(H)$}{72}{section.Alph2.6}%
+\contentsline {section}{\numberline {B.7}Caso $N=1$: la forma «Gaussiana»}{72}{section.Alph2.7}%
+\contentsline {section}{\numberline {B.8}VBF frente al histograma}{72}{section.Alph2.8}%
+\contentsline {section}{\numberline {B.9}Buenas prácticas}{72}{section.Alph2.9}%
+\contentsline {chapter}{\numberline {C}Distribuciones de desplazamiento isomérico $P(\mathrm {IS})$}{74}{appendix.Alph3}%
+\contentsline {section}{\numberline {C.1}Motivación física}{74}{section.Alph3.1}%
+\contentsline {section}{\numberline {C.2}Distribución unidimensional $P(\delta )$}{75}{section.Alph3.2}%
+\contentsline {section}{\numberline {C.3}Distribución bidimensional $P(\delta ,\Delta E_Q)$}{75}{section.Alph3.3}%
+\contentsline {section}{\numberline {C.4}Interpretación de $P(\delta ,\Delta E_Q)$}{75}{section.Alph3.4}%
+\contentsline {section}{\numberline {C.5}Distribución $P(B_{\mathrm {hf}},\delta )$}{76}{section.Alph3.5}%
+\contentsline {section}{\numberline {C.6}Riesgos de identificabilidad}{76}{section.Alph3.6}%
+\contentsline {section}{\numberline {C.7}Buenas prácticas}{76}{section.Alph3.7}%
+\contentsline {chapter}{\numberline {D}Distribuciones bidimensionales $P(B_{\mathrm {hf}},\Delta E_{Q})$}{78}{appendix.Alph4}%
+\contentsline {section}{\numberline {D.1}Motivación}{78}{section.Alph4.1}%
+\contentsline {section}{\numberline {D.2}Modelo espectral}{78}{section.Alph4.2}%
+\contentsline {section}{\numberline {D.3}Regularización 2D}{78}{section.Alph4.3}%
+\contentsline {paragraph}{$\alpha _B$, $\alpha _Q$ adimensionales.}{79}{section*.76}%
+\contentsline {section}{\numberline {D.4}Marginales, momentos y correlación}{79}{section.Alph4.4}%
+\contentsline {section}{\numberline {D.5}Componentes nítidas simultáneas}{80}{section.Alph4.5}%
+\contentsline {section}{\numberline {D.6}Elección de $\alpha _B$ y $\alpha _Q$}{80}{section.Alph4.6}%
+\contentsline {section}{\numberline {D.7}Riesgo de sobreajuste}{81}{section.Alph4.7}%
+\contentsline {section}{\numberline {D.8}Buenas prácticas}{81}{section.Alph4.8}%
+\contentsline {chapter}{\numberline {E}Modelos de relajación magnética}{82}{appendix.Alph5}%
+\contentsline {section}{\numberline {E.1}Motivación física}{82}{section.Alph5.1}%
+\contentsline {section}{\numberline {E.2}Notación común}{82}{section.Alph5.2}%
+\contentsline {section}{\numberline {E.3}Modelo fenomenológico \texttt {\small Relajacion}}{83}{section.Alph5.3}%
+\contentsline {subsection}{\numberline {E.3.1}Definición}{83}{subsection.Alph5.3.1}%
+\contentsline {subsection}{\numberline {E.3.2}Fracción bloqueada y tasa fenomenológica}{84}{subsection.Alph5.3.2}%
+\contentsline {section}{\numberline {E.4}Modelo dinámico \texttt {\small BlumeTjon}: dos estados}{84}{section.Alph5.4}%
+\contentsline {subsection}{\numberline {E.4.1}Matriz de intercambio}{84}{subsection.Alph5.4.1}%
+\contentsline {subsection}{\numberline {E.4.2}Perfil de intercambio para una transición}{84}{subsection.Alph5.4.2}%
+\contentsline {subsection}{\numberline {E.4.3}Límites}{85}{subsection.Alph5.4.3}%
+\contentsline {subsection}{\numberline {E.4.4}Polarización de poblaciones}{85}{subsection.Alph5.4.4}%
+\contentsline {subsection}{\numberline {E.4.5}Campo externo}{86}{subsection.Alph5.4.5}%
+\contentsline {section}{\numberline {E.5}Néel--Arrhenius y distribución de tamaños}{86}{section.Alph5.5}%
+\contentsline {section}{\numberline {E.6}Ajuste global multi-temperatura}{87}{section.Alph5.6}%
+\contentsline {section}{\numberline {E.7}Relación con el ajuste y los informes}{88}{section.Alph5.7}%
+\contentsline {chapter}{\numberline {F}Corrección por espesor}{89}{appendix.Alph6}%
+\contentsline {section}{\numberline {F.1}El problema: absorbente delgado vs. grueso}{89}{section.Alph6.1}%
+\contentsline {section}{\numberline {F.2}Modelo de saturación exponencial}{89}{section.Alph6.2}%
+\contentsline {section}{\numberline {F.3}Beneficios}{90}{section.Alph6.3}%
+\contentsline {section}{\numberline {F.4}Cuándo aplicarla}{90}{section.Alph6.4}%
+\contentsline {section}{\numberline {F.5}Cómo se aplica en el ajuste}{91}{section.Alph6.5}%
+\contentsline {subsection}{\numberline {F.5.1}Selección y parámetro}{91}{subsection.Alph6.5.1}%
+\contentsline {subsection}{\numberline {F.5.2}Modo discreto}{91}{subsection.Alph6.5.2}%
+\contentsline {subsection}{\numberline {F.5.3}Modo distribución: no se aplica}{91}{subsection.Alph6.5.3}%
+\contentsline {section}{\numberline {F.6}Qué cambia en la vista}{91}{section.Alph6.6}%
+\contentsline {section}{\numberline {F.7}Varios subespectros}{92}{section.Alph6.7}%
+\contentsline {section}{\numberline {F.8}Resumen}{92}{section.Alph6.8}%
+\contentsline {chapter}{\numberline {G}Herramientas de línea de comandos}{93}{appendix.Alph7}%
+\contentsline {section}{\numberline {G.1}Ajustes discretos: \textcolor {black!70}{\texttt {\small mossbauer\_fit\_cli.py}}}{93}{section.Alph7.1}%
+\contentsline {subsection}{\numberline {G.1.1}Opciones}{94}{subsection.Alph7.1.1}%
+\contentsline {subsection}{\numberline {G.1.2}Convenios de NORMOS}{94}{subsection.Alph7.1.2}%
+\contentsline {subsection}{\numberline {G.1.3}Errores avanzados}{95}{subsection.Alph7.1.3}%
+\contentsline {subsection}{\numberline {G.1.4}Series con arranque en caliente}{95}{subsection.Alph7.1.4}%
+\contentsline {section}{\numberline {G.2}Ajustes de distribución: \textcolor {black!70}{\texttt {\small fit\_bhf\_distribution\_cli.py}}}{96}{section.Alph7.2}%
+\contentsline {subsection}{\numberline {G.2.1}Distribución y forma}{97}{subsection.Alph7.2.1}%
+\contentsline {subsection}{\numberline {G.2.2}Kernel}{98}{subsection.Alph7.2.2}%
+\contentsline {subsection}{\numberline {G.2.3}Malla, fondo y doblado}{98}{subsection.Alph7.2.3}%
+\contentsline {subsection}{\numberline {G.2.4}Distribuciones bidimensionales}{98}{subsection.Alph7.2.4}%
+\contentsline {subsection}{\numberline {G.2.5}Elección de $\alpha $}{99}{subsection.Alph7.2.5}%
+\contentsline {subsection}{\numberline {G.2.6}Ficheros de salida}{99}{subsection.Alph7.2.6}%

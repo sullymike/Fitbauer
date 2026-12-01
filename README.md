@@ -117,7 +117,7 @@ data and are not distributed; the synthetic bank and the reports are in
 
 ### Opens and writes `.JOB` files
 
-**File ▸ NORMOS (.JOB)**
+**File ▸ Other programs**
 
 - **Import** rebuilds the model **and loads its spectrum**: a `.JOB` names its
   files in the header, and Fitbauer looks for them next to it. Both
@@ -130,6 +130,9 @@ data and are not distributed; the synthetic bank and the reports are in
   area ratios versus depth ratios, the global numbering of `NDEX` constraints—
   are handled automatically, and the importer **warns about everything it could
   not carry over**.
+- In the same submenu, **WMOSS models (`.po`) and WinNormos fits (`.pxp`)** are
+  imported onto the loaded spectrum, also with a list of what was not carried
+  over.
 
 Fitbauer **does not run NORMOS and does not ship it**: it only speaks its text
 format, which is not proprietary.
