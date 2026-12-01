@@ -684,6 +684,133 @@ class SessionIOMixin:
                    default="Importado, con avisos:") + "\n\n• "
                 + "\n\n• ".join(str(a) for a in avisos))
 
+    # ── Modelos de otros programas (WMOSS .po, WinNormos .pxp) ──────────────
+    # Igual que con los .JOB: solo se leen sus ficheros; el modelo se aplica
+    # al espectro cargado, porque ninguno de los dos guarda el suyo aparte.
+
+    def on_import_wmoss_po(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, tr("file.import_wmoss_po"), str(ROOT),
+            "WMOSS (*.po *.PO);;All (*.*)")
+        if path:
+            self.import_wmoss_po_file(Path(path))
+
+    def on_import_winnormos_pxp(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, tr("file.import_winnormos_pxp"), str(ROOT),
+            "WinNormos / Igor (*.pxp);;All (*.*)")
+        if path:
+            self.import_winnormos_pxp_file(Path(path))
+
+    def _absorption_area_of_loaded(self) -> float | None:
+        """Área de absorción (mm/s) del espectro cargado, o None sin espectro."""
+        f = getattr(self, "file", None)
+        v = getattr(f, "velocity", None)
+        y = getattr(f, "y_data", None)
+        if v is None or y is None or len(y) < 20:
+            return None
+        v = np.asarray(v, dtype=float)
+        y = np.asarray(y, dtype=float)
+        base = float(np.median(np.r_[y[:8], y[-8:]]))
+        if not np.isfinite(base) or base <= 0:
+            return None
+        orden = np.argsort(v)
+        area = float(np.trapezoid(1.0 - y[orden] / base, v[orden]))
+        return area if area > 0 else None
+
+    def _apply_foreign_model(self, titulo: str, convertido: dict,
+                             mensaje: str) -> None:
+        payload = {"model_state": convertido["model_state"],
+                   "calibration": self.calibration_info}
+        try:
+            self._apply_session_payload(payload)
+            # Sus convenios se deshacen al cargar otro espectro, como los
+            # de un .JOB (ver _restore_conventions_after_job).
+            self._conventions_from_job = True
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, titulo, f"{type(exc).__name__}: {exc}")
+            return
+        avisos = list(convertido.get("warnings") or [])
+        if getattr(getattr(self, "file", None), "y_data", None) is None:
+            avisos.insert(0, tr(
+                "file.foreign_no_data",
+                default="No hay espectro cargado: el modelo queda listo para "
+                        "cuando abras el espectro."))
+        self.statusBar().showMessage(mensaje, 5000)
+        if avisos:
+            QtWidgets.QMessageBox.information(
+                self, titulo,
+                tr("file.normos_job_warnings", default="Importado, con avisos:")
+                + "\n\n• " + "\n\n• ".join(str(a) for a in avisos))
+
+    def import_wmoss_po_file(self, path) -> None:
+        """Importa el modelo de un ``.po`` de WMOSS sobre el espectro cargado."""
+        titulo = tr("file.import_wmoss_po")
+        try:
+            from core.wmoss_po import po_to_model_state
+            from core.spectrum_import import axis_referred_to_alpha_fe
+            texto = Path(path).read_text(encoding="latin-1", errors="replace")
+            iso_ref = self.calibration_iso_ref()
+            v = getattr(getattr(self, "file", None), "velocity", None)
+            if iso_ref is not None and v is not None and axis_referred_to_alpha_fe(v, iso_ref):
+                iso_ref = 0.0       # eje ya referido al α-Fe: Shift tal cual
+            convertido = po_to_model_state(
+                texto, iso_ref=iso_ref,
+                total_area=self._absorption_area_of_loaded())
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, titulo, f"{type(exc).__name__}: {exc}")
+            return
+        mensaje = tr("file.wmoss_imported", default="Modelo de WMOSS importado") \
+            + f": {Path(path).name}"
+        if convertido.get("chi2") is not None:
+            mensaje += f" (χ²ᵣ WMOSS = {convertido['chi2']:g})"
+        self._apply_foreign_model(titulo, convertido, mensaje)
+
+    def import_winnormos_pxp_file(self, path) -> None:
+        """Importa el ajuste SITE de un espectro de un experimento de WinNormos."""
+        titulo = tr("file.import_winnormos_pxp")
+        try:
+            from core.winnormos_pxp import (list_datasets, pxp_to_model_state,
+                                            read_pxp_waves)
+            datos = Path(path).read_bytes()
+            conjuntos = list_datasets(read_pxp_waves(datos))
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, titulo, f"{type(exc).__name__}: {exc}")
+            return
+        if not conjuntos:
+            QtWidgets.QMessageBox.critical(
+                self, titulo, tr("winnormos.e_empty",
+                                 default="El experimento no tiene ningún ajuste SITE de WinNormos."))
+            return
+        nombre = None
+        if len(conjuntos) > 1:
+            # Un experimento guarda varios espectros: se elige cuál, sin
+            # adivinar (los de ejemplo de la plantilla van al final).
+            orden = sorted(conjuntos, key=lambda c: c["example"])
+            tipos = {1: "S", 2: "D", 6: "M", 8: "M"}
+            etiquetas = [
+                f"{c['name']}  ({c['nsub']}: {' + '.join(tipos.get(n, '?') for n in c['nlines'])})"
+                + ("  — " + tr("winnormos.example", default="ejemplo de WinNormos")
+                   if c["example"] else "")
+                for c in orden]
+            elegido, ok = QtWidgets.QInputDialog.getItem(
+                self, titulo,
+                tr("winnormos.choose_dataset",
+                   default="El experimento tiene varios espectros. ¿Cuál importar?\n"
+                           "(S = singlete, D = doblete, M = magnético)"),
+                etiquetas, 0, False)
+            if not ok:
+                return
+            nombre = orden[etiquetas.index(elegido)]["name"]
+        try:
+            convertido = pxp_to_model_state(datos, nombre)
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, titulo, f"{type(exc).__name__}: {exc}")
+            return
+        mensaje = (tr("file.winnormos_imported", default="Ajuste de WinNormos importado")
+                   + f": {Path(path).name} › {convertido['dataset']}")
+        self._apply_foreign_model(titulo, convertido, mensaje)
+
     def on_export_normos_job(self) -> None:
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("file.export_normos_job"), str(ROOT),

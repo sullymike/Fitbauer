@@ -28,7 +28,7 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                       "fit.bootstrap", "fit.profile_likelihood", "fit.lcurve", "-",
                       "file.copy_results", "file.save_fit", "file.export_distribution",
                       "file.export_report", "file.export_short_report"]),
-    ("menu.tools", ["fit.batch_fit", "fit.global_neel_fit", "-", "@normos", "-",
+    ("menu.tools", ["fit.batch_fit", "fit.global_neel_fit", "-", "@normos", "@other_programs", "-",
                     "fit.ollama_start"]),
     ("menu.view", ["view.guided_mode", "-", "view.show_residual", "view.show_legend", "view.show_component_fill",
                    "view.compact_params", "view.delta_vs_alpha", "-", "@theme", "@plot_style", "@color_theme",
@@ -88,6 +88,8 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.global_neel_fit", "menu.tools", "fit.global_neel_fit", ""),
     ("file.import_normos_job", "menu.tools", "file.import_normos_job", ""),
     ("file.export_normos_job", "menu.tools", "file.export_normos_job", ""),
+    ("file.import_wmoss_po", "menu.tools", "file.import_wmoss_po", ""),
+    ("file.import_winnormos_pxp", "menu.tools", "file.import_winnormos_pxp", ""),
     ("fit.ollama_start", "menu.tools", "fit.ollama_start", ""),
     # ── Vista ──
     ("view.guided_mode", "menu.view", "guided.menu", ""),
@@ -240,6 +242,18 @@ class MenuBuilderMixin:
         act_export_job.triggered.connect(self.on_export_normos_job)
         normos_menu.addAction(act_export_job)
         self._reg("file.export_normos_job", act_export_job)
+        # Modelos de otros programas: también solo lectura de sus ficheros.
+        otros_menu = file_menu.addMenu(
+            tr("file.other_programs", default="Otros programas"))
+        self._submenus["other_programs"] = otros_menu
+        act_import_po = QtGui.QAction(tr("file.import_wmoss_po"), self)
+        act_import_po.triggered.connect(self.on_import_wmoss_po)
+        otros_menu.addAction(act_import_po)
+        self._reg("file.import_wmoss_po", act_import_po)
+        act_import_pxp = QtGui.QAction(tr("file.import_winnormos_pxp"), self)
+        act_import_pxp.triggered.connect(self.on_import_winnormos_pxp)
+        otros_menu.addAction(act_import_pxp)
+        self._reg("file.import_winnormos_pxp", act_import_pxp)
         file_menu.addSeparator()
         act_exit = QtGui.QAction(tr("file.exit"), self)
         act_exit.triggered.connect(self.close)

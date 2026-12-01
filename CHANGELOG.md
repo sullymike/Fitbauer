@@ -2,6 +2,30 @@
 
 ## Sin publicar
 
+- **Importar modelos de WMOSS (`.po`) y de WinNormos (`.pxp`).** Nuevo
+  submenú *Herramientas › Otros programas* (y arrastrar el fichero a la ventana).
+  El modelo se aplica al espectro cargado; lo que no se traslada sale en los
+  avisos, como con los `.JOB`.
+  - **WMOSS** (`core/wmoss_po.py`): dobletes de Lorentzianas (`Theor.Modl 3`).
+    `Gamma L/R` son las FWHM de cada línea, con la misma área las dos
+    (convenio de intensidades por área); `Rel. Area` es la fracción del área
+    total y se pasa a profundidades con el área del espectro cargado; `kon`
+    da libre / fijo (0) / ligado a otro parámetro; `lb`/`ub` pasan a cotas
+    propias. El `Shift` va referido al α-Fe: se le suma el δ(α-Fe) de la
+    calibración, salvo que el eje del espectro ya esté referido al α-Fe.
+    Comprobado con las curvas que exporta WMOSS (`.b`): mismas posiciones,
+    anchuras y reparto de áreas.
+  - **WinNormos** (`core/winnormos_pxp.py`): lee el experimento de Igor
+    (formato «packed experiment», ondas IBW v5) y, del espectro elegido,
+    el ajuste SITE (`SiteL`, `SiteValues`, `SiteIndex`); lo escribe como
+    `.JOB` y lo traduce `core.normos_job`. Singletes y dobletes reproducen la
+    curva teórica que guarda WinNormos a 1e-8. Los sextetes difieren en las
+    posiciones porque WinNormos 2020 usa otras constantes del ⁵⁷Fe
+    (GFR = −0.56978, μ = 0.09062) que el NORMOS de DOS: con ellas coincide a
+    3e-5; se avisa de que el campo sale ~0.25 % distinto al reajustar. La
+    Vmax de WinNormos no se aplica.
+  - Tests con ficheros sintéticos (`tests/test_otros_programas.py`).
+
 - **Agradecimientos en «Acerca de».** Se añade al Dr Benedek Stadler (Neidig
   group, University of Oxford) por sus comentarios y sugerencias para mejorar
   el programa.

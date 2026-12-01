@@ -3999,8 +3999,10 @@ def test_menus_por_pasos_del_trabajo(win):
         assert action_id in win._action_registry, action_id
         if menu_key == "menu.help":
             continue
-        if action_id.startswith("file.") and "normos" in action_id:
+        if action_id.startswith("file.") and "normos_job" in action_id:
             assert en_menu["@normos"] == menu_key
+        elif action_id in ("file.import_wmoss_po", "file.import_winnormos_pxp"):
+            assert en_menu["@other_programs"] == menu_key
         else:
             assert en_menu[action_id] == menu_key, action_id
     # El diagnóstico se activa al haber comprobaciones.

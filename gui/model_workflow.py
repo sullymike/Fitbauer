@@ -1415,6 +1415,10 @@ class ModelWorkflowMixin:
                 self.load_session_file(ruta)
             elif sufijo == ".job":
                 self.import_normos_job_file(ruta)
+            elif sufijo == ".po":
+                self.import_wmoss_po_file(ruta)
+            elif sufijo == ".pxp":
+                self.import_winnormos_pxp_file(ruta)
             else:
                 self._restore_conventions_after_job()
                 self._open_spectrum(ruta)
