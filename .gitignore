@@ -32,6 +32,9 @@ WinNormos-Manual*.pdf
 !tests/**
 !scripts/
 !scripts/**
+# Empaquetado de los ejecutables (instalador, AppImage, .deb).
+!packaging/
+!packaging/**
 # Textos de licencia de terceros (LGPLv3/GPLv3): obligatorio distribuirlos.
 !licenses/
 !licenses/**

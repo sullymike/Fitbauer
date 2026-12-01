@@ -1,7 +1,6 @@
 """Gestión de actualizaciones de la GUI Qt."""
 from __future__ import annotations
 
-import os
 import threading
 import webbrowser
 from pathlib import Path
@@ -13,10 +12,15 @@ from core.constants import APP_VERSION
 from core.data_io import CONFIG_DIR, load_settings, update_settings
 from gui.compat import frontend_attr
 from mossbauer_updater import (
-    choose_download, download_file, find_release_checksum,
+    download_file, find_release_checksum,
     install_zip_update, is_newer, is_zip_update, latest_release,
     _pip_install_requirements, _update_pip_stamp, check_requirements_if_needed,
     load_update_settings, save_update_settings,
+    INSTALL_APPIMAGE, INSTALL_DEB, INSTALL_MACOS_APP, INSTALL_SOURCE,
+    INSTALL_WINDOWS_PORTABLE, INSTALL_WINDOWS_SETUP,
+    choose_update_download, cleanup_previous_update, current_executable,
+    install_deb, install_kind, launch_detached, launch_windows_setup,
+    replace_executable, schedule_macos_swap, stage_macos_update,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,8 +164,18 @@ class UpdateMixin:
         buttons.accepted.connect(dlg.accept); buttons.rejected.connect(dlg.reject)
         v.addWidget(buttons)
         if dlg.exec() == QtWidgets.QDialog.Accepted:
-            url, filename = frontend_attr("choose_download", choose_download)(release, prefer_exe=(os.name == "nt"))
-            self._download_update_in_background(release, url, filename, verify_checksum)
+            kind = frontend_attr("install_kind", install_kind)()
+            choice = frontend_attr("choose_update_download", choose_update_download)(release, kind)
+            if choice is None:
+                # Sin paquete para esta instalación (p. ej. la carpeta en ZIP
+                # de la v5.3.0 o un Mac Intel sin .dmg): descarga a mano.
+                QtWidgets.QMessageBox.information(
+                    self, tr("updates.title"), tr("updates.no_package"))
+                frontend_attr("webbrowser", webbrowser).open(release.html_url)
+            else:
+                url, filename = choice
+                self._download_update_in_background(
+                    release, url, filename, verify_checksum, kind=kind)
         else:
             answer = QtWidgets.QMessageBox.question(
                 self, tr("updates.title"), tr("updates.open_releases_q"),
@@ -171,7 +185,8 @@ class UpdateMixin:
                 frontend_attr("webbrowser", webbrowser).open(release.html_url)
         btn_yes.deleteLater()
 
-    def _download_update_in_background(self, release, url: str, filename: str, verify_checksum: bool) -> None:
+    def _download_update_in_background(self, release, url: str, filename: str,
+                                       verify_checksum: bool, kind: str = INSTALL_SOURCE) -> None:
         self.statusBar().showMessage(tr("updates.downloading"))
 
         def worker_download() -> None:
@@ -195,11 +210,13 @@ class UpdateMixin:
                         self, tr("updates.title"), f"{errmsg}:\n{e}"))
                 return
             verified = verify_checksum and expected is not None
-            self._run_in_ui_thread(lambda: self._finish_downloaded_update(path, verified, verify_checksum))
+            self._run_in_ui_thread(
+                lambda: self._finish_downloaded_update(path, verified, verify_checksum, kind=kind))
 
         frontend_attr("threading", threading).Thread(target=worker_download, daemon=True).start()
 
-    def _finish_downloaded_update(self, path: Path, verified: bool, verify_checksum: bool) -> None:
+    def _finish_downloaded_update(self, path: Path, verified: bool, verify_checksum: bool,
+                                  kind: str = INSTALL_SOURCE) -> None:
         if verify_checksum:
             integridad = (
                 tr("updates.integrity_ok")
@@ -209,6 +226,9 @@ class UpdateMixin:
             integridad_suffix = f"\n\n{integridad}"
         else:
             integridad_suffix = ""
+        if kind != INSTALL_SOURCE:
+            self._install_packaged_update(path, kind, integridad_suffix)
+            return
         if frontend_attr("is_zip_update", is_zip_update)(path):
             answer = QtWidgets.QMessageBox.question(
                 self, tr("updates.downloaded_title"),
@@ -234,7 +254,100 @@ class UpdateMixin:
             self, tr("updates.downloaded_title"),
             tr("updates.downloaded_msg", path=path, integrity=integridad_suffix))
 
+    # ── Ejecutables empaquetados ────────────────────────────────────────
+    def _install_packaged_update(self, path: Path, kind: str, integrity: str) -> None:
+        """Instala el paquete descargado y reinicia Fitbauer con la versión nueva.
+
+        La lógica sin GUI vive en ``mossbauer_updater``; aquí solo se pregunta,
+        se cierra la ventana (que puede pedir guardar) y se relanza.
+        """
+        answer = QtWidgets.QMessageBox.question(
+            self, tr("updates.downloaded_title"),
+            tr("updates.install_restart_q", path=path, integrity=integrity),
+            QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+            QtWidgets.QMessageBox.Yes)
+        if answer != QtWidgets.QMessageBox.Yes:
+            QtWidgets.QMessageBox.information(
+                self, tr("updates.downloaded_title"),
+                tr("updates.downloaded_msg", path=path, integrity=integrity))
+            return
+        try:
+            if kind == INSTALL_WINDOWS_SETUP:
+                # El instalador sustituye los ficheros: Fitbauer tiene que
+                # estar cerrado antes de lanzarlo.
+                if self._close_for_update():
+                    launch_windows_setup(path)
+                    QtWidgets.QApplication.quit()
+                else:
+                    self._update_postponed(path)
+                return
+            if kind in (INSTALL_WINDOWS_PORTABLE, INSTALL_APPIMAGE):
+                target = replace_executable(path, current_executable(kind))
+                self._restart_into([str(target)])
+                return
+            if kind == INSTALL_MACOS_APP:
+                current_app = current_executable(kind)
+                staged = stage_macos_update(path, current_app)
+                if self._close_for_update():
+                    schedule_macos_swap(staged, current_app)
+                    QtWidgets.QApplication.quit()
+                else:
+                    self._update_postponed(path)
+                return
+            if kind == INSTALL_DEB:
+                self._install_deb_in_background(path)
+                return
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(
+                self, tr("updates.title"),
+                tr("updates.install_failed", error=str(exc))
+                + "\n\n" + tr("updates.downloaded_msg", path=path, integrity=""))
+            return
+        QtWidgets.QMessageBox.information(
+            self, tr("updates.downloaded_title"),
+            tr("updates.downloaded_msg", path=path, integrity=integrity))
+
+    def _close_for_update(self) -> bool:
+        """Cierra la ventana (con su «¿guardar cambios?»). False si se cancela."""
+        return bool(self.close())
+
+    def _update_postponed(self, path: Path) -> None:
+        QtWidgets.QMessageBox.information(
+            self, tr("updates.title"), tr("updates.postponed", path=path))
+
+    def _restart_into(self, args: list[str]) -> None:
+        """Con el ejecutable ya sustituido: cerrar y abrir la versión nueva."""
+        if self._close_for_update():
+            launch_detached(args)
+            QtWidgets.QApplication.quit()
+        else:
+            QtWidgets.QMessageBox.information(
+                self, tr("updates.title"), tr("updates.installed_next_start"))
+
+    def _install_deb_in_background(self, path: Path) -> None:
+        self.statusBar().showMessage(tr("updates.installing"))
+
+        def worker() -> None:
+            ok, err = install_deb(path)
+
+            def finish() -> None:
+                self.statusBar().clearMessage()
+                if not ok:
+                    QtWidgets.QMessageBox.warning(
+                        self, tr("updates.title"),
+                        tr("updates.deb_manual", path=path, error=err))
+                    return
+                self._restart_into([str(current_executable(INSTALL_DEB))])
+
+            self._run_in_ui_thread(finish)
+
+        frontend_attr("threading", threading).Thread(target=worker, daemon=True).start()
+
     def _check_requirements_background(self) -> None:
+        try:
+            cleanup_previous_update()
+        except Exception:
+            pass
         try:
             frontend_attr("check_requirements_if_needed", check_requirements_if_needed)(ROOT, CONFIG_DIR)
         except Exception:

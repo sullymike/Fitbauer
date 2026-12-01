@@ -1,0 +1,243 @@
+name: Build executables
+
+# Paquetes listos para usar de cada release (ver docs/ejecutables.md):
+#   Windows  Fitbauer-<tag>-windows-x64-setup.exe   instalador (Inno Setup)
+#            Fitbauer-<tag>-windows-x64.exe         portable, un solo fichero
+#   Linux    Fitbauer-<tag>-linux-x86_64.AppImage   un solo fichero
+#            Fitbauer-<tag>-linux-amd64.deb         paquete instalable
+#   macOS    Fitbauer-<tag>-macos-<arch>.dmg        Fitbauer.app (arm64 y x86_64)
+# cada uno con su <nombre>.sha256. El actualizador de la app
+# (mossbauer_updater.update_asset_name) busca exactamente estos nombres:
+# si cambian aquí, cambian allí.
+#
+# - Al empujar un tag v*: se construye ese tag y se espera a que
+#   release_assets.yml cree la release (la crea con GITHUB_TOKEN, así que su
+#   evento `release: published` no dispara este workflow).
+# - Release publicada a mano: se construye su tag.
+# - A mano (workflow_dispatch): se construye el tag indicado, que debe existir.
+# El código es el del tag; el .spec y packaging/ son los de la rama del
+# workflow (así una release antigua también se puede empaquetar).
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release ya existente (p. ej. v5.3.1)"
+        required: true
+        type: string
+
+concurrency:
+  group: build-executables-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+          - os: ubuntu-22.04        # glibc 2.35: corre en distros algo antiguas
+          - os: macos-latest        # Apple Silicon (arm64)
+          - os: macos-15-intel      # Intel (x86_64)
+    runs-on: ${{ matrix.os }}
+    env:
+      # En una rama (prueba) no hay release: solo artefactos, con un tag ficticio.
+      TAG: ${{ inputs.tag || github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || 'v0.0.0-test' }}
+
+    steps:
+      - name: Código del tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_type == 'branch' && github.event_name == 'push' && github.sha || format('refs/tags/{0}', env.TAG) }}
+          path: src
+
+      - name: .spec y packaging/ de la rama del workflow
+        uses: actions/checkout@v4
+        with:
+          path: wf
+          sparse-checkout: |
+            Fitbauer.spec
+            packaging
+          sparse-checkout-cone-mode: false
+
+      - name: Usar ese .spec
+        shell: bash
+        run: cp wf/Fitbauer.spec src/Fitbauer.spec
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/requirements.txt
+
+      - name: Dependencias
+        working-directory: src
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+
+      - name: PyInstaller (carpeta / .app)
+        working-directory: src
+        run: pyinstaller --noconfirm --clean Fitbauer.spec
+
+      - name: PyInstaller (un solo .exe)
+        if: runner.os == 'Windows'
+        working-directory: src
+        shell: bash
+        env:
+          FITBAUER_ONEFILE: "1"
+        run: pyinstaller --noconfirm --clean --distpath dist-onefile --workpath build-onefile Fitbauer.spec
+
+      # ── Windows ──────────────────────────────────────────────────────────
+      - name: Paquetes de Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $version = $env:TAG.TrimStart('v')
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          & $iscc "/DAppVersion=$version" `
+                  "/DSourceDir=$PWD\src\dist\Fitbauer" `
+                  "/DIconFile=$PWD\src\assets\fitbauer_icon.ico" `
+                  "/O$PWD\out" "/FFitbauer-$env:TAG-windows-x64-setup" `
+                  wf\packaging\windows\Fitbauer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+          Copy-Item src\dist-onefile\Fitbauer.exe "out\Fitbauer-$env:TAG-windows-x64.exe"
+
+      - name: Prueba de instalación (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = "out\Fitbauer-$env:TAG-windows-x64-setup.exe"
+          $dir = "$env:RUNNER_TEMP\FitbauerTest"
+          # WaitForExit y no -Wait: -Wait espera también a los descendientes, y
+          # el instalador deja abierta la app ([Run] sin skipifsilent).
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -PassThru
+          $p.WaitForExit()
+          Start-Sleep -Seconds 5
+          Get-Process Fitbauer -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          if ($p.ExitCode -ne 0) { throw "El instalador terminó con $($p.ExitCode)" }
+          foreach ($f in "Fitbauer.exe", "unins000.exe", "_internal\locales") {
+            if (-not (Test-Path "$dir\$f")) { throw "Falta $f tras instalar" }
+          }
+          $u = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -PassThru
+          $u.WaitForExit()
+          if ($u.ExitCode -ne 0) { throw "El desinstalador terminó con $($u.ExitCode)" }
+
+      - name: Prueba de arranque (.exe portable)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $p = Start-Process "out\Fitbauer-$env:TAG-windows-x64.exe" -PassThru
+          # Un solo fichero: primero se descomprime, así que se le da margen.
+          Start-Sleep -Seconds 45
+          if ($p.HasExited) { throw "El .exe portable terminó con $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Get-Process Fitbauer -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      # ── Linux ────────────────────────────────────────────────────────────
+      - name: Paquetes de Linux (AppImage y .deb)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libegl1 libxkbcommon0 libxkbcommon-x11-0 libfuse2 fuse3
+          bash wf/packaging/linux/build_linux_packages.sh \
+            "$TAG" src/dist/Fitbauer src/assets/fitbauer_icon.png out
+
+      - name: Prueba de arranque (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          try_start() {
+            set +e
+            QT_QPA_PLATFORM=offscreen timeout 30 "$@"
+            local rc=$?
+            set -e
+            # 124 = sigue abierto al cumplirse el plazo: ha arrancado.
+            if [ "$rc" -ne 124 ]; then echo "$* terminó con código $rc"; exit 1; fi
+          }
+          try_start "out/Fitbauer-${TAG}-linux-x86_64.AppImage"
+          sudo apt-get install -y -q "./out/Fitbauer-${TAG}-linux-amd64.deb"
+          test -f /opt/fitbauer/fitbauer-package-deb
+          try_start fitbauer
+          sudo apt-get remove -y -q fitbauer
+
+      # ── macOS ────────────────────────────────────────────────────────────
+      - name: Paquete de macOS (.dmg)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ARCH="$(uname -m)"
+          mkdir -p out dmg
+          ditto src/dist/Fitbauer.app dmg/Fitbauer.app
+          ln -s /Applications dmg/Applications
+          DMG="out/Fitbauer-${TAG}-macos-${ARCH}.dmg"
+          # hdiutil falla a veces en los runners («Resource busy»): reintentar.
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname "Fitbauer" -srcfolder dmg -ov -format UDZO "$DMG" && break
+            echo "hdiutil falló (intento $i)"; sleep 10
+          done
+          test -f "$DMG"
+          # Comprobar que el .dmg se monta y el programa arranca desde él.
+          MNT="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
+          # Sin `timeout` en macOS: si a los 30 s sigue vivo, ha arrancado.
+          QT_QPA_PLATFORM=offscreen "$MNT/Fitbauer.app/Contents/MacOS/Fitbauer" &
+          PID=$!
+          sleep 30
+          if kill -0 "$PID" 2>/dev/null; then
+            kill "$PID"; wait "$PID" 2>/dev/null || true; STARTED=1
+          else
+            rc=0; wait "$PID" || rc=$?
+            echo "Fitbauer.app terminó con código $rc"; STARTED=0
+          fi
+          sleep 2
+          hdiutil detach "$MNT" -force
+          [ "$STARTED" = 1 ]
+
+      # ── Todos ────────────────────────────────────────────────────────────
+      - name: Checksums
+        shell: bash
+        working-directory: out
+        run: |
+          for f in *; do
+            case "$f" in *.sha256) continue ;; esac
+            if command -v sha256sum >/dev/null; then sha256sum "$f" > "$f.sha256"
+            else shasum -a 256 "$f" > "$f.sha256"; fi
+            cat "$f.sha256"
+          done
+
+      - name: Guardar como artefacto del workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitbauer-${{ env.TAG }}-${{ matrix.os }}
+          path: out/*
+          retention-days: 7
+
+      - name: Subir a la release
+        if: ${{ !(github.ref_type == 'branch' && github.event_name == 'push') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Con push de tag la release la crea release_assets.yml en paralelo.
+          for i in $(seq 1 60); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            echo "Esperando a la release $TAG… ($i)"; sleep 20
+          done
+          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"

@@ -26,6 +26,22 @@
     Vmax de WinNormos no se aplica.
   - Tests con ficheros sintéticos (`tests/test_otros_programas.py`).
 
+- **Instaladores y ejecutables de un solo fichero, que se actualizan solos.**
+  Cada release publica (workflow `build_executables.yml`, PyInstaller):
+  instalador de Windows (`-windows-x64-setup.exe`, Inno Setup, por usuario y sin
+  administrador), `.exe` portable de un solo fichero, AppImage y `.deb` de Linux,
+  y `.dmg` de macOS para Apple Silicon e Intel, cada uno con su `.sha256`. El
+  workflow instala/arranca cada paquete antes de subirlo.
+  *Buscar actualizaciones* reconoce cómo está instalado el programa
+  (`mossbauer_updater.install_kind`) y descarga el paquete equivalente: lanza el
+  instalador nuevo, sustituye el `.exe`/AppImage, instala el `.deb` con
+  `pkexec` o cambia el `.app`, y reinicia Fitbauer. La instalación desde código
+  sigue con el ZIP, y ya no se descarga un `.exe` en Windows por preferir
+  cualquier `.exe` de la release. En los ejecutables no se lanza `pip`. El
+  `.spec` añade el icono, el `.app` de macOS, el modo de un solo fichero
+  (`FITBAUER_ONEFILE=1`) y los datos que faltaban (CHANGELOG, `data_sample/`,
+  incluida la base de fases de referencia). Detalle en `docs/ejecutables.md`.
+
 - **Agradecimientos en «Acerca de».** Se añade al Dr Benedek Stadler (Neidig
   group, University of Oxford) por sus comentarios y sugerencias para mejorar
   el programa.
