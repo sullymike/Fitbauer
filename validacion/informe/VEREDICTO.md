@@ -85,7 +85,7 @@ abierta solo la fuente polarizada (2).
    canales); χ²red del banco K3: 3.5–20 → 2.3–3.4 con intensidades fijas
    (resto = aproximación de SITE-1994). Convención: GAX_demo = gax − 90°.
 2. **Fuente polarizada** (DIST `METHOD=4`/`POLAR`). ✅ CERRADO
-   (2026-08-02, con el código fuente): implementada desde primeros
+   (2026-08-02): implementada desde primeros
    principios (peine 36 líneas por selección de helicidad) y validada
    contra el binario a 0.4 %/1.1 % del pico (θ_s=0/90); round-trip del
    banco (L7) con ⟨B⟩ a 0.08 T. En GUI (panel de distribución), CLI y
@@ -125,8 +125,8 @@ abierta solo la fuente polarizada (2).
   irrecuperable con ruido (χ²red 0.83 con parámetros errantes); el umbral
   práctico medido está en ~1–2 % (D3).
 - **La aproximación de SITE-1994 en el Hamiltoniano completo**: a mezcla
-  fuerte SITE pierde exactitud NUMÉRICAMENTE en su diagonalizador (EISPACK complejo
-  general en precisión simple, autovectores sin ortonormalizar) y viola
+  fuerte SITE pierde exactitud NUMÉRICAMENTE en su diagonalizador (precisión
+  simple) y viola
   la invariancia rotacional (§13). En el caso polvo K3 la teoría de SITE se
   desvía 6·10⁻³ (20 % del pico) del Hamiltoniano exacto: ahí "no salir" de
   la verdad-NORMOS significa que **Fitbauer es más exacto que la referencia**.
@@ -136,7 +136,7 @@ abierta solo la fuente polarizada (2).
 ~~Perfil pseudo-Voigt~~ (RESUELTO 2026-08-02: el binario usa `STG(n)` como
 σ gaussiana — misma convención que Fitbauer — y quedó VALIDADO round-trip,
 serie V; informe §19-20), distribución de δ (`STI`
-solo cosmética en distribuciones de campo, confirmado en el fuente),
+solo cosmética en distribuciones de campo),
 perfil fijo arbitrario (`DEPSUB` no existe en el namelist),
 Goldanskii–Karyagin (`IFGK` sin efecto), `S2T` (no existe), relajación
 cuantitativa (`OME` no monotónico), `DTQ` en METHOD=1, más de 512 canales,
@@ -192,7 +192,7 @@ SITE, y las distribuciones (gaussianas, bimodales, cuadrupolares, Czjzek,
 binomiales, correlacionadas) con momentos a ~10⁻² relativos. Lo que le faltaba
 para "llegar a NORMOS" quedó reducido a cuatro capacidades concretas, de las
 que **las cuatro quedaron cerradas** (cristal único, fondo v³/v⁴ y orden
-mixto en v4.19 §18; fuente polarizada con el código fuente, §19-20); quedan
+mixto en v4.19 §18; fuente polarizada, §19-20); quedan
 solo los isótopos excluidos a propósito. En sentido contrario, Fitbauer
 aporta un bloque entero de inferencia estadística, regularización moderna,
 relajación cuantitativa y automatización que NORMOS nunca tuvo.

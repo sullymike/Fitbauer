@@ -1,6 +1,6 @@
-"""Nivel 6 de la revisión del fuente de NORMOS: integral de transmisión.
+"""Nivel 6 de la comparación con NORMOS: integral de transmisión.
 
-Dos hallazgos (2026-08-02), ambos en la rama ``IFTRAN`` de ``sitecalf.for``:
+Dos hallazgos (2026-08-02), ambos con ``IFTRAN`` en NORMOS:
 
 * **FSO** — la transmisión de SITE es ``1 − FSO + FSO·(L_fuente ⊗ e^{−τ} + WING)``:
   solo una fracción FSO de los fotones que llegan es resonante, así que la
@@ -39,7 +39,7 @@ def test_fso_por_defecto_es_neutro():
 
 @pytest.mark.parametrize("frac", [0.4, 0.7, 0.95])
 def test_fso_escala_la_absorcion_como_en_site(frac):
-    """T(f) = 1 − f + f·T(1), la fórmula literal de ``sitecalf.for``."""
+    """T(f) = 1 − f + f·T(1), la fórmula de NORMOS."""
     comps = _singlete()
     t1 = total_model(V, 1.0, 0.0, comps, transmission_src=0.097,
                      transmission_frac=1.0)

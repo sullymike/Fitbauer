@@ -550,7 +550,7 @@ def test_un_job_de_dist_se_carga_en_el_panel_de_distribucion():
     s = r["model_state"]
     assert r["variable"] == "bhf"
     assert s["dist_shape"] == "Histograma"
-    # Los nodos son BHF + (k-1)·DTB, k = 1..NSB (distcalf.for: RH = BHF+PP*DTB);
+    # Los nodos son BHF + (k-1)·DTB, k = 1..NSB;
     # los CENTROS de los bins de Fitbauer caen en ellos: bordes medio paso fuera.
     assert s["dist_bmin"] == pytest.approx(-2.5)
     assert s["dist_bmax"] == pytest.approx(47.5)
@@ -568,7 +568,7 @@ def test_un_job_de_dist_se_carga_en_el_panel_de_distribucion():
 @pytest.mark.parametrize("method, variable", [(1, "bhf"), (2, "bhf"), (4, "bhf"),
                                               (6, "quad"), (7, "quad"), (8, "delta")])
 def test_method_elige_la_variable_distribuida(method, variable):
-    """``distinif.for``: 1-5 campo, 6-7 cuadrupolo, 8 desplazamiento isomérico."""
+    """ : 1-5 campo, 6-7 cuadrupolo, 8 desplazamiento isomérico."""
     from core.normos_job import job_to_distribution_state
 
     job = JOB_DIST_XL.replace("METHOD=1,", f"METHOD={method},")
@@ -589,8 +589,8 @@ def test_la_malla_de_cuadrupolo_usa_qua_y_dtq():
 def test_dtq_no_se_traslada_en_distribuciones_de_campo():
     """NORMOS solo aplica DTI en METHOD 1-5; DTQ es un parámetro muerto ahí.
 
-    Sus bucles (``distcalf.for`` 318-319, 355-356, 405-406, 441-442) calculan
-    ``RH = BHF+PP*DTB`` y ``RI = ISO+PP*DTI``, sin tocar ΔEQ. Trasladarlo metía
+    Su malla avanza BHF e ISO
+    sin tocar ΔEQ. Trasladarlo metía
     una correlación que NORMOS nunca aplicó.
     """
     from core.normos_job import job_to_distribution_state
@@ -626,7 +626,7 @@ def test_los_sitios_cristalinos_son_componentes_nitidos():
 
 
 def test_beta_sobre_lamda_es_el_anclaje_de_bordes():
-    """``SMOOTH`` (distauxl.for) suma BETA1/BETA2 a λ·D₂ᵀD₂ en las esquinas."""
+    """NORMOS-DIST suma BETA1/BETA2 a λ·D₂ᵀD₂ en las esquinas."""
     from core.normos_job import job_to_distribution_state
 
     r = job_to_distribution_state(JOB_DIST_XL)
@@ -885,8 +885,8 @@ def test_la_gui_importa_un_job_de_dist_en_el_panel(tmp_path, monkeypatch):
 # ── El .JOB trae consigo su espectro ─────────────────────────────────────────
 
 @pytest.mark.parametrize("pfp, esperado", [
-    # normospr.for:601-604 — IPFP=PFP+1e-4 trunca, y los pares Y(IPFA-L+1) +
-    # Y(IPFA+L) suman 2·IPFA+1: el eje cae en ⌊PFP⌋ + 0.5.
+    # NORMOS trunca PFP y suma pares de canales cuyos índices suman
+    # 2·⌊PFP⌋+1: el eje cae en ⌊PFP⌋ + 0.5.
     (257.23656, 257.5),    # YU16051D
     (257.35935, 257.5),    # YU30031D
     (512.50813, 512.5),

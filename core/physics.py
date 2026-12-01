@@ -137,13 +137,12 @@ def _area_to_depth_weights(weights: np.ndarray, gammas: np.ndarray) -> np.ndarra
 def lorentzian(v: np.ndarray, center: float, gamma: float) -> np.ndarray:
     """Perfil de línea normalizado en PICO, con la asimetría global aplicada.
 
-    La asimetría reproduce el AKS de NORMOS-SITE (``LORLIN`` en
-    ``siteauxl.for``): el perfil se multiplica por ``1 − a·(v−v₀)/Γ``. La
-    fórmula se verificó contra el binario demo 27.01.1994 (rms 1.2·10⁻⁴, el
+    La asimetría reproduce el AKS de NORMOS-SITE: el perfil se multiplica por
+    ``1 − a·(v−v₀)/Γ``. La fórmula se verificó contra el binario demo 27.01.1994 (rms 1.2·10⁻⁴, el
     suelo de precisión de su ``.PLT``).
 
     Divergencia deliberada: en modo Voigt, SITE aplica AKS solo a la mitad
-    lorentziana de su pseudo-Voigt (su ``GAULIN`` lo ignora); aquí se aplica al
+    lorentziana de su pseudo-Voigt (su parte gaussiana lo ignora); aquí se aplica al
     perfil completo, que es lo coherente.
     """
     gamma_f = max(float(gamma), 1e-9)
@@ -196,8 +195,7 @@ def dispersion_line_widths(
 ) -> np.ndarray:
     """Anchuras por línea derivadas de DISPERSIONES físicas (modelo de Brand).
 
-    Paridad conceptual con el ``METHOD=2`` de NORMOS-DIST (Brand et al. 1983,
-    ``distcalf.for``): en vez de dejar libres ``gamma2``/``gamma3``, la anchura
+    Paridad conceptual con el ``METHOD=2`` de NORMOS-DIST (Brand et al. 1983): en vez de dejar libres ``gamma2``/``gamma3``, la anchura
     de cada línea sale de cuánto la desplaza cada variable dispersa::
 
         (Γ_i/2)² = (Γ/2)² + (∂v_i/∂B · σ_B)² + σ_δ² + (∂v_i/∂ΔE_Q · σ_Q)²
@@ -528,7 +526,7 @@ def two_state_exchange_profile(
 
     ``polarization`` (P ∈ [−1, 1]) desequilibra las POBLACIONES de los dos
     estados, ``p_a = (1 + P)/2`` y ``p_b = (1 − P)/2``: es el efecto de un
-    campo externo que polariza los dos estados (el ``SPN = BHF/BSAT`` de
+    campo externo que polariza los dos estados (el ``BHF/BSAT`` de
     NORMOS). Con P=0 (defecto) las poblaciones son 50/50.
 
     Es el modelo estocástico de dos estados de Blume (Phys. Rev. 174, 351,
@@ -597,8 +595,7 @@ def two_state_sextet_absorption(
 
     ``bext`` (T) es un campo externo aplicado: el hiperfino se invierte con el
     espín y el externo no, así que los dos estados ven BEXT ± BHF y cada línea
-    se desplaza igual en ambos (el ``VL0 = AL·BEXT`` de ``ISIRLX`` en
-    NORMOS-SITE, ``siterelx.for``). En el límite rápido el sextete colapsa a
+    se desplaza igual en ambos, como en NORMOS-SITE. En el límite rápido el sextete colapsa a
     uno de campo BEXT (más P·BHF si las poblaciones están polarizadas) en lugar
     de a un doblete. 0 = sin campo externo (comportamiento histórico).
     """
@@ -722,7 +719,7 @@ def _source_kernel(v: np.ndarray, fwhm: float) -> np.ndarray | None:
     **No se renormaliza**: los pesos son las integrales reales y su suma es
     algo menor que 1. El déficit es la cola que queda fuera de la ventana, y
     dejarlo fuera equivale a suponer que allí no hay absorción — exactamente
-    la corrección ``WING`` de NORMOS (``sitecalf.for``, rama IFTRAN).
+    la corrección ``WING`` de NORMOS (rama IFTRAN).
     """
     if v.size < 5 or fwhm <= 0:
         return None

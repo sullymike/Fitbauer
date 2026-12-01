@@ -2,8 +2,8 @@
 
 *[🇪🇸 Notas en español](https://github.com/sullymike/Fitbauer/blob/main/RELEASE_NOTES_v5.2.3_ES.md)*
 
-A release about NORMOS compatibility, based on a review of the NORMOS source
-code and the WinNormos manual. It adds the in-field Le Caër distribution and
+A release about NORMOS compatibility, based on a comparison with NORMOS
+and the WinNormos manual. It adds the in-field Le Caër distribution and
 the applied field of the Ising relaxation. It also fixes how `.JOB` files with
 a negative VMAX are opened.
 

@@ -279,9 +279,8 @@ EDGE_OUTLIER_REL_DROP = 0.2
 #: validación— no se interpola nada y las dos son idénticas.
 #:
 #: NORMOS evita el problema por otra vía: trunca el punto de doblado a entero y
-#: suma pares de canales enteros, sin interpolar nunca (``normospr.for``,
-#: doblado de Hoersten 14.4.89). A cambio, desalinea el par hasta medio canal,
-#: que ensancha lo mismo que la interpolación lineal.
+#: suma pares de canales enteros, sin interpolar nunca. A cambio, desalinea el
+#: par hasta medio canal, que ensancha lo mismo que la interpolación lineal.
 #:
 #: Interpolar también SUAVIZA el ruido: con centro entero (el peor caso) la
 #: varianza del punto doblado baja al 76 % de la de Poisson con la cúbica y al
@@ -493,7 +492,7 @@ def geometry_effect_amplitude(counts: np.ndarray, center: float,
                               half_cycle: float | None = None) -> float:
     """Amplitud del **efecto geométrico** del espectro, en cuentas.
 
-    Mismo modelo que usa NORMOS (``normospr.for``). Al moverse el
+    Mismo modelo que usa NORMOS. Al moverse el
     transductor cambia la distancia fuente-absorbente-detector, lo que modula
     la tasa de cuentas con la POSICIÓN del transductor y no con su velocidad.
     NORMOS lo modela como una sinusoide de medio ciclo, antisimétrica respecto

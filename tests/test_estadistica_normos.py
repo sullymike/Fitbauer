@@ -1,13 +1,10 @@
-"""Nivel 7 de la revisión del fuente de NORMOS: estadística del ajuste.
+"""Nivel 7 de la comparación con NORMOS: estadística del ajuste.
 
-Comprobado equivalente: los pesos (``RRTY = 1/√Y`` sobre las cuentas dobladas,
-``normospr.for:1422``) y la forma de las ligaduras
-(``PV(I) = FACTOR(I)·PV(NDEX(I)) + CONST(I)``, ``sitecalf.for:713``).
+Comprobado equivalente: los pesos (``1/√Y`` sobre las cuentas dobladas) y la
+forma de las ligaduras (destino = ``FACTOR``·fuente + ``CONST``).
 
-Lo que NO estaba: el error de los parámetros LIGADOS. NORMOS lo reporta pero
-mal — ``siteauxl.for:539`` hace ``PE(K)=ABS(CONST(K))*PE(L)``, usando el
-OFFSET donde toca el FACTOR, así que una ligadura multiplicativa pura
-(``CONST=0``) sale con error cero. Fitbauer no lo reportaba en absoluto.
+Lo que NO estaba: el error de los parámetros LIGADOS. En NORMOS una
+ligadura multiplicativa pura (``CONST=0``) sale con error cero. Fitbauer no lo reportaba en absoluto.
 """
 from __future__ import annotations
 

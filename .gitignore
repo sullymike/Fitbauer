@@ -2,10 +2,9 @@
 *.exe
 *.EXE
 
-# Código fuente de NORMOS (propietario, R.A. Brand/WissEl): JAMÁS al repo.
+# Ficheros de NORMOS y de WissEl: nunca al repo.
 normos/
 normos_files/
-# Manual de WinNormos (WissEl): tampoco.
 WinNormos-Manual*.pdf
 
 # No subir subdirectorios ni su contenido

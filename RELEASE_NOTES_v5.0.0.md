@@ -1,7 +1,7 @@
 # Fitbauer v5.0.0
 
-Versión mayor. Se ha revisado el **código fuente Fortran completo de NORMOS**
-(SITE + DIST) contra `core/`, nivel a nivel, y el resultado son tres cosas:
+Versión mayor. Se ha comparado `core/` con NORMOS (SITE + DIST), capacidad a
+capacidad, y el resultado son tres cosas:
 Fitbauer da los mismos números, lee y escribe sus ficheros, y hace bastante
 más.
 
@@ -51,7 +51,7 @@ años, con sus medidas de laboratorio, recargados y reproducidos:
 - **Fuente polarizada** (`METHOD=4`/`POLAR`), implementada desde primeros
   principios y validada contra el binario al 0,4 % del pico.
 - **Polarización de poblaciones** en la relajación Blume–Tjon: reproduce la
-  rutina `ISIRLX` de NORMOS con rms < 10⁻¹².
+  relajación polarizada de NORMOS-SITE.
 - **Doblado con interpolación cúbica** (B-spline): el sesgo de anchura baja del
   +9,5 % al +2,8 %. Detección de **canales de borde muertos** —en el banco
   real, 42 ajustes mejoraron hasta ×65— y diagnóstico del efecto geométrico.

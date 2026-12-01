@@ -1,7 +1,6 @@
-"""Nivel 5 de la revisión del fuente de NORMOS: interpolación del doblado.
+"""Nivel 5 de la comparación con NORMOS: interpolación del doblado.
 
-NORMOS (``normospr.for``, doblado de Hoersten 14.4.89) trunca el punto de
-doblado a ENTERO y suma pares de canales enteros: no interpola nunca, pero
+NORMOS trunca el punto de doblado a ENTERO y suma pares de canales enteros: no interpola nunca, pero
 desalinea el par hasta medio canal. Fitbauer interpola a subcanal, que alinea
 bien — pero con interpolación LINEAL, que es un filtro paso bajo y ENSANCHA las
 líneas. Estos tests fijan la mejora (cúbica) y su ausencia de efecto en el caso

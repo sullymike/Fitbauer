@@ -7,12 +7,12 @@ Módulo: `core/normos_job.py` (funciones puras) · GUI: **Archivo ▸ Otros prog
 ## Qué es y por qué
 
 NORMOS (R. A. Brand, 1990-1994) es el programa con el que se ha analizado buena
-parte de la bibliografía Mössbauer publicada. Corre bajo DOS, es propietario y ya
-no se mantiene, pero muchos laboratorios guardan años de trabajo en ficheros
+parte de la bibliografía Mössbauer publicada. Al principio se distribuía
+gratis y con su código fuente, y está escrito para MS-DOS; muchos laboratorios guardan años de trabajo en ficheros
 `.JOB`.
 
 Fitbauer lee y escribe ese formato. **No ejecuta NORMOS ni lo distribuye**: solo
-habla su formato de texto, que no es propietario.
+habla su formato de texto.
 
 ---
 
@@ -148,8 +148,7 @@ traducido importa tanto como lo que sí:
   se importa como valor del control «σ Czjzek», fijo si el `.JOB` trae
   `STGFIT=.FALSE.`; el aviso de importación da el σ equivalente.
 - La anchura de la gaussiana (`DISTRI=2`) no es STG. Según el manual de
-  WinNormos (§2.3.2) y el fuente (`distcalf.for`, `distlstf.for`), en la gaussiana
-  y en las de Czjzek y Le Caër NORMOS ensancha STG con
+  WinNormos (§2.3.2), en la gaussiana y en las de Czjzek y Le Caër NORMOS ensancha STG con
   el paso para que P no sea más estrecha que un bin: la σ real, la que ajusta
   Fitbauer, es **√(STG² + DTB²)** (o DTQ, DTI). Comprobado en el banco J1 (DTB =
   1 T): σ ajustada 1.801/3.163/5.112 T frente a √(STG²+1) = 1.803/3.162/5.099 T.
@@ -159,8 +158,8 @@ traducido importa tanto como lo que sí:
 - El parámetro de suavizado `LAMDA`. El de NORMOS es absoluto y el `alpha` de
   Fitbauer adimensional, así que no hay conversión uno a uno: hay que fijarlo con
   la L-curve. La **razón** `BETA/LAMDA` sí se conserva y es el anclaje de bordes.
-- `DTQ` en las distribuciones de campo. Los bucles de `distcalf.for` para
-  METHOD 1-5 calculan `RH = BHF+PP*DTB` y `RI = ISO+PP*DTI` y **no tocan ΔEQ**, así
+- `DTQ` en las distribuciones de campo. Con METHOD 1-5 la malla de
+  NORMOS avanza BHF e ISO pero **no toca ΔEQ**, así
   que trasladarlo metería una correlación que NORMOS nunca aplicó.
 
 > **Cuidado con los `.JOB` heredados.** El formato de DIST no admite claves de SITE

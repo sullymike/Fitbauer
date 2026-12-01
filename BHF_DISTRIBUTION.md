@@ -64,7 +64,7 @@ amplitud libre no negativa, ajustada junto a la distribución.
   Los pesos son la marginal de Vzz con signo de un tensor de Czjzek,
   P(q) = ½√(2/π)·[(3q²−2)e^(−q²/2) + (2 − 8q²/3)e^(−2q²/3)] con q = x/σ (comprobada
   por Monte Carlo). Solo σ, con el mismo control. Es el `DISTRI=4` con `METHOD=7` de
-  NORMOS-DIST (`distcalf.for`), con la misma σ² = STG² + DTQ²; NORMOS lee los
+  NORMOS-DIST, con la misma σ² = STG² + DTQ²; NORMOS lee los
   subespectros de un fichero spline y Fitbauer los calcula. CLI: `--shape lecaer`
   con `--variable quad --fixed-bhf B`.
 

@@ -134,7 +134,7 @@ COMPONENT_PARAM_SPECS = {
     "gax":     ParamSpec(0.0, 0.0, 180.0, 0.1, 2),
     "relax_fraction": ParamSpec(1.0, 0.0, 1.0, 0.001, 4),
     "relax_log_nu": ParamSpec(5.0, 3.0, 12.0, 0.1, 2),
-    # Polarización de las poblaciones de los dos estados (SPN de NORMOS):
+    # Polarización de las poblaciones de los dos estados (BHF/BSAT de NORMOS):
     # p± = (1 ± P)/2. 0 = 50/50 (comportamiento histórico).
     "relax_polarization": ParamSpec(0.0, -1.0, 1.0, 0.01, 3),
     # Campo externo aplicado (T), el BEXT de NORMOS: desplaza igual las líneas

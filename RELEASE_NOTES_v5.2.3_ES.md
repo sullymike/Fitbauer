@@ -2,8 +2,8 @@
 
 *[🇬🇧 English notes](https://github.com/sullymike/Fitbauer/blob/main/RELEASE_NOTES_v5.2.3.md)*
 
-Una versión de compatibilidad con NORMOS, a partir de una revisión de su código
-fuente y del manual de WinNormos. Añade la distribución de Le Caër con campo y
+Una versión de compatibilidad con NORMOS, a partir de una comparación con NORMOS
+y del manual de WinNormos. Añade la distribución de Le Caër con campo y
 el campo aplicado de la relajación de Ising. También corrige cómo se abren los
 `.JOB` con VMAX negativo.
 

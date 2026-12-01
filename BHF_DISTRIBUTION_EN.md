@@ -65,7 +65,7 @@ non-negative amplitude, fitted together with the distribution.
   marginal of the signed Vzz of a Czjzek tensor,
   P(q) = ½√(2/π)·[(3q²−2)e^(−q²/2) + (2 − 8q²/3)e^(−2q²/3)] with q = x/σ (checked by
   Monte Carlo). σ only, with the same control. It is NORMOS-DIST's `DISTRI=4` with
-  `METHOD=7` (`distcalf.for`), with the same σ² = STG² + DTQ²; NORMOS reads the
+  `METHOD=7`, with the same σ² = STG² + DTQ²; NORMOS reads the
   subspectra from a spline file and Fitbauer computes them. CLI: `--shape lecaer` with
   `--variable quad --fixed-bhf B`.
 

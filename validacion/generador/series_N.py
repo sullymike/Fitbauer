@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Serie N — fracción resonante de la fuente (FSO de SITE, integral de transmisión).
 
-Hallazgo del nivel 6 de la revisión del código fuente (2026-08-02). En la rama
-``IFTRAN`` de ``sitecalf.for`` la transmisión final es::
+Hallazgo del nivel 6 de la comparación con NORMOS (2026-08-02). Con
+``IFTRAN``, la transmisión de NORMOS es::
 
-    YC = 1 − FSO + FSO · ( L_fuente ⊗ exp(−TAB·A) + WING )
+    T = 1 − FSO + FSO · ( L_fuente ⊗ exp(−TAB·A) + WING )
 
 o sea FSO acota la absorción máxima a FSO en vez de a 1: solo esa fracción de
 los fotones que llegan pertenece a la línea Mössbauer y puede absorberse.
@@ -16,11 +16,11 @@ Sondas previas sobre el binario demo 27.01.1994 (``sonda_fso``):
 
 * FSO está OPERATIVO y se puede fijar por namelist (``FSO=`` y ``FSO(1)=`` son
   equivalentes: es un escalar global).
-* La fórmula del fuente describe al binario EXACTAMENTE: con FSO=0.7 la base
+* La fórmula describe al binario EXACTAMENTE: con FSO=0.7 la base
   medida es 1−0.7+0.7·0.996811 = 0.997768 y el mínimo 1−0.7+0.7·0.239481 =
   0.467637, ambos clavados.
-* Reproduciendo el algoritmo completo del fuente (malla VTRA, regla del
-  rectángulo y corrección WING) con NTRA=600 se recupera el ``.PLT`` del
+* Con la misma integral (malla de NTRA=600 puntos y corrección de las alas)
+  se recupera el ``.PLT`` del
   binario con rms 2.7·10⁻⁷.
 
 Round-trip: SITE genera con FSO y espesor conocidos → Fitbauer ajusta con

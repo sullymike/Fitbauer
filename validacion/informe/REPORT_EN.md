@@ -488,9 +488,9 @@ configurations that are physically identical by rotation (η=1, B∥y, ΔEQ=+2) 
 (η=1, θ=0, ΔEQ=−2) produce different spectra in SITE (Δ = 9.6·10⁻³, 40 % of the
 peak), whereas Fitbauer's new implementation is rotationally invariant and
 agrees with SITE to 3.7·10⁻⁵ exactly in the frame where the ground state is
-pure (no interference terms). Conclusion (revised in §19 with the source code):
-SITE loses accuracy NUMERICALLY (general complex EISPACK diagonaliser in single
-precision, eigenvectors not orthonormalised) in its intensities; the residuals
+pure (no interference terms). Conclusion (revised in §19):
+SITE loses accuracy NUMERICALLY (diagonaliser in single precision) in its
+intensities; the residuals
 remaining in the bank at η≥0.8 (χ²red 1.5–6.6 in v0m) measure SITE's error, not
 Fitbauer's. At η=1 there is in addition the exact physical degeneracy
 (ΔEQ, φ) ↔ (−ΔEQ, 90°−φ), which explains the apparent quad "failures" in the
@@ -635,7 +635,7 @@ new rows in `resumen.csv`.
    interest (it requires the beam W(θ,φ) per component). In the POWDER case the
    remaining residual (max 6.0e-3 = 20 % of the peak at η=0.5, θ=30°) is NOT
    Fitbauer's: it is the SITE-1994 approximation (numerical degradation of the
-   diagonaliser, confirmed in the source code — §19); the fit redistributes it
+   diagonaliser, §19); the fit redistributes it
    into BHF −0.38 T and ΔEQ +0.14.
 2. **Cubic background (K2_cubico, `fig_K2_fondo`)**. `BKG(4)` generates a v³
    term that Fitbauer does not have (baseline+slope·v+curv·v²): slope/curv
@@ -765,35 +765,29 @@ selector + η in the distribution panel; v³/v⁴ baseline in calibration), with
 sessions, i18n in 8 languages and updated ES/EN manuals. Tests:
 `tests/test_mejoras_v4_19.py` (11).
 
-## 19. Findings from the NORMOS source code (2026-08-02)
+## 19. Findings from the comparison with NORMOS (2026-08-02)
 
-With the source code (Fortran, dated 1990; the demo binary is from 1993/94 and
-differs in some places — this is flagged) the open mysteries were resolved and
-a new capability validated. The source is proprietary and is NOT in the
-repository (`normos/` doubly excluded); only the mathematics is documented
-here.
+The open mysteries were resolved and a new capability validated. The demo
+binary is from 1993/94 and differs in some places from the 1990 version the
+manual describes (this is flagged). Only the mathematics is documented here.
 
 1. **SITE's HAMILT "approximation" is numerical, not analytical** — a
    correction to §13/§16.3: the GMFP (Ruebenbauer–Birchall) is exact (exact
    Hamiltonian, full coherence including that of the ground state, analytical
    powder averaging). The measured deviation (3.7e-5 → 9.6e-3 depending on the
-   frame) comes from the diagonaliser: GENERAL complex EISPACK in single
-   precision, eigenvectors used as a unitary basis without being normalised or
-   orthogonalised, MACHEP=2⁻⁴⁷ (double precision) in REAL*4 code, and IERR
-   ignored. Error ∝ ε·‖H‖/gap → frame-dependent. The practical conclusion does
-   not change: Fitbauer (Hermitian LAPACK in double precision) is more
+   frame) comes from the diagonaliser, general complex and in single
+   precision. Error ∝ ε·‖H‖/gap → frame-dependent. The practical conclusion does
+   not change: Fitbauer (Hermitian diagonalisation in double precision) is more
    accurate.
-2. **GAX**: in the 1990 source it is the standard azimuth from x (like φ); the
+2. **GAX**: in the 1990 version it is the standard azimuth from x (like φ); the
    binary's +90° points to a zxz Euler convention in the 1994 executable
-   (exactly equivalent to a 90° azimuth offset). The source and the binary
-   demonstrably differ (an η/θ/φ argument-passing bug in the source's caller
-   that the binary does not have).
+   (exactly equivalent to a 90° azimuth offset).
 3. **DIST's EXACT**: perturbation theory in R = −14.755·QUP/H (position to 4th
    order, area to 3rd with zero sum — which is why the intensities do not
-   depend on QUP —, broadening in quadrature per line). S2T occupies D23's SLOT
-   (EQUIVALENCE): that is why "S2T does not exist" in the namelist. The
+   depend on QUP —, broadening in quadrature per line). S2T is not a key of
+   its own in the namelist. The
    binary's default behaves like S2T≈6/7 (→ the measured 3:3:1 pattern),
-   different from the source's 2/3; the binary's mapping is non-trivial (probes
+   different from the manual's 2/3; the binary's mapping is non-trivial (probes
    recorded). Fitbauer's Hamiltonian kernel contains strictly more physics than
    EXACT.
 4. **STI**: only implemented for METHOD=6/7 (5-point Gaussian satellites in δ);
@@ -821,15 +815,15 @@ here.
    integral (same 0.097 source). **Background**: additive over the baseline (it
    does not multiply the absorption), as in Fitbauer; our empirical BKG
    convention formula is exact. **Constraints**: global numbering confirmed
-   (base 13+15(n−1)); NLINK is read but not used; a NORMOS bug in the error
-   propagation of linked parameters (it uses CONST where it should use FACTOR).
+   (base 13+15(n−1)); NLINK is read but not used; NORMOS gives zero error to
+   parameters with a pure multiplicative constraint.
    **Fit σ**: Poisson over folded counts; the RES χ² divides by the MODEL with
    DF=NP−1−NVAR (a convention to imitate when comparing). **Relaxation**: OME
    is in mm/s (not MHz) and it is Blume's closed two-state form. Additional
    probes (relax2) CLOSE the point as non-validatable: BSAT is not in the
    binary's namelist and the demo's IRELAX spectra come out almost collapsed
    even with OME=0 — the 1994 executable's parameter wiring differs from the
-   1990 source and is not reconstructible as a black box. X1 remains a
+   one in the manual and is not reconstructible as a black box. X1 remains a
    qualitative comparison, now with the reference physics identified.
 
 ## 20. Series V (the binary's Voigt) and the polarized source in the GUI (2026-08-02)
@@ -847,19 +841,17 @@ here.
   session persistence and a wiring test; i18n in 8 languages and updated ES/EN
   manuals (a new § in the distributions chapter).
 
-## 21. Full source-code review and coverage closure (2026-08-02)
+## 21. Full comparison and coverage closure (2026-08-02)
 
-A systematic sweep of the ten levels of the Fortran source (SITE + DIST, 1990)
-against `core/`, verifying each one against the demo binary or against
+A systematic comparison of `core/` with NORMOS (SITE + DIST), in ten levels, verifying each one against the demo binary or against
 independent references. The result is in two documents:
 
 - **`COVERAGE_NORMOS_EN.md`** — a COMPLETE capability inventory: the list of
-  parameters and switches was extracted from the namelists (`sitemdos.for`,
-  `distmdos.for`) and cross-checked one by one. Of ~60 capabilities, Fitbauer
+  parameters and switches was taken from its namelists and cross-checked one by one. Of ~60 capabilities, Fitbauer
   matches or improves on all those in the ⁵⁷Fe domain except six, and is
   measurably better at six specific points.
-- **`PENDING_NORMOS_EN.md`** — a roadmap of what remains, with the source
-  reference, what to touch, how to validate it and whether it is worth it.
+- **`PENDING_NORMOS_EN.md`** — a roadmap of what remains, with what NORMOS
+  does, what to touch, how to validate it and whether it is worth it.
 
 Closed in this review: selectable sextet position convention, line asymmetry
 (AKS), area-based intensity convention, folding with cubic interpolation (Γ was

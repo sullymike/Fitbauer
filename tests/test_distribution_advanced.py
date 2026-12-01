@@ -535,7 +535,7 @@ def test_momentos_de_p_incluyen_asimetria_y_curtosis_como_normos():
 
 
 def test_parametro_hesse_ruebartsch_como_normos():
-    """NORMOS-DIST (distlstf.for): Σ(y − y_teo)²/Σy en cuentas; con σ² = y es
+    """NORMOS-DIST: Σ(y − y_teo)²/Σy en cuentas; con σ² = y es
     Σr²/Σσ², independiente de normalizar el espectro."""
     rng = np.random.default_rng(3)
     y = np.full(500, 1.0e6)

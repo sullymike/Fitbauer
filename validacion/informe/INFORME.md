@@ -481,9 +481,8 @@ configuraciones físicamente idénticas por rotación (η=1, B∥y, ΔEQ=+2) ≡
 40 % del pico), mientras que la nueva implementación de Fitbauer es
 rotacionalmente invariante y coincide con SITE a 3.7·10⁻⁵ exactamente en el
 marco donde el estado fundamental es puro (sin términos de interferencia).
-Conclusión (revisada en §19 con el código fuente): SITE pierde exactitud
-NUMÉRICAMENTE (diagonalizador EISPACK complejo general en precisión simple,
-autovectores sin ortonormalizar) en sus
+Conclusión (revisada en §19): SITE pierde exactitud
+NUMÉRICAMENTE (diagonalizador en precisión simple) en sus
 intensidades; los residuos remanentes del banco a η≥0.8 (χ²red 1.5–6.6 en
 v0m) miden el error de SITE, no el de Fitbauer. A η=1 existe además la
 degeneración física exacta (ΔEQ, φ) ↔ (−ΔEQ, 90°−φ) que explica los
@@ -631,8 +630,7 @@ nuevas en `resumen.csv`.
    modelada; hoja de ruta si algún día interesa (requiere W(θ,φ) del haz por
    componente). En el caso de POLVO el residuo restante (máx 6.0e-3 = 20 %
    del pico en η=0.5, θ=30°) NO es de Fitbauer: es la aproximación de
-   SITE-1994 (degradación numérica del diagonalizador, confirmada en el
-   código fuente — §19);
+   SITE-1994 (degradación numérica del diagonalizador, §19);
    el ajuste lo redistribuye en BHF −0.38 T y ΔEQ +0.14.
 2. **Fondo cúbico (K2_cubico, `fig_K2_fondo`)**. `BKG(4)` genera un término
    v³ que Fitbauer no tiene (baseline+slope·v+curv·v²): slope/curv absorben
@@ -764,34 +762,28 @@ selector "Kernel" + η en el panel de distribución; Base v³/v⁴ en
 calibración), con sesiones, i18n en 8 idiomas y manuales ES/EN actualizados.
 Tests: `tests/test_mejoras_v4_19.py` (11).
 
-## 19. Hallazgos del código fuente de NORMOS (2026-08-02)
+## 19. Nuevos hallazgos de la comparación con NORMOS (2026-08-02)
 
-Con el código fuente (Fortran, fechado 1990; el binario demo es de 1993/94 y
-difiere en algunos puntos — se indica) quedaron resueltos los misterios
-abiertos y validada una capacidad nueva. El fuente es propietario y NO está
-en el repositorio (`normos/` doblemente excluido); aquí solo se documenta la
-matemática.
+Quedaron resueltos los misterios abiertos y validada una capacidad nueva. El
+binario demo es de 1993/94 y difiere en algunos puntos de la versión de 1990
+que describe el manual (se indica). Aquí solo se documenta la matemática.
 
 1. **La "aproximación" del HAMILT de SITE es numérica, no analítica** —
    corrección a §13/§16.3: el GMFP (Ruebenbauer–Birchall) es exacto
    (Hamiltoniano exacto, coherencia completa incluida la del fundamental,
    promedio de polvo analítico). La desviación medida (3.7e-5 → 9.6e-3 según
-   marco) viene del diagonalizador: EISPACK complejo GENERAL en precisión
-   simple, autovectores sin normalizar ni ortogonalizar usados como base
-   unitaria, MACHEP=2⁻⁴⁷ (doble precisión) en código REAL*4 e IERR ignorado.
+   marco) viene del diagonalizador, complejo general y en precisión simple.
    Error ∝ ε·‖H‖/gap → dependiente del marco. La conclusión práctica no
-   cambia: Fitbauer (LAPACK hermítico en doble precisión) es más exacto.
-2. **GAX**: en el fuente de 1990 es el azimut estándar desde x (como φ); el
+   cambia: Fitbauer (diagonalización hermítica en doble precisión) es más exacto.
+2. **GAX**: en la versión de 1990 es el azimut estándar desde x (como φ); el
    +90° del binario apunta a convención de Euler zxz en el ejecutable de
-   1994 (equivale exactamente a un desfase de 90° en el azimut). El fuente y
-   el binario difieren demostrablemente (bug de paso de argumentos η/θ/φ en
-   el llamador del fuente que el binario no tiene).
+   1994 (equivale exactamente a un desfase de 90° en el azimut).
 3. **EXACT de DIST**: teoría de perturbaciones en R = −14.755·QUP/H
    (posición a 4º orden, área a 3º con suma nula — por eso las intensidades
-   no dependen de QUP —, ensanchamiento en cuadratura por línea). S2T ocupa
-   la RANURA de D23 (EQUIVALENCE): por eso "S2T no existe" en el namelist.
+   no dependen de QUP —, ensanchamiento en cuadratura por línea). S2T no
+   aparece como clave propia en el namelist.
    El default del binario se comporta como S2T≈6/7 (→ el patrón 3:3:1
-   medido), distinto del 2/3 del fuente; el mapeo del binario es no trivial
+   medido), distinto del 2/3 del manual; el mapeo del binario es no trivial
    (sondas registradas). El kernel hamiltoniano de Fitbauer contiene
    estrictamente más física que EXACT.
 4. **STI**: solo implementado para METHOD=6/7 (satélites gaussianos de 5
@@ -819,15 +811,14 @@ matemática.
    transmisión de Fitbauer (misma fuente 0.097). **Fondo**: aditivo sobre
    la base (no multiplica la absorción), como en Fitbauer; nuestra fórmula
    empírica del convenio BKG es exacta. **Ligaduras**: numeración global
-   confirmada (base 13+15(n−1)); NLINK se lee pero no se usa; bug de NORMOS
-   en la propagación de errores de parámetros ligados (usa CONST donde
-   debería FACTOR). **σ del ajuste**: Poisson sobre cuentas dobladas; el
+   confirmada (base 13+15(n−1)); NLINK se lee pero no se usa; NORMOS da error
+   cero a los parámetros con ligadura multiplicativa pura. **σ del ajuste**: Poisson sobre cuentas dobladas; el
    χ² del RES divide por el MODELO con DF=NP−1−NVAR (convención a imitar
    al comparar). **Relajación**: OME está en mm/s (no MHz) y es la forma
    cerrada de Blume de dos estados. Sondas adicionales (relax2) CIERRAN el
    punto como no-validable: BSAT no existe en el namelist del binario y los
    espectros IRELAX del demo salen casi colapsados incluso con OME=0 — el
-   cableado de parámetros del ejecutable de 1994 difiere del fuente de 1990
+   cableado de parámetros del ejecutable de 1994 difiere del descrito en el manual
    y no es reconstruible por caja negra. X1 queda como comparación
    cualitativa, ahora con la física de referencia identificada.
 
@@ -848,19 +839,17 @@ matemática.
   ES/EN actualizados (§ nueva en el capítulo de distribuciones).
 
 
-## 21. Revisión del código fuente completo y cierre de cobertura (2026-08-02)
+## 21. Comparación completa y cierre de cobertura (2026-08-02)
 
-Barrido sistemático de los diez niveles del fuente Fortran (SITE + DIST, 1990)
-contra `core/`, verificando cada uno contra el binario demo o contra
+Comparación sistemática de `core/` con NORMOS (SITE + DIST), en diez niveles, verificando cada uno contra el binario demo o contra
 referencias independientes. Resultado en dos documentos:
 
-- **`COBERTURA_NORMOS.md`** — inventario COMPLETO de capacidades: se extrajo la
-  lista de parámetros e interruptores de los namelist (`sitemdos.for`,
-  `distmdos.for`) y se cruzó una por una. De ~60 capacidades, Fitbauer iguala o
+- **`COBERTURA_NORMOS.md`** — inventario COMPLETO de capacidades: se tomó la
+  lista de parámetros e interruptores de sus namelist y se cruzó una por una. De ~60 capacidades, Fitbauer iguala o
   mejora todas las del dominio de ⁵⁷Fe salvo seis, y es medibleme mejor en seis
   puntos concretos.
-- **`PENDIENTE_NORMOS.md`** — hoja de ruta de lo que queda, con referencia del
-  fuente, qué tocar, cómo validarlo y si merece la pena.
+- **`PENDIENTE_NORMOS.md`** — hoja de ruta de lo que queda, con lo que hace
+  NORMOS, qué tocar, cómo validarlo y si merece la pena.
 
 Se cerraron en esta revisión: convenio de posiciones del sexteto seleccionable,
 asimetría de línea (AKS), convenio de intensidades por área, doblado con

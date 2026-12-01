@@ -84,8 +84,8 @@ in distributions (`kernel_treatment="hamiltonian"`). Only the polarized source
    (γ beam along a fixed bex/gax direction, coherent sum across channels);
    χ²red of the K3 bank: 3.5–20 → 2.3–3.4 with fixed intensities (the rest =
    SITE-1994 approximation). Convention: GAX_demo = gax − 90°.
-2. **Polarized source** (DIST `METHOD=4`/`POLAR`). ✅ CLOSED (2026-08-02, with
-   the source code): implemented from first principles (36-line comb by
+2. **Polarized source** (DIST `METHOD=4`/`POLAR`). ✅ CLOSED (2026-08-02):
+   implemented from first principles (36-line comb by
    helicity selection) and validated against the binary to 0.4 %/1.1 % of the
    peak (θ_s=0/90); bank round-trip (L7) with ⟨B⟩ to 0.08 T. In the GUI
    (distribution panel), the CLI and the kernel. **All four capabilities are
@@ -124,8 +124,8 @@ in distributions (`kernel_treatment="hamiltonian"`). Only the polarized source
   unrecoverable under noise (χ²red 0.83 with wandering parameters); the
   measured practical threshold is around 1–2 % (D3).
 - **The SITE-1994 approximation in the full Hamiltonian**: at strong mixing
-  SITE loses accuracy NUMERICALLY in its diagonaliser (general complex EISPACK
-  in single precision, eigenvectors not orthonormalised) and violates
+  SITE loses accuracy NUMERICALLY in its diagonaliser (single
+  precision) and violates
   rotational invariance (§13). In the K3 powder case SITE's theory deviates
   6·10⁻³ (20 % of the peak) from the exact Hamiltonian: there, "not matching"
   the NORMOS-truth means **Fitbauer is more accurate than the reference**.
@@ -135,7 +135,7 @@ in distributions (`kernel_treatment="hamiltonian"`). Only the polarized source
 ~~Pseudo-Voigt profile~~ (RESOLVED 2026-08-02: the binary uses `STG(n)` as the
 Gaussian σ — the same convention as Fitbauer — and was VALIDATED round-trip,
 series V; report §19-20), δ distribution (`STI` merely cosmetic in field
-distributions, confirmed in the source), arbitrary fixed profile (`DEPSUB` does
+distributions), arbitrary fixed profile (`DEPSUB` does
 not exist in the namelist), Goldanskii–Karyagin (`IFGK` has no effect), `S2T`
 (does not exist), quantitative relaxation (`OME` not monotonic), `DTQ` in
 METHOD=1, more than 512 channels, NSUB>10 and isotopes (`ISTYPE` rejected). All
@@ -191,7 +191,7 @@ the distributions (Gaussian, bimodal, quadrupolar, Czjzek, binomial,
 correlated) with moments to ~10⁻² relative. What it was missing to "reach
 NORMOS" was reduced to four concrete capabilities, **all four of which are now
 closed** (single crystal, v³/v⁴ background and mixed order in v4.19 §18;
-polarized source with the source code, §19-20); only the deliberately excluded
+polarized source, §19-20); only the deliberately excluded
 isotopes remain. In the other direction, Fitbauer contributes a whole block of
 statistical inference, modern regularization, quantitative relaxation and
 automation that NORMOS never had.

@@ -73,16 +73,16 @@ def _normos_site_positions() -> np.ndarray:
     que usa SITE para el ⁵⁷Fe. Se usan esos valores —no los CODATA modernos—
     porque el objetivo es coincidir con SITE, no ser más exacto que él:
 
-        BF  = RMUN·CLIGHT/EGAMMA        (mm/s por magnetón nuclear y Tesla)
-        g₁₂ = GFACT,  g₃₂ = g₁₂·GFR·SEX/SG
+        BF  = μN·c/Eγ                   (mm/s por magnetón nuclear y Tesla)
+        g₁₂ = g_f,  g₃₂ = g₁₂·(μ_e/μ_g)·I_e/I_g
         AL  = (±g₃₂ ∓ g₁₂)·BF, (±g₃₂/3 ∓ g₁₂)·BF
 
     Verificado contra el binario demo 27.01.1994 ajustando un sexteto
     sintético del banco de validación: coincide a 6·10⁻⁶ mm/s.
     """
-    clight = 2.99792458e11   # mm/s          (PARAMETER CLIGHT de sitecalf.for)
-    rmun = 3.152452e-11      # keV/T         (PARAMETER RMUN)
-    egamma = 14.4            # keV           (rama INDEX(ISTYPE,'FE'))
+    clight = 2.99792458e11   # mm/s
+    rmun = 3.152452e-11      # keV/T         magnetón nuclear
+    egamma = 14.4            # keV
     gfact = 0.090604         # g del fundamental
     gfr = -0.5714            # razón de momentos dipolares μ_e/μ_g
     sex, sg = 1.5, 0.5       # espines excitado y fundamental

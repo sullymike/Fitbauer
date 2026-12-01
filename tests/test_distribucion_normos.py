@@ -1,7 +1,7 @@
-"""Nivel 10 de la revisión del fuente de NORMOS: bloque DIST (distribuciones).
+"""Nivel 10 de la comparación con NORMOS: bloque DIST (distribuciones).
 
-Verificado equivalente: la matriz de suavizado. ``SMOOTH`` (``distauxl.for``)
-monta ``λ·D`` con diagonal ``[1, 5, 6, …, 6, 5, 1]`` y bandas ``[−2, −4, …]`` y
+Verificado equivalente: la matriz de suavizado. NORMOS-DIST
+usa ``λ·D`` con diagonal ``[1, 5, 6, …, 6, 5, 1]`` y bandas ``[−2, −4, …]`` y
 ``[1, …]`` — que es exactamente ``D₂ᵀD₂`` con ``D₂`` la segunda diferencia, el
 mismo penalizador Tikhonov que usa ``second_difference_matrix`` aquí.
 
@@ -48,7 +48,7 @@ def _smooth_normos(n: int, lamda: float, beta1: float, beta2: float) -> np.ndarr
 
 @pytest.mark.parametrize("n", [8, 12, 30])
 def test_la_matriz_de_suavizado_es_la_misma(n):
-    """``λ·D₂ᵀD₂`` de aquí == ``SMOOTH`` de NORMOS sin anclajes."""
+    """``λ·D₂ᵀD₂`` de aquí == suavizado de NORMOS sin anclajes."""
     lamda = 0.37
     d2 = second_difference_matrix(n)
     nuestra = lamda * (d2.T @ d2)

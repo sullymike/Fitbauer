@@ -1,11 +1,10 @@
-"""Nivel 1 de la revisión del fuente de NORMOS: forma de línea e intensidades.
+"""Nivel 1 de la comparación con NORMOS: forma de línea e intensidades.
 
 Dos hallazgos del barrido (2026-08-02):
 
-* **AKS** — SITE multiplica cada lorentziana por ``1 − AKS·(v−v₀)/Γ``
-  (``LORLIN``, ``siteauxl.for:638``). Fitbauer no tenía equivalente. La sonda
-  sobre el binario demo 27.01.1994 confirmó que la fórmula del fuente de 1990
-  describe al ejecutable (rms 1.2·10⁻⁴, el suelo de precisión de su ``.PLT``).
+* **AKS** — SITE multiplica cada lorentziana por ``1 − AKS·(v−v₀)/Γ``.
+  Fitbauer no tenía equivalente. La sonda sobre el binario demo 27.01.1994
+  confirmó la fórmula (rms 1.2·10⁻⁴, el suelo de precisión de su ``.PLT``).
 * **Área vs profundidad** — D13/D23 de SITE son razones de ÁREA (que es lo que
   son físicamente las probabilidades de transición 3:2:1); ``int1``/``int2`` de
   Fitbauer eran razones de PROFUNDIDAD. Solo se separan si las anchuras
@@ -80,7 +79,7 @@ def test_asimetria_se_restaura_ante_excepcion():
 
 
 def test_asimetria_tambien_en_voigt():
-    """Divergencia deliberada con SITE: allí GAULIN ignora AKS, aquí no."""
+    """Divergencia deliberada con SITE: allí la parte gaussiana ignora AKS, aquí no."""
     with line_profile("Voigt", 0.08):
         base = lorentzian(V, 0.0, 0.25)
         with line_asymmetry(0.3):

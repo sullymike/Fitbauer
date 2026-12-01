@@ -537,7 +537,7 @@ class HeadlessSession:
     def _geometry_diagnostics(counts: np.ndarray, center: float) -> dict:
         """Efecto geométrico del espectro sin doblar (diagnóstico, no corrección).
 
-        Mismo diagnóstico que NORMOS (``normospr.for``), que lo imprime en su ``.RES``
+        Mismo diagnóstico que NORMOS, que lo imprime en su ``.RES``
         como "Geometry effect" y "Geometry effect/Background". Mide la
         modulación de la tasa de cuentas con la POSICIÓN del transductor: es
         antisimétrica respecto al punto de doblado, así que el propio doblado

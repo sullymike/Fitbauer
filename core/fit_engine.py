@@ -94,8 +94,7 @@ class FitState:
     absorber_model: str = "thin"        # "thin" / "thickness" / "transmission"
     # σ ABSOLUTA: la incertidumbre por canal es la estadística de conteo, que se
     # conoce. Con True (defecto) la covarianza NO se reescala por χ²red, igual
-    # que NORMOS (``normospr.for``: ERX = sqrt(BB(i,i)), y la línea que
-    # dividiría por χ² está comentada en el propio fuente). Con False se
+    # que NORMOS. Con False se
     # reescala (convenio ``absolute_sigma=False`` de scipy), que es lo que hay
     # que hacer cuando las σ solo son correctas salvo un factor global.
     absolute_sigma: bool = True
@@ -1041,10 +1040,8 @@ def _propagate_constraint_errors(errors: dict[str, float],
     ligado se reportaba sin error (``None``) aunque su valor esté perfectamente
     determinado por el de la fuente.
 
-    NORMOS sí lo reporta, pero MAL: ``siteauxl.for`` hace
-    ``PE(K)=ABS(CONST(K))*PE(L)``, o sea usa el OFFSET donde toca el FACTOR. En
-    una ligadura multiplicativa pura (``CONST=0``, el caso más común: "el área
-    de este sitio es el doble que la del otro") eso da error CERO.
+    NORMOS, en una ligadura multiplicativa pura (``CONST=0``, el caso más común:
+    "el área de este sitio es el doble que la del otro"), da error CERO.
 
     Se itera para admitir cadenas cortas de dependencias, igual que
     :func:`resolve_values`.

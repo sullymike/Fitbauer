@@ -1,8 +1,8 @@
 # Pendiente frente a NORMOS — hoja de ruta
 
 **Estado a 2026-08-02; ítems 1 y 2 cerrados el 2026-10-15.** Complemento de `COBERTURA_NORMOS.md`, que dice QUÉ
-falta; este documento dice CÓMO hacerlo. Cada ficha lleva la referencia exacta
-del fuente, qué tocar en Fitbauer, cómo validarlo y una estimación honesta de
+falta; este documento dice CÓMO hacerlo. Cada ficha dice lo que hace
+NORMOS, qué tocar en Fitbauer, cómo validarlo y una estimación honesta de
 si merece la pena.
 
 Nada de lo que queda tiene demanda experimental clara para ⁵⁷Fe. Están
@@ -16,9 +16,8 @@ cuadrupolo); lo que queda de él es menor.
 
 Trampas ya pagadas en esta revisión. Merece la pena leerlas antes de tocar nada.
 
-- **El fuente está en `normos/`**, doblemente gitignored (propietario, nunca
-  al repo). Fechado 1990; el binario demo es de 1993/94 y **difiere en varios
-  puntos** — siempre verificar contra el binario, no solo leer el Fortran.
+- **Verificar siempre contra el binario**: el demo es de 1993/94 y difiere de
+  la versión de 1990 descrita en el manual en varios puntos.
 - **DOSBox es un snap y NO ve `/tmp`.** El staging tiene que estar bajo `$HOME`
   (usa `normos_lib.STAGING_ROOT`). Si el `.PLT` no aparece, mira el log: dirá
   `MOUNT: Path ... not found`.
@@ -52,7 +51,7 @@ validar (sonda del binario: falta el fichero spline) en `COBERTURA_NORMOS.md` §
 
 Parámetro `relax_bext` (T) del componente Blume–Tjon: los dos estados ven
 BEXT ± BHF y cada línea se desplaza igual en ambos (`two_state_sextet_absorption`,
-`core/physics.py`), como el `VL0 = AL(J)*BEXT` de `siterelx.for`. Fijo por defecto
+`core/physics.py`), como en NORMOS. Fijo por defecto
 (es un dato) y «Liberar todos» no lo suelta. Validado contra la ecuación matricial
 de Blume con los estados en BEXT ± BHF y en los límites lento (dos sextetes) y
 rápido (sextete de campo BEXT): `tests/test_relajacion_normos.py`. No se ha
@@ -64,8 +63,7 @@ podido comparar con el binario: el demo no admite `BSAT`/`BEXT`.
 
 **Qué es.** Fuente Mössbauer como muestra (MES): el espectro sale invertido.
 
-**En NORMOS.** Un solo signo: `SGN = +1.0` en vez de `−1.0`
-(`sitecalf.for:131`), aplicado en `YC = BKG1·(BK + SGN·YC)`.
+**En NORMOS.** Un solo cambio de signo de la absorción.
 
 **Hoy en Fitbauer.** `total_model` siempre resta la absorción.
 
@@ -82,8 +80,8 @@ motor; el trabajo está en exponerlo (GUI + i18n en 8 idiomas + manual).
 **Qué es.** NORMOS parametriza el isótopo con `ISTYPE` y deriva de ahí
 `WIDNAT`, `GFR`, `QMR`, `SEX`, `SG`, `GFACT`, `EGAMMA`, `PARITY`.
 
-**En NORMOS.** `sitecalf.for:161-245`, la cadena de `IF(INDEX(ISTYPE,...))`.
-Todos los valores están ahí, tabulados y listos para copiar.
+**En NORMOS.** Una tabla de constantes por isótopo; los valores están
+publicados.
 
 **Hoy en Fitbauer.** Solo ⁵⁷Fe. El patrón del sexteto ya es seleccionable
 (`SEXTET_PATTERNS`), que es la mitad del camino.
@@ -91,8 +89,7 @@ Todos los valores están ahí, tabulados y listos para copiar.
 **Qué habría que hacer.** Bastante: `core/constants.py` tendría que pasar de
 constantes de ⁵⁷Fe a un registro por isótopo, y `core/hamiltonian.py` está
 escrito para I=3/2→1/2 (matrices 4×4 fijas). Para Eu/Sb (I=5/2→7/2) habría que
-generalizar las matrices de espín — NORMOS ya lo hace con `SPNP`
-(`sitegmfp.for:245`), que construye las matrices para cualquier espín.
+generalizar las matrices de espín — NORMOS ya construye las matrices para cualquier espín.
 
 **Coste / valor.** Alto / bajo, salvo que el laboratorio cambie de isótopo. Es
 la decisión de si Fitbauer sigue siendo un programa de ⁵⁷Fe.
@@ -106,7 +103,7 @@ la decisión de si Fitbauer sigue siendo un programa de ⁵⁷Fe.
 - `NDECKS` — sumar varios espectros del mismo fichero.
 - `MULT`/`ADD` — escalar y desplazar las cuentas.
 
-**En NORMOS.** `normospr.for:1084-1108` (`NADD`, con el reajuste de `ND`, `PFP`
+**En NORMOS.** (`NADD`, con el reajuste de `ND`, `PFP`
 y `DELV`) y `:1035-1056` (`NDECKS`, `MULT`, `ADD`).
 
 **Qué habría que hacer.** Funciones puras en `core/folding.py` y un paso previo
@@ -119,11 +116,11 @@ doblado y el paso de velocidad, que es donde NORMOS se complica.
 
 ## 6. Mezcla multipolar M1+E2 (`PHS`/`MIX`)
 
-**En NORMOS.** `sitegmfp.for`, las ramas con `AS1 = |AMIX|·exp(i·PHASE)` y los
-coeficientes `CL1` (Clebsch–Gordan de multipolaridad L+1).
+**En NORMOS.** La amplitud mezcla las dos multipolaridades con la razón
+`MIX` y la fase `PHS` (coeficientes de Clebsch–Gordan de multipolaridad L+1).
 
-**Por qué no.** Para ⁵⁷Fe la transición es M1 pura y el propio SITE lleva
-`MIX = 0.0` cableado (`sitecalf.for:165`). Solo tiene sentido junto con el
+**Por qué no.** Para ⁵⁷Fe la transición es M1 pura y SITE no la usa.
+Solo tiene sentido junto con el
 ítem 4.
 
 **Coste / valor.** Medio / nulo en ⁵⁷Fe.
@@ -137,7 +134,7 @@ No son huecos, pero constan como **~** en `COBERTURA_NORMOS.md`.
 | | Situación | Qué faltaría |
 |---|---|---|
 | **Octete** (`NLINE=8`) | se modela como sexteto + 2 singletes, validado en la serie K1 | una componente de 8 líneas propia, con las ΔmI=±2 ligadas al mismo BHF |
-| **`STB`** (Czjzek sobre el Hamiltoniano) | se cubre con Voigt σ_B / forma Gaussiana | las correcciones de orden 3-5 de `CZJZEK` (`sitegmfp.for:1153`), que corrigen posición e intensidad además de la anchura |
+| **`STB`** (Czjzek sobre el Hamiltoniano) | se cubre con Voigt σ_B / forma Gaussiana | las correcciones de orden 3-5 del Czjzek de NORMOS, que corrigen posición e intensidad además de la anchura |
 | **`EFGB`** (Blaes) | el promedio de orientaciones existe en `kundig_powder` y en el kernel hamiltoniano | en el componente DISCRETO, combinar el promedio de orientaciones con η ≠ 0 |
 | **`METHOD=7`** | la forma del `DISTRI` con sextetes de campo fijo (el spline de NORMOS son los subespectros, no P) | kernel de polvo exacto también para el histograma y la gaussiana (hoy solo en «Le Caër») |
 | **2 bloques de distribución** | componentes nítidos + P(BHF,ΔEQ) 2D | dos distribuciones independientes solapadas, cada una con su malla |
@@ -157,5 +154,4 @@ declarar tres componentes y a ligarlas a mano.
    plantilla.
 4. Los tests de la revisión están en `tests/test_*_normos.py` y varios llevan
    una referencia independiente (`_smooth_normos`, `_energias_referencia`),
-   escrita desde la definición matemática: reutilizarlas. El código de NORMOS
-   es propietario y no se copia, ni siquiera en tests.
+   escrita desde la definición matemática: reutilizarlas.

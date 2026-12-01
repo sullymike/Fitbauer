@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Serie M — asimetría de línea por interferencia (AKS de SITE).
 
-Hallazgo del nivel 1 de la revisión del código fuente (2026-08-02): ``LORLIN``
-(``siteauxl.for:638``) multiplica CADA lorentziana por ``1 − AKS·(v−v₀)/Γ``,
-con AKS global y ajustable (índice ``MBKG+5``). Fitbauer no tenía equivalente
+Hallazgo del nivel 1 de la comparación con NORMOS (2026-08-02): SITE multiplica
+CADA lorentziana por ``1 − AKS·(v−v₀)/Γ``, con AKS global y ajustable. Fitbauer no tenía equivalente
 y el banco nunca lo había sondeado.
 
 Sondas previas sobre el binario demo 27.01.1994 (``sonda_aks``):
 
 * AKS está OPERATIVO (no es de los interruptores inertes del demo).
-* La fórmula del fuente de 1990 describe al ejecutable: ajustándola a las
+* La fórmula describe al ejecutable: ajustándola a las
   curvas del demo el rms es 1.2·10⁻⁴ — el suelo de precisión de su ``.PLT`` —
   frente a 5.9·10⁻³ con el signo invertido.
 * ``AKS=...`` y ``AKS(1)=...`` producen la misma curva (es un escalar global).

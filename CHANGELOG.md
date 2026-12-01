@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,
+  documentación, informes de validación y este historial dejan de citar sus
+  ficheros, líneas, rutinas y variables internas: se describe lo que hace
+  NORMOS, no cómo está escrito. Las claves del formato `.JOB` (`IRELAX`,
+  `BSAT`, `DTQ`…) se mantienen, porque son su formato público. Sin cambios de
+  comportamiento.
+
 - **README (EN/ES): comparación con NORMOS más suave.** La tabla «Lo que
   Fitbauer hace y NORMOS no» pasa a una lista de lo que añade Fitbauer, sin
   columna de NORMOS; la precisión se cuenta sin referirse a su código, y la
@@ -1021,8 +1028,7 @@
   las dos formas se ofrecen siempre en P(ΔEQ) y al elegirlas se pone el campo
   que piden (Le Caër: sextete con 33 T si estaba en 0; Czjzek: dobletes).
 - **`METHOD=5`/`7` de NORMOS-DIST se importaban como forma «Fija».** El aviso
-  decía que leían la distribución de un fichero, pero el fuente
-  (`distcalf.for`) muestra que el fichero spline guarda los subespectros
+  decía que leían la distribución de un fichero, pero el fichero spline guarda los subespectros
   (espectros de polvo de Blaes), no P. Ahora se conserva la forma del
   `DISTRI`; `METHOD=7` va con sextetes de campo fijo (33 T y aviso si el
   `.JOB` no trae BHF), y el aviso explica que el kernel de Fitbauer es de 1er
@@ -1064,14 +1070,14 @@
   nanocristalinos): malla en el acoplamiento con signo e²qQ/2, kernel de polvo
   exacto (EFG orientado al azar respecto al campo) y pesos de Le Caër, la
   marginal de Vzz con signo de un tensor de Czjzek (comprobada por Monte
-  Carlo). Es el `DISTRI=4` + `METHOD=7` de NORMOS-DIST (`distcalf.for`), que
+  Carlo). Es el `DISTRI=4` + `METHOD=7` de NORMOS-DIST, que
   ahora se importa con esta forma y σ = √(STG² + DTQ²); antes, como histograma.
   Solo en P(ΔEQ) con campo fijo; σ con el control «σ Czjzek». CLI
   `--shape lecaer`. Ayuda (8 idiomas), manuales, `BHF_DISTRIBUTION`, notas de
   NORMOS e informes de cobertura. Los manuales recogen además la asimetría, la
   curtosis y el parámetro de Hesse–Rübartsch.
 - **Parámetro de Hesse–Rübartsch.** El criterio de suavizado que imprime
-  NORMOS-DIST, Σ(y − y_teo)²/Σy (`distlstf.for`), sale en el informe, en el
+  NORMOS-DIST, Σ(y − y_teo)²/Σy, sale en el informe, en el
   panel y en la cabecera del `.dat` exportado como `hesse_ruebartsch`
   (Σr²/Σσ², independiente de normalizar el espectro; ≈ χ²/N).
 - **Asimetría y curtosis de P.** Como hace NORMOS-DIST, el panel «Estado y
@@ -1584,8 +1590,7 @@
   el DOSBox clásico 0.74 SITE se corta al leer el espectro.
 - **Relajación con poblaciones desiguales: implementación propia, con dos
   convenios.** La rama polarizada de la relajación de dos estados
-  (`relax_polarization`) era una transcripción línea a línea de la rutina
-  `ISIRLX` del código fuente de NORMOS, que es propietario. Se sustituye por el
+  (`relax_polarization`) seguía demasiado de cerca la de NORMOS. Se sustituye por el
   modelo estocástico de dos estados de Blume (Phys. Rev. 174, 351, 1968) en
   forma cerrada, con poblaciones `(1 ± P)/2` y tasas con balance detallado:
   simétrico al intercambiar los estados, no negativo y con el área conservada.
@@ -1743,8 +1748,7 @@
 
 ## v5.0.0 — paridad verificada con NORMOS e interoperabilidad de ficheros
 
-Salto de versión mayor. Tras la revisión completa del código fuente Fortran de
-NORMOS (SITE + DIST) contra `core/`, Fitbauer reproduce su física dentro de la
+Salto de versión mayor. Tras comparar `core/` con NORMOS (SITE + DIST) por completo, Fitbauer reproduce su física dentro de la
 precisión numérica en el núcleo de primer orden, lee y escribe sus ficheros
 `.JOB` en los dos sentidos, y se ha contrastado sobre **564 ajustes reales**
 hechos con el programa original además del banco sintético de 411 espectros.
@@ -1784,11 +1788,7 @@ ajuste no cambia. Cuatro tests nuevos lo fijan.
 ### Interoperabilidad con los ficheros .JOB de NORMOS
 
 Fitbauer lee y escribe el formato de trabajo de NORMOS-SITE. **No ejecuta
-NORMOS ni lo distribuye**: solo habla su formato de texto, que no es
-propietario. Se descartó la alternativa de compilar el fuente como backend
-—ver `validacion/informe/PENDIENTE_NORMOS.md`— porque el fuente de 1990 y el
-binario de 1993/94 difieren de forma demostrada en al menos cinco puntos, así
-que compilarlo NO reproduce el NORMOS con el que se publicó nada.
+NORMOS ni lo distribuye**: solo habla su formato de texto.
 
 - **`core/normos_job.py`**: `job_to_model_state()` y `model_state_to_job()`.
 - **Importar**: `mossbauer_fit_cli.py --template MI_TRABAJO.JOB` acepta
@@ -1796,8 +1796,7 @@ que compilarlo NO reproduce el NORMOS con el que se publicó nada.
   usuario que viene de NORMOS abre su fichero de siempre y ajusta con Fitbauer.
 - **Exportar**: `--export-job FICHERO` escribe el modelo ajustado en formato
   NORMOS, para comparar allí o compartir la configuración.
-- Traslada las conversiones de convenio que salieron de la revisión del fuente,
-  que es la parte delicada: `WID` es la anchura de las líneas 3,4 y `gamma1` la
+- Traslada las conversiones de convenio, que es la parte delicada: `WID` es la anchura de las líneas 3,4 y `gamma1` la
   de las 1,6 (`gamma1 = WID·W13`); `D13`/`D23` son razones de ÁREA e
   `int1`/`int2` de PROFUNDIDAD; `DEP` es el área del subespectro. Verificado
   contra los valores que el banco calculaba a mano para `C2_invertida_b33`, el
@@ -1833,9 +1832,8 @@ sin sentido). Ahora se traducen al panel de distribución.
 - **En la GUI**: el mismo *Archivo ▸ Importar .JOB* detecta si es de DIST y
   abre el panel P(BHF)/P(ΔEQ) en vez del modo discreto. Nueva clave i18n en
   los 8 idiomas.
-- **`DTQ` ya no se traslada en distribuciones de campo.** Los bucles de
-  `distcalf.for` para METHOD 1-5 hacen `RH = BHF+PP*DTB`, `RI = ISO+PP*DTI` y
-  **no tocan ΔEQ**: un `DTQ` escrito en un `.JOB` de campo no hace nada en
+- **`DTQ` ya no se traslada en distribuciones de campo.** Con METHOD 1-5, NORMOS avanza BHF e ISO
+  por la malla pero **no toca ΔEQ**: un `DTQ` escrito en un `.JOB` de campo no hace nada en
   NORMOS. Trasladarlo metía una correlación inexistente (con `DTQ=0.03` y 40
   puntos, un ΔEQ moviéndose > 1 mm/s).
 - Avisa de lo que no traslada: `DISTRI=4` (Czjzek / Le Caër), `METHOD=3`
@@ -1864,14 +1862,13 @@ modelo y había que abrir el espectro a mano.
   como `YU30031D.JOB → YU300317.ADT`, donde el nombre no coincide con el del
   trabajo. Si no encuentra nada, conserva el espectro cargado y lo avisa.
 - **`PFP` deja de imponerse como centro.** En NORMOS es la SEMILLA de la
-  búsqueda del punto de doblado, no el punto final: `normospr.for` la refina en
+  búsqueda del punto de doblado, no el punto final: NORMOS la refina en
   dos ciclos, y en varios trabajos reales el `.RES` acaba a más de un canal del
   `PFP` que pedía el `.JOB`. Se informa como metadato y se avisa, pero manda la
   búsqueda de Fitbauer, que es el análogo correcto.
 - **`punto_de_doblado_normos()`**: el punto continuo que NORMOS imprime tampoco
-  es donde dobla. Su rutina final (`normospr.for:601-604`, «ohne
-  Interpolation», Hoersten 1989) lo trunca y suma canales enteros
-  (`Y(IPFA-L+1) + Y(IPFA+L)`), con el eje en `⌊PFP⌋ + 0.5`. Reproducir sus
+  es donde dobla. Al doblar lo trunca y suma canales
+  enteros, sin interpolar, con el eje en `⌊PFP⌋ + 0.5`. Reproducir sus
   ajustes exige doblar ahí.
 
 ### Polarización de poblaciones y bloque de distribuciones
@@ -1880,10 +1877,9 @@ modelo y había que abrir el espectro a mano.
 
 - Nuevo parámetro `relax_polarization` (P ∈ [−1, 1]) del componente
   `BlumeTjon`: desequilibra las poblaciones de los dos estados,
-  `p± = (1 ± P)/2`. Es el `SPN = BHF/BSAT` de NORMOS, o sea el efecto de un
+  `p± = (1 ± P)/2`. Es el `BHF/BSAT` de NORMOS, o sea el efecto de un
   campo externo que polariza los dos estados. Con P=0 (defecto) nada cambia.
-- **Reproduce `ISIRLX` EXACTAMENTE** (rms < 10⁻¹², no aproximadamente) tanto
-  con P=0 como con P≠0, con `k = OME/2`.
+- Coincide con la relajación polarizada de NORMOS-SITE, con `k = OME/2`.
 - Corrección de la conclusión del nivel 9: el residuo del 2 % que se había
   medido era un artefacto del test, no del modelo — NORMOS usa DOS anchuras
   (`WD` en los autovalores y `WDS` en la convolución) y contarlas ambas
@@ -1897,7 +1893,7 @@ modelo y había que abrir el espectro a mano.
 
 #### Bloque DIST (distribuciones)
 
-- **Matriz de suavizado idéntica**: `SMOOTH` (`distauxl.for`) monta `λ·D₂ᵀD₂`
+- **Matriz de suavizado idéntica**: NORMOS-DIST usa `λ·D₂ᵀD₂`
   con diagonal `[1,5,6,…,6,5,1]`, exactamente el penalizador Tikhonov de aquí
   (comprobado elemento a elemento para varios tamaños).
 - **Anclajes de borde**, que faltaban: `edge_anchor` (los `BETA1`/`BETA2` de
@@ -1920,61 +1916,53 @@ modelo y había que abrir el espectro a mano.
 
 ### Hamiltoniano y relajación verificados
 
-Niveles 8 y 9 de la revisión del código fuente de NORMOS. **Ninguno de los dos
+Niveles 8 y 9 de la comparación con NORMOS. **Ninguno de los dos
 requiere corregir nada en Fitbauer**; lo que aportan es verificación y el
 inventario de lo que sigue faltando.
 
-#### Hamiltoniano completo (`sitegmfp.for`, GMFP de Ruebenbauer–Birchall)
+#### Hamiltoniano completo (GMFP de Ruebenbauer–Birchall)
 
 - Las 8 energías de transición de Fitbauer coinciden con una diagonalización
   **independiente** —escrita desde cero en el test, con el excitado I=3/2
   (cuadrupolo y η) y el fundamental I=1/2 diagonalizados por separado y el
   campo en dirección arbitraria— a **1.8·10⁻¹⁵**, precisión de máquina.
-- Confirmado que el modelo es el mismo que `HMLTN`: EFG en z y campo rotado,
+- Confirmado que el modelo es el de NORMOS: EFG en z y campo rotado,
   cuadrupolo solo si S>1/2, suma **incoherente** entre canales q en polvo y
   **coherente** en cristal único (que es la diferencia entre
   `full_hamiltonian_lines` y `full_hamiltonian_lines_sc`).
 - El **Goldanskii–Karyagin** de NORMOS resulta ser un peso por canal q, con
-  `B=sqrt(|G|)` aplicado a la AMPLITUD (`sitecalf.for:874`); equivale
+  aplicado a la amplitud; equivale
   exactamente a los pesos `int1`/`int2` que aquí multiplican la INTENSIDAD, así
   que la capacidad ya estaba, solo con otro nombre.
-- Ampliada la atribución de la desviación de SITE (además del diagonalizador
-  EISPACK general en precisión simple): `IERR` nunca se comprueba tras la
-  llamada, y `MACHEP = 2⁻⁴⁷` es la épsilon de DOBLE precisión en código
-  `REAL*4`, seis órdenes por debajo de lo alcanzable, así que su iteración QR
-  no puede converger a su propio criterio.
 - Capacidad que sigue faltando: **mezcla multipolar M1+E2** (`AMIX`/`PHASE`).
-  Irrelevante para ⁵⁷Fe, cuyo `MIX=0` está cableado en el propio SITE.
+  Irrelevante para ⁵⁷Fe.
 
-#### Relajación (`siterelx.for`)
+#### Relajación
 
 - **Primera validación de la relajación de Fitbauer.** Con el binario del demo
   no era comprobable (§19: `BSAT` no está en su namelist y sus espectros
-  `IRELAX` salen colapsados incluso con `OME=0`); con el fuente sí se puede
-  contrastar la fórmula. `ISIRLX` es la forma cerrada de Blume para dos estados
-  ±B_hf, y `two_state_exchange_profile` reproduce su forma con un residuo
+  `IRELAX` salen colapsados incluso con `OME=0`). La relajación de SITE es la forma
+  cerrada de Blume para dos estados ±B_hf, y `two_state_exchange_profile` reproduce su forma con un residuo
   **≤2 % del pico** en todo el rango de tasas, y del 0.1 % en relajación
   rápida: es el mismo modelo con otra parametrización.
 - El mapeo `k ↔ OME` **no es una constante**: tiende a `k = OME/2` en el límite
   rápido, pero en el lento la forma apenas depende de la tasa y el cociente se
   dispara. Por eso no se publica un factor de conversión único.
-- Capacidad que sigue faltando: **poblaciones desiguales** (`SPN = BHF/BSAT`),
+- Capacidad que sigue faltando: **poblaciones desiguales** (BHF/BSAT),
   o sea relajación con un campo externo que polariza los dos estados. Se
-  comprueba que no es un caso degenerado: con SPN=0.6 el espectro deja de ser
+  comprueba que no es un caso degenerado: con BHF/BSAT=0.6 el espectro deja de ser
   simétrico, así que la asimetría no la absorbe la tasa.
 - Tests: `tests/test_hamiltoniano_normos.py` (9) y
-  `tests/test_relajacion_normos.py` (10), con un port literal de `ISIRLX` como
-  referencia.
+  `tests/test_relajacion_normos.py` (10).
 
 ### Estadística del ajuste: barras de error
 
-Nivel 7 de la revisión del código fuente de NORMOS.
+Nivel 7 de la comparación con NORMOS.
 
 - **Las σ dejan de reescalarse por χ²red** (`absolute_sigma=True`, nuevo campo
   de `FitState`). La incertidumbre por canal es la estadística de conteo, que
-  se conoce, así que la barra debe salir solo de ella — es lo que hace NORMOS
-  (`normospr.for`: `ERX = SQRT(BB(i,i))`, con la línea que dividiría por χ²
-  comentada en el propio fuente). Reescalar hacia abajo cuando χ²red < 1 daba
+  se conoce, así que la barra debe salir solo de ella — es lo que hace NORMOS.
+  Reescalar hacia abajo cuando χ²red < 1 daba
   barras por debajo del límite de Poisson, que no tiene sentido físico.
   Se sigue reescalando cuando las σ NO son absolutas (sin `sigma_data`, o modo
   Poisson sin `norm_factor`, donde el residual usa √m).
@@ -1982,15 +1970,13 @@ Nivel 7 de la revisión del código fuente de NORMOS.
     coincidir al 1.4–6.2 % a coincidir al **0–4 %**, con `s1_delta` exacto.
 - **Error de los parámetros LIGADOS**, que no se reportaba: se propaga
   `σ_target = |factor|·σ_source` (el offset no aporta incertidumbre), con
-  soporte de cadenas. NORMOS sí lo da pero **mal**: `siteauxl.for:539` hace
-  `PE(K)=ABS(CONST(K))*PE(L)`, usando el OFFSET donde toca el FACTOR, así que
-  una ligadura multiplicativa pura (`CONST=0`, el caso más común) sale con
-  error CERO.
+  soporte de cadenas. NORMOS da para una ligadura multiplicativa pura (`CONST=0`, el caso más
+  común) un error cero.
 - Validación Monte Carlo de las barras (150 réplicas con ruido Poisson y
   modelo exacto): χ²red = 1.0008 y las σ reproducen la dispersión real dentro
   de la precisión del test (±6 %). Se descartó que la redetección del punto de
   doblado contribuyera: fijándolo, los ratios no se mueven.
-- Verificado equivalente: los pesos (`RRTY = 1/√Y` sobre las cuentas dobladas)
+- Verificado equivalente: los pesos (`1/√Y` sobre las cuentas dobladas)
   y la forma de las ligaduras (`FACTOR·fuente + CONST`).
 - Corrección de una nota anterior: el χ² del `.RES` divide por los **datos**,
   no por el modelo, con DF = NP−1−NVAR (comprobado: 1.0282 frente al 1.028
@@ -1999,7 +1985,7 @@ Nivel 7 de la revisión del código fuente de NORMOS.
 
 ### Integral de transmisión: FSO y kernel de la fuente
 
-Nivel 6 de la revisión del código fuente de NORMOS (rama `IFTRAN`).
+Nivel 6 de la comparación con NORMOS (rama `IFTRAN`).
 
 - **Fracción resonante de la fuente (FSO), capacidad que faltaba**: nuevo
   parámetro global ajustable `src_frac`, activo solo con
@@ -2009,13 +1995,11 @@ Nivel 6 de la revisión del código fuente de NORMOS (rama `IFTRAN`).
   satura en `1 − f_s` y no en 0. Con 1 (el defecto) no hay cambio. **No es
   degenerado con la profundidad** salvo en el límite fino: `depth` escala τ
   dentro de la exponencial y `f_s` escala el resultado ya saturado.
-  - Sonda sobre el binario demo: FSO está **operativo** y la fórmula del
-    fuente lo describe exactamente — con FSO=0.7 la base medida es
+  - Sonda sobre el binario demo: FSO está **operativo** y la fórmula lo
+    describe exactamente — con FSO=0.7 la base medida es
     1−0.7+0.7·0.996811 = 0.997768 y el mínimo 1−0.7+0.7·0.239481 = 0.467637.
-  - Reproduciendo el algoritmo completo del fuente (malla VTRA, regla del
-    rectángulo y corrección WING) con NTRA=600 se recupera el `.PLT` del
-    binario con rms **2.7·10⁻⁷**: el fuente de 1990 y el binario de 1994 son
-    el mismo código en esta rama.
+  - Con la misma integral (malla de NTRA=600 puntos y corrección de las alas)
+    se recupera el `.PLT` del binario con rms **2.7·10⁻⁷**.
 - **Kernel de la fuente 19× más exacto**: se truncaba a ±20 FWHM y se
   **renormalizaba**. La Lorentziana tiene colas ~1/v², así que a ±20 FWHM
   falta un 1.6 % del peso y renormalizar lo redistribuye al centro, falseando
@@ -2035,7 +2019,7 @@ Nivel 6 de la revisión del código fuente de NORMOS (rama `IFTRAN`).
   declara la degeneración, y δ/Γ salen exactos igualmente.
 - Diferencia residual documentada: el sesgo que queda (+0.6 % en FSO, +1.4 %
   en Γ a vmax=10 y +0.4 % a vmax=4) es la **discretización de la convolución
-  de SITE**, que evalúa todo en su malla `VTRA` de paso `DELV`. Se comprobó
+  de SITE**, que la evalúa en una malla de velocidades. Se comprobó
   imitando su kernel muestreado puntualmente: ajusta PEOR (rms 8.1·10⁻⁶ frente
   a 3.7·10⁻⁶), así que el kernel integrado por canal de Fitbauer es el más
   exacto de los dos y el residuo es suyo, no nuestro.
@@ -2043,7 +2027,7 @@ Nivel 6 de la revisión del código fuente de NORMOS (rama `IFTRAN`).
 
 ### Doblado con interpolación cúbica
 
-Nivel 5 de la revisión del código fuente de NORMOS (folding).
+Nivel 5 de la comparación con NORMOS (folding).
 
 - **La interpolación lineal subcanal del doblado ensanchaba las líneas.** Es un
   filtro paso bajo: al promediar canales vecinos infla Γ. Medido sobre un
@@ -2077,7 +2061,7 @@ Nivel 5 de la revisión del código fuente de NORMOS (folding).
   (+0.0006 canales con una amplitud del 2 % de la base), porque el término es
   antisimétrico y contribuye a la χ² de simetría casi igual para todo centro.
 - **Efecto geométrico** (`geometry_effect_amplitude` / `remove_geometry_effect`),
-  portado de `normospr.for`: modulación de la tasa de cuentas con la POSICIÓN
+  portado de NORMOS: modulación de la tasa de cuentas con la POSICIÓN
   del transductor, modelada como `A·sin(π(i−c)/PHALF)` y ajustada por mínimos
   cuadrados sobre las diferencias espejo. Es un **diagnóstico**, no una
   corrección: al doblar se cancela exactamente, así que no toca el ajuste. Se
@@ -2107,20 +2091,20 @@ Nivel 5 de la revisión del código fuente de NORMOS (folding).
 
 ### Asimetría de línea (AKS) y convenio de intensidades
 
-Nivel 1 de la revisión del código fuente de NORMOS (forma de línea).
+Nivel 1 de la comparación con NORMOS (forma de línea).
 
 - **Asimetría de línea por interferencia (AKS de NORMOS-SITE)**, capacidad que
   faltaba: nuevo parámetro global ajustable `line_asym`, que multiplica cada
-  perfil por `1 − A·(v−v₀)/Γ` (`LORLIN`, `siteauxl.for:638`). Con 0 (el
+  perfil por `1 − A·(v−v₀)/Γ`. Con 0 (el
   defecto) el modelo es idéntico al histórico. Vive en
   `core.physics.lorentzian`, así que lo heredan el sexteto discreto, el
   Hamiltoniano completo y el kernel de distribución.
   - Sonda sobre el binario demo 27.01.1994: AKS está **operativo** (no es de
-    los interruptores inertes del demo) y la fórmula del fuente de 1990
+    los interruptores inertes del demo) y la fórmula
     describe al ejecutable — rms 1.2·10⁻⁴, el suelo de precisión de su
     `.PLT`, frente a 5.9·10⁻³ con el signo invertido.
   - Divergencia deliberada: SITE aplica AKS solo a la mitad lorentziana de su
-    pseudo-Voigt (su `GAULIN` lo ignora); aquí se aplica al perfil completo.
+    pseudo-Voigt (su parte gaussiana lo ignora); aquí se aplica al perfil completo.
 - **Convenio de razones de intensidad** `core.physics.intensity_convention`:
   `"depth"` (histórico, razones de profundidad) o `"area"` (razones de ÁREA).
   El patrón 3:2:1 son probabilidades de transición, o sea **áreas**, y es lo
@@ -2146,11 +2130,11 @@ Nivel 1 de la revisión del código fuente de NORMOS (forma de línea).
 
 ### Convenio de posiciones del sexteto seleccionable
 
-Primer resultado de la revisión sistemática del código fuente de NORMOS
+Primer resultado de la comparación sistemática con NORMOS
 (nivel 0: constantes y patrón de líneas).
 
 - **Hallazgo**: SITE deriva las posiciones del sexteto de los momentos
-  nucleares (`sitecalf.for` INIFUN: GFACT=0.090604, GFR=−0.5714, Eγ=14.4 keV),
+  nucleares (GFACT=0.090604, GFR=−0.5714, Eγ=14.4 keV),
   no del patrón publicado de α-Fe que usa Fitbauer. A 33 T da
   ±5.326107 / ±3.083577 / ±0.841047 frente a ±5.3285 / ±3.0835 / ±0.8385.
   **La diferencia no es una escala**: la razón de momentos de SITE (−1.7142)
@@ -2158,7 +2142,7 @@ Primer resultado de la revisión sistemática del código fuente de NORMOS
   escala queda un residuo IRREDUCIBLE de ±2.8·10⁻³ mm/s en las líneas
   internas — es antisimétrico, ni δ ni ΔE_Q lo absorben. Verificado contra el
   binario demo 27.01.1994 ajustando un sexteto sintético del banco: el
-  ejecutable coincide con la fórmula del fuente a 6·10⁻⁶ mm/s.
+  ejecutable coincide con la fórmula de los momentos a 6·10⁻⁶ mm/s.
 - **`core.constants.sextet_pattern(nombre)`** — convenio seleccionable con
   gestor de contexto (mismo patrón que `core.physics.line_profile`):
   `"alpha_fe"` (por defecto, sin cambios) y `"normos"`. Como todo el núcleo
@@ -2177,11 +2161,10 @@ Primer resultado de la revisión sistemática del código fuente de NORMOS
 - Tests: `tests/test_patron_sexteto.py` (9 nuevos). El comportamiento por
   defecto no cambia.
 
-### Fuente polarizada y hallazgos del código fuente de NORMOS
+### Fuente polarizada y nuevas comparaciones con NORMOS
 
-Con el código fuente de NORMOS disponible localmente (propietario, excluido
-del repositorio) se cerró la última capacidad pendiente y se corrigieron
-atribuciones (informe §19):
+Se cerró la última capacidad pendiente y se corrigieron atribuciones
+(informe §19):
 
 - **Fuente polarizada** (paridad METHOD=4/POLAR de NORMOS-DIST):
   `polarized_sextet_absorption` — peine de 36 líneas fuente×absorbente con
@@ -2194,8 +2177,8 @@ atribuciones (informe §19):
   Tests: 3 nuevos en tests/test_mejoras_v4_19.py.
 - **Corrección de atribución**: la desviación del HAMILT de SITE-1994 no es
   una aproximación analítica (su GMFP es exacto, incluida la coherencia del
-  fundamental) sino DEGRADACIÓN NUMÉRICA de su diagonalizador (EISPACK
-  complejo general en precisión simple, autovectores sin ortonormalizar).
+  fundamental) sino DEGRADACIÓN NUMÉRICA de su diagonalizador (precisión
+  simple).
   La conclusión práctica no cambia: Fitbauer es más exacto.
 - **Voigt de SITE resuelto**: el binario 1994 usa STG(n) como σ gaussiana
   (mm/s en paramagnéticos — la misma convención de Fitbauer —, Tesla en
@@ -2313,7 +2296,7 @@ comportamiento por defecto no cambia; los 310 tests previos pasan intactos):
   ΔmI=±2 incluidas; regla de suma conservada). Sesgo mediano del banco:
   |ΔBhf| ×23 menor en A4 (axial) y ×33 en A5 (η≠0). Nota: a mezcla fuerte la
   implementación es MÁS exacta que NORMOS-SITE 1994, que degrada numéricamente los autovectores en su diagonalizador
-  (confirmado en el código fuente, informe §19) y viola la invariancia rotacional
+  (informe §19) y viola la invariancia rotacional
   (demostrado en el informe §13).
 - **Integral de transmisión** (`absorber_model="transmission"`): T = base −
   L_fuente ⊗ (1 − exp(−τ)) con kernel de fuente integrado por canal

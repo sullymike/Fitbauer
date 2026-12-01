@@ -1,7 +1,6 @@
-"""Nivel 8 de la revisión del fuente de NORMOS: Hamiltoniano completo.
+"""Nivel 8 de la comparación con NORMOS: Hamiltoniano completo.
 
-El GMFP de NORMOS (``sitegmfp.for``, Ruebenbauer–Birchall 1979) monta en
-``HMLTN``::
+El GMFP de NORMOS (Ruebenbauer–Birchall 1979) usa::
 
     H = −B·(S_z cosθ + S_x sinθcosφ + i S_y sinθsinφ)
         + A·(3S_z² − S(S+1) + η(S_x²−S_y²))          [solo si S > 1/2]
@@ -106,8 +105,7 @@ def test_limite_de_primer_orden_reproduce_3_2_1():
 def test_los_pesos_por_canal_equivalen_al_goldanskii_karyagin():
     """G11 de NORMOS ↔ int1 aquí.
 
-    NORMOS aplica el factor a la AMPLITUD tomando ``B=sqrt(|G|)``
-    (``sitecalf.for:874``), así que su G equivale al peso que aquí multiplica
+    NORMOS aplica el factor a la AMPLITUD (su raíz), así que su G equivale al peso que aquí multiplica
     la INTENSIDAD: duplicar int1 duplica el peso del canal q=±1.
     """
     _p, base, _w = full_hamiltonian_lines(33.0, 0.0, 0.0, int1=3.0, int2=2.0)

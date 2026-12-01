@@ -210,7 +210,7 @@ def test_sc_interferencia_formula_transversal():
         assert np.max(np.abs(ind - i_sc)) < 1e-10
 
 
-# ── Fuente polarizada (paridad METHOD=4 de NORMOS-DIST, con el fuente) ───────
+# ── Fuente polarizada (paridad METHOD=4 de NORMOS-DIST) ──────────────────────
 
 def test_polarizada_seleccion_helicidad_alineada():
     """Alineado (θs=θa=0): solo pares con Δm_i=Δm_j=±1 (8 de 36)."""

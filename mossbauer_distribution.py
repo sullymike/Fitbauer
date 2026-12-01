@@ -1525,9 +1525,8 @@ def edge_pileup_ratio(weights: np.ndarray) -> float:
 def edge_anchor_rows(n: int, beta: float) -> np.ndarray:
     """Filas de anclaje que fuerzan P→0 en los EXTREMOS de la malla.
 
-    Paridad con los ``BETA1``/``BETA2`` de NORMOS-DIST (``SMOOTH`` en
-    ``distauxl.for``), que los suma a las esquinas diagonales de su matriz de
-    suavizado ``λ·D₂ᵀD₂``. Aquí la regularización se resuelve en forma de raíz
+    Paridad con los ``BETA1``/``BETA2`` de NORMOS-DIST, que los suma a las
+    esquinas diagonales de su matriz de suavizado ``λ·D₂ᵀD₂``. Aquí la regularización se resuelve en forma de raíz
     cuadrada (filas apiladas), así que el equivalente son dos filas
     ``√β·e₀ᵀ`` y ``√β·e_{n−1}ᵀ``.
 
@@ -1680,8 +1679,7 @@ def distribution_goodness(
     modelos discretos y de distribución sobre el mismo espectro.
     Sin ``sigma`` solo se devuelven RMS y los diagnósticos de residuos.
 
-    ``hesse_ruebartsch`` es el parámetro que imprime NORMOS-DIST
-    (``distlstf.for``): Σ(y − y_teo)² / Σy en cuentas, es decir Σr²/Σσ² con
+    ``hesse_ruebartsch`` es el parámetro que imprime NORMOS-DIST: Σ(y − y_teo)² / Σy en cuentas, es decir Σr²/Σσ² con
     σ² = y de Poisson (así no depende de normalizar el espectro). Vale ≈ χ²/N:
     ≫ 1 indica sobre-suavizado y ≪ 1 que P sigue el ruido.
     """
@@ -2832,7 +2830,7 @@ def lecaer_weights(centers: np.ndarray, sigma: float) -> np.ndarray:
 
     simétrica, nula en q = 0 y de área 1 en toda la recta. Es la que usa
     NORMOS-DIST con ``DISTRI=4`` y ``METHOD=7`` (sextetes en campo, malla en
-    QUA = e²qQ/2 con signo, ``distcalf.for``), con la misma σ = √(STG² + DTQ²)
+    QUA = e²qQ/2 con signo), con la misma σ = √(STG² + DTQ²)
     que su Czjzek. Comprobado por Monte Carlo sobre tensores de Czjzek (σ es
     √(2/3) veces la desviación de las componentes). De área 1 en la malla.
     """

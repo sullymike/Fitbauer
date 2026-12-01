@@ -1,8 +1,7 @@
 """Convenio de posiciones del sexteto (NORMOS-SITE vs histórico de Fitbauer).
 
-SITE deriva las posiciones de los momentos nucleares (``sitecalf.for``
-INIFUN). Es el patrón por defecto de Fitbauer desde la v5.2.5. El histórico
-(hasta la v5.2.4) venía del simulador web del laboratorio y no tiene fuente
+SITE deriva las posiciones de los momentos nucleares. Es el patrón por defecto
+de Fitbauer desde la v5.2.5. El histórico (hasta la v5.2.4) venía del simulador web del laboratorio y no tiene fuente
 publicada; se conserva para reproducir sesiones y calibraciones antiguas. Los
 dos NO difieren en una simple escala.
 """
@@ -77,7 +76,7 @@ def test_factor_de_vmax_entre_patrones(gamma):
 
 
 def test_patron_normos_reproduce_el_binario():
-    """El patrón "normos" clava lo que hace el ejecutable, no solo el fuente."""
+    """El patrón "normos" clava lo que hace el ejecutable de NORMOS."""
     np.testing.assert_allclose(SEXTET_PATTERNS["normos"], SITE_MEDIDO_33T, atol=1e-5)
 
 

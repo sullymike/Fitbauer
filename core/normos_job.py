@@ -2,7 +2,7 @@
 
 Permite abrir en Fitbauer un fichero de trabajo de NORMOS y exportar el modelo
 de Fitbauer al mismo formato. **No ejecuta NORMOS ni lo distribuye**: solo lee
-y escribe su formato de texto, que no es propietario.
+y escribe su formato de texto.
 
 Formato del ``.JOB``::
 
@@ -20,12 +20,12 @@ Formato del ``.JOB``::
      NLINE(1)=6, ISO(1)=0.0, ...
      &END
 
-Las conversiones de convenio salen de la revisión del código fuente de NORMOS
+Las conversiones de convenio salen de la comparación con NORMOS
 (``validacion/informe/COBERTURA_NORMOS.md``) y son la parte delicada:
 
 * ``WID`` es la anchura de las líneas **3,4**; ``gamma1`` la de las **1,6**.
   Por eso ``gamma1 = WID·W13``, ``gamma2 = W23/W13``, ``gamma3 = 1/W13``.
-* ``D13``/``D23`` (o ``A13``/``A23`` en el fuente de 1990) son razones de
+* ``D13``/``D23`` (o ``A13``/``A23``) son razones de
   **ÁREA** y pasan tal cual a ``int1``/``int2`` con el convenio de
   intensidades por área, que la importación deja puesto.
 * ``DEP``/``ARE`` es el **área** del subespectro en mm/s; ``depth`` es la
@@ -50,13 +50,13 @@ from mossbauer_i18n import tr
 from core.params import COMPONENT_PARAM_SPECS, component_defaults
 
 #: Posición del bloque de cada subespectro dentro de la numeración global de
-#: NORMOS (``MBKG=5`` + ``MISP=8``, luego ``MXLP=15`` por subespectro).
+#: NORMOS (13 parámetros globales, luego 15 por subespectro).
 _BLOQUE_GLOBAL = 13
 _ANCHO_BLOQUE = 15
 
 #: Desplazamiento de cada parámetro dentro del bloque del subespectro
-#: (``PARVAL`` en ``sitecalf.for``). Los nombres alternativos son los del
-#: binario de 1994 (``DEP``/``D13``…) frente al fuente de 1990 (``ARE``/``A13``…).
+#: en NORMOS. Los nombres alternativos son los del
+#: binario de 1994 (``DEP``/``D13``…) frente a los antiguos (``ARE``/``A13``…).
 _OFFSET_SITE = {
     "WID": 1, "ARE": 2, "DEP": 2, "ISO": 3, "QUA": 4, "BHF": 5,
     "ETA": 6, "THE": 7, "PHI": 8,
@@ -99,7 +99,7 @@ def es_job_de_dist(param: dict) -> bool:
 
 
 #: ``METHOD`` de DIST → variable distribuida en Fitbauer. Ver la cabecera de
-#: ``distinif.for``: 1-5 son distribuciones de campo, 6-7 de cuadrupolo y 8 de
+#: : 1-5 son distribuciones de campo, 6-7 de cuadrupolo y 8 de
 #: desplazamiento isomérico.
 _VARIABLE_POR_METHOD = {
     1: "bhf", 2: "bhf", 3: "bhf", 4: "bhf", 5: "bhf",
@@ -171,10 +171,8 @@ def punto_de_doblado_normos(pfp: float) -> float:
     """Punto en el que NORMOS dobla de verdad, dado el que imprime.
 
     El ``.RES`` informa de un punto refinado y continuo —lo saca de una
-    parábola de mínimos cuadrados sobre 9 puntos del barrido de simetría,
-    ``normospr.for:1268``— pero el doblado **no** usa ese valor. La rutina
-    final (601-604, «gefaltetes Spektrum ohne Interpolation», Hoersten 1989)
-    lo TRUNCA a un canal entero y suma los canales a pares, a la misma
+    parábola de mínimos cuadrados sobre 9 puntos del barrido de simetría, pero el doblado **no** usa ese valor. Al
+    doblar lo TRUNCA a un canal entero y suma los canales a pares, a la misma
     distancia a cada lado de ese entero, sin interpolar.
 
     Los índices de cada par suman ``2·⌊PFP⌋+1``, así que el eje de
@@ -583,7 +581,7 @@ def _centro_desde_pfp(data: dict, avisos: list[str]) -> float | None:
     """Punto de doblado que declara el ``&DATA``, como METADATO.
 
     A propósito NO se mete en ``vars["center"]``: en NORMOS ``PFP`` es la
-    SEMILLA de la búsqueda, no el punto final. ``normospr.for`` la refina en
+    SEMILLA de la búsqueda, no el punto final. NORMOS la refina en
     dos ciclos y la cuantiza (:func:`punto_de_doblado_normos`), así que
     imponerla congelaría un valor que el propio NORMOS no usó — en varios de
     los trabajos reales el ``.RES`` acaba a más de un canal del ``PFP`` que
@@ -604,8 +602,7 @@ def job_to_distribution_state(text: str) -> dict:
 
     NORMOS-DIST describe la distribución como una MALLA de subespectros: el
     bloque tiene ``NSB`` puntos que arrancan en ``BHF``/``QUA``/``ISO`` y
-    avanzan con paso ``DTB``/``DTQ``/``DTI`` (``distcalf.for``: ``RH = BHF +
-    PP*DTB`` con ``PP = IP-1``). Aquí eso se traduce a los ``bmin``/``bmax``/
+    avanzan con paso ``DTB``/``DTQ``/``DTI`` (nodo k = ``BHF + (k−1)·DTB``). Aquí eso se traduce a los ``bmin``/``bmax``/
     ``nbins`` del panel de distribución.
 
     Los subespectros "cristalinos" (``NXLS``/``NXLL``) son los **componentes
@@ -626,7 +623,7 @@ def job_to_distribution_state(text: str) -> dict:
 
     # ── Bloque de distribución ──────────────────────────────────────────────
     # NBLK = mayor índice con NSB(i) > 0, y NSB(1) cae a NSUB si no se da
-    # (``distinif.for`` líneas 327-329).
+    #.
     nsb1 = int(_f(_idx(param, "NSB", 1), 0)) or int(_f(param.get("NSUB"), 0))
     nblk = max([i for i in range(1, 6)
                 if int(_f(_idx(param, "NSB", i), 0)) > 0] or [1])
@@ -656,7 +653,7 @@ def job_to_distribution_state(text: str) -> dict:
     lecaer = distri == 4 and method == 7
     if method in (5, 7) and not lecaer:
         # En METHOD=5/7 el fichero spline guarda los SUBESPECTROS (espectros
-        # de polvo de Blaes, ``distcalf.for``), no la distribución: P sigue
+        # de polvo de Blaes), no la distribución: P sigue
         # siendo la del DISTRI. Antes se importaba como forma «Fija».
         avisos.append(
             tr("normos.w_method_file", method=method))
@@ -681,7 +678,7 @@ def job_to_distribution_state(text: str) -> dict:
         forma = "Binomial" if conc > 0.0 else "Fija"
 
     # ── Malla ───────────────────────────────────────────────────────────────
-    # El paso por defecto de DTB es 1.0 (``distinif.for``: IF(DTB.LE.0)DTB=1).
+    # El paso por defecto de DTB es 1.0 (IF(DTB.LE.0)DTB=1).
     base = {"bhf": "BHF", "quad": "QUA", "delta": "ISO"}[variable]
     paso_clave = {"bhf": "DTB", "quad": "DTQ", "delta": "DTI"}[variable]
     inicio = _f(_idx(param, base, 1), 0.0)
@@ -703,8 +700,7 @@ def job_to_distribution_state(text: str) -> dict:
     # unidad de la variable distribuida.
     delta_slope = dti / paso if variable != "delta" else 0.0
     # OJO: en las distribuciones de CAMPO (METHOD 1-5) NORMOS solo aplica DTI.
-    # Sus bucles (``distcalf.for``) calculan «RH = BHF+PP*DTB; RI = ISO+PP*DTI»
-    # y NO tocan ΔEQ; DTQ solo entra en METHOD 6/7, donde la malla es de
+    # La malla avanza BHF e ISO y NO toca ΔEQ; DTQ solo entra en METHOD 6/7, donde la malla es de
     # cuadrupolo. Trasladar DTQ aquí metería una correlación que NORMOS nunca
     # aplicó — con DTQ=0.03 y 40 puntos, un ΔEQ que se movería > 1 mm/s.
     quad_slope = 0.0
@@ -738,7 +734,7 @@ def job_to_distribution_state(text: str) -> dict:
         avisos.append(tr("normos.w_lecaer_field"))
     if czjzek or lecaer:
         # En el Czjzek y el Le Caër, STG es su anchura (no la de IS); Fitbauer
-        # ajusta σ = √(STG² + DTQ²) (``distcalf.for``: misma compensación).
+        # ajusta σ = √(STG² + DTQ²) (misma compensación).
         stg = _f(_idx(param, "STG", 1), 0.0)
         sigma = float(np.hypot(stg, paso))
         avisos.append(tr("normos.w_lecaer" if lecaer else "normos.w_czjzek",
@@ -760,7 +756,7 @@ def job_to_distribution_state(text: str) -> dict:
             tr("normos.w_sti"))
 
     # ── Regularización ──────────────────────────────────────────────────────
-    # SMOOTH (``distauxl.for``) construye λ·D₂ᵀD₂ y SUMA BETA1/BETA2 a las dos
+    # NORMOS-DIST regulariza con λ·D₂ᵀD₂ y SUMA BETA1/BETA2 a las dos
     # esquinas diagonales: eso es exactamente el edge_anchor de Fitbauer. La λ
     # de NORMOS es ABSOLUTA y el α de Fitbauer va normalizado por λ_ref, así
     # que el valor no se traslada — la RAZÓN β/λ sí.
@@ -854,8 +850,7 @@ def job_to_distribution_state(text: str) -> dict:
         estado["quad_treatment"][str(idx)] = "1st_order"
 
         wix = _f(_idx(param, "WIX", i), gamma) or gamma
-        # DEX/ARX: área resonante en mm/s (``distinif.for``: «ARX is in mm/s
-        # resonant area»). El binario de 1994 la llama DEX, igual que renombró
+        # DEX/ARX: área resonante en mm/s. El binario de 1994 la llama DEX, igual que renombró
         # ARE→DEP en SITE.
         area = _f(_idx(param, "DEX", i) or _idx(param, "ARX", i), 0.05)
         estado["vars"][pref + "delta"] = _f(_idx(param, "ISX", i), 0.0)
@@ -899,7 +894,7 @@ def job_to_distribution_state(text: str) -> dict:
             tr("normos.w_beta_gui", anchor=f"{edge_anchor:g}"))
 
     # Claves que el usuario escribió pero que el namelist de DIST no acepta
-    # (``distname.for``): NORMOS las lee y las tira sin avisar.
+    #: NORMOS las lee y las tira sin avisar.
     ignoradas = sorted({re.sub(r"\(.*", "", k) for k in param}
                        & {"NLINE", "DEP", "DEPFIT", "W13", "W23", "W21",
                           "AKS", "PHS", "MIX", "IFTRAN", "WDS", "FSO"})

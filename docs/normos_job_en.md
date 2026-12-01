@@ -7,11 +7,11 @@ Module: `core/normos_job.py` (pure functions) · GUI: **File ▸ Other programs*
 ## What it is and why
 
 NORMOS (R. A. Brand, 1990-1994) is the program behind a large part of the
-published Mössbauer literature. It runs under DOS, it is proprietary and it is no
-longer maintained, yet many laboratories keep years of work stored as `.JOB` files.
+published Mössbauer literature. It was originally distributed free of charge with
+its source code and is written for MS-DOS; many laboratories keep years of work stored as `.JOB` files.
 
 Fitbauer reads and writes that format. It **does not run NORMOS and does not ship
-it**: it only speaks its text format, which is not proprietary.
+it**: it only speaks its text format.
 
 ---
 
@@ -145,8 +145,7 @@ as much as what was:
   Fitbauer σ is imported as the value of the «Czjzek σ» control, fixed if the
   `.JOB` has `STGFIT=.FALSE.`; the import warning gives the equivalent σ.
 - The width of the Gaussian (`DISTRI=2`) is not STG. According to the
-  WinNormos manual (§2.3.2) and the source (`distcalf.for`, `distlstf.for`), in
-  the Gaussian and in the Czjzek and Le Caër shapes NORMOS broadens STG
+  WinNormos manual (§2.3.2), in the Gaussian and in the Czjzek and Le Caër shapes NORMOS broadens STG
   with the step so that P is never narrower than a bin: the real σ, the one
   Fitbauer fits, is **√(STG² + DTB²)** (or DTQ, DTI). Checked on bank J1 (DTB =
   1 T): fitted σ 1.801/3.163/5.112 T against √(STG²+1) = 1.803/3.162/5.099 T.
@@ -156,8 +155,8 @@ as much as what was:
 - The `LAMDA` smoothing parameter. NORMOS's is absolute and Fitbauer's `alpha` is
   dimensionless, so there is no one-to-one conversion: set it with the L-curve. The
   `BETA/LAMDA` **ratio** IS preserved and becomes the edge anchor.
-- `DTQ` in field distributions. The `distcalf.for` loops for METHOD 1-5 compute
-  `RH = BHF+PP*DTB` and `RI = ISO+PP*DTI` and **do not touch ΔEQ**, so carrying it
+- `DTQ` in field distributions. With METHOD 1-5 NORMOS's grid steps
+  BHF and ISO but **does not touch ΔEQ**, so carrying it
   over would introduce a correlation NORMOS never applied.
 
 > **Watch out for inherited `.JOB` files.** The DIST format does not accept SITE

@@ -1,11 +1,10 @@
 # Cobertura de Fitbauer frente a NORMOS: inventario completo
 
-**2026-08-02.** Cierre de la revisión del código fuente Fortran de NORMOS
-(SITE + DIST, 1990) contra `core/`. A diferencia del banco de validación
+**2026-08-02.** Cierre de la comparación de `core/` con NORMOS
+(SITE + DIST). A diferencia del banco de validación
 —que compara RESULTADOS sobre espectros generados por el binario—, esto es un
-inventario de CAPACIDADES: se extrajo la lista completa de parámetros e
-interruptores de los namelist (`sitemdos.for`, `distmdos.for`) y se cruzó una
-por una con lo que hace Fitbauer.
+inventario de CAPACIDADES: se tomó la lista completa de parámetros e
+interruptores de sus namelist y se cruzó una por una con lo que hace Fitbauer.
 
 Veredicto por símbolo:
 
@@ -28,7 +27,7 @@ Veredicto por símbolo:
 | `BKG(2..5)` fondo polinómico hasta v⁴ | `slope curv curv3 curv4` | **=** |
 | `AKS` asimetría por interferencia | `line_asym` | **=** |
 | `VOIGT` + `WDLOR` | perfil Voigt | **+** el suyo es pseudo-Voigt (David 1986) |
-| `HAMILT` Hamiltoniano completo | `quad_treatment="hamiltonian"` | **+** LAPACK hermítico en doble precisión frente a EISPACK general en `REAL*4` |
+| `HAMILT` Hamiltoniano completo | `quad_treatment="hamiltonian"` | **+** diagonalización hermítica en doble precisión |
 | `ETA THE PHI` | `eta beta phi` | **=** |
 | `IFSC` + `BEX GAX` cristal único | `quad_treatment="hamiltonian_sc"` | **=** |
 | `IFGK` + `G11 G20 G21 G22` Goldanskii–Karyagin | `int1`/`int2` (pesos por canal q) | **=** su `B=√\|G\|` en la amplitud equivale a nuestro peso en la intensidad |
@@ -98,7 +97,7 @@ Veredicto por símbolo:
 
 | | NORMOS | Fitbauer |
 |---|---|---|
-| Diagonalización del Hamiltoniano | EISPACK complejo **general** en `REAL*4`, con `MACHEP=2⁻⁴⁷` (épsilon de doble precisión) e `IERR` nunca comprobado | LAPACK hermítico en doble; energías exactas a 1.8·10⁻¹⁵ |
+| Diagonalización del Hamiltoniano | diagonalizador complejo general en precisión simple | LAPACK hermítico en doble; energías exactas a 1.8·10⁻¹⁵ |
 | Kernel de la fuente (transmisión) | muestreo puntual de la Lorentziana | integrado por canal; rms del modelo 2.8·10⁻³ → 1.5·10⁻⁴ |
 | Perfil Voigt | pseudo-Voigt aproximado | Voigt exacto (`wofz`) |
 | Doblado subcanal | trunca a canal entero (desalinea ≤½ canal) | interpolación cúbica |
@@ -110,7 +109,7 @@ Veredicto por símbolo:
 Los dos huecos con sentido experimental —P(δ) y el modelo de Brand— quedaron
 CERRADOS el 2026-08-02; ver §8. El Czjzek analítico de `METHOD=6` se cerró el
 2026-10-14 (v5.2.1–5.2.2); ver §9. Lo que queda está desarrollado en
-**`PENDIENTE_NORMOS.md`**, con la referencia exacta del fuente, qué tocar en
+**`PENDIENTE_NORMOS.md`**, con lo que hace NORMOS, qué tocar en
 Fitbauer, cómo validarlo y si merece la pena. Resumen:
 
 1. ~~**`DISTRI=4` con `METHOD=7`** (Le Caër con campo)~~ — **cerrado el
@@ -140,15 +139,14 @@ Ninguna es un error; todas están cubiertas por un parámetro o documentadas.
 - **χ²**: NORMOS divide por los datos con DF = NP−1−NVAR.
 - **Punto de doblado**: `PFP` del `&DATA` es solo la SEMILLA de la búsqueda, no
   el punto final; NORMOS la refina en dos ciclos. Y el punto continuo que
-  imprime en el `.RES` tampoco es donde dobla: la rutina final
-  (`normospr.for:601-604`) lo TRUNCA y suma canales enteros, con el eje en
+  imprime en el `.RES` tampoco es donde dobla: la rutina final lo TRUNCA y suma canales enteros, con el eje en
   `⌊PFP⌋ + 0.5` (`core.normos_job.punto_de_doblado_normos`). Fitbauer sí
   interpola, así que su centro no tiene por qué coincidir.
 - **Malla de DIST**: los subespectros son `x_k = X + (k−1)·DTX`, `k = 1..NSB`,
   con `X`/`DTX` = `BHF`/`DTB`, `QUA`/`DTQ` o `ISO`/`DTI` según el `METHOD`.
   El origen y el paso son PARÁMETROS AJUSTABLES (`BHFFIT`, `DTBFIT`…), así que
   la malla del `.RES` no tiene por qué ser la del `.JOB`.
-- **`DTQ` en distribuciones de campo**: los bucles de `distcalf.for` para
+- **`DTQ` en distribuciones de campo**: los bucles de NORMOS para
   METHOD 1-5 calculan `RH = BHF+PP*DTB` y `RI = ISO+PP*DTI` y **no tocan ΔEQ**.
   Un `DTQ` escrito en un `.JOB` de campo no hace nada; solo entra en METHOD 6/7,
   donde la malla ya es de cuadrupolo. Trasladarlo metía una correlación
@@ -233,7 +231,7 @@ importados; el banco J/L ajusta con el CLI y su malla propia, así que sus
 cifras no cambian.
 
 **Le Caër con campo (2026-10-15).** `DISTRI=4` con `METHOD=7` también tiene su
-forma. En el fuente (`distcalf.for`) cada subespectro es un espectro de polvo de
+forma. En NORMOS cada subespectro es un espectro de polvo de
 Blaes (EFG aleatorio respecto al campo, solución exacta) leído de un fichero
 spline e indexado por QUA = e²qQ/2 con signo, y los pesos son
 

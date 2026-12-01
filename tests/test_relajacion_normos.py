@@ -3,7 +3,7 @@
 ``two_state_exchange_profile`` implementa el modelo estocástico de dos estados
 de Blume (Phys. Rev. 174, 351, 1968) en forma cerrada. NORMOS-SITE tiene el
 mismo modelo para la relajación de Ising (±B_hf); las poblaciones desiguales
-(su ``SPN = BHF/BSAT``: un campo externo que polariza los dos estados) son
+(su ``BHF/BSAT``: un campo externo que polariza los dos estados) son
 ``polarization`` / ``relax_polarization``.
 
 La referencia de estos tests es la propia ecuación de Blume resuelta
@@ -246,7 +246,7 @@ def test_las_replicas_heredan_los_convenios():
         ("area", "normos", "normos")
 
 
-# ── Campo externo BEXT (NORMOS-SITE: ``VL0 = AL·BEXT`` en ISIRLX) ───────────
+# ── Campo externo BEXT (como en NORMOS-SITE) ─────────────────────────────────
 def _sextete_bext(v, bhf, bext, k, pol, delta=0.1):
     from core.constants import active_sextet_pattern, BHF_DEFAULT_T
     from core.physics import two_state_sextet_absorption
