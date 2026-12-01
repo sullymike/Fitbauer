@@ -2,9 +2,10 @@
   title: "Fitbauer"
   abstract: >-
     Open-source desktop application to load, fold, simulate and fit 57Fe Mössbauer
-    spectra. Provides a maintained replacement for the legacy NORMOS program,
-    preserving compatibility with its data files and adding 2D distributions,
-    advanced regularization, Monte Carlo error estimation and batch fitting.
+    spectra. Validated against NORMOS and compatible with its job files; it also
+    imports models from WMOSS and WinNormos. It adds a guided fitting mode, fit
+    diagnostics, 2D distributions, advanced regularization, Monte Carlo error
+    estimation and batch fitting.
   message: "If you use this software, please cite it as below."
   type: software
   repository-code: "https://github.com/sullymike/Fitbauer"
