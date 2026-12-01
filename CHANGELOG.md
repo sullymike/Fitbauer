@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,
   documentación, informes de validación y este historial dejan de citar sus

@@ -12,7 +12,7 @@ import numpy as np
 
 # ── Metadatos de la aplicación ────────────────────────────────────────────────
 APP_NAME = "Fitbauer"
-APP_VERSION = "5.3.0"
+APP_VERSION = "6.0.0"
 #: Autores: fuente única para la cabecera, «Acerca de» y los informes.
 APP_AUTHORS: tuple[str, ...] = ("Jorge Sánchez Marcos", "Nieves Menéndez González")
 APP_AUTHOR = ", ".join(APP_AUTHORS)

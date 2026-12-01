@@ -11,16 +11,17 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-5.3.0-0e7490" alt="version 5.3.0">
+  <img src="https://img.shields.io/badge/version-6.0.0-0e7490" alt="version 6.0.0">
   <img src="https://img.shields.io/badge/validated%20against-NORMOS-2563eb" alt="validated against NORMOS">
-  <img src="https://img.shields.io/badge/tests-933%20passing-16a34a" alt="933 tests passing">
+  <img src="https://img.shields.io/badge/tests-1061%20passing-16a34a" alt="1061 tests passing">
   <img src="https://img.shields.io/badge/licence-Apache%202.0-64748b" alt="Apache 2.0">
 </p>
 
 Stable desktop application to load, fold, simulate and fit ⁵⁷Fe Mössbauer spectra.
 
-Current stable version: **v5.3.0**  
-Launch: `python fitbauer.py`  
+Current stable version: **v6.0.0** — [what's new](#whats-new-in-60)  
+**[⬇ Download](https://github.com/sullymike/Fitbauer/releases/latest)** — installers for Windows, Linux and macOS, no Python needed  
+From source: `python fitbauer.py`  
 Headless CLI fitting: `mossbauer_fit_cli.py` (discrete) · `fit_bhf_distribution_cli.py` (distributions)
 
 **Authors:** Jorge Sánchez Marcos · Nieves Menéndez González  
@@ -29,8 +30,40 @@ Website: [matelec.qfa.uam.es/en/fitbauer](https://matelec.qfa.uam.es/en/fitbauer
 
 ---
 
+## What's new in 6.0
+
+The largest update since the program started. Full details in the
+[release notes](RELEASE_NOTES_v6.0.0.md).
+
+- **Installs and updates itself.** Windows installer and portable `.exe`,
+  Linux AppImage and `.deb`, macOS `.dmg`. *Help › Check for updates* installs
+  the matching package.
+- **Guided mode** (*View › Guided mode*). Walks through a fit in six steps,
+  and each step explains what it did and why.
+- **Fit diagnostics.** A ✓ / ⚠ / ✗ indicator tells you whether a fit can be
+  trusted, with the threshold and what to do for each check.
+- **Better starting models.** Component detection compares alternative
+  interpretations by BIC, and *Auto-fit the residual* adds what is missing.
+- **Batch fitting, redesigned.** Step-by-step review, evolution plots against
+  temperature or any other metadata, warnings when the sample changes, PDF
+  report, and series of distributions.
+- **More control.** Locks to fix or release a component in one click,
+  per-component bounds, a fit history tree, and δ shown relative to α-Fe with
+  propagated calibration errors.
+- **Other programs.** *File › Other programs* imports WMOSS (`.po`) and
+  WinNormos (`.pxp`) models, next to NORMOS `.JOB` import and export.
+- **Menus organised by workflow:** File · Data · Model · Fit · Results · Tools
+  · View · Help.
+
+<p align="center">
+  <img src="docs/manual_en/img/gui_series_evolution.png" alt="Batch fit window: evolution of the fitted parameters with temperature" width="900">
+</p>
+
+---
+
 ## Contents
 
+- [What's new in 6.0](#whats-new-in-60)
 - [Fitbauer and NORMOS](#fitbauer-and-normos) — why it exists, and how it was validated against the original program
 - [Features](#features)
 - [Screenshots](#screenshots)
@@ -198,11 +231,14 @@ what remains, with what to touch and how to validate it, is in
 - Relaxation models: phenomenological, Blume–Tjon two-state, Néel–Arrhenius with lognormal size distribution.
 - Parameter limits fully configurable through the GUI (Model → Parameter limits…).
 - Interactive Matplotlib figure with semi-manual minimum editor.
-- Batch fitting across a series of files with warm-start.
+- **Guided mode** for newcomers, and a **fit diagnostics** panel (✓ / ⚠ / ✗) that explains every warning.
+- **Component detection by model comparison** (BIC) and auto-fit of the residual.
+- **Batch fitting** of discrete models and distributions: step-by-step review, evolution plots, PDF report.
+- Import models from **NORMOS** (`.JOB`, also export), **WMOSS** (`.po`) and **WinNormos** (`.pxp`).
 - Fit export as TSV with **per-component subspectra** and an informative header.
 - Markdown/PDF reports: full report and condensed short report.
 - Complete JSON session save/load; persistent settings across restarts.
-- Update checking and one-click download from GitHub Releases.
+- Ready-to-run packages for Windows, Linux and macOS that update themselves.
 - Interface and integrated help in **English**, Spanish, French, German, Portuguese, Russian, Japanese and Chinese.
 
 ---

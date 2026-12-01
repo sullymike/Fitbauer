@@ -11,16 +11,17 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versi%C3%B3n-5.3.0-0e7490" alt="versión 5.3.0">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-6.0.0-0e7490" alt="versión 6.0.0">
   <img src="https://img.shields.io/badge/validado%20frente%20a-NORMOS-2563eb" alt="validado frente a NORMOS">
-  <img src="https://img.shields.io/badge/tests-933%20en%20verde-16a34a" alt="933 tests en verde">
+  <img src="https://img.shields.io/badge/tests-1061%20en%20verde-16a34a" alt="1061 tests en verde">
   <img src="https://img.shields.io/badge/licencia-Apache%202.0-64748b" alt="Apache 2.0">
 </p>
 
 Programa de escritorio estable para cargar, doblar, simular y ajustar espectros Mössbauer de Fe-57.
 
-Versión estable actual: **v5.3.0**  
-Arranque: `python fitbauer.py`  
+Versión estable actual: **v6.0.0** — [novedades](#novedades-de-la-60)  
+**[⬇ Descargar](https://github.com/sullymike/Fitbauer/releases/latest)** — instaladores para Windows, Linux y macOS, sin Python  
+Desde el código: `python fitbauer.py`  
 Ajuste por línea de comandos (headless): `mossbauer_fit_cli.py` (discreto) · `fit_bhf_distribution_cli.py` (distribuciones)
 
 **Autores:** Jorge Sánchez Marcos · Nieves Menéndez González  
@@ -29,8 +30,42 @@ Web: [matelec.qfa.uam.es/es/fitbauer](https://matelec.qfa.uam.es/es/fitbauer/) �
 
 ---
 
+## Novedades de la 6.0
+
+La actualización más grande desde que empezó el programa. Todo el detalle en
+las [notas de la versión](RELEASE_NOTES_v6.0.0_ES.md).
+
+- **Se instala y se actualiza solo.** Instalador y `.exe` portable para
+  Windows, AppImage y `.deb` para Linux, `.dmg` para macOS. *Ayuda › Buscar
+  actualizaciones* instala el paquete equivalente.
+- **Modo guiado** (*Vista › Modo guiado*). Acompaña un ajuste en seis pasos, y
+  cada paso explica qué hizo y por qué.
+- **Diagnóstico del ajuste.** Un indicador ✓ / ⚠ / ✗ dice si el ajuste es
+  fiable, con el umbral y qué hacer en cada comprobación.
+- **Mejores modelos de partida.** La detección de componentes compara
+  interpretaciones alternativas por BIC, y *Autoajustar el residuo* añade lo
+  que falta.
+- **Ajuste en serie, rehecho.** Revisión paso a paso, gráficas de evolución
+  frente a la temperatura o cualquier otro metadato, avisos cuando la muestra
+  cambia, informe PDF y series de distribuciones.
+- **Más control.** Candados para fijar o liberar una componente de un clic,
+  cotas por componente, historial de ajustes en árbol, y δ respecto al α-Fe
+  con el error de la calibración propagado.
+- **Otros programas.** *Archivo › Otros programas* importa modelos de WMOSS
+  (`.po`) y WinNormos (`.pxp`), junto a importar y exportar los `.JOB` de
+  NORMOS.
+- **Menús por pasos del trabajo:** Archivo · Datos · Modelo · Ajuste ·
+  Resultados · Herramientas · Vista · Ayuda.
+
+<p align="center">
+  <img src="docs/manual/img/gui_series_evolution.png" alt="Ventana del ajuste en serie: evolución de los parámetros con la temperatura" width="900">
+</p>
+
+---
+
 ## Contenido
 
+- [Novedades de la 6.0](#novedades-de-la-60)
 - [Fitbauer y NORMOS](#fitbauer-y-normos) — por qué existe y cómo se ha validado contra el programa original
 - [Funciones principales](#funciones-principales)
 - [Capturas del programa](#capturas-del-programa)
@@ -201,11 +236,14 @@ lo pendiente, con qué habría que tocar y cómo validarlo, en
 - Modelos de relajación: fenomenológico, Blume–Tjon dos estados, Néel–Arrhenius con distribución lognormal de tamaños.
 - Límites de parámetros configurables desde la GUI (Modelo → Límites de parámetros…).
 - Figura Matplotlib interactiva con editor semi-manual de mínimos.
-- Ajuste en serie (batch) con warm-start.
+- **Modo guiado** para quien empieza, y **diagnóstico del ajuste** (✓ / ⚠ / ✗) que explica cada aviso.
+- **Detección de componentes comparando modelos** (BIC) y autoajuste del residuo.
+- **Ajuste en serie** de modelos discretos y de distribuciones: revisión paso a paso, gráficas de evolución, informe PDF.
+- Importar modelos de **NORMOS** (`.JOB`, también exportar), **WMOSS** (`.po`) y **WinNormos** (`.pxp`).
 - Exportación del ajuste como TSV con **subespectros por componente** y cabecera informativa.
 - Informes Markdown/PDF: informe completo e informe reducido.
 - Guardado/carga de sesión JSON completa; ajustes persistentes entre arranques.
-- Comprobación de actualizaciones y descarga desde GitHub Releases.
+- Paquetes listos para usar en Windows, Linux y macOS que se actualizan solos.
 - Interfaz y ayuda integrada en **inglés**, español, francés, alemán, portugués, ruso, japonés y chino.
 
 ---
