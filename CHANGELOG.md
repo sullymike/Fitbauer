@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **README (EN/ES): comparación con NORMOS más suave.** La tabla «Lo que
+  Fitbauer hace y NORMOS no» pasa a una lista de lo que añade Fitbauer, sin
+  columna de NORMOS; la precisión se cuenta sin referirse a su código, y la
+  presentación de NORMOS dice que se distribuía gratis y con su fuente.
+
 - **Importar modelos de WMOSS (`.po`) y de WinNormos (`.pxp`).** Nuevo
   submenú *Archivo › Otros programas*, que reúne también importar y exportar
   los `.JOB` de NORMOS (antes en *Herramientas › NORMOS (.JOB)*): todos los

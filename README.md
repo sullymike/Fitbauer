@@ -47,8 +47,8 @@ Website: [matelec.qfa.uam.es/en/fitbauer](https://matelec.qfa.uam.es/en/fitbauer
 ## Fitbauer and NORMOS
 
 NORMOS (R. A. Brand, 1990-1994) is the program behind a large part of the
-published Mössbauer literature. It runs under DOS, it is proprietary and it is
-no longer maintained. Fitbauer exists so that this body of work —and those
+published Mössbauer literature; it was originally distributed free of charge
+with its source code, and it is written for MS-DOS. Fitbauer exists so that this body of work —and those
 files— can **keep being used** from a current, open, cross-platform program.
 
 That demands two things: producing the same numbers as NORMOS, and speaking its
@@ -137,31 +137,23 @@ data and are not distributed; the synthetic bank and the reports are in
 Fitbauer **does not run NORMOS and does not ship it**: it only speaks its text
 format, which is not proprietary.
 
-### What Fitbauer does that NORMOS does not
+### What Fitbauer adds
 
-| | NORMOS | Fitbauer |
-|---|---|---|
-| **2D distributions** | — | P(BHF,ΔEQ), P(IS,ΔEQ), P(BHF,IS), as a histogram or as bivariate Gaussians (VBF) |
-| **Regularizers** | Tikhonov and maximum entropy | plus **total variation** (edge-preserving) |
-| **Choosing α** | by hand | L-curve with automatic elbow and click-to-pick |
-| **P(IS)** | singlet kernel | singlet, doublet or sextet kernel |
-| **Distribution shapes** | histogram, Gaussian, binomial | plus multi-Gaussian VBF (Rancourt–Ping) |
-| **Errors** | covariance matrix | plus Monte Carlo bootstrap and asymmetric profile-likelihood intervals |
-| **Minimum search** | single start | multi-start and automatic global escalation (differential evolution) |
-| **Series of spectra** | one file at a time | **sequential batch fitting** with warm start |
-| **Superparamagnetism** | — | Néel–Arrhenius with lognormal size distribution and **global multi-temperature fit** |
-| **Voigt profile** | approximate pseudo-Voigt | exact Voigt |
-| **Diagnostics** | χ² | plus residual tests (lag-1, runs), correlations (also of P with Γ, δ…) and insufficient-grid warning |
-| **Outputs** | text | Markdown/PDF reports, TSV with subspectra and complete JSON session |
-| **Headless use** | — | CLI for discrete and distribution fits |
-| **Platform** | DOS | Windows, macOS and Linux |
-| **Languages** | English | 8 languages, with integrated help |
-| **Licence** | proprietary | Apache 2.0, open source |
+- **2D distributions**: P(BHF,ΔEQ), P(IS,ΔEQ), P(BHF,IS), as a histogram or as bivariate Gaussians (VBF).
+- **Regularizers**: Tikhonov, maximum entropy and **total variation** (edge-preserving); α from the L-curve, with automatic elbow and click-to-pick.
+- **Distribution shapes**: histogram, Gaussian, binomial and multi-Gaussian VBF (Rancourt–Ping); P(IS) with a singlet, doublet or sextet kernel.
+- **Uncertainties**: covariance matrix, Monte Carlo bootstrap and asymmetric profile-likelihood intervals.
+- **Minimum search**: multi-start and automatic global escalation (differential evolution).
+- **Series of spectra**: **sequential batch fitting** with warm start, each fit shown and checked.
+- **Superparamagnetism**: Néel–Arrhenius with a lognormal size distribution and a **global multi-temperature fit**.
+- **Diagnostics**: residual tests (lag-1, runs), correlations (also of P with Γ, δ…) and an insufficient-grid warning.
+- **Outputs**: Markdown/PDF reports, TSV with subspectra and a complete JSON session; a CLI for discrete and distribution fits.
+- **Everywhere**: Windows, macOS and Linux, 8 languages with integrated help, Apache 2.0 licence.
 
-Several parts of the calculation are also measurably more accurate: Hamiltonian
-diagonalisation in double precision (Hermitian LAPACK versus general EISPACK in
-`REAL*4`), a source kernel integrated over each channel instead of sampled, and
-cubic interpolation when folding instead of truncating to a whole channel.
+Some calculations are done exactly rather than approximated: Voigt lines from
+the Faddeeva function, the hyperfine Hamiltonian diagonalised in double
+precision with a Hermitian solver, a source kernel integrated over each channel,
+and cubic interpolation when folding.
 
 ### What it still does not do
 
@@ -184,8 +176,7 @@ knowing:
   carried over**: NORMOS's is absolute and Fitbauer's is dimensionless, so it has
   to be set with the L-curve.
 
-The complete inventory, capability by capability and with the exact NORMOS source
-reference, is in
+The complete inventory, capability by capability, is in
 [`validacion/informe/COVERAGE_NORMOS_EN.md`](validacion/informe/COVERAGE_NORMOS_EN.md);
 what remains, with what to touch and how to validate it, is in
 [`PENDING_NORMOS_EN.md`](validacion/informe/PENDING_NORMOS_EN.md).

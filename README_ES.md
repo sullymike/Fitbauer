@@ -47,8 +47,8 @@ Web: [matelec.qfa.uam.es/es/fitbauer](https://matelec.qfa.uam.es/es/fitbauer/) �
 ## Fitbauer y NORMOS
 
 NORMOS (R. A. Brand, 1990-1994) es el programa con el que se ha analizado buena
-parte de la bibliografía Mössbauer publicada. Corre bajo DOS, es propietario y
-ya no se mantiene. Fitbauer nace para poder **seguir trabajando con esos
+parte de la bibliografía Mössbauer publicada; al principio se distribuía gratis
+y con su código fuente, y está escrito para MS-DOS. Fitbauer nace para poder **seguir trabajando con esos
 análisis** —y con esos ficheros— desde un programa actual, abierto y
 multiplataforma.
 
@@ -141,31 +141,23 @@ están en [`validacion/informe/`](validacion/informe/).
 Fitbauer **no ejecuta NORMOS ni lo distribuye**: solo habla su formato de texto,
 que no es propietario.
 
-### Lo que Fitbauer hace y NORMOS no
+### Lo que añade Fitbauer
 
-| | NORMOS | Fitbauer |
-|---|---|---|
-| **Distribuciones 2D** | — | P(BHF,ΔEQ), P(IS,ΔEQ), P(BHF,IS), como histograma o como gaussianas bivariantes (VBF) |
-| **Regularizadores** | Tikhonov y máxima entropía | además **variación total** (preserva bordes) |
-| **Elección de α** | a mano | L-curve con codo automático y elección con un clic |
-| **P(IS)** | núcleo de singletes | núcleo de singlete, doblete o sexteto |
-| **Formas de distribución** | histograma, gaussiana, binomial | además VBF multigaussiano (Rancourt–Ping) |
-| **Errores** | matriz de covarianza | además bootstrap Monte Carlo e intervalos asimétricos por verosimilitud perfilada |
-| **Búsqueda del mínimo** | un arranque | multiarranque y escalado global (evolución diferencial) automático |
-| **Series de espectros** | un fichero cada vez | **ajuste secuencial en serie** con arranque en caliente |
-| **Superparamagnetismo** | — | Néel–Arrhenius con distribución lognormal de tamaños y **ajuste global multitemperatura** |
-| **Perfil Voigt** | pseudo-Voigt aproximado | Voigt exacto |
-| **Diagnóstico** | χ² | además residuos (lag-1, rachas), correlaciones (también de P con Γ, δ…) y aviso de malla insuficiente |
-| **Salidas** | texto | informes Markdown/PDF, TSV con subespectros y sesión JSON completa |
-| **Uso sin interfaz** | — | CLI para ajuste discreto y de distribuciones |
-| **Plataforma** | DOS | Windows, macOS y Linux |
-| **Idiomas** | inglés | 8 idiomas, con ayuda integrada |
-| **Licencia** | propietario | Apache 2.0, código abierto |
+- **Distribuciones 2D**: P(BHF,ΔEQ), P(IS,ΔEQ), P(BHF,IS), como histograma o como gaussianas bivariantes (VBF).
+- **Regularizadores**: Tikhonov, máxima entropía y **variación total** (preserva bordes); α con la L-curve, con codo automático y elección con un clic.
+- **Formas de distribución**: histograma, gaussiana, binomial y VBF multigaussiano (Rancourt–Ping); P(IS) con núcleo de singlete, doblete o sexteto.
+- **Incertidumbres**: matriz de covarianza, bootstrap Monte Carlo e intervalos asimétricos por verosimilitud perfilada.
+- **Búsqueda del mínimo**: multiarranque y escalado global (evolución diferencial) automático.
+- **Series de espectros**: **ajuste secuencial en serie** con arranque en caliente, viendo y comprobando cada ajuste.
+- **Superparamagnetismo**: Néel–Arrhenius con distribución lognormal de tamaños y **ajuste global multitemperatura**.
+- **Diagnóstico**: tests de residuos (lag-1, rachas), correlaciones (también de P con Γ, δ…) y aviso de malla insuficiente.
+- **Salidas**: informes Markdown/PDF, TSV con subespectros y sesión JSON completa; CLI para ajuste discreto y de distribuciones.
+- **En cualquier sitio**: Windows, macOS y Linux, 8 idiomas con ayuda integrada, licencia Apache 2.0.
 
-Además, en varios puntos el cálculo es medibleme­nte más preciso: diagonalización
-del Hamiltoniano en doble precisión (LAPACK hermítico frente a EISPACK general
-en `REAL*4`), kernel de la fuente integrado por canal en vez de muestreado, e
-interpolación cúbica al doblar en vez de truncar a canal entero.
+Algunos cálculos se hacen de forma exacta en vez de aproximada: líneas de Voigt
+con la función de Faddeeva, Hamiltoniano hiperfino diagonalizado en doble
+precisión con un resolvedor hermítico, kernel de la fuente integrado por canal
+e interpolación cúbica al doblar.
 
 ### Lo que todavía no hace
 
@@ -187,8 +179,7 @@ conviene saberlo:
   se traslada**: el de NORMOS es absoluto y el de Fitbauer adimensional, así que
   hay que fijarlo con la L-curve.
 
-El inventario completo, capacidad por capacidad y con la referencia exacta del
-código de NORMOS, está en
+El inventario completo, capacidad por capacidad, está en
 [`validacion/informe/COBERTURA_NORMOS.md`](validacion/informe/COBERTURA_NORMOS.md);
 lo pendiente, con qué habría que tocar y cómo validarlo, en
 [`PENDIENTE_NORMOS.md`](validacion/informe/PENDIENTE_NORMOS.md).
