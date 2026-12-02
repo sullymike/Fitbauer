@@ -159,7 +159,7 @@ def test_normos_fold_point_only_if_plausible(tmp_path):
             assert s.spectrum.center == expected
 
 
-def _doublet_fit(depths, start_depth, soft=True, strategy=None):
+def _doublet_fit(depths, start_depth, soft=True, strategy=None, no_soft=False):
     """Ajusta un espectro sintético de dobletes (sin ruido salvo uno leve)."""
     import dataclasses
     from core.fit_engine import fit_discrete, model_from_values
@@ -184,6 +184,8 @@ def _doublet_fit(depths, start_depth, soft=True, strategy=None):
     st = dataclasses.replace(st, y_data=y, values=values)
     if strategy:
         st = dataclasses.replace(st, fit_strategy=strategy)
+    if no_soft:    # sin cotas blandas: la dura (1) desde el principio
+        st = dataclasses.replace(st, soft_bounds={})
     if not soft:   # como antes: cota dura 0.30 y sin cotas blandas
         st = dataclasses.replace(st, soft_bounds={}, bounds={
             **st.bounds, **{f"s{i}_depth": (0.0, 0.30) for i in range(1, n + 1)}})
@@ -232,3 +234,27 @@ def test_resolve_moved_session_spectrum(tmp_path):
     assert resolve_session_spectrum(str(tmp_path / "cal.adt"), sess) == tmp_path / "cal.adt"
     assert resolve_session_spectrum("/otro/nada.adt", sess) is None
     assert resolve_session_spectrum(None, sess) is None
+
+
+
+def test_sin_cotas_blandas_desde_el_modelo():
+    """``soft_bounds: false`` (plantilla, sesión o --no-soft-bounds): el ajuste
+    usa directamente la cota dura y no hay nada que soltar."""
+    from core.session import ModelState
+    kw = dict(velocity=np.linspace(-4, 4, 64), y_data=np.ones(64),
+              sigma_data=np.full(64, 0.01), counts=None, norm_factor=1.0)
+    ms = ModelState.defaults(1)
+    ms.sextet_enabled[1] = True
+    assert "s1_depth" in ms.build_fit_state(**kw).soft_bounds
+    ms2 = ModelState.defaults(1)
+    ms2.apply_template({**ms.to_model_state_dict(), "soft_bounds": False})
+    assert ms2.soft_bounds is False
+    assert ms2.to_model_state_dict()["soft_bounds"] is False
+    assert ms2.build_fit_state(**kw).soft_bounds == {}
+
+
+def test_doblete_profundo_sin_cotas_blandas_no_suelta_nada():
+    con = _doublet_fit([0.40], start_depth=0.10, strategy="local")
+    sin = _doublet_fit([0.40], start_depth=0.10, strategy="local", no_soft=True)
+    assert con.bound_releases == ["s1_depth"] and sin.bound_releases == []
+    assert abs(sin.values["s1_depth"] - con.values["s1_depth"]) < 1e-3

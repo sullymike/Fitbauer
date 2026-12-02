@@ -165,7 +165,8 @@ randomly displaced starts and no automatic global pass (the window's *Local*
 strategy). If a parameter ends up at its soft bound (depth, at 0.30), it is
 refitted from that solution with the hard bound: that is not another start, so it
 does not count in `n_starts`; it is listed in `bound_releases` (the parameters,
-and their number in `stats`); `--strategy explore`, the multistart. Without the flag the template
+and their number in `stats`). `--no-soft-bounds` (or `"soft_bounds": false` in the
+template) turns the soft bounds off: the hard bound from the start; `--strategy explore`, the multistart. Without the flag the template
 decides (`fit_strategy`), and `explore` if it does not say.
 
 ---

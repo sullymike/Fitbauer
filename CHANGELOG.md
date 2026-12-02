@@ -20,6 +20,16 @@
   comprobaciones de arranque y de mínimos múltiples. Los valores ajustados no
   cambian. La ayuda de `--strategy local` lo explica.
 
+- **Cotas blandas, opcionales.** `ModelState.soft_bounds` (por defecto `True`,
+  como siempre) se lee y se guarda en la plantilla y la sesión
+  (`"soft_bounds": false`); el CLI tiene `--no-soft-bounds` y la GUI una casilla
+  en *Ajuste › Opciones avanzadas de ajuste › Búsqueda del mínimo*, que va con la sesión y no como preferencia, porque cambia el
+  ajuste. Sin ellas el ajuste usa la cota dura desde el principio (profundidad
+  hasta 1). Antes la única vía era dar `bounds_user` iguales a las duras. Textos
+  en los 8 idiomas; tests en `test_spectrum_loading`, `test_cli_fit` y
+  `test_gui_state`. El valor 0.30 no cambia: se puso por el banco NORMOS
+  (D1_n05), no por el modo guiado, y antes de tocarlo hay que medirlo.
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

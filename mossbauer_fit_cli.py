@@ -95,6 +95,8 @@ def _apply_model_overrides(session_engine, overrides: dict | None) -> None:
     strategy = overrides.get("fit_strategy")
     if strategy:
         model.fit_strategy = str(strategy)
+    if overrides.get("no_soft_bounds"):
+        model.soft_bounds = False
 
 
 def _new_session(state: dict, instrument: str | None, instruments_dir: Path | None,
@@ -350,6 +352,11 @@ def _build_parser() -> argparse.ArgumentParser:
                         "y se anota en bound_releases, no como otro arranque. "
                         "'explore': multiarranque. Sin la bandera manda la "
                         "plantilla (fit_strategy) y, si no lo dice, 'explore'.")
+    p.add_argument("--no-soft-bounds", action="store_true",
+                   help="Sin cotas blandas: el ajuste usa desde el principio las "
+                        "cotas duras (profundidad hasta 1, en vez de trabajar en "
+                        "0–0.30 y soltarla si se queda pegada). Igual que "
+                        "\"soft_bounds\": false en la plantilla.")
     p.add_argument("--export-job", type=Path, default=None, metavar="FICHERO",
                    help="Escribe el modelo ajustado como fichero .JOB de "
                         "NORMOS-SITE (para comparar en NORMOS o compartir la "
@@ -459,7 +466,8 @@ def _overrides_from_args(args) -> dict:
             "reverse_velocity": args.reverse_velocity,
             "line_asym": args.line_asym,
             "src_frac": args.src_frac,
-            "fit_strategy": args.fit_strategy}
+            "fit_strategy": args.fit_strategy,
+            "no_soft_bounds": args.no_soft_bounds}
 
 
 def _run(args) -> int:

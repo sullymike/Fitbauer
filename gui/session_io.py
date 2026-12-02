@@ -312,6 +312,8 @@ class SessionIOMixin:
                 self.wide_delta = bool(state["wide_delta"])
             if "auto_global" in state:
                 self.auto_global = bool(state["auto_global"])
+            # Sin dato (sesiones anteriores): con cotas blandas, como siempre.
+            self.soft_bounds = bool(state.get("soft_bounds", True))
             # Estrategia de ajuste y paso máximo (sin dato: local, la de defecto).
             combo = getattr(self, "strategy_combo", None)
             if combo is not None:
@@ -442,6 +444,7 @@ class SessionIOMixin:
                 ("act_add_sharp", self.dist_use_sharp),
                 ("act_wide_delta", getattr(self, "wide_delta", False)),
                 ("act_auto_global", getattr(self, "auto_global", True)),
+                ("act_soft_bounds", getattr(self, "soft_bounds", True)),
             ):
                 a = getattr(self, attr, None)
                 if a is not None:

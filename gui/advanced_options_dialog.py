@@ -56,6 +56,7 @@ class AdvancedOptionsDialog(QtWidgets.QDialog):
              tr("adv.desc.multistart")),
             ("check", None, getattr(w, "act_global_opt", None), tr("adv.desc.global_opt")),
             ("check", None, getattr(w, "act_auto_global", None), tr("adv.desc.auto_global")),
+            ("check", None, getattr(w, "act_soft_bounds", None), tr("adv.desc.soft_bounds")),
         ])
         conv = []
         for kind, title_key, tip_key in (

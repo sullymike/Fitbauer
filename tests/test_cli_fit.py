@@ -94,3 +94,14 @@ def test_strategy_local_desde_la_linea_de_comandos(tmp_path):
         assert rc == 0
         data = json.loads(out.read_text(encoding="utf-8"))
         assert data["model_state"]["fit_strategy"] == esperado
+
+
+def test_no_soft_bounds_desde_la_linea_de_comandos(tmp_path):
+    template = _make_alpha_fe_template(tmp_path)
+    spec = DATA / "hierro_metalico_alphaFe.adt"
+    for flag, esperado in ((["--no-soft-bounds"], False), ([], True)):
+        out = tmp_path / f"r_{esperado}.json"
+        assert main(["--template", str(template), "--spectrum", str(spec),
+                     "--out", str(out), "--quiet", *flag]) == 0
+        data = json.loads(out.read_text(encoding="utf-8"))
+        assert data["model_state"]["soft_bounds"] is esperado

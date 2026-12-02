@@ -1169,6 +1169,7 @@ class ModelWorkflowMixin:
             channel_sub=getattr(self, "channel_sub", 1),
             wide_delta=getattr(self, "wide_delta", False),
             auto_global=getattr(self, "auto_global", True),
+            soft_bounds=getattr(self, "soft_bounds", True),
             fit_strategy=self._fit_strategy(),
             max_step_frac=self._max_step_frac(),
             sextet_pattern=getattr(self, "sextet_pattern", "normos"),

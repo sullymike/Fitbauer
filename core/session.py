@@ -125,6 +125,10 @@ class ModelState:
     # ~40 % de fallos del multistart local en multisitio solapado y una
     # recuperación del 100 % con la pasada DE.
     auto_global: bool = True
+    #: Cotas BLANDAS (``COMPONENT_SOFT_BOUNDS``: profundidad 0–0.30, que se
+    #: suelta hasta la dura si un parámetro acaba pegado). ``False`` = el
+    #: ajuste usa directamente las cotas duras.
+    soft_bounds: bool = True
     #: "explore" (multiarranque, por defecto) o "local" (un único ajuste).
     fit_strategy: str = "explore"
     #: Paso máximo por iteración en local (fracción del rango; 0 = sin límite).
@@ -211,7 +215,7 @@ class ModelState:
                 self.quad_treatment[int(k)] = v
         for flag in ("fit_velocity", "fit_center", "fit_sigma",
                      "propagate_calib", "global_opt", "wide_delta",
-                     "auto_global"):
+                     "auto_global", "soft_bounds"):
             if flag in state:
                 setattr(self, flag, bool(state[flag]))
         if "multistart_n" in state:
@@ -320,6 +324,8 @@ class ModelState:
             if n > 0:
                 from core.folding import fold_center_window
                 bounds["center"] = fold_center_window(n, drive_form=self.drive_form)
+        if not self.soft_bounds:
+            soft_bounds = {}
         return FitState(
             velocity=velocity, y_data=y_data, sigma_data=sigma_data,
             values=values, fixed=fixed, bounds=bounds, soft_bounds=soft_bounds,
@@ -388,6 +394,7 @@ class ModelState:
             "channel_sub": self.channel_sub,
             "wide_delta": self.wide_delta,
             "auto_global": self.auto_global,
+            "soft_bounds": bool(self.soft_bounds),
             "fit_strategy": self.fit_strategy,
             "max_step_frac": float(self.max_step_frac),
             "n_components": self.n_components,

@@ -85,3 +85,14 @@ def test_runtime_result_state_groups_results_and_clears():
     assert runtime.fit_result is None
     assert runtime.distribution_result is None
     assert runtime.error_source == "covarianza (1σ)"
+
+
+def test_fit_options_soft_bounds_viaja_con_la_sesion():
+    from core.session import ModelState
+    assert FitOptionsState.from_model_state({}).soft_bounds is True   # sesiones antiguas
+    fo = FitOptionsState.from_model_state({"soft_bounds": False})
+    assert fo.soft_bounds is False
+    assert fo.to_model_state_fragment()["soft_bounds"] is False
+    ms = ModelState.defaults(1)
+    fo.apply_to_model_state(ms)
+    assert ms.soft_bounds is False

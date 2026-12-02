@@ -478,6 +478,15 @@ class MenuBuilderMixin:
         self.act_auto_global.toggled.connect(
             lambda b: (setattr(self, "auto_global", bool(b)), self._save_settings()))
         adv_menu.addAction(self.act_auto_global)
+        # Cotas blandas (profundidad 0–0.30 que se suelta si se queda pegada).
+        # Va con la sesión, no es preferencia: cambia el ajuste.
+        self.act_soft_bounds = QtGui.QAction(
+            tr("options.soft_bounds", default="Cotas blandas (profundidad ≤ 0.30, se sueltan si se pegan)"),
+            self, checkable=True)
+        self.act_soft_bounds.setChecked(getattr(self, "soft_bounds", True))
+        self.act_soft_bounds.toggled.connect(
+            lambda b: setattr(self, "soft_bounds", bool(b)))
+        adv_menu.addAction(self.act_soft_bounds)
         # Integración del modelo sobre el canal (Gauss-Legendre, 1 = centro)
         _wa2 = QtWidgets.QWidgetAction(self)
         _cs_container = QtWidgets.QWidget()
