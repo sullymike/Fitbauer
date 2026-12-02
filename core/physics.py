@@ -736,6 +736,80 @@ def _source_kernel(v: np.ndarray, fwhm: float) -> np.ndarray | None:
     return np.diff(cdf) / np.pi
 
 
+def _total_absorption(v: np.ndarray, components) -> np.ndarray:
+    """Suma de las absorciones de ``components`` en ``v`` (ver ``total_model``)."""
+    a_tot = np.zeros_like(v, dtype=float)
+    for comp in components:
+        if isinstance(comp, tuple):
+            if len(comp) == 3:
+                kind, p, extras = comp
+                a_tot += component_absorption(v, kind, p, extras=extras)
+            else:
+                kind, p = comp
+                a_tot += component_absorption(v, kind, p)
+        else:
+            a_tot += sextet_absorption(v, *comp)
+    return a_tot
+
+
+def _uniform_axis(v: np.ndarray, rel_tol: float = 1e-3) -> bool:
+    """¿Paso constante en el orden dado? (eje triangular doblado o un barrido)."""
+    if v.size < 3:
+        return True
+    dv = np.diff(v)
+    med = float(np.median(dv))
+    return med != 0.0 and float(np.max(np.abs(dv - med))) <= rel_tol * abs(med)
+
+
+def _source_convolved(v: np.ndarray, a_eff: np.ndarray, fwhm: float, *,
+                      fft: bool = False) -> np.ndarray:
+    """Convolución de ``a_eff`` con la línea de la fuente en una malla UNIFORME.
+
+    ``fft``: por FFT (mallas finas con kernels de miles de puntos, donde la
+    convolución directa tarda segundos); difiere en ~10⁻¹⁶."""
+    ker = _source_kernel(v, fwhm)
+    if ker is None:
+        return a_eff
+    pad = ker.size // 2
+    padded = np.concatenate([np.full(pad, a_eff[0]), a_eff, np.full(pad, a_eff[-1])])
+    if fft:
+        from scipy.signal import fftconvolve
+        return fftconvolve(padded, ker, mode="valid")
+    return np.convolve(padded, ker, mode="valid")
+
+
+#: Puntos máximos de la malla uniforme auxiliar de la integral de transmisión.
+NONUNIFORM_GRID_MAX = 200_000
+
+
+def _source_convolved_nonuniform(v: np.ndarray, components, fwhm: float) -> np.ndarray:
+    """Integral de transmisión en un eje NO uniforme (eje sinusoidal, eje propio
+    del fichero, dos ramas).
+
+    La convolución con la fuente va por índice de canal y supone paso constante:
+    en un eje sinusoidal (paso de 10⁻⁴ a 10⁻² mm/s) se equivocaba hasta un 2 %
+    de la línea base en el centro de las líneas. Aquí se evalúa 1 − exp(−τ) en
+    una malla uniforme que cubre el rango de ``v``, con paso ≤ ¼ del mediano y
+    ≤ FWHM/16, se convoluciona y se interpola a ``v``.
+    """
+    finite = np.isfinite(v)
+    if not np.any(finite):
+        return 1.0 - np.exp(-_total_absorption(v, components))
+    vs = np.unique(v[finite])
+    if vs.size < 3:
+        return 1.0 - np.exp(-_total_absorption(v, components))
+    step = float(np.median(np.diff(vs))) / 4.0
+    if fwhm > 0:
+        step = min(step, fwhm / 16.0)
+    lo, hi = float(vs[0]), float(vs[-1])
+    n = int(np.ceil((hi - lo) / step)) + 1
+    n = max(5, min(n, NONUNIFORM_GRID_MAX))
+    vu = np.linspace(lo, hi, n)
+    au = _source_convolved(vu, 1.0 - np.exp(-_total_absorption(vu, components)), fwhm,
+                           fft=True)
+    return np.interp(v, vu, au)
+
+
 def total_model(
     v: np.ndarray,
     baseline: float,
@@ -783,25 +857,15 @@ def total_model(
     los términos cúbico y cuártico (paridad con los fondos BKG(4)/BKG(5) de
     NORMOS, banco-2 §K2). Con todos a 0 no hay cambio.
     """
-    a_tot = np.zeros_like(v, dtype=float)
-    for comp in components:
-        if isinstance(comp, tuple):
-            if len(comp) == 3:
-                kind, p, extras = comp
-                a_tot += component_absorption(v, kind, p, extras=extras)
-            else:
-                kind, p = comp
-                a_tot += component_absorption(v, kind, p)
-        else:
-            a_tot += sextet_absorption(v, *comp)
+    a_tot = _total_absorption(v, components)
     if transmission_src is not None:
-        a_eff = 1.0 - np.exp(-a_tot)
-        ker = _source_kernel(np.asarray(v, dtype=float), float(transmission_src))
-        if ker is not None:
-            pad = ker.size // 2
-            padded = np.concatenate([np.full(pad, a_eff[0]), a_eff,
-                                     np.full(pad, a_eff[-1])])
-            a_eff = np.convolve(padded, ker, mode="valid")
+        v_arr = np.asarray(v, dtype=float)
+        if _uniform_axis(v_arr):
+            a_eff = _source_convolved(v_arr, 1.0 - np.exp(-a_tot),
+                                      float(transmission_src))
+        else:
+            a_eff = _source_convolved_nonuniform(v_arr, components,
+                                                 float(transmission_src))
         frac = float(transmission_frac)
         if frac != 1.0:
             a_eff = frac * a_eff

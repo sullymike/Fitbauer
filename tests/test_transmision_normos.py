@@ -162,3 +162,43 @@ def test_src_frac_solo_participa_en_modo_transmision():
         absorber_model="thin", multistart_n=0)
     res = _fit_discrete_impl(state)
     assert "src_frac" not in res.free_keys
+
+
+# ── Eje no uniforme (seno, eje propio del fichero) ───────────────────────────
+# La convolución con la fuente iba por índice de canal con el paso mediano: en
+# un eje sinusoidal (Testsuite de Moessfit, drive seno de la GUI) el modelo se
+# equivocaba un 2 % de la base en el centro de las líneas (2026-12-02).
+
+def _dobletes_gruesos():
+    return [("Doblete", np.array([0.56, 0.124, 0.0, 0.14, 1.0, 1.0, 1.2, 1.0, 1.0, 1.0])),
+            ("Doblete", np.array([1.05, 1.39, 0.0, 0.27, 1.0, 1.0, 0.3, 1.0, 1.0, 1.0]))]
+
+
+def _referencia_fina(v, comps, fwhm, frac=1.0):
+    vf = np.linspace(v.min(), v.max(), 8001)
+    return np.interp(v, vf, total_model(vf, 1.0, 0.0, comps, transmission_src=fwhm,
+                                        transmission_frac=frac))
+
+
+def test_eje_sinusoidal_igual_que_malla_uniforme_fina():
+    from core.folding import sine_velocity_axis
+    v = sine_velocity_axis(512, 2.6, 0.0)          # no monótono, paso 10⁻⁴…3·10⁻²
+    comps = _dobletes_gruesos()
+    got = total_model(v, 1.0, 0.0, comps, transmission_src=0.103, transmission_frac=0.6)
+    ref = _referencia_fina(v, comps, 0.103, 0.6)
+    assert np.max(np.abs(got - ref)) < 5e-5
+    # El orden de los puntos no importa.
+    o = np.argsort(v)
+    np.testing.assert_allclose(
+        total_model(v[o], 1.0, 0.0, comps, transmission_src=0.103, transmission_frac=0.6),
+        got[o], atol=1e-12)
+
+
+def test_eje_uniforme_sigue_igual():
+    """Con paso constante el camino es el de siempre (convolución directa)."""
+    from core.physics import _source_convolved, _total_absorption
+    comps = _dobletes_gruesos()
+    a = 1.0 - np.exp(-_total_absorption(V, comps))
+    np.testing.assert_array_equal(
+        total_model(V, 1.0, 0.0, comps, transmission_src=0.103),
+        1.0 - _source_convolved(V, a, 0.103))

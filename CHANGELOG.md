@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Integral de transmisión en ejes de velocidad no uniformes.** La
+  convolución con la línea de la fuente iba por índice de canal con el paso
+  mediano, que solo vale con paso constante. En un eje sinusoidal (drive seno,
+  o un fichero que trae su propio eje, como los `.fld` de Moessfit, con pasos
+  de 10⁻⁴ a 10⁻² mm/s) el modelo se equivocaba hasta un 2 % de la base en el
+  centro de las líneas, unas cinco veces el ruido. Ahora, si el paso no es
+  constante, `total_model` evalúa 1 − e^{−τ} en una malla uniforme auxiliar
+  (paso ≤ ¼ del mediano y ≤ FWHM/16), convoluciona por FFT y lo interpola al
+  eje (error ~10⁻⁵, ~1 ms por evaluación). Con paso constante (eje triangular
+  doblado) el cálculo es el de siempre, bit a bit. Lo destapó ajustar la
+  Testsuite de Moessfit (FeS-LiOH, absorbente grueso). Tests en
+  `tests/test_transmision_normos.py`.
+
 - **CLI: `--strategy local|explore`.** `mossbauer_fit_cli.py` puede pedir
   desde la línea de comandos un único ajuste desde la plantilla, sin arranques
   desplazados al azar ni pasada global automática (`local`, la estrategia
