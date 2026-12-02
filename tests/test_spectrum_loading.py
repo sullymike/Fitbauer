@@ -159,7 +159,7 @@ def test_normos_fold_point_only_if_plausible(tmp_path):
             assert s.spectrum.center == expected
 
 
-def _doublet_fit(depths, start_depth, soft=True):
+def _doublet_fit(depths, start_depth, soft=True, strategy=None):
     """Ajusta un espectro sintético de dobletes (sin ruido salvo uno leve)."""
     import dataclasses
     from core.fit_engine import fit_discrete, model_from_values
@@ -182,6 +182,8 @@ def _doublet_fit(depths, start_depth, soft=True):
         values[f"s{i}_depth"] = start_depth
         values[f"s{i}_gamma1"] = 0.35
     st = dataclasses.replace(st, y_data=y, values=values)
+    if strategy:
+        st = dataclasses.replace(st, fit_strategy=strategy)
     if not soft:   # como antes: cota dura 0.30 y sin cotas blandas
         st = dataclasses.replace(st, soft_bounds={}, bounds={
             **st.bounds, **{f"s{i}_depth": (0.0, 0.30) for i in range(1, n + 1)}})
@@ -196,6 +198,19 @@ def test_deep_doublet_is_not_capped():
     r = _doublet_fit([0.40], start_depth=0.10)
     assert abs(r.values["s1_depth"] - 0.40) < 0.01
     assert abs(r.values["s1_gamma1"] - 0.30) < 0.005
+
+
+def test_soltar_la_cota_blanda_no_cuenta_como_arranque():
+    """Local con un doblete del 40 % que parte de 0.10: un único punto de
+    partida; el reajuste con la cota dura va en ``bound_releases``, no en
+    ``n_starts`` ni en ``starts`` (antes salía n_starts = 2)."""
+    r = _doublet_fit([0.40], start_depth=0.10, strategy="local")
+    assert abs(r.values["s1_depth"] - 0.40) < 0.01
+    assert r.n_starts == 1
+    assert r.bound_releases == ["s1_depth"]
+    assert [s_["label"] for s_ in r.starts] == ["local"]
+    poco = _doublet_fit([0.05], start_depth=0.04, strategy="local")
+    assert poco.n_starts == 1 and poco.bound_releases == []
 
 
 def test_shallow_fit_unchanged_by_soft_depth_bound():

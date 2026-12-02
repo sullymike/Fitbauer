@@ -154,6 +154,10 @@ class FitResult:
     starts: list[dict] = field(default_factory=list)
     #: Arranque del que sale la solución (``{"label", "n"}``), o vacío.
     best_start: dict = field(default_factory=dict)
+    #: Parámetros que acabaron en su cota BLANDA y se reajustaron desde esa
+    #: solución con la cota dura (paso 5c). No es un punto de partida nuevo:
+    #: no cuenta en ``n_starts`` ni va en ``starts``.
+    bound_releases: list[str] = field(default_factory=list)
 
 
 def parameters_at_bounds(result: "FitResult", rel_tol: float = 1e-4
@@ -919,6 +923,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     tol_b = 1e-3 * np.maximum(span, 1e-12)
     stuck = ((soft_hi & (result.x >= np.where(soft_hi, hi_arr, 0.0) - tol_b))
              | (soft_lo & (result.x <= np.where(soft_lo, lo_arr, 0.0) + tol_b)))
+    bound_releases: list[str] = []
     if np.any(stuck):
         lo_arr = np.where(stuck, hard_lo, lo_arr)
         hi_arr = np.where(stuck, hard_hi, hi_arr)
@@ -926,7 +931,8 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         try:
             res_rel = least_squares(residual, result.x, bounds=(lo_arr, hi_arr),
                                     max_nfev=7000, **ls_kwargs)
-            n_starts += 1
+            # Reajuste de continuación, no un arranque: se cuenta aparte.
+            bound_releases = [free_keys[i] for i in np.flatnonzero(stuck)]
             if res_rel.cost < result.cost:
                 result = res_rel
         except Exception:
@@ -1011,7 +1017,8 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         data_resid = data_resid[np.argsort(v_axis, kind="stable")]
     stats.update(residual_diagnostics(data_resid))
 
-    return FitResult(bounds=dict(state.bounds), starts=starts, best_start=best_start, values=values_final, errors=errors, free_keys=free_keys,
+    return FitResult(bounds=dict(state.bounds), starts=starts, best_start=best_start,
+                     bound_releases=bound_releases, values=values_final, errors=errors, free_keys=free_keys,
                      cov=cov, stats=stats, correlations=correlations,
                      n_starts=n_starts, success=result.success)
 

@@ -606,6 +606,7 @@ class HeadlessSession:
         stats["likelihood"] = self.model.likelihood
         stats["robust_loss"] = self.model.robust_loss
         stats["n_starts"] = float(result.n_starts)
+        stats["bound_releases"] = float(len(result.bound_releases))
         self.last_fit_stats = stats
         self.last_fit_correlations = dict(result.correlations)
         active = self.model.active_param_keys()
@@ -637,6 +638,7 @@ class HeadlessSession:
             "errors": dict(result.errors),
             "stats": stats,
             "free_keys": list(result.free_keys),
+            "bound_releases": list(result.bound_releases),
             "verdict": verdict(checks),
             "diagnostics": [
                 {"check": c.key, "status": c.status, "title": c.title, "value": c.value,

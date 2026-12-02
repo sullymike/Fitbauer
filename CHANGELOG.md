@@ -10,6 +10,16 @@
   Vale también para series. Test en `tests/test_cli_fit.py`; documentado en
   `docs/ajuste_batch.md` y `docs/batch_fit.md`.
 
+- **Soltar una cota blanda ya no cuenta como arranque.** Cuando un parámetro
+  acaba en su cota blanda (profundidad 0.30) y se reajusta con la dura (paso
+  5c de `fit_discrete`), antes se sumaba a `n_starts`: un ajuste *Local*, con
+  un único punto de partida, podía decir `n_starts = 2` (en la GUI, el informe
+  y el CLI). Ahora va aparte: `FitResult.bound_releases` (parámetros
+  liberados), `stats["bound_releases"]` (cuántos) y `bound_releases` en la
+  salida del CLI; no entra en `starts`, así que tampoco lo ven las
+  comprobaciones de arranque y de mínimos múltiples. Los valores ajustados no
+  cambian. La ayuda de `--strategy local` lo explica.
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

@@ -162,7 +162,10 @@ file with ✓/⚠/✗ and its warnings.
 
 `--strategy local` runs a single fit per file from its starting point, with no
 randomly displaced starts and no automatic global pass (the window's *Local*
-strategy); `--strategy explore`, the multistart. Without the flag the template
+strategy). If a parameter ends up at its soft bound (depth, at 0.30), it is
+refitted from that solution with the hard bound: that is not another start, so it
+does not count in `n_starts`; it is listed in `bound_releases` (the parameters,
+and their number in `stats`); `--strategy explore`, the multistart. Without the flag the template
 decides (`fit_strategy`), and `explore` if it does not say.
 
 ---

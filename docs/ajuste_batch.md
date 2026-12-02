@@ -161,7 +161,10 @@ con ✓/⚠/✗ y sus avisos.
 
 `--strategy local` hace en cada fichero un único ajuste desde su punto de partida,
 sin arranques desplazados al azar ni pasada global automática (la estrategia
-*Local* de la ventana); `--strategy explore`, el multiarranque. Sin la bandera manda
+*Local* de la ventana). Si un parámetro acaba pegado a su cota blanda (la
+profundidad, en 0.30), se reajusta desde esa solución con la cota dura: no es
+otro arranque, así que no cuenta en `n_starts`; queda en `bound_releases` (la
+lista de parámetros, y su número en `stats`); `--strategy explore`, el multiarranque. Sin la bandera manda
 la plantilla (`fit_strategy`) y, si no lo dice, `explore`.
 
 ---

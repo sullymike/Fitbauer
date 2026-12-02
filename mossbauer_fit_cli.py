@@ -342,9 +342,12 @@ def _build_parser() -> argparse.ArgumentParser:
                         "si las anchuras relativas no son 1.")
     p.add_argument("--strategy", dest="fit_strategy", choices=("local", "explore"),
                    default=None,
-                   help="'local': un único ajuste desde los valores de la "
+                   help="'local': un único punto de partida, los valores de la "
                         "plantilla, sin arranques desplazados al azar ni pasada "
-                        "global automática (como la estrategia Local de la GUI). "
+                        "global automática (como la estrategia Local de la GUI); "
+                        "si un parámetro acaba en su cota blanda (profundidad "
+                        "0.30), se reajusta desde esa solución con la cota dura "
+                        "y se anota en bound_releases, no como otro arranque. "
                         "'explore': multiarranque. Sin la bandera manda la "
                         "plantilla (fit_strategy) y, si no lo dice, 'explore'.")
     p.add_argument("--export-job", type=Path, default=None, metavar="FICHERO",
