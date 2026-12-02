@@ -50,6 +50,12 @@
   cotas blandas y casos sintéticos profundos): con el arreglo, con y sin
   cotas blandas salen los mismos χ²ᵣ en los profundos.
 
+- **El CLI respeta el convenio de intensidades de la plantilla.**
+  `--intensity-convention` valía `depth` por defecto y pisaba siempre la
+  plantilla: un `.JOB` de NORMOS (que se importa con `area`) se ajustaba por
+  profundidad en el CLI y por área en la ventana. Ahora, sin la bandera, manda
+  la plantilla. Test en `test_cli_fit`.
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

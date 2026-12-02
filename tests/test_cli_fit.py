@@ -105,3 +105,20 @@ def test_no_soft_bounds_desde_la_linea_de_comandos(tmp_path):
                      "--out", str(out), "--quiet", *flag]) == 0
         data = json.loads(out.read_text(encoding="utf-8"))
         assert data["model_state"]["soft_bounds"] is esperado
+
+
+def test_sin_bandera_manda_el_convenio_de_intensidad_de_la_plantilla(tmp_path):
+    """Antes --intensity-convention valía 'depth' por defecto y pisaba la
+    plantilla: un .JOB de NORMOS (que trae 'area') se ajustaba por
+    profundidad en el CLI y por área en la ventana."""
+    template = _make_alpha_fe_template(tmp_path)
+    data = json.loads(template.read_text(encoding="utf-8"))
+    data.setdefault("model_state", data)["intensity_convention"] = "area"
+    template.write_text(json.dumps(data), encoding="utf-8")
+    spec = DATA / "hierro_metalico_alphaFe.adt"
+    for flag, esperado in (([], "area"), (["--intensity-convention", "depth"], "depth")):
+        out = tmp_path / f"r_{esperado}.json"
+        assert main(["--template", str(template), "--spectrum", str(spec),
+                     "--out", str(out), "--quiet", "--strategy", "local", *flag]) == 0
+        res = json.loads(out.read_text(encoding="utf-8"))
+        assert res["model_state"]["intensity_convention"] == esperado

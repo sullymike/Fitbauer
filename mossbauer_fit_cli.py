@@ -336,12 +336,14 @@ def _build_parser() -> argparse.ArgumentParser:
                         "balance detallado; por defecto) o 'normos' (lo que "
                         "calcula NORMOS-SITE con BSAT/BH0, para reproducir sus "
                         "ajustes). Solo difieren con polarización > 0.")
-    p.add_argument("--intensity-convention", choices=("depth", "area"), default="depth",
+    p.add_argument("--intensity-convention", choices=("depth", "area"), default=None,
                    help="Razones int1/int2 entre líneas de una componente: "
                         "'depth' (profundidad, histórico) o 'area' (ÁREA, que "
                         "es lo que son físicamente las probabilidades 3:2:1 y "
                         "lo que significan D13/D23 en NORMOS). Solo difieren "
-                        "si las anchuras relativas no son 1.")
+                        "si las anchuras relativas no son 1. Sin la bandera, "
+                        "la de la plantilla (un .JOB de NORMOS trae 'area'; "
+                        "una plantilla sin dato, 'depth').")
     p.add_argument("--strategy", dest="fit_strategy", choices=("local", "explore"),
                    default=None,
                    help="'local': un único punto de partida, los valores de la "
