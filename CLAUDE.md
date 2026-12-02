@@ -203,3 +203,14 @@ desfasado y sobrescribe los de referencia. Para probar la GUI:
   - Ese enlace cruzado va con **URL absoluta** a `blob/main/`: el cuerpo de la
     release en GitHub no resuelve rutas relativas al repositorio.
   - El `CHANGELOG.md` NO es texto público de release: sigue en español.
+- **Con cada release, revisar lo que vive fuera del código.** Antes de darla por
+  terminada (no en commits sueltos ni en ensayos `-rcN`), comprobar que sigue al
+  día con lo que cambia la versión y listar lo desfasado:
+  - **Vídeos tutoriales** (en español e inglés): ¿alguno enseña menús, diálogos
+    o comportamientos que cambian? Proponer regrabar los afectados.
+  - **Manuales** (`docs/manual`, `docs/manual_en`): ¿recogen lo nuevo?
+    Actualizarlos y recompilar los PDF.
+  - **Página de Fitbauer en la web del laboratorio** (matelec): versión en
+    descarga y cita, textos de funciones, tarjetas de vídeos y manuales PDF
+    (si se recompilan, volver a subirlos).
+  Publicar en la web o regrabar vídeos, solo con el visto bueno del autor.
