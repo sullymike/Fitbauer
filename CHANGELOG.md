@@ -56,6 +56,23 @@
   profundidad en el CLI y por área en la ventana. Ahora, sin la bandera, manda
   la plantilla. Test en `test_cli_fit`.
 
+- **Modo servidor del CLI (`--serve`).** Arranca una vez y atiende ajustes de
+  uno en uno: una petición JSON por línea en stdin (plantilla, cuentas por
+  canal y las mismas opciones que las banderas: `fold`, `strategy`,
+  `soft_bounds`, `sextet_pattern`…) y una respuesta por línea en stdout (las
+  cuentas leídas, `batch_fit_result` y `timing` con `fit_s`/`total_s`). Un
+  fallo no tumba el proceso; termina con EOF o `{"op": "exit"}`; stdout es solo
+  del protocolo. Para comparadores externos (OMBD): un ajuste local pasa de
+  ~1,5 s por proceso a ~0,04 s por petición. El modo por fichero y el servidor
+  comparten `core/fit_service.py` (opciones, bloque de resultado), y
+  `HeadlessSession.load_counts` carga cuentas sin fichero con el mismo
+  plegado que `load_ws5`. `batch_fit_result` incluye ahora en los dos modos
+  `bound_releases` (lista) y `best_start`. El efecto geométrico se calcula al
+  pedirlo, no al cargar (el ajuste no lo usa). Documentado en
+  `docs/servidor_cli.md` / `docs/cli_server.md`; tests en
+  `tests/test_cli_serve.py` (mismo resultado que el modo por fichero, ajuste
+  idéntico bit a bit solo y tras otros 50, errores y fin del protocolo).
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

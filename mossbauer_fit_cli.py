@@ -60,43 +60,10 @@ from core.constants import (DEFAULT_SEXTET_PATTERN, SEXTET_PATTERN_ALIASES,
                             SEXTET_PATTERNS, sextet_pattern)
 
 
-def _apply_model_overrides(session_engine, overrides: dict | None) -> None:
-    """Vuelca sobre el modelo las opciones que llegan por bandera del CLI.
-
-    Se aplican DESPUÉS de la plantilla para que la línea de comandos mande.
-    ``line_asym`` se libera solo si el usuario lo pide explícitamente; con
-    valor 0 (el defecto) el modelo es idéntico al histórico.
-    """
-    if not overrides:
-        return
-    model = session_engine.model
-    convention = overrides.get("intensity_convention")
-    if convention:
-        model.intensity_convention = str(convention)
-    relax = overrides.get("relax_convention")
-    if relax:
-        model.relax_convention = str(relax)
-    pattern = overrides.get("sextet_pattern")
-    if pattern:
-        model.sextet_pattern = str(pattern)
-    fold = overrides.get("fold_mode")
-    if fold:
-        model.fold_mode = str(fold)
-    if overrides.get("reverse_velocity"):
-        model.reverse_velocity = True
-    asym = overrides.get("line_asym")
-    if asym is not None:
-        model.vars["line_asym"] = float(asym)
-        model.fixed["line_asym"] = True
-    frac = overrides.get("src_frac")
-    if frac is not None:
-        model.vars["src_frac"] = float(frac)
-        model.fixed["src_frac"] = True
-    strategy = overrides.get("fit_strategy")
-    if strategy:
-        model.fit_strategy = str(strategy)
-    if overrides.get("no_soft_bounds"):
-        model.soft_bounds = False
+# Las opciones del modelo y el bloque de resultado son comunes al modo por
+# fichero y al servidor (core.fit_service). Se conserva el nombre antiguo.
+from core.fit_service import apply_model_overrides as _apply_model_overrides  # noqa: E402
+from core.fit_service import result_block as _result_block  # noqa: E402
 
 
 def _new_session(state: dict, instrument: str | None, instruments_dir: Path | None,
@@ -182,15 +149,8 @@ def fit_spectrum(template_path: Path, spectrum_path: Path,
     session["batch_fit_result"] = {
         "spectrum": str(spectrum_path),
         "template": str(template_path),
-        "values": fit_result["values"],
-        "errors": fit_result["errors"],
-        "stats": fit_result["stats"],
-        "free_keys": fit_result["free_keys"],
-        "verdict": fit_result.get("verdict"),
-        "diagnostics": fit_result.get("diagnostics", []),
+        **_result_block(session_engine, fit_result),
     }
-    if session_engine.calibration_warning:
-        session["batch_fit_result"]["warning"] = session_engine.calibration_warning
     # Errores avanzados sobre el estado ya convergido (run_fit vuelca los
     # valores ajustados en el modelo, así que el ajuste base interno de
     # bootstrap/perfil arranca en el óptimo).
@@ -290,12 +250,17 @@ def fit_batch(template_path: Path, spectrum_paths: list[Path],
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--template", required=True, type=Path,
+    p.add_argument("--serve", action="store_true",
+                   help="Modo servidor: lee una petición JSON por línea de la "
+                        "entrada estándar y escribe una respuesta JSON por línea "
+                        "en la salida estándar (ver docs/servidor_cli.md). Sin "
+                        "--template/--spectrum/--out.")
+    p.add_argument("--template", type=Path,
                    help="Fichero .json de sesión que sirve como plantilla.")
-    p.add_argument("--spectrum", required=True, type=Path, nargs="+",
+    p.add_argument("--spectrum", type=Path, nargs="+",
                    help="Espectro(s) .ws5 o .adt a ajustar. Con varios, serie "
                         "con warm-start secuencial y un único JSON de salida.")
-    p.add_argument("--out", required=True, type=Path,
+    p.add_argument("--out", type=Path,
                    help="Fichero .json donde escribir el resultado.")
     p.add_argument("--chain", choices=("previous", "template"), default="previous",
                    help="Serie: cada ajuste parte del anterior aceptado (previous, "
@@ -450,7 +415,13 @@ def _print_single_summary(args, session: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _build_parser().parse_args(argv)
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.serve:
+        return serve()
+    missing = [f"--{n}" for n in ("template", "spectrum", "out") if not getattr(args, n)]
+    if missing:
+        parser.error("faltan " + ", ".join(missing) + " (o usa --serve)")
     # El convenio de posiciones envuelve TODO el ajuste (incluido el kernel de
     # distribución y el Hamiltoniano) y se restaura al salir.
     # El patrón viaja en la plantilla/sesión (ModelState.sextet_pattern) y lo
@@ -470,6 +441,63 @@ def _overrides_from_args(args) -> dict:
             "src_frac": args.src_frac,
             "fit_strategy": args.fit_strategy,
             "no_soft_bounds": args.no_soft_bounds}
+
+
+def serve(stdin=None, out=None) -> int:
+    """Modo servidor: una petición JSON por línea → una respuesta por línea.
+
+    La salida estándar es solo del protocolo: mientras se atiende, todo lo
+    demás (avisos, ``print`` de cualquier módulo) va a la salida de errores,
+    porque el descriptor 1 se redirige a la 2 y las respuestas se escriben
+    por una copia guardada del original, con flush tras cada una. Termina con
+    EOF o con ``{"op": "exit"}``. Ver :mod:`core.fit_service`.
+    """
+    import os
+    import time
+    t0 = time.perf_counter()
+    if out is None:
+        out = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8")
+        sys.stdout.flush()
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    stdin = stdin if stdin is not None else sys.stdin
+    # Todo lo pesado se importa antes de la primera petición: así fit_s y
+    # total_s no incluyen el arranque (startup_s, en «hello»).
+    import numpy as np
+    if not hasattr(np, "trapezoid"):
+        np.trapezoid = np.trapz  # type: ignore[attr-defined]
+    import core.fit_diagnostics  # noqa: F401
+    import core.fit_engine  # noqa: F401
+    import core.session  # noqa: F401
+    from core.constants import APP_VERSION
+    from core.fit_service import fit_request, json_safe
+    startup_s = time.perf_counter() - t0
+
+    def send(resp: dict) -> None:
+        out.write(json.dumps(json_safe(resp), ensure_ascii=False, allow_nan=False) + "\n")
+        out.flush()
+
+    print(f"Fitbauer {APP_VERSION} --serve: listo ({startup_s:.2f} s)", file=sys.stderr)
+    for line in stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+        except ValueError as exc:
+            send({"id": None, "ok": False, "error": f"JSON no válido: {exc}"})
+            continue
+        op = req.get("op", "fit") if isinstance(req, dict) else "fit"
+        if op == "exit":
+            break
+        if op == "hello":
+            send({"id": req.get("id"), "ok": True, "program": "Fitbauer",
+                  "version": APP_VERSION, "startup_s": startup_s})
+            continue
+        if op != "fit":
+            send({"id": req.get("id"), "ok": False, "error": f"op desconocida: {op!r}"})
+            continue
+        send(fit_request(req))
+    return 0
 
 
 def _run(args) -> int:

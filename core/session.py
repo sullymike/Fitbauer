@@ -429,8 +429,11 @@ class HeadlessSession:
     def __init__(self, model: ModelState | None = None):
         self.model = model if model is not None else ModelState.defaults()
         self.spectrum: LoadedSpectrum | None = None
-        #: Diagnóstico del efecto geométrico del último espectro cargado.
-        self.geometry_effect: dict = {"amplitude": 0.0, "relative": 0.0}
+        # Diagnóstico del efecto geométrico del último espectro cargado: se
+        # calcula al pedirlo (``geometry_effect``), no al cargar, porque el
+        # ajuste no lo usa y cuesta más que un ajuste local sencillo.
+        self._geometry: dict | None = {"amplitude": 0.0, "relative": 0.0}
+        self._geometry_src: tuple | None = None
         self.calibration_info: dict | None = None
         # Equipo opcional (core.instruments): correcciones de lectura, forma
         # de onda/plegado y calibración vigente en la fecha de cada medida.
@@ -474,7 +477,7 @@ class HeadlessSession:
         self.spectrum = LoadedSpectrum(
             path=path, counts=prep.counts, center=prep.center,
             folded=prep.folded, y_data=prep.y, sigma=prep.sigma, norm_factor=prep.norm)
-        self.geometry_effect = self._geometry_diagnostics(prep.counts, prep.center)
+        self._set_geometry_source(prep.counts, prep.center)
         self.model.vars["center"] = prep.center
         if vmax is not None:
             self.model.vars["vmax"] = float(vmax)
@@ -543,6 +546,45 @@ class HeadlessSession:
         self.calibration_info = opened.calibration
         self.model.vars["vmax"] = calibration_vmax(opened.calibration,
                                                    self.model.sextet_pattern)
+
+    def load_counts(self, counts, *, vmax: float | None = None,
+                    name: str = "counts") -> None:
+        """Carga cuentas por canal ya leídas (sin fichero): mismo plegado,
+        normalización, σ y eje que :meth:`load_ws5`, según ``model.fold_mode``,
+        ``drive_form`` y ``reverse_velocity``. No asigna equipo ni calibración:
+        la Vmax es la del modelo o ``vmax``. Lo usa el modo servidor del CLI.
+        """
+        from core.spectrum_loading import Acquisition, prepare_spectrum
+        arr = np.asarray(counts, dtype=float)
+        if arr.ndim != 1 or arr.size < 8 or not np.all(np.isfinite(arr)):
+            raise ValueError(f"{name}: hacen falta cuentas por canal finitas (≥ 8 canales)")
+        acquisition = Acquisition(self.model.drive_form,
+                                  canonical_fold_mode(self.model.fold_mode),
+                                  bool(self.model.reverse_velocity))
+        prep = prepare_spectrum(arr, acquisition, None, path=None, edge_trim=_EDGE_TRIM)
+        self.spectrum = LoadedSpectrum(
+            path=Path(name), counts=prep.counts, center=prep.center,
+            folded=prep.folded, y_data=prep.y, sigma=prep.sigma, norm_factor=prep.norm)
+        self._set_geometry_source(prep.counts, prep.center)
+        self.calibration_info = None
+        self.calibration_warning = None
+        self.model.vars["center"] = prep.center
+        if vmax is not None:
+            self.model.vars["vmax"] = float(vmax)
+
+    def _set_geometry_source(self, counts, center) -> None:
+        self._geometry, self._geometry_src = None, (counts, float(center))
+
+    @property
+    def geometry_effect(self) -> dict:
+        """Efecto geométrico del último espectro cargado (se calcula al pedirlo)."""
+        if self._geometry is None:
+            self._geometry = self._geometry_diagnostics(*self._geometry_src)
+        return self._geometry
+
+    @geometry_effect.setter
+    def geometry_effect(self, value: dict) -> None:
+        self._geometry, self._geometry_src = dict(value), None
 
     @staticmethod
     def _geometry_diagnostics(counts: np.ndarray, center: float) -> dict:
@@ -650,6 +692,7 @@ class HeadlessSession:
             "stats": stats,
             "free_keys": list(result.free_keys),
             "bound_releases": list(result.bound_releases),
+            "best_start": dict(result.best_start),
             "verdict": verdict(checks),
             "diagnostics": [
                 {"check": c.key, "status": c.status, "title": c.title, "value": c.value,
