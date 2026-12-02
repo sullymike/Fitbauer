@@ -43,7 +43,7 @@ OPTION_KEYS: dict[str, tuple[str, object]] = {
 }
 #: Claves de la petición que no son opciones del modelo.
 REQUEST_KEYS = {"id", "op", "template", "counts", "vmax", "include_session",
-                "geometry_diagnostics"}
+                "geometry_diagnostics", "velocity", "sigma"}
 
 
 def apply_model_overrides(session_engine, overrides: dict | None) -> None:
@@ -148,13 +148,26 @@ def fit_request(req: dict) -> dict:
         apply_model_overrides(engine, overrides)
         with sextet_pattern(engine.model.sextet_pattern or DEFAULT_SEXTET_PATTERN):
             vmax = req.get("vmax")
-            engine.load_counts(req["counts"], vmax=None if vmax is None else float(vmax),
-                               name=str(rid or "counts"))
+            if req.get("velocity") is not None:
+                # Eje de velocidad propio (mm/s): se usa tal cual, sin doblar
+                # ni Vmax; los puntos se ordenan por velocidad.
+                if vmax is not None:
+                    raise ValueError("'vmax' no se usa con 'velocity'")
+                engine.load_velocity_data(req["velocity"], req["counts"],
+                                          sigma=req.get("sigma"),
+                                          name=str(rid or "velocity"))
+            elif req.get("sigma") is not None:
+                raise ValueError("'sigma' solo con 'velocity'")
+            else:
+                engine.load_counts(req["counts"], vmax=None if vmax is None else float(vmax),
+                                   name=str(rid or "counts"))
             t_fit = time.perf_counter()
             fit_result = engine.run_fit()
             fit_s = time.perf_counter() - t_fit
             resp = {"id": rid, "ok": True,
                     "counts": engine.spectrum.counts.tolist(),
+                    **({"velocity": engine.spectrum.velocity.tolist()}
+                       if engine.spectrum.velocity is not None else {}),
                     "batch_fit_result": result_block(engine, fit_result)}
             if req.get("geometry_diagnostics", False):
                 resp["geometry_effect"] = dict(engine.geometry_effect)

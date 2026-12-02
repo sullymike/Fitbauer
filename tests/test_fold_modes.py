@@ -141,12 +141,17 @@ def test_session_payload_keeps_fold_mode(tmp_path):
     assert ms["fold_mode"] == "single_sweep" and ms["reverse_velocity"] is True
 
 
-def test_velocity_file_rejected_by_channel_loader(tmp_path):
+def test_velocity_file_used_as_is_by_headless_loader(tmp_path):
+    """Un fichero con eje de velocidad no se dobla: se usa su eje (antes se
+    rechazaba sin ventana; ver tests/test_velocity_axis_headless.py)."""
     v = np.linspace(-VMAX, VMAX, 256)
     p = tmp_path / "v.txt"
     p.write_text("\n".join(f"{a:.4f} {b:.0f}" for a, b in zip(v, 1e5 * _transmission(v))))
-    with pytest.raises(ValueError):
-        HeadlessSession().load_ws5(p)
+    s = HeadlessSession()
+    s.model.fold_mode = "fold"
+    s.load_ws5(p)
+    assert s.spectrum.velocity.size == 256
+    np.testing.assert_allclose(s._velocity(), np.round(v, 4))
 
 
 # ── NORMOS: FOLD=.FALSE. ──────────────────────────────────────────────────────

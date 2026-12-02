@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **El CLI y `--serve` ajustan espectros con eje de velocidad propio.** Un
+  fichero de velocidad–cuentas (o transmisión), como los `.fld` de Moessfit o
+  un espectro ya doblado con drive seno, se rechazaba sin ventana («no contiene
+  cuentas por canal»), aunque la GUI sí lo abría. Ahora
+  `HeadlessSession.load_ws5` lo carga como la GUI (`load_velocity_data`): eje
+  tal cual y ordenado, base en el percentil 90, σ = √cuentas o la del fichero,
+  sin doblar, sin Vmax ni centro que ajustar, y calibración «embedded». La
+  salida lleva `velocity`. En `--serve`, una petición puede traer `velocity`
+  (y `sigma`) junto a `counts`. Tests en `tests/test_velocity_axis_headless.py`;
+  documentado en `docs/servidor_cli.md` y `docs/cli_server.md`.
+
 - **Integral de transmisión en ejes de velocidad no uniformes.** La
   convolución con la línea de la fuente iba por índice de canal con el paso
   mediano, que solo vale con paso constante. En un eje sinusoidal (drive seno,

@@ -54,8 +54,10 @@ One line holding a JSON object. Three operations (`op`):
 |---|---|---|
 | `id` | no | Echoed back in the response (any JSON value). |
 | `template` | yes | A Fitbauer session (its `model_state` is used) or the `model_state` itself. Same format as `--template` (see `session_format.md`). |
-| `counts` | yes | Counts per channel, **unfolded**, in acquisition order (≥ 8 channels, finite). |
-| `vmax` | no | Vmax in mm/s; without it, the template's. |
+| `counts` | yes | Counts per channel, **unfolded**, in acquisition order (≥ 8 channels, finite). With `velocity`, the intensity of each point. |
+| `vmax` | no | Vmax in mm/s; without it, the template's. Not allowed with `velocity`. |
+| `velocity` | no | Own velocity axis (mm/s), one value per point of `counts`, e.g. a spectrum already folded with a sine drive (non-uniform axis). Used as is: no folding, no Vmax or centre (`fit_velocity`/`fit_center` are ignored), and the points are sorted by velocity. |
+| `sigma` | no | Only with `velocity`: σ of each point; without it, √counts. |
 | `include_session` | no | `true`: adds the full session (`session`), like the normal mode's file. |
 | `geometry_diagnostics` | no | `true`: adds the geometry effect (`geometry_effect`). Not computed by default. |
 
@@ -90,6 +92,8 @@ An unknown key (a typo such as `"stratgy"`) or a value that is not allowed is an
 ```
 
 - `counts`: the counts as Fitbauer read them, to check they are the ones sent.
+  With `velocity` they are sorted by velocity, and the response also carries
+  `velocity` in that order.
 - `batch_fit_result`: the same as the section of that name in the normal mode's
   file. In `stats`: `chi2`, `red_chi2`, `n_starts` (starting points),
   `bound_releases` (how many parameters were released from their soft bound)…

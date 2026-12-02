@@ -417,6 +417,11 @@ class LoadedSpectrum:
     y_data: np.ndarray
     sigma: np.ndarray
     norm_factor: float
+    #: Eje de velocidad propio del fichero (mm/s, ordenado), o ``None`` si son
+    #: cuentas por canal y el eje sale de Vmax, plegado y forma de onda. Con
+    #: eje propio, ``counts``/``folded`` son las intensidades medidas en ese
+    #: orden: no hay canales que doblar ni centro que ajustar.
+    velocity: np.ndarray | None = None
 
 
 class HeadlessSession:
@@ -448,11 +453,12 @@ class HeadlessSession:
 
     def load_ws5(self, path, *, vmax: float | None = None,
                  hints: ImportHints | None = None) -> None:
-        """Carga cuentas por canal y las dobla o no según ``model.fold_mode``.
+        """Carga un espectro: cuentas por canal (se doblan o no según
+        ``model.fold_mode``) o un fichero con su propio eje de velocidad (se usa
+        tal cual, ver :meth:`load_velocity_data`).
 
         Lee cualquier fichero de texto con :mod:`core.spectrum_import`
-        (cabecera y pie incluidos; ``hints`` corrige lo deducido). Los ficheros
-        con eje de velocidad no se cargan aquí.
+        (cabecera y pie incluidos; ``hints`` corrige lo deducido).
         """
         from core.spectrum_loading import (
             Acquisition, open_spectrum, prepare_spectrum)
@@ -465,9 +471,16 @@ class HeadlessSession:
             library=self.instrument_library if with_instrument else None,
             instrument=self.instrument.name if with_instrument else None)
         if opened.has_velocity_axis:
-            raise ValueError(tr(
-                "load.not_channel_counts", name=path.name,
-                default="{name} does not contain counts per channel."))
+            imp = opened.imported
+            if imp.is_counts:
+                self.load_velocity_data(imp.x, imp.y, sigma=imp.sigma, path=path)
+            else:
+                t, s = imp.transmission()
+                self.load_velocity_data(imp.x, t, sigma=s, is_counts=False, path=path)
+            from core.spectrum_loading import embedded_calibration_info
+            self.calibration_info = embedded_calibration_info(
+                path, opened.file_vmax, None, None)
+            return
         acquisition = Acquisition(self.model.drive_form,
                                   canonical_fold_mode(self.model.fold_mode),
                                   bool(self.model.reverse_velocity))
@@ -572,6 +585,46 @@ class HeadlessSession:
         if vmax is not None:
             self.model.vars["vmax"] = float(vmax)
 
+    def load_velocity_data(self, velocity, y, *, sigma=None, is_counts: bool = True,
+                           path=None, name: str = "velocity") -> None:
+        """Carga un espectro con eje de velocidad propio (mm/s), como la GUI.
+
+        No se dobla ni se calibra: el eje es el dado (ordenado de menor a
+        mayor; puede no ser uniforme, p. ej. un drive seno ya doblado). Con
+        cuentas, la base es el percentil 90 y σ = √cuentas si no se da; con
+        transmisión (``is_counts=False``) hace falta ``sigma``. Vmax, el centro
+        y su ajuste no intervienen (``fit_velocity``/``fit_center`` se ignoran).
+        """
+        v = np.asarray(velocity, dtype=float).ravel()
+        yy = np.asarray(y, dtype=float).ravel()
+        label = Path(path).name if path is not None else name
+        if v.size != yy.size or v.size < 8:
+            raise ValueError(f"{label}: velocidad e intensidad con el mismo nº de puntos (≥ 8)")
+        if not (np.all(np.isfinite(v)) and np.all(np.isfinite(yy))):
+            raise ValueError(f"{label}: velocidades e intensidades deben ser finitas")
+        if sigma is not None:
+            sg = np.abs(np.asarray(sigma, dtype=float).ravel())
+            if sg.size != v.size or not np.all(np.isfinite(sg)) or np.any(sg <= 0):
+                raise ValueError(f"{label}: σ debe ser finita y > 0 en cada punto")
+        elif is_counts:
+            if np.any(yy <= 0):
+                raise ValueError(f"{label}: cuentas ≤ 0 sin σ")
+            sg = np.sqrt(yy)
+        else:
+            raise ValueError(f"{label}: una transmisión necesita su σ")
+        order = np.argsort(v, kind="stable")
+        v, yy, sg = v[order], yy[order], sg[order]
+        norm = (float(np.percentile(yy, 90)) or 1.0) if is_counts else 1.0
+        self.spectrum = LoadedSpectrum(
+            path=Path(path) if path is not None else Path(name), counts=yy, center=0.0,
+            folded=yy, y_data=yy / norm, sigma=sg / norm, norm_factor=norm, velocity=v)
+        # El efecto geométrico es de las cuentas por canal: aquí no aplica.
+        self.geometry_effect = {"amplitude": 0.0, "relative": 0.0}
+        self.calibration_info = None
+        self.calibration_warning = None
+        self.model.vars["vmax"] = float(np.max(np.abs(v)))
+        self.model.vars["center"] = 0.0
+
     def _set_geometry_source(self, counts, center) -> None:
         self._geometry, self._geometry_src = None, (counts, float(center))
 
@@ -611,6 +664,8 @@ class HeadlessSession:
     def _velocity(self) -> np.ndarray:
         """Eje de velocidad con el mismo recorte de borde que el folding (espejo Qt)."""
         sp = self._require_spectrum()
+        if sp.velocity is not None:
+            return sp.velocity
         vmax = float(self.model.vars.get("vmax", 12.0))
         # Al doblar, el recorte de bordes se deduce del nº de puntos (es
         # adaptativo); sin doblar, eje por canal.
@@ -621,9 +676,15 @@ class HeadlessSession:
 
     def build_fit_state(self) -> FitState:
         sp = self._require_spectrum()
-        return self.model.build_fit_state(
+        own_axis = sp.velocity is not None
+        state = self.model.build_fit_state(
             velocity=self._velocity(), y_data=sp.y_data, sigma_data=sp.sigma,
-            counts=sp.counts, norm_factor=sp.norm_factor)
+            counts=None if own_axis else sp.counts, norm_factor=sp.norm_factor)
+        if own_axis:
+            # Eje propio del fichero: no hay Vmax ni centro de doblado que ajustar.
+            state.fit_velocity = False
+            state.fit_center = False
+        return state
 
     def run_fit(self) -> dict:
         """Ejecuta el ajuste discreto y devuelve {values, errors, stats, free_keys}."""
@@ -638,7 +699,7 @@ class HeadlessSession:
         # del comportamiento de la GUI; en seno no se dobla y el centro es fase).
         sp = self.spectrum
         new_center = float(self.model.vars.get("center", 0.0))
-        if (self.model.fit_center and sp is not None
+        if (self.model.fit_center and sp is not None and sp.velocity is None
                 and abs(new_center - float(sp.center)) > 1e-9):
             if not is_pair_averaged(self.model.fold_mode, self.model.drive_form):
                 # Sin doblar (seno o dos ramas): basta actualizar el centro
@@ -672,6 +733,8 @@ class HeadlessSession:
         for flag, key in (("fit_center", "center"), ("fit_velocity", "vmax"),
                           ("fit_sigma", "voigt_sigma")):
             if key == "center" and single:
+                continue
+            if key in ("center", "vmax") and self.spectrum.velocity is not None:
                 continue
             if getattr(self.model, flag, False) and key in self.model.vars:
                 values_out[key] = float(self.model.vars[key])
@@ -709,6 +772,8 @@ class HeadlessSession:
             "file_path": str(sp.path) if sp else None,
             "file_name": sp.path.name if sp else None,
             "counts": sp.counts.tolist() if sp is not None else None,
+            **({"velocity": sp.velocity.tolist()}
+               if sp is not None and sp.velocity is not None else {}),
             "calibration": self.calibration_info,
             "geometry_effect": dict(self.geometry_effect),
             "state_and_parameters_text": "",

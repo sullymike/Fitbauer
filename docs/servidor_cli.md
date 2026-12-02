@@ -55,8 +55,10 @@ Una línea con un objeto JSON. Tres operaciones (`op`):
 |---|---|---|
 | `id` | no | Se devuelve tal cual en la respuesta (cualquier valor JSON). |
 | `template` | sí | Una sesión de Fitbauer (se usa su `model_state`) o directamente el `model_state`. Mismo formato que `--template` (ver `formato_sesion.md`). |
-| `counts` | sí | Cuentas por canal **sin doblar**, en el orden de adquisición (≥ 8 canales, finitas). |
-| `vmax` | no | Vmax en mm/s; sin ella, la de la plantilla. |
+| `counts` | sí | Cuentas por canal **sin doblar**, en el orden de adquisición (≥ 8 canales, finitas). Con `velocity`, la intensidad de cada punto. |
+| `vmax` | no | Vmax en mm/s; sin ella, la de la plantilla. No va con `velocity`. |
+| `velocity` | no | Eje de velocidad propio (mm/s), un valor por punto de `counts`, p. ej. un espectro ya doblado con drive seno (eje no uniforme). Se usa tal cual: no se dobla, no hay Vmax ni centro (`fit_velocity`/`fit_center` se ignoran) y los puntos se ordenan por velocidad. |
+| `sigma` | no | Solo con `velocity`: σ de cada punto; sin ella, √cuentas. |
 | `include_session` | no | `true`: añade la sesión completa (`session`), como el fichero del modo normal. |
 | `geometry_diagnostics` | no | `true`: añade el efecto geométrico (`geometry_effect`). Por defecto no se calcula. |
 
@@ -92,7 +94,8 @@ Una clave desconocida (una errata como `"stratgy"`) o un valor no admitido es un
 ```
 
 - `counts`: las cuentas tal como Fitbauer las ha leído, para comprobar que son
-  las enviadas.
+  las enviadas. Con `velocity`, van ordenadas por velocidad y la respuesta
+  trae también `velocity` en ese orden.
 - `batch_fit_result`: lo mismo que la sección del mismo nombre en el fichero del
   modo normal. En `stats`: `chi2`, `red_chi2`, `n_starts` (puntos de partida),
   `bound_releases` (cuántos parámetros se soltaron de su cota blanda)…

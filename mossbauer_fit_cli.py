@@ -258,8 +258,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--template", type=Path,
                    help="Fichero .json de sesión que sirve como plantilla.")
     p.add_argument("--spectrum", type=Path, nargs="+",
-                   help="Espectro(s) .ws5 o .adt a ajustar. Con varios, serie "
-                        "con warm-start secuencial y un único JSON de salida.")
+                   help="Espectro(s) a ajustar: cuentas por canal (.ws5, .adt, "
+                        "texto) o un fichero con su propio eje de velocidad "
+                        "(velocidad–cuentas, p. ej. .fld de Moessfit; se usa tal "
+                        "cual, sin doblar ni Vmax). Con varios, serie con "
+                        "warm-start secuencial y un único JSON de salida.")
     p.add_argument("--out", type=Path,
                    help="Fichero .json donde escribir el resultado.")
     p.add_argument("--chain", choices=("previous", "template"), default="previous",
