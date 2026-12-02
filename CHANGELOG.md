@@ -38,6 +38,18 @@
   por debajo de 0.30, el motor ya no la usa). Las cotas propias de una
   componente (`bounds_user`) siguen siendo duras y la quitan, como antes.
 
+- **La cota blanda se suelta en cada arranque, no solo en el ganador.** En
+  exploración, cada arranque ajustaba con la profundidad en 0–0.30 y solo el
+  mejor se soltaba después (paso 5c). Un arranque bueno frenado por la cota
+  (doblete del 45 % parado en 0.30) perdía contra otro en una cuenca
+  equivocada que no la tocaba, y la liberación no llegaba a aplicarse: dos
+  dobletes de 0.45 y 0.35 daban χ²ᵣ 185.8 en vez de 0.97. Ahora cada arranque
+  pegado se reajusta con la cota dura antes de compararlo. En modo local no
+  cambia nada (un solo arranque). Medido con
+  `validacion/generador/compara_cotas_blandas.py` (banco NORMOS con y sin
+  cotas blandas y casos sintéticos profundos): con el arreglo, con y sin
+  cotas blandas salen los mismos χ²ᵣ en los profundos.
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

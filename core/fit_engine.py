@@ -807,7 +807,38 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     if state.robust_loss in ("soft_l1", "huber", "cauchy"):
         ls_kwargs["loss"] = state.robust_loss
         ls_kwargs["f_scale"] = 3.0  # umbral ~3σ (residuos ya normalizados por σ)
+    # Cotas blandas (paso 5c, ahora en cada arranque): un arranque que acaba
+    # pegado a una cota blanda se suelta hasta la dura y se refina desde ahí
+    # ANTES de compararlo con los demás. Si solo se soltaba al ganador, un
+    # arranque bueno pero frenado por la cota (doblete del 45 % parado en
+    # 0.30) perdía contra otro en una cuenca equivocada que no la tocaba, y
+    # la liberación no llegaba a aplicarse. Solo pueden estar pegados los
+    # parámetros con cota blanda (finita y más estrecha que la dura).
+    soft_hi = np.isfinite(hi_arr) & (hi_arr < hard_hi)
+    soft_lo = np.isfinite(lo_arr) & (lo_arr > hard_lo)
+    _span_b = np.where(np.isfinite(hi_arr - lo_arr), hi_arr - lo_arr, 0.0)
+    tol_b = 1e-3 * np.maximum(_span_b, 1e-12)
+
+    def _release_soft(res):
+        """(resultado, claves liberadas): refina con la cota dura lo pegado."""
+        stuck = ((soft_hi & (res.x >= np.where(soft_hi, hi_arr, 0.0) - tol_b))
+                 | (soft_lo & (res.x <= np.where(soft_lo, lo_arr, 0.0) + tol_b)))
+        if not np.any(stuck):
+            return res, []
+        lo_r = np.where(stuck, hard_lo, lo_arr)
+        hi_r = np.where(stuck, hard_hi, hi_arr)
+        try:
+            res_rel = least_squares(residual, res.x, bounds=(lo_r, hi_r),
+                                    max_nfev=7000, **ls_kwargs)
+        except Exception:
+            if progress_state.get("aborted"):
+                raise
+            return res, []
+        keys = [free_keys[i] for i in np.flatnonzero(stuck)]
+        return (res_rel, keys) if res_rel.cost < res.cost else (res, keys)
+
     result = None
+    bound_releases: list[str] = []
     n_starts = 0
     _stagnation = 0
     _stagnation_patience = 4
@@ -850,11 +881,13 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
                 raise
             _stagnation += 1
             continue
+        res_i, released_i = _release_soft(res_i)
         starts.append({"label": label, "n": n_starts, "cost": float(res_i.cost),
                        "x": [float(v) for v in res_i.x]})
         _prev_cost = result.cost if result is not None else float("inf")
         if result is None or res_i.cost < result.cost:
             result = res_i
+            bound_releases = released_i
             best_start = {"label": label, "n": n_starts}
             # Fuera del arranque del usuario se dibuja solo el mejor hasta ahora.
             progress_cb({"phase": phase, "best_free_values": result.x.tolist(),
@@ -899,11 +932,13 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
                 res_de = least_squares(residual, np.clip(de.x, lo_arr, hi_arr),
                                        bounds=(lo_arr, hi_arr), max_nfev=7000,
                                        **ls_kwargs)
+                res_de, released_de = _release_soft(res_de)
                 n_starts += 1
                 starts.append({"label": "auto_global", "n": n_starts,
                                "cost": float(res_de.cost), "x": [float(v) for v in res_de.x]})
                 if res_de.cost < result.cost:
                     result = res_de
+                    bound_releases = released_de
                     best_start = {"label": "auto_global", "n": n_starts}
             except Exception:
                 if progress_state.get("aborted"):
@@ -913,31 +948,9 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         return FitResult(bounds=dict(state.bounds), values=dict(state.values), errors={}, free_keys=free_keys,
                          cov=None, stats={}, correlations={}, n_starts=n_starts, success=False)
 
-    # 5c. Cotas blandas pegadas: se sueltan hasta la dura y se refina desde
-    # el mejor punto (p. ej. un doblete con líneas más profundas que 0.30).
-    # Solo pueden estar pegados los parámetros con cota blanda (finita y más
-    # estrecha que la dura); así no se opera con cotas infinitas.
-    soft_hi = np.isfinite(hi_arr) & (hi_arr < hard_hi)
-    soft_lo = np.isfinite(lo_arr) & (lo_arr > hard_lo)
-    span = np.where(np.isfinite(hi_arr - lo_arr), hi_arr - lo_arr, 0.0)
-    tol_b = 1e-3 * np.maximum(span, 1e-12)
-    stuck = ((soft_hi & (result.x >= np.where(soft_hi, hi_arr, 0.0) - tol_b))
-             | (soft_lo & (result.x <= np.where(soft_lo, lo_arr, 0.0) + tol_b)))
-    bound_releases: list[str] = []
-    if np.any(stuck):
-        lo_arr = np.where(stuck, hard_lo, lo_arr)
-        hi_arr = np.where(stuck, hard_hi, hi_arr)
-        progress_state["render"] = True
-        try:
-            res_rel = least_squares(residual, result.x, bounds=(lo_arr, hi_arr),
-                                    max_nfev=7000, **ls_kwargs)
-            # Reajuste de continuación, no un arranque: se cuenta aparte.
-            bound_releases = [free_keys[i] for i in np.flatnonzero(stuck)]
-            if res_rel.cost < result.cost:
-                result = res_rel
-        except Exception:
-            if progress_state.get("aborted"):
-                raise
+    # 5c (liberar las cotas blandas pegadas) se hace ya en cada arranque:
+    # ver _release_soft. Si en ``bound_releases`` hay claves, el arranque
+    # ganador se reajustó con la cota dura (no cuenta como otro arranque).
 
     # 6. Covarianza aproximada.
     cov = None

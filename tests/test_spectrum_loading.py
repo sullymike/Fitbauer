@@ -198,8 +198,13 @@ def test_deep_doublet_is_not_capped():
     from core.params import COMPONENT_FIT_BOUNDS
     assert COMPONENT_FIT_BOUNDS["depth"][1] >= 1.0
     r = _doublet_fit([0.40], start_depth=0.10)
-    assert abs(r.values["s1_depth"] - 0.40) < 0.01
-    assert abs(r.values["s1_gamma1"] - 0.30) < 0.005
+    # Doblete asimétrico: (ΔEQ, int2) ≡ (−ΔEQ, 1/int2) con depth reescalada;
+    # las dos ramas dan las mismas líneas (alturas 0.40 y 0.80).
+    v = r.values
+    alturas = sorted([v["s1_depth"], v["s1_depth"] * v["s1_int2"]])
+    assert abs(alturas[0] - 0.40) < 0.01 and abs(alturas[1] - 0.80) < 0.02
+    assert abs(v["s1_gamma1"] - 0.30) < 0.005
+    assert r.bound_releases == ["s1_depth"] or max(alturas) > 0.30
 
 
 def test_soltar_la_cota_blanda_no_cuenta_como_arranque():
