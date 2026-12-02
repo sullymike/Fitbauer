@@ -80,3 +80,17 @@ def test_main_exit_codes(tmp_path):
                  "--spectrum", str(tmp_path / "no-existe.adt"),
                  "--out", str(tmp_path / "fail.json"), "--quiet"])
     assert code == 1
+
+
+def test_strategy_local_desde_la_linea_de_comandos(tmp_path):
+    """--strategy local: un único ajuste desde la plantilla, sin arranques
+    desplazados; sin la bandera manda la plantilla (por defecto, explore)."""
+    template = _make_alpha_fe_template(tmp_path)
+    spec = DATA / "hierro_metalico_alphaFe.adt"
+    for flag, esperado in ((["--strategy", "local"], "local"), ([], "explore")):
+        out = tmp_path / f"r_{esperado}.json"
+        rc = main(["--template", str(template), "--spectrum", str(spec),
+                   "--out", str(out), "--quiet", *flag])
+        assert rc == 0
+        data = json.loads(out.read_text(encoding="utf-8"))
+        assert data["model_state"]["fit_strategy"] == esperado

@@ -1,5 +1,15 @@
 # Changelog
 
+## Sin publicar
+
+- **CLI: `--strategy local|explore`.** `mossbauer_fit_cli.py` puede pedir
+  desde la línea de comandos un único ajuste desde la plantilla, sin arranques
+  desplazados al azar ni pasada global automática (`local`, la estrategia
+  *Local* de la GUI), o el multiarranque (`explore`). Sin la bandera manda la
+  plantilla (`fit_strategy`) y, si no lo dice, `explore`, como hasta ahora.
+  Vale también para series. Test en `tests/test_cli_fit.py`; documentado en
+  `docs/ajuste_batch.md` y `docs/batch_fit.md`.
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

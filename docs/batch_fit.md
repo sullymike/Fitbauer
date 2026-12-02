@@ -160,6 +160,11 @@ python mossbauer_fit_cli.py --template T.json \
 it there; `--table`, the same TSV as "Save table…". The console summarises each
 file with ✓/⚠/✗ and its warnings.
 
+`--strategy local` runs a single fit per file from its starting point, with no
+randomly displaced starts and no automatic global pass (the window's *Local*
+strategy); `--strategy explore`, the multistart. Without the flag the template
+decides (`fit_strategy`), and `explore` if it does not say.
+
 ---
 
 ## Utilities

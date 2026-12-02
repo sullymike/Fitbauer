@@ -159,6 +159,11 @@ python mossbauer_fit_cli.py --template T.json \
 allí; `--table`, el mismo TSV que «Guardar tabla…». La consola resume cada fichero
 con ✓/⚠/✗ y sus avisos.
 
+`--strategy local` hace en cada fichero un único ajuste desde su punto de partida,
+sin arranques desplazados al azar ni pasada global automática (la estrategia
+*Local* de la ventana); `--strategy explore`, el multiarranque. Sin la bandera manda
+la plantilla (`fit_strategy`) y, si no lo dice, `explore`.
+
 ---
 
 ## Utilidades

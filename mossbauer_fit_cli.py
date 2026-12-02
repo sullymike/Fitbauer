@@ -92,6 +92,9 @@ def _apply_model_overrides(session_engine, overrides: dict | None) -> None:
     if frac is not None:
         model.vars["src_frac"] = float(frac)
         model.fixed["src_frac"] = True
+    strategy = overrides.get("fit_strategy")
+    if strategy:
+        model.fit_strategy = str(strategy)
 
 
 def _new_session(state: dict, instrument: str | None, instruments_dir: Path | None,
@@ -337,6 +340,13 @@ def _build_parser() -> argparse.ArgumentParser:
                         "es lo que son físicamente las probabilidades 3:2:1 y "
                         "lo que significan D13/D23 en NORMOS). Solo difieren "
                         "si las anchuras relativas no son 1.")
+    p.add_argument("--strategy", dest="fit_strategy", choices=("local", "explore"),
+                   default=None,
+                   help="'local': un único ajuste desde los valores de la "
+                        "plantilla, sin arranques desplazados al azar ni pasada "
+                        "global automática (como la estrategia Local de la GUI). "
+                        "'explore': multiarranque. Sin la bandera manda la "
+                        "plantilla (fit_strategy) y, si no lo dice, 'explore'.")
     p.add_argument("--export-job", type=Path, default=None, metavar="FICHERO",
                    help="Escribe el modelo ajustado como fichero .JOB de "
                         "NORMOS-SITE (para comparar en NORMOS o compartir la "
@@ -445,7 +455,8 @@ def _overrides_from_args(args) -> dict:
             "fold_mode": args.fold_mode,
             "reverse_velocity": args.reverse_velocity,
             "line_asym": args.line_asym,
-            "src_frac": args.src_frac}
+            "src_frac": args.src_frac,
+            "fit_strategy": args.fit_strategy}
 
 
 def _run(args) -> int:
