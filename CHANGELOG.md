@@ -30,6 +30,14 @@
   `test_gui_state`. El valor 0.30 no cambia: se puso por el banco NORMOS
   (D1_n05), no por el modo guiado, y antes de tocarlo hay que medirlo.
 
+- **Los límites de cada ordenador ya no quitan la cota blanda.** Cambiar los
+  límites de la profundidad en *Vista › Límites de parámetros…* cambiaba la
+  cota dura y además quitaba la blanda, así que la misma sesión ajustaba
+  distinto en la ventana (que lee esos límites) y en el CLI (que no). Ahora
+  solo cambian la cota dura; la blanda sigue dentro de ella (si la dura queda
+  por debajo de 0.30, el motor ya no la usa). Las cotas propias de una
+  componente (`bounds_user`) siguen siendo duras y la quitan, como antes.
+
 ## v6.0.0 — Instaladores, modo guiado, diagnóstico del ajuste y ajuste en serie nuevo
 
 - **Sin referencias al código de NORMOS.** Comentarios, docstrings, tests,

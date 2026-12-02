@@ -305,7 +305,11 @@ class ModelState:
                 lo, hi = bounds[key]
                 bounds[key] = (lo if g_lo is None else float(g_lo),
                                hi if g_hi is None else float(g_hi))
-                soft_bounds.pop(key, None)
+                # La cota blanda se queda: estos límites son de cada ordenador
+                # (Límites de parámetros…) y cambian solo la dura. Si la dura
+                # queda dentro de la blanda, el motor ya no la usa (fit_discrete
+                # recorta la blanda a la dura). Antes se quitaba y la misma
+                # sesión ajustaba distinto en la ventana y en el CLI.
         # Cotas propias del usuario (por componente y parámetro): sustituyen
         # a las generales en el lado dado y son duras (sin cota blanda).
         for key, (u_lo, u_hi) in clean_user_bounds(self.user_bounds).items():

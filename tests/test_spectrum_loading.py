@@ -258,3 +258,21 @@ def test_doblete_profundo_sin_cotas_blandas_no_suelta_nada():
     sin = _doublet_fit([0.40], start_depth=0.10, strategy="local", no_soft=True)
     assert con.bound_releases == ["s1_depth"] and sin.bound_releases == []
     assert abs(sin.values["s1_depth"] - con.values["s1_depth"]) < 1e-3
+
+
+def test_limites_del_ordenador_no_quitan_la_cota_blanda():
+    """Cambiar los límites de la profundidad en Límites de parámetros… solo
+    cambia la cota dura: la blanda sigue (antes se quitaba y la misma sesión
+    ajustaba distinto en la ventana y en el CLI). Las cotas propias de la
+    componente sí son duras y la quitan."""
+    from core.session import ModelState
+    kw = dict(velocity=np.linspace(-4, 4, 64), y_data=np.ones(64),
+              sigma_data=np.full(64, 0.01), counts=None, norm_factor=1.0)
+    ms = ModelState.defaults(1)
+    ms.sextet_enabled[1] = True
+    ms.general_bounds = {"depth": (None, 2.0)}
+    st = ms.build_fit_state(**kw)
+    assert st.bounds["s1_depth"] == (0.0, 2.0)
+    assert st.soft_bounds["s1_depth"] == (0.0, 0.30)
+    ms.user_bounds = {"s1_depth": (None, 0.8)}
+    assert "s1_depth" not in ms.build_fit_state(**kw).soft_bounds
