@@ -278,9 +278,11 @@ class DistributionFitMixin:
                                             f"{type(exc).__name__}: {exc}")
             return
         # Diálogo: residuo (ponderado con σ) vs rugosidad
-        resid_norm, rough, chi2r = lcurve_metrics(fits, self.file.sigma)
+        reg_lc = "tikhonov" if is_2d_hist else dist_state.reg_mode
+        resid_norm, rough, chi2r = lcurve_metrics(fits, self.file.sigma, reg_lc)
         rms = np.array([f.rms for f in fits])
-        choice = (choose_alpha(alphas, resid_norm, rough, chi2r, len(self.file.y_data))
+        choice = (choose_alpha(alphas, resid_norm, rough, chi2r, len(self.file.y_data),
+                               reg_mode=reg_lc)
                   if alphas.size else None)
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(tr("bhf.lcurve_alpha"))
@@ -309,7 +311,8 @@ class DistributionFitMixin:
                                 ms=11, mfc="#f97316", mec="#7c2d12", mew=1.6, zorder=6,
                                 label=tr("plot.lcurve_selected", default="α elegido"))
             ax1.legend(loc="best", fontsize=7)
-        ax1.set_xlabel(tr("plot.lcurve_xlabel"))
+        ax1.set_xlabel(tr("plot.lcurve_xlabel_entropy") if reg_lc == "maxent"
+                       else tr("plot.lcurve_xlabel"))
         ax1.set_ylabel(tr("plot.lcurve_ylabel"))
         ax1.set_title(tr("plot.lcurve_title"))
         ax1.grid(True, alpha=0.3, which="both")

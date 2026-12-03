@@ -790,6 +790,19 @@ El diálogo dice qué criterio decidió y marca la sugerencia en
 $P$ verdadera a $1{,}10$ veces la del $\alpha$ óptimo de media (peor caso
 $1{,}51$); con $\alpha$ fijo en 1 era $1{,}45$ (peor caso $4{,}4$).
 
+\paragraph{Máxima entropía.} Con el regularizador \textbf{maxent} el eje
+horizontal de la L-curve es su propia penalización, la distancia entrópica a
+una $P$ uniforme ($\sqrt{\mathrm{KL}(P\,\|\,\text{uniforme})}$), no la
+curvatura, y la sugerencia es la esquina \emph{sin} el criterio de
+discrepancia: con la entropía el $\chi^2_r$ sube muy despacio con $\alpha$ y
+la discrepancia la llevaba una o dos décadas por encima de su óptimo. En el
+banco J (44 casos, $10^4$--$10^7$ cuentas) la $P$ de máxima entropía quedaba a
+$1{,}80$ veces la distancia del $\alpha$ óptimo de media (peor caso $3{,}2$);
+con su propia esquina, a $1{,}13$ (peor caso $1{,}43$). Con su $\alpha$ óptimo
+la máxima entropía queda, de media, un $15\,\%$ por detrás de Tikhonov: su
+ventaja no es la exactitud en distribuciones suaves, sino que no impone
+suavidad (picos estrechos, $P$ positiva sin oscilaciones).
+
 \paragraph{Histograma 2D.} La L-curve también barre el histograma 2D: barre
 el $\alpha$ del primer eje, y el del segundo lo sigue con la misma diferencia
 de $\log\alpha$ que tenga el panel; \boton{Usar $\alpha$=…} fija los dos. En

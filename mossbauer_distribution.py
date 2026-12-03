@@ -3858,8 +3858,24 @@ def lcurve_corner_index(rough, resid_norm) -> int:
     return int(idx_valid[best_local])
 
 
-def lcurve_metrics(fits, sigma=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def entropy_distance(weights) -> float:
+    """√KL(p ‖ uniforme) de los pesos normalizados: la penalización de la
+    máxima entropía (modelo por defecto plano), como eje de su L-curve."""
+    p = np.maximum(np.asarray(weights, dtype=float).ravel(), 0.0)
+    tot = float(p.sum())
+    if p.size < 2 or tot <= 0:
+        return 0.0
+    p = p / tot
+    q = p[p > 0]
+    return float(np.sqrt(max(float(np.sum(q * np.log(q * p.size))), 0.0)))
+
+
+def lcurve_metrics(fits, sigma=None, reg_mode: str = "tikhonov",
+                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(‖residuo/σ‖, ‖Δ²P‖, χ²ᵣ) de una serie de ajustes del barrido de α.
+
+    Con ``reg_mode="maxent"`` el segundo eje es la penalización de la propia
+    máxima entropía (:func:`entropy_distance`), no la curvatura.
 
     En 2D (pesos de forma (nx, ny)) la rugosidad es la de los dos ejes,
     √(‖Δ²ₓP‖² + ‖Δ²ᵧP‖²), como la penalización del ajuste; aplanar los pesos
@@ -3873,6 +3889,9 @@ def lcurve_metrics(fits, sigma=None) -> tuple[np.ndarray, np.ndarray, np.ndarray
         resid.append(float(np.linalg.norm(r)))
         chi2r.append(float(np.dot(r, r)) / max(r.size, 1))
         w = np.asarray(f.weights, dtype=float)
+        if reg_mode == "maxent":
+            rough.append(entropy_distance(w))
+            continue
         if w.ndim == 2:
             s = 0.0
             for ax in (0, 1):
@@ -3886,7 +3905,7 @@ def lcurve_metrics(fits, sigma=None) -> tuple[np.ndarray, np.ndarray, np.ndarray
 
 
 def choose_alpha(alphas, resid_norm, rough, chi2r, n_data: int, *, k: float = 2.0,
-                 max_decades_below: float = 2.0) -> dict:
+                 max_decades_below: float = 2.0, reg_mode: str = "tikhonov") -> dict:
     """α del barrido: la esquina de la L, salvo que la discrepancia la descarte.
 
     Discrepancia: el mayor α con χ²ᵣ ≤ χ²ᵣ,mín + k·√(2/n). La esquina se
@@ -3896,6 +3915,12 @@ def choose_alpha(alphas, resid_norm, rough, chi2r, n_data: int, *, k: float = 2.
     discrepancia. Devuelve ``index``, ``alpha``, ``rule`` (``corner``,
     ``discrepancy_over``, ``discrepancy_under``), ``corner``,
     ``discrepancy`` (índices) y ``threshold``: lo que decidió, a la vista.
+
+    Máxima entropía (``reg_mode="maxent"``, con ``rough`` de
+    :func:`entropy_distance`): solo la esquina (``rule="corner_entropy"``).
+    En el banco J la discrepancia la llevaba 1–2 décadas por encima de su
+    óptimo (W1 ×1,8 de media, hasta ×3,2): su χ²ᵣ sube muy despacio con α.
+    Con la esquina de su propia L, ×1,13 (máx. ×1,43).
     """
     alphas = np.asarray(alphas, dtype=float)
     chi2r = np.asarray(chi2r, dtype=float)
@@ -3906,7 +3931,9 @@ def choose_alpha(alphas, resid_norm, rough, chi2r, n_data: int, *, k: float = 2.
     ok = np.flatnonzero(finite & (chi2r <= thr))
     idisc = int(ok.max()) if ok.size else ic
     rule, idx = "corner", ic
-    if finite[ic] and chi2r[ic] > thr:
+    if reg_mode == "maxent":
+        rule = "corner_entropy"
+    elif finite[ic] and chi2r[ic] > thr:
         rule, idx = "discrepancy_over", idisc
     elif np.log10(alphas[idisc]) - np.log10(alphas[ic]) > max_decades_below:
         rule, idx = "discrepancy_under", idisc

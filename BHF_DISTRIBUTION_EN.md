@@ -93,7 +93,9 @@ lower with more counts (NORMOS-DIST bench J), and the default is log α = 3. The
 button scans α, marks the elbow (maximum curvature) and suggests an α (`choose_alpha`): the
 elbow, unless the discrepancy criterion rejects it (if it worsens χ²ᵣ more than the noise
 allows, or lies more than two decades below the largest α that does not); the dialog says
-which criterion decided and lets you pick another value with a click. The CLI does the same
+which criterion decided and lets you pick another value with a click. With maximum entropy
+the L-curve uses its own penalty (entropic distance to a uniform P) and the suggestion is its
+corner, without discrepancy (bench J: ×1.13 of the optimum against ×1.80). The CLI does the same
 with `--alpha auto`, its default.
 
 ### Total Variation (L1, for discrete phases)

@@ -93,6 +93,8 @@ El botón **L-curve α** recorre α, marca el codo (máxima curvatura) y sugiere
 (`choose_alpha`): el codo, salvo que el criterio de discrepancia lo descarte (si empeora χ²ᵣ
 más de lo que permite el ruido, o si cae más de dos décadas por debajo del mayor α que no
 lo empeora); el diálogo dice qué criterio decidió y permite elegir otro valor con un clic.
+Con máxima entropía la L-curve usa su propia penalización (distancia entrópica a P uniforme)
+y la sugerencia es su esquina, sin discrepancia (banco J: ×1,13 del óptimo frente a ×1,80).
 La CLI hace lo mismo con `--alpha auto`, que es su valor por defecto.
 
 ### Variación total (L1, para fases discretas)

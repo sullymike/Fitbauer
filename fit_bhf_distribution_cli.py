@@ -516,7 +516,8 @@ def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, 
                                   bmin=bmin, bmax=bmax, sharp_components=sharp_components,
                                   alpha=float(a), sigma=sigma)
                  for a in alphas]
-    resid, rough, chi2r = lcurve_metrics(scans, sigma)
+    reg_lc = "tikhonov" if args.dist_2d else args.reg_mode
+    resid, rough, chi2r = lcurve_metrics(scans, sigma, reg_lc)
     rows = []
     for a, r, res_n, rough_n in zip(alphas, scans, resid, rough):
         sharp_total = 0.0 if r.sharp_weights is None else float(np.sum(r.sharp_weights))
@@ -524,7 +525,8 @@ def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, 
         peak = (r.bhf_centers[int(np.argmax(w.sum(axis=1)))] if w.ndim == 2
                 else r.bhf_centers[int(np.argmax(w))])
         rows.append((float(a), r.rms, res_n, rough_n, r.baseline, r.slope, peak, sharp_total))
-    choice = choose_alpha(alphas, resid, rough, chi2r, len(y)) if alphas.size >= 3 else None
+    choice = (choose_alpha(alphas, resid, rough, chi2r, len(y), reg_mode=reg_lc)
+              if alphas.size >= 3 else None)
     return np.array(rows), choice
 
 

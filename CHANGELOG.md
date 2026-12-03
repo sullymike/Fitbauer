@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Distribuciones: α de la máxima entropía con su propia L-curve.** La
+  máxima entropía salía peor que Tikhonov (W1 0,25–0,95 en un control
+  externo). Banco J (44 casos, 10⁴–10⁷ cuentas): con el α óptimo de cada uno
+  la entropía queda solo un 15 % detrás de media; el problema era la
+  elección de α. La L-curve medía la curvatura (penalización de Tikhonov) y
+  la regla de discrepancia, con un χ²ᵣ que sube muy despacio con α, la
+  llevaba 1–2 décadas por encima: W1 ×1,80 del óptimo de media (máx. ×3,2).
+  Ahora, con `reg_mode="maxent"`, `lcurve_metrics` usa la distancia
+  entrópica a la P uniforme (`entropy_distance`) y `choose_alpha` propone la
+  esquina sin discrepancia (regla `corner_entropy`, texto propio en el
+  diálogo): ×1,13 (máx. ×1,43). GUI (L-curve α) y CLI (`--alpha auto`,
+  `--scan-alpha`). Test en `tests/test_distribution_outer.py`.
+
 - **Distribuciones: D23 también en la Gaussiana y el VBF; el bucle externo
   converge con las formas paramétricas.** (1) La razón de líneas D23 solo
   llegaba al kernel del histograma: la Gaussiana y el VBF seguían en polvo
@@ -97,6 +110,8 @@
     estuviera libre): una sesión antigua con int2 libre puede salir con otra
     razón 2-5 y otro reparto de áreas. Para el comportamiento anterior,
     marque «Fijo».
+  - *α sugerido con máxima entropía*: la L-curve y la regla cambian; con
+    `--alpha auto` (o «Usar L-curve») sale otro α, normalmente menor.
   - *Formas paramétricas con globales libres* (Gaussiana, VBF, Binomial,
     Czjzek…): el bucle externo deriva ahora con un paso mayor y converge
     donde antes se paraba; δ, ΔEQ, Γ y los nítidos refinados pueden salir

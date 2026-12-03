@@ -268,3 +268,23 @@ def test_d23_tambien_en_la_gaussiana_y_el_vbf(shape):
     chi_fijo = np.sum((fijo.residuals / sigma) ** 2) / v.size
     chi_libre = np.sum((res.result.residuals / sigma) ** 2) / v.size
     assert chi_libre < 1.2 and chi_fijo > 1.5 * chi_libre
+
+
+def test_alpha_de_maxima_entropia_con_su_propia_l():
+    """En máxima entropía la L-curve usa su penalización (distancia entrópica
+    a la P uniforme) y la sugerencia es su esquina, sin la corrección por
+    discrepancia (en el banco J la llevaba 1–2 décadas por encima del óptimo)."""
+    from types import SimpleNamespace
+    from mossbauer_distribution import choose_alpha, entropy_distance, lcurve_metrics
+    assert entropy_distance(np.ones(10)) == pytest.approx(0.0)
+    assert entropy_distance([1, 0, 0, 0]) == pytest.approx(np.sqrt(np.log(4)))
+    f = SimpleNamespace(residuals=np.zeros(4), weights=np.array([1.0, 0, 0, 0]))
+    assert lcurve_metrics([f], reg_mode="maxent")[1][0] == pytest.approx(np.sqrt(np.log(4)))
+    alphas = np.logspace(-2, 8, 11)
+    resid = np.r_[np.full(5, 10.0), 10.0 * 1.5 ** np.arange(1, 7)]
+    rough = np.r_[2.0 ** -np.arange(5), np.full(6, 1 / 16) * 0.9 ** np.arange(6)]
+    chi2r = (resid / 10.0) ** 2
+    tik = choose_alpha(alphas, resid, rough, chi2r, 50)
+    ent = choose_alpha(alphas, resid, rough, chi2r, 50, reg_mode="maxent")
+    assert ent["rule"] == "corner_entropy" and ent["index"] == ent["corner"]
+    assert tik["rule"] in ("corner", "discrepancy_over", "discrepancy_under")
