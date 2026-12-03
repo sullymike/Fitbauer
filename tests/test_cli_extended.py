@@ -245,3 +245,31 @@ def test_cli_serie_con_diagnostico_serie_y_tabla(tmp_path):
     assert opts["reading"]["fold_mode"] and opts["chain"] == "previous"
     head = next(csv.reader(tabla.open(encoding="utf-8"), delimiter="\t"))
     assert {"verdict", "area_s1", "s1_bhf"} <= set(head)
+
+
+def test_dist_cli_pondera_con_la_sigma_de_la_interfaz(tmp_path):
+    """La CLI de distribuciones pondera con la σ Poisson de las cuentas
+    dobladas, la misma que la interfaz (antes ajustaba sin pesos y daba otro
+    resultado con los mismos datos); ``--unweighted`` vuelve a lo anterior."""
+    import importlib
+    import numpy as np
+    from core.folding import fold_and_normalize, fold_noise_factor
+    from mossbauer_ws5 import folded_velocity_data, read_ws5_counts
+    cli = importlib.import_module("fit_bhf_distribution_cli")
+    path = DATA / "sintetico_dist_deq.adt"
+    _v, y, folded, center, _vmax, norm = folded_velocity_data(path)
+    sig = cli.poisson_sigma(folded, center, norm)
+    f2, sig_gui, y_gui, _n = fold_and_normalize(read_ws5_counts(path), center)
+    assert f2.size == folded.size
+    assert np.allclose(sig, sig_gui) and np.allclose(y, y_gui)
+    assert np.allclose(sig, np.sqrt(np.maximum(fold_noise_factor(center) * folded / 2, 1)) / norm)
+
+    out = {}
+    for tag, extra in (("w", ()), ("u", ("--unweighted",))):
+        d = tmp_path / tag
+        d.mkdir()
+        proc = _run_dist_cli(d, "--variable", "quad", "--nbins", "25", *extra)
+        assert proc.returncode == 0, proc.stderr
+        out[tag] = json.loads((d / "out_summary.json").read_text(encoding="utf-8"))
+    assert out["w"]["weighted"] is True and out["u"]["weighted"] is False
+    assert out["w"]["rms"] != out["u"]["rms"]

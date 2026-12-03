@@ -233,6 +233,10 @@ python3 fit_bhf_distribution_cli.py muestra.adt --dist-2d --pair delta-quad
 En la CLI δ, ΔEQ, Γ y las pendientes κ son valores fijos (`--delta`, `--quad`, `--gamma`,
 `--delta-slope`, `--quad-slope`); el refinado global es una función de la GUI.
 
+La CLI pondera con la σ Poisson de las cuentas dobladas, la misma que la GUI
+(`--unweighted` ajusta sin pesos, como hasta la v6.0.0); `*_summary.json` lo
+anota en `weighted`.
+
 Salidas (prefijo `<entrada>_bhf` o `--out-prefix`):
 
 - `*_spectrum.dat`: velocidad, datos, ajuste, residuo, cuentas dobladas.

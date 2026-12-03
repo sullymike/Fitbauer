@@ -96,6 +96,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--center", type=float, default=None, help="Centro interno de doblado. Si se omite usa .RES o búsqueda χ².")
     parser.add_argument("--vmax", type=float, default=None, help="Velocidad máxima (mm/s). Si se omite usa .JOB/.PLT o 12.")
     parser.add_argument("--norm-percentile", type=float, default=90.0, help="Percentil para normalizar cuentas dobladas.")
+    parser.add_argument("--unweighted", action="store_true",
+                        help="Ajustar sin pesos (como antes): por defecto se pondera con la σ Poisson de las cuentas dobladas, igual que la interfaz.")
 
     parser.add_argument("--variable", choices=["bhf", "quad", "delta"], default="bhf",
                         help="Variable de la distribución: bhf → P(BHF); "
@@ -413,7 +415,8 @@ def maybe_plot(path: Path, v: np.ndarray, y: np.ndarray, fit: np.ndarray, B: np.
     plt.close(fig)
 
 
-def run_fit_2d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components):
+def run_fit_2d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
+               sigma=None):
     """Ajuste 2D (pareja de --pair): histograma regularizado o gaussianas bivariantes."""
     x_var, y_var = PAIRS_2D[args.pair]
     # Sin BHF en la pareja, el kernel usa el campo fijo (0 → dobletes), como la GUI.
@@ -434,6 +437,7 @@ def run_fit_2d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components):
             profile=args.profile, voigt_sigma=args.voigt_sigma,
             sigma_x_min=args.vbf_sigma_min, sigma_x_max=args.vbf_sigma_max,
             sigma_y_min=args.vbf_sigma_min_y, sigma_y_max=args.vbf_sigma_max_y,
+            sigma=sigma,
         )
     result = fit_bhf_quad_distribution(
         v, y,
@@ -448,11 +452,13 @@ def run_fit_2d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components):
         baseline=args.baseline, slope=args.slope,
         sharp_components=sharp_components,
         profile=args.profile, voigt_sigma=args.voigt_sigma,
+        sigma=sigma,
     )
     return result
 
 
-def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components):
+def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
+               sigma=None):
     """Enruta el ajuste 1D según --shape al motor moderno."""
     # --no-fit-baseline/--no-fit-slope aplican a TODAS las formas: antes solo
     # el histograma los recibía y en vbf/gaussiana/binomial se ignoraban en
@@ -468,6 +474,9 @@ def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components):
         fit_baseline=not args.no_fit_baseline,
         fit_slope=not args.no_fit_slope,
         sharp_components=sharp_components,
+        # Pesos Poisson, como la interfaz: sin ellos la CLI y la GUI daban
+        # resultados distintos con los mismos datos.
+        sigma=sigma,
     )
     if args.shape == "histograma":
         # Textura del kernel (convenio NORMOS D13/D23, ratios de área con
@@ -567,6 +576,7 @@ def _run(args) -> None:
         vmax=args.vmax,
         norm_percentile=args.norm_percentile,
     )
+    sigma = None if args.unweighted else poisson_sigma(folded, center, norm)
 
     sharp_components = make_sharp_components(
         args.sharp_bhf,
@@ -580,13 +590,15 @@ def _run(args) -> None:
 
     if args.dist_2d:
         result2d = run_fit_2d(args, v, y, delta=delta, quad=quad, gamma=gamma,
-                              bmin=bmin, bmax=bmax, sharp_components=sharp_components)
+                              bmin=bmin, bmax=bmax, sharp_components=sharp_components,
+                              sigma=sigma)
         write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm,
                          delta, quad, gamma, bmin, bmax, result2d)
         return
 
     result = run_fit_1d(args, v, y, delta=delta, quad=quad, gamma=gamma,
-                        bmin=bmin, bmax=bmax, sharp_components=sharp_components)
+                        bmin=bmin, bmax=bmax, sharp_components=sharp_components,
+                        sigma=sigma)
 
     var_label = {"quad": "DeltaEQ_mm_s", "delta": "IS_mm_s"}.get(
         args.variable, "BHF_T")
@@ -619,6 +631,7 @@ def _run(args) -> None:
             "center_normos_equiv": 2.0 * center,
             "vmax": vmax,
             "norm_factor": norm,
+            "weighted": not args.unweighted,
             "variable": args.variable,
             "delta": delta,
             "quad": quad,
@@ -646,7 +659,8 @@ def _run(args) -> None:
         alphas = np.logspace(np.log10(args.alpha_min), np.log10(args.alpha_max), args.alpha_count)
         scans = [run_fit_1d_alpha(args, v, y, delta=delta, quad=quad, gamma=gamma,
                                   bmin=bmin, bmax=bmax,
-                                  sharp_components=sharp_components, alpha=float(a))
+                                  sharp_components=sharp_components, alpha=float(a),
+                                  sigma=sigma)
                  for a in alphas]
         L = second_difference_matrix(args.nbins)
         curve_rows = []
@@ -682,7 +696,7 @@ def _run(args) -> None:
 
 
 def run_fit_1d_alpha(args, v, y, *, delta, quad, gamma, bmin, bmax,
-                     sharp_components, alpha):
+                     sharp_components, alpha, sigma=None):
     """Ajuste de histograma con un alpha concreto (para --scan-alpha).
 
     Reutiliza ``run_fit_1d`` cambiando solo α: antes repetía la llamada a mano
@@ -691,7 +705,16 @@ def run_fit_1d_alpha(args, v, y, *, delta, quad, gamma, bmin, bmax,
     """
     scan_args = argparse.Namespace(**{**vars(args), "alpha": float(alpha)})
     return run_fit_1d(scan_args, v, y, delta=delta, quad=quad, gamma=gamma,
-                      bmin=bmin, bmax=bmax, sharp_components=sharp_components)
+                      bmin=bmin, bmax=bmax, sharp_components=sharp_components,
+                      sigma=sigma)
+
+
+def poisson_sigma(folded, center, norm):
+    """σ Poisson de los datos doblados y normalizados, la misma que usa la
+    interfaz (``core.folding.fold_and_normalize``)."""
+    from core.folding import fold_noise_factor
+    var = fold_noise_factor(center) * np.asarray(folded, dtype=float) / 2.0
+    return np.sqrt(np.maximum(var, 1.0)) / float(norm)
 
 
 def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm,
@@ -736,6 +759,7 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "center_normos_equiv": 2.0 * center,
             "vmax": vmax,
             "norm_factor": norm,
+            "weighted": not args.unweighted,
             "delta": delta,
             "quad": quad,
             "gamma": gamma,

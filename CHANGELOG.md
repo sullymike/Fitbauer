@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **La CLI de distribuciones pondera con σ, como la interfaz.**
+  `fit_bhf_distribution_cli.py` llamaba al motor sin `sigma`: ajustaba sin
+  pesos, mientras la GUI pondera con la σ Poisson de las cuentas dobladas, así
+  que con los mismos datos daban resultados distintos. Ahora pasa la misma σ
+  (`poisson_sigma`, la fórmula de `core.folding.fold_and_normalize`) a todas
+  las formas, 1D y 2D, y al barrido de α. `--unweighted` recupera lo
+  anterior; el `summary.json` anota `weighted`. Test en
+  `tests/test_cli_extended.py`.
+
 - **Historial de ajustes compacto en disco, con límite de ficheros visible.**
   Cada ajuste guardaba su sesión entera en `fit_history.json`: las cuentas
   del espectro (repetidas en cada ajuste del mismo fichero) y los parámetros
