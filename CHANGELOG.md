@@ -2,6 +2,28 @@
 
 ## Sin publicar
 
+- **Distribuciones: α por defecto y elección automática recalibrados con el
+  banco J de NORMOS-DIST.** El comentario de `ALPHA_REF_SCALE` decía que el
+  codo de la curva L caía en log α ≈ 0; midiendo W1 frente a la P verdadera
+  (gaussianas y bimodales P(BHF), 10⁴–10⁷ cuentas, ponderando con σ) el α
+  óptimo está entre 10³ y 10⁶ y baja con las cuentas. Con α = 1 (el valor por
+  defecto de la GUI) W1 quedaba de media un 45 % por encima del óptimo y hasta
+  4,4 veces; con el 0,01 de la CLI, igual. Cambios: (1) `choose_alpha` en el
+  motor: la esquina de la L (ahora `lcurve_corner_index`, también en el
+  motor) salvo que el criterio de discrepancia la descarte — si empeora χ²ᵣ
+  más de 2·√(2/n) sobre el mínimo, o si cae más de dos décadas por debajo del
+  mayor α que no lo hace —; en el banco queda de media un 10 % por encima del
+  óptimo (máx. +51 %). El diálogo de la L-curve la sugiere, dice qué criterio
+  decidió y usa el residuo ponderado con σ. (2) La CLI pasa a `--alpha auto`
+  por defecto con el mismo barrido que la GUI (10⁻²–10⁸, 25 puntos; antes
+  10⁻⁶–10², que no llegaba al codo) y su propia fórmula de esquina desaparece;
+  el resumen anota `alpha_selection`. (3) log α por defecto 3 (antes 0) y
+  presets Fino/Medio/Suave en 1/3/5 (antes −5/−2/+1, los tres casi sin
+  regularizar). `ALPHA_REF_SCALE` no cambia: las sesiones guardadas conservan
+  su regularización. El histograma 2D no se ha medido y no cambia (con
+  `--alpha auto` en 2D se usa 10³). Tests en `tests/test_distribution_outer.py`
+  y `tests/test_cli_extended.py` (el de P(ΔEQ) usaba δ = 0, otro modelo).
+
 - **Distribuciones: reparto de áreas en mm/s en el motor y en la CLI; el
   área de P respeta D23.** La CLI solo daba `area_weights_trapz`, la
   integral de los pesos sobre la malla, que no es un área física. Ahora el

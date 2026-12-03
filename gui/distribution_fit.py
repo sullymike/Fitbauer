@@ -32,6 +32,9 @@ from mossbauer_distribution import (
     correlation_curve,
     global_parameter_covariance,
     area_shares,
+    choose_alpha,
+    lcurve_corner_index,
+    lcurve_metrics,
     outer_derivatives,
     refine_distribution_globals,
 )
@@ -44,45 +47,8 @@ DIST_BAND_REPLICAS = 100
 
 
 def _lcurve_corner_index(rough: np.ndarray, resid_norm: np.ndarray) -> int:
-    """Índice de la esquina de la L-curve (criterio de máxima curvatura, Hansen).
-
-    Trabaja en escala log-log: la esquina es el punto de máxima curvatura de la
-    curva paramétrica (rugosidad ``‖Lw‖``  vs  residuo ``‖Kw−y‖``), es decir el
-    mejor compromiso entre ajuste y suavidad. Devuelve 0 si no puede estimarse
-    (curva demasiado corta o no positiva).
-    """
-    rough = np.asarray(rough, dtype=float)
-    resid_norm = np.asarray(resid_norm, dtype=float)
-    n = rough.size
-    if n < 3 or resid_norm.size != n:
-        return 0
-    # Solo puntos positivos y finitos: el log exige valores > 0.
-    valid = np.isfinite(rough) & np.isfinite(resid_norm) & (rough > 0) & (resid_norm > 0)
-    if valid.sum() < 3:
-        return 0
-    idx_valid = np.flatnonzero(valid)
-    x = np.log(rough[idx_valid])
-    y = np.log(resid_norm[idx_valid])
-    m = x.size
-    # Curvatura de Menger sobre tríos consecutivos (sin signo): en las ramas
-    # rectas de la L vale ~0 y se dispara en la esquina. Robusta frente al
-    # sentido de recorrido (a diferencia de la curvatura con signo).
-    best_local, best_curv = m // 2, -1.0
-    for i in range(1, m - 1):
-        ax, ay = x[i - 1], y[i - 1]
-        bx, by = x[i], y[i]
-        cx, cy = x[i + 1], y[i + 1]
-        area2 = abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay))
-        d_ab = np.hypot(bx - ax, by - ay)
-        d_bc = np.hypot(cx - bx, cy - by)
-        d_ca = np.hypot(ax - cx, ay - cy)
-        denom = d_ab * d_bc * d_ca
-        if denom <= 0:
-            continue
-        curv = 2.0 * area2 / denom          # = 1 / radio del círculo circunscrito
-        if curv > best_curv:
-            best_curv, best_local = curv, i
-    return int(idx_valid[best_local])
+    """Ver :func:`mossbauer_distribution.lcurve_corner_index`."""
+    return lcurve_corner_index(rough, resid_norm)
 
 
 def _lcurve_pick_index(axis: str, x, y, rough, resid_norm, alphas) -> int:
@@ -279,19 +245,21 @@ class DistributionFitMixin:
             QtWidgets.QMessageBox.critical(self, tr("bhf.lcurve_alpha"),
                                             f"{type(exc).__name__}: {exc}")
             return
-        # Diálogo: residuo² vs rugosidad
-        resid_norm = np.array([float(np.linalg.norm(f.residuals)) for f in fits])
-        rough = np.array([float(np.linalg.norm(np.diff(f.weights, 2)))
-                          if f.weights.size > 2 else 0.0 for f in fits])
+        # Diálogo: residuo (ponderado con σ) vs rugosidad
+        resid_norm, rough, chi2r = lcurve_metrics(fits, self.file.sigma)
         rms = np.array([f.rms for f in fits])
+        choice = (choose_alpha(alphas, resid_norm, rough, chi2r, len(self.file.y_data))
+                  if alphas.size else None)
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(tr("bhf.lcurve_alpha"))
         dlg.resize(820, 540)
         v = QtWidgets.QVBoxLayout(dlg)
         fig = Figure(figsize=(8.0, 5.0), dpi=96, constrained_layout=True)
         cv = FigureCanvas(fig); v.addWidget(cv, stretch=1)
-        # Esquina de la L (máxima curvatura) = sugerencia de compromiso ajuste/suavidad.
-        best_idx = _lcurve_corner_index(rough, resid_norm) if alphas.size else 0
+        # Sugerencia: la esquina de la L (máxima curvatura), salvo que el
+        # criterio de discrepancia la descarte (choose_alpha); se dice cuál.
+        best_idx = choice["index"] if choice else 0
+        corner_idx = choice["corner"] if choice else 0
         # Selección actual (arranca en la esquina automática; el usuario la corrige
         # pinchando sobre la figura).
         sel = {"idx": int(best_idx)}
@@ -302,7 +270,7 @@ class DistributionFitMixin:
                           fontsize=6, alpha=0.7)
         sel_pt1 = None
         if alphas.size:
-            ax1.plot(rough[best_idx], resid_norm[best_idx], "o", ms=13,
+            ax1.plot(rough[corner_idx], resid_norm[corner_idx], "o", ms=13,
                      mfc="none", mec="#16a34a", mew=2.0, zorder=5,
                      label=tr("plot.lcurve_corner", default="esquina (auto)"))
             sel_pt1, = ax1.plot([rough[best_idx]], [resid_norm[best_idx]], "o",
@@ -317,7 +285,7 @@ class DistributionFitMixin:
         ax2.semilogx(alphas, rms, "o-", color="#ef4444", ms=4, picker=False)
         sel_line2 = None
         if alphas.size:
-            ax2.axvline(float(alphas[best_idx]), color="#16a34a", ls="--", lw=1.2)
+            ax2.axvline(float(alphas[corner_idx]), color="#16a34a", ls="--", lw=1.2)
             sel_line2 = ax2.axvline(float(alphas[best_idx]), color="#f97316",
                                     ls="-", lw=1.6, zorder=6)
         ax2.set_xlabel("α")
@@ -339,6 +307,15 @@ class DistributionFitMixin:
             default="Haz clic en un punto de cualquiera de las dos figuras para "
                     "elegir α (se ajusta al valor escaneado más cercano)."))
         hint.setStyleSheet("color:#64748b;font-size:11px;")
+        if choice:
+            why = QtWidgets.QLabel(tr(
+                f"bhf.alpha_rule_{choice['rule']}",
+                alpha=f"{choice['alpha']:.3g}",
+                corner=f"{float(alphas[choice['corner']]):.3g}",
+                disc=f"{float(alphas[choice['discrepancy']]):.3g}"))
+            why.setWordWrap(True)
+            v.addWidget(why)
+            self._lcurve_choice = choice
         v.addWidget(hint)
         buttons = QtWidgets.QHBoxLayout()
         btn_use = QtWidgets.QPushButton("")

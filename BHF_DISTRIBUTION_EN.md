@@ -88,8 +88,13 @@ Penalizes the curvature of the distribution:
 $$\Phi(\mathbf{p}) = \|W^{1/2}(X\mathbf{z} - \mathbf{y})\|^2 + \alpha \|L\mathbf{p}\|^2$$
 
 where $L$ is the second-difference operator. Favours smooth distributions. α is
-dimensionless (log α ≈ 0 is the natural data/smoothness balance); the **L-curve α**
-button scans α, marks the elbow (maximum curvature) and lets you pick another value with a click.
+dimensionless; with weighted data the data/smoothness balance is usually at log α ≈ 3–5,
+lower with more counts (NORMOS-DIST bench J), and the default is log α = 3. The **L-curve α**
+button scans α, marks the elbow (maximum curvature) and suggests an α (`choose_alpha`): the
+elbow, unless the discrepancy criterion rejects it (if it worsens χ²ᵣ more than the noise
+allows, or lies more than two decades below the largest α that does not); the dialog says
+which criterion decided and lets you pick another value with a click. The CLI does the same
+with `--alpha auto`, its default.
 
 ### Total Variation (L1, for discrete phases)
 

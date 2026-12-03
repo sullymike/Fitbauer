@@ -307,9 +307,12 @@ class DistributionPanel(QtWidgets.QGroupBox):
         alpha_row = QtWidgets.QHBoxLayout()
         alpha_row.setSpacing(4)
         self._alpha_preset_btns: list[QtWidgets.QPushButton] = []
-        for text, value in ((tr("bhf.alpha_fine", default="Fina"), -5.0),
-                            (tr("bhf.alpha_medium", default="Media"), -2.0),
-                            (tr("bhf.alpha_smooth", default="Suave"), 1.0)):
+        # Banco J de NORMOS-DIST: el α útil está en log α ≈ 3–5 (ver
+        # mossbauer_distribution.ALPHA_REF_SCALE); antes −5/−2/+1, casi sin
+        # regularizar los tres.
+        for text, value in ((tr("bhf.alpha_fine", default="Fina"), 1.0),
+                            (tr("bhf.alpha_medium", default="Media"), 3.0),
+                            (tr("bhf.alpha_smooth", default="Suave"), 5.0)):
             btn = QtWidgets.QPushButton(text)
             btn.clicked.connect(lambda _=False, val=value: self._set_log_alpha(val))
             alpha_row.addWidget(btn)

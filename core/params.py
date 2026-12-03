@@ -256,8 +256,9 @@ DISTRIBUTION_PARAM_SPECS: dict[str, ParamSpec] = {
     "bmin":        ParamSpec(0.0,  -10.0,  60.0,  0.1, 4),
     "bmax":        ParamSpec(50.0, -10.0,  60.0,  0.1, 4),
     "nbins":       ParamSpec(50.0,  10.0, 100.0,  1.0, 0),
-    # Hasta +10: el codo de la L-curve cae en log α ≈ 5–7 en espectros típicos.
-    "log_alpha":   ParamSpec( 0.0,  -6.0,  10.0,  0.1, 2),
+    # Hasta +10. Por defecto 3: en el banco J de NORMOS-DIST el α útil está en
+    # log α ≈ 3–5 (más bajo cuantas más cuentas); con 0 casi no se regulariza.
+    "log_alpha":   ParamSpec( 3.0,  -6.0,  10.0,  0.1, 2),
     # Límites exteriores del eje X en modo IS (δ) y ΔEQ distribuido.
     # Controlan hasta dónde pueden llegar los sliders bmin/bmax en esos modos.
     "is_lo":       ParamSpec(-2.5, -10.0,  0.0,  0.1, 2),

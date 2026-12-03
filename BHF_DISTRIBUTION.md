@@ -87,8 +87,13 @@ Penaliza la curvatura de la distribución:
 $$\Phi(\mathbf{p}) = \|W^{1/2}(X\mathbf{z} - \mathbf{y})\|^2 + \alpha \|L\mathbf{p}\|^2$$
 
 donde $L$ es el operador de segunda diferencia. Favorece distribuciones suaves. α es
-adimensional (log α ≈ 0 es el equilibrio natural datos/suavidad); el botón **L-curve α**
-recorre α, marca el codo (máxima curvatura) y permite elegir otro valor con un clic.
+adimensional; con datos ponderados el equilibrio datos/suavidad suele estar en log α ≈ 3–5,
+más bajo cuantas más cuentas (banco J de NORMOS-DIST), y el valor por defecto es log α = 3.
+El botón **L-curve α** recorre α, marca el codo (máxima curvatura) y sugiere un α
+(`choose_alpha`): el codo, salvo que el criterio de discrepancia lo descarte (si empeora χ²ᵣ
+más de lo que permite el ruido, o si cae más de dos décadas por debajo del mayor α que no
+lo empeora); el diálogo dice qué criterio decidió y permite elegir otro valor con un clic.
+La CLI hace lo mismo con `--alpha auto`, que es su valor por defecto.
 
 ### Variación total (L1, para fases discretas)
 

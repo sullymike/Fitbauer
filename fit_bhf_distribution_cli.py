@@ -30,7 +30,7 @@ Cubre los mismos modos que la GUI (mismo motor, ``mossbauer_distribution``):
 
 Ejemplos:
 
-    python3 fit_bhf_distribution_cli.py JA271025.ws5 --alpha 0.01 --nbins 50 --plot
+    python3 fit_bhf_distribution_cli.py JA271025.ws5 --nbins 50 --plot   # α automático
     python3 fit_bhf_distribution_cli.py muestra.adt --variable quad --bmin 0 --bmax 3
     python3 fit_bhf_distribution_cli.py muestra.adt --shape vbf --vbf-components 2
     python3 fit_bhf_distribution_cli.py muestra.adt --shape vbf --vbf-sigma-min 0.5 --vbf-sigma-max 3
@@ -68,12 +68,15 @@ from mossbauer_distribution import (
     fit_czjzek_hyperfine_distribution,
     fit_hyperfine_distribution,
     fit_vbf_hyperfine_distribution,
+    ALPHA_SCAN_LOG10,
+    ALPHA_SCAN_POINTS,
     area_shares,
+    choose_alpha,
+    lcurve_metrics,
     distribution_absorption_area,
     global_parameter_covariance,
     sharp_component_areas,
     refine_distribution_globals,
-    second_difference_matrix,
 )
 from mossbauer_ws5 import folded_velocity_data, read_normos_sidecar_params
 
@@ -231,7 +234,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--bmax", type=float, default=None,
                         help="Máximo de la malla (T para bhf, mm/s para quad/delta). Por defecto 50 T / 3 mm/s / 2 mm/s.")
     parser.add_argument("--nbins", type=int, default=50, help="Número de bins de la malla")
-    parser.add_argument("--alpha", type=float, default=1e-2, help="Regularización α")
+    parser.add_argument("--alpha", type=_alpha_arg, default="auto",
+                        help="Regularización α del histograma, o «auto» (por defecto): barre α "
+                             "y toma la esquina de la curva L salvo que el criterio de "
+                             "discrepancia la descarte (choose_alpha, lo mismo que la GUI). "
+                             "Hasta la v6.0.0 el valor por defecto era 0.01, casi sin regularizar.")
     parser.add_argument("--no-fit-baseline", action="store_true", help="Fija la línea base")
     parser.add_argument("--no-fit-slope", action="store_true", help="Fija la pendiente")
     parser.add_argument("--baseline", type=float, default=None, help="Línea base inicial/fija")
@@ -254,9 +261,9 @@ def parse_args() -> argparse.Namespace:
                              "de cada nítido). Es el mismo refinado global que la GUI "
                              "(refine_distribution_globals); el valor dado es el de arranque.")
     parser.add_argument("--scan-alpha", action="store_true", help="Además escanea α para una L-curve simple")
-    parser.add_argument("--alpha-min", type=float, default=1e-6)
-    parser.add_argument("--alpha-max", type=float, default=1e2)
-    parser.add_argument("--alpha-count", type=int, default=33)
+    parser.add_argument("--alpha-min", type=float, default=10.0 ** ALPHA_SCAN_LOG10[0])
+    parser.add_argument("--alpha-max", type=float, default=10.0 ** ALPHA_SCAN_LOG10[1])
+    parser.add_argument("--alpha-count", type=int, default=ALPHA_SCAN_POINTS)
     parser.add_argument("--plot", action="store_true", help="Guarda PNG con el espectro y la distribución")
     parser.add_argument("--edge-anchor", type=float, default=0.0, metavar="B",
                         help="Anclaje de los extremos de la malla (BETA1/BETA2 "
@@ -427,29 +434,38 @@ def save_dat(path: Path, header: str, data: np.ndarray) -> None:
     np.savetxt(path, data, header=header, comments="# ", fmt="%.10g")
 
 
-def lcurve_suggest_alpha(curve_rows: np.ndarray) -> float | None:
-    """Sugiere alpha por maxima curvatura en log(norm_LP) vs log(norm_residual)."""
-    rows = np.asarray(curve_rows, dtype=float)
-    if rows.shape[0] < 5:
-        return None
-    alpha = rows[:, 0]
-    misfit = rows[:, 2]
-    rough = rows[:, 3]
-    mask = (alpha > 0) & (misfit > 0) & (rough > 0) & np.all(np.isfinite(rows[:, :4]), axis=1)
-    if int(np.sum(mask)) < 5:
-        return None
-    a = alpha[mask]
-    x = np.log(rough[mask])
-    y = np.log(misfit[mask])
-    t = np.log(a)
-    dx = np.gradient(x, t)
-    dy = np.gradient(y, t)
-    ddx = np.gradient(dx, t)
-    ddy = np.gradient(dy, t)
-    curvature = np.abs(dx * ddy - dy * ddx) / np.maximum((dx * dx + dy * dy) ** 1.5, 1e-30)
-    if not np.any(np.isfinite(curvature)):
-        return None
-    return float(a[int(np.nanargmax(curvature))])
+def _alpha_arg(text: str):
+    """«auto» o un número positivo."""
+    if str(text).strip().lower() == "auto":
+        return "auto"
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("α debe ser un número o «auto»") from None
+    if value < 0:
+        raise argparse.ArgumentTypeError("α no puede ser negativo")
+    return value
+
+
+#: α cuando «auto» no puede barrer (histograma 2D): el de la GUI por defecto.
+ALPHA_AUTO_FALLBACK = 1e3
+
+
+def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, sigma):
+    """Barrido de α del histograma 1D: (filas del .dat, elección de choose_alpha)."""
+    alphas = np.logspace(np.log10(args.alpha_min), np.log10(args.alpha_max), args.alpha_count)
+    scans = [run_fit_1d_alpha(args, v, y, delta=delta, quad=quad, gamma=gamma,
+                              bmin=bmin, bmax=bmax, sharp_components=sharp_components,
+                              alpha=float(a), sigma=sigma)
+             for a in alphas]
+    resid, rough, chi2r = lcurve_metrics(scans, sigma)
+    rows = []
+    for r, res_n, rough_n in zip(scans, resid, rough):
+        sharp_total = 0.0 if r.sharp_weights is None else float(np.sum(r.sharp_weights))
+        rows.append((r.alpha, r.rms, res_n, rough_n, r.baseline, r.slope,
+                     r.bhf_centers[int(np.argmax(r.weights))], sharp_total))
+    choice = choose_alpha(alphas, resid, rough, chi2r, len(y)) if alphas.size >= 3 else None
+    return np.array(rows), choice
 
 
 def maybe_plot_lcurve(path: Path, curve_rows: np.ndarray, suggested_alpha: float | None) -> None:
@@ -696,6 +712,29 @@ def _run(args) -> None:
     specs = outer_specs_for(args, sharp_components)
     refined_info = None
 
+    # α automático: barrido con los valores de arranque, antes del refinado.
+    scan_rows, alpha_choice = None, None
+    if args.shape == "histograma" and not args.dist_2d and (
+            args.alpha == "auto" or args.scan_alpha):
+        a_req = args.alpha
+        if a_req == "auto":
+            args.alpha = ALPHA_AUTO_FALLBACK        # solo para el barrido (no lo usa)
+        scan_rows, alpha_choice = alpha_scan(
+            args, v, y, delta=delta, quad=quad, gamma=gamma, bmin=bmin, bmax=bmax,
+            sharp_components=sharp_components, sigma=sigma)
+        args.alpha = a_req
+    if args.alpha == "auto":
+        if alpha_choice is not None:
+            args.alpha = alpha_choice["alpha"]
+            args.alpha_selection = {
+                "alpha": alpha_choice["alpha"], "rule": alpha_choice["rule"],
+                "alpha_corner": float(scan_rows[alpha_choice["corner"], 0]),
+                "alpha_discrepancy": float(scan_rows[alpha_choice["discrepancy"], 0]),
+                "chi2r_threshold": alpha_choice["threshold"]}
+        else:
+            args.alpha = ALPHA_AUTO_FALLBACK
+            args.alpha_selection = {"alpha": ALPHA_AUTO_FALLBACK, "rule": "default"}
+
     def fit_at(vals: dict, _final: bool):
         a = argparse.Namespace(**{**vars(args), "delta_slope": vals["delta_slope"],
                                   "quad_slope": vals["quad_slope"], "d23": vals["d23"]})
@@ -757,6 +796,7 @@ def _run(args) -> None:
             "weighted": not args.unweighted,
             "refined_globals": getattr(args, "refined_globals", None),
             "d13": args.d13, "d23": args.d23,
+            "alpha_selection": getattr(args, "alpha_selection", None),
             "area_split": area_split_summary(args, result, gamma, sharp_components),
             "variable": args.variable,
             "delta": delta,
@@ -783,23 +823,10 @@ def _run(args) -> None:
         summary["vbf_components"] = [list(c) for c in result.vbf_components]
 
     if args.scan_alpha:
-        alphas = np.logspace(np.log10(args.alpha_min), np.log10(args.alpha_max), args.alpha_count)
-        scans = [run_fit_1d_alpha(args, v, y, delta=delta, quad=quad, gamma=gamma,
-                                  bmin=bmin, bmax=bmax,
-                                  sharp_components=sharp_components, alpha=float(a),
-                                  sigma=sigma)
-                 for a in alphas]
-        L = second_difference_matrix(args.nbins)
-        curve_rows = []
-        for r in scans:
-            misfit = float(np.linalg.norm(r.residuals))
-            rough = float(np.linalg.norm(L @ r.weights))
-            sharp_total = 0.0 if r.sharp_weights is None else float(np.sum(r.sharp_weights))
-            curve_rows.append((r.alpha, r.rms, misfit, rough, r.baseline, r.slope, r.bhf_centers[int(np.argmax(r.weights))], sharp_total))
-        curve_array = np.array(curve_rows)
+        curve_array = scan_rows
         lcurve_path = out_prefix.with_name(out_prefix.name + "_alpha_scan.dat")
         save_dat(lcurve_path, f"alpha rms norm_residual norm_LP baseline slope peak_{var_label} sharp_amplitude_sum", curve_array)
-        suggested_alpha = lcurve_suggest_alpha(curve_array)
+        suggested_alpha = None if alpha_choice is None else alpha_choice["alpha"]
         summary["alpha_scan_file"] = str(lcurve_path)
         summary["suggested_alpha_lcurve"] = suggested_alpha
         if args.plot:

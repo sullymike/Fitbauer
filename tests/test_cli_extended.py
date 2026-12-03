@@ -72,7 +72,10 @@ def _run_dist_cli(tmp_path, *extra):
 
 
 def test_dist_cli_variable_quad(tmp_path):
-    proc = _run_dist_cli(tmp_path, "--variable", "quad", "--nbins", "25")
+    # δ y Γ verdaderos del sintético (generate_distribution_spectra.case_deq):
+    # con δ = 0 el modelo es otro y el pico solo salía «bien» sin regularizar.
+    proc = _run_dist_cli(tmp_path, "--variable", "quad", "--nbins", "25",
+                         "--delta", "0.2408", "--gamma", "0.18")
     assert proc.returncode == 0, proc.stderr
     summary = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
     assert summary["variable"] == "quad"
@@ -295,6 +298,10 @@ def test_dist_cli_refinado_global_free(tmp_path):
     assert out["libre"]["delta"] == ref["dist_delta"]["value"]
     assert out["libre"]["rms"] < 0.5 * out["fijo"]["rms"]
     # Área en mm/s (no la integral de los pesos): sin nítidos, todo es P.
+    # α automático por defecto: dice qué criterio decidió; con --alpha, no.
+    sel = out["fijo"]["alpha_selection"]
+    assert sel["rule"] in ("corner", "discrepancy_over", "discrepancy_under")
+    assert out["fijo"]["alpha"] == pytest.approx(sel["alpha"]) and sel["alpha"] > 1.0
     (fila,) = out["libre"]["area_split"]
     assert fila["name"] == "P" and fila["area_mm_s"] > 0 and fila["percent"] == 100.0
     # La razón 2-5/3-4 del kernel (histograma 1D).

@@ -60,8 +60,11 @@ def _rel_weights_gammas(
 
 
 # Calibración del α adimensional del ajuste de distribución (ver
-# `fit_hyperfine_distribution`): centra el codo de la L-curve en log α ≈ 0 para
-# una configuración típica una vez normalizado el penalizador por λ_ref.
+# `fit_hyperfine_distribution`). Se pensó para centrar el codo de la L-curve en
+# log α ≈ 0, pero el banco J de NORMOS-DIST (10⁴–10⁷ cuentas, ponderando con
+# σ) lo sitúa entre log α ≈ 3 y 5, más bajo cuanto más cuentas. No se cambia
+# la constante (las sesiones guardadas conservan su regularización): se
+# cambian el α por defecto y la elección automática (ver ``choose_alpha``).
 ALPHA_REF_SCALE = 1e-4
 
 
@@ -951,8 +954,8 @@ def fit_bhf_quad_distribution(
 
     # Normalización adimensional de α (igual que en el 1D, ver
     # `fit_hyperfine_distribution`): cada eje se escala por λ_ref = ‖A_dist‖²_F /
-    # ‖L_scaled‖²_F y la constante de calibración, de modo que log α ≈ 0 es el
-    # balance natural con independencia de N, ruido y profundidad.
+    # ‖L_scaled‖²_F y la constante de calibración (ver ALPHA_REF_SCALE: el codo
+    # no cae en log α ≈ 0 sino hacia 3–5).
     _A_dist = X_fit[:, dist_start:dist_end]
     _data_scale = float(np.sum(_A_dist * _A_dist))
     _pen_b = float(np.sum(L_b_scaled * L_b_scaled))
@@ -2419,16 +2422,15 @@ def fit_hyperfine_distribution(
     # penalizador α·‖L·P‖² va en unidades de absorción, de modo que el α útil
     # depende de N, del ruido (σ) y de la profundidad de absorción. Escalando el
     # penalizador por λ_ref = ‖A_dist‖²_F / ‖L_scaled‖²_F (operadores blanqueados),
-    # α queda adimensional y log α≈0 cae en el codo de la L-curve para cualquier
-    # espectro. Con α→0 se recupera el caso sin regularizar (retrocompatible en
+    # α queda adimensional (el codo no depende de la escala de los datos). Con
+    # α→0 se recupera el caso sin regularizar (retrocompatible en
     # comportamiento, no en el valor numérico de α).
     _A_dist = X_fit[:, dist_start:dist_end]
     _data_scale = float(np.sum(_A_dist * _A_dist))
     _pen_scale = float(np.sum(L_scaled * L_scaled))
     lambda_ref = (_data_scale / _pen_scale) if _pen_scale > 1e-30 else 1.0
-    # Constante de calibración: sitúa el codo de la L-curve cerca de log α ≈ 0
-    # (α ≈ 1 = balance datos/suavidad) para una configuración típica. La
-    # dependencia residual con nbins/γ mantiene el codo dentro de ~[-2, +2].
+    # Constante de calibración (ver ALPHA_REF_SCALE): con datos ponderados el
+    # codo de la L-curve cae en log α ≈ 3–5 (banco J de NORMOS-DIST), no en 0.
     alpha_eff = float(alpha) * lambda_ref * ALPHA_REF_SCALE
 
     # Anclajes de borde (BETA1/BETA2 de NORMOS-DIST): fuerzan P→0 en el primer
@@ -3708,3 +3710,87 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
         if not is_2d and getattr(result, "moment_cov", None) is not None:
             opt_out["dm_dx"] = dm
     return OuterRefinement(result, specs, np.asarray(x_fit, dtype=float), lo, hi, vals, opt_out)
+
+
+# ── Elección de α ────────────────────────────────────────────────────────
+# Banco J de NORMOS-DIST (gaussianas y bimodales P(BHF), 10⁴–10⁷ cuentas,
+# W1 frente a la P verdadera): con esta normalización el α óptimo está entre
+# 10³ y 10⁶ y baja con las cuentas. La esquina de la L lo sigue bien (W1 un
+# 6 % por encima del óptimo de media) salvo cuando falla y cae en la rama
+# casi sin regularizar; el criterio de discrepancia (el mayor α cuyo χ²ᵣ no
+# empeora más de k·√(2/n) sobre el mínimo) es más robusto pero menos fino.
+# Juntos: la esquina, salvo que la discrepancia la descarte (máx. +26 %).
+
+#: Barrido de α por defecto (log10): el mismo en la GUI y la CLI.
+ALPHA_SCAN_LOG10 = (-2.0, 8.0)
+ALPHA_SCAN_POINTS = 25
+
+
+def lcurve_corner_index(rough, resid_norm) -> int:
+    """Índice de la esquina de la L-curve (máxima curvatura de Menger en
+    log-log de rugosidad ``‖Lw‖`` frente a residuo). 0 si no puede estimarse."""
+    rough = np.asarray(rough, dtype=float)
+    resid_norm = np.asarray(resid_norm, dtype=float)
+    n = rough.size
+    if n < 3 or resid_norm.size != n:
+        return 0
+    valid = np.isfinite(rough) & np.isfinite(resid_norm) & (rough > 0) & (resid_norm > 0)
+    if valid.sum() < 3:
+        return 0
+    idx_valid = np.flatnonzero(valid)
+    x = np.log(rough[idx_valid])
+    y = np.log(resid_norm[idx_valid])
+    best_local, best_curv = x.size // 2, -1.0
+    for i in range(1, x.size - 1):
+        ax, ay, bx, by, cx, cy = x[i - 1], y[i - 1], x[i], y[i], x[i + 1], y[i + 1]
+        area2 = abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay))
+        denom = np.hypot(bx - ax, by - ay) * np.hypot(cx - bx, cy - by) * np.hypot(ax - cx, ay - cy)
+        if denom <= 0:
+            continue
+        curv = 2.0 * area2 / denom
+        if curv > best_curv:
+            best_curv, best_local = curv, i
+    return int(idx_valid[best_local])
+
+
+def lcurve_metrics(fits, sigma=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(‖residuo/σ‖, ‖Δ²P‖, χ²ᵣ) de una serie de ajustes del barrido de α."""
+    resid, rough, chi2r = [], [], []
+    for f in fits:
+        r = np.asarray(f.residuals, dtype=float)
+        if sigma is not None and np.asarray(sigma).size == r.size:
+            r = r / np.asarray(sigma, dtype=float)
+        resid.append(float(np.linalg.norm(r)))
+        chi2r.append(float(np.dot(r, r)) / max(r.size, 1))
+        w = np.asarray(f.weights, dtype=float).ravel()
+        rough.append(float(np.linalg.norm(np.diff(w, 2))) if w.size > 2 else 0.0)
+    return np.array(resid), np.array(rough), np.array(chi2r)
+
+
+def choose_alpha(alphas, resid_norm, rough, chi2r, n_data: int, *, k: float = 2.0,
+                 max_decades_below: float = 2.0) -> dict:
+    """α del barrido: la esquina de la L, salvo que la discrepancia la descarte.
+
+    Discrepancia: el mayor α con χ²ᵣ ≤ χ²ᵣ,mín + k·√(2/n). La esquina se
+    rechaza si su χ²ᵣ pasa de ese umbral (regulariza de más) o si cae más de
+    ``max_decades_below`` décadas por debajo del α de discrepancia (la
+    esquina falló y está en la rama sin regularizar); entonces se usa el de
+    discrepancia. Devuelve ``index``, ``alpha``, ``rule`` (``corner``,
+    ``discrepancy_over``, ``discrepancy_under``), ``corner``,
+    ``discrepancy`` (índices) y ``threshold``: lo que decidió, a la vista.
+    """
+    alphas = np.asarray(alphas, dtype=float)
+    chi2r = np.asarray(chi2r, dtype=float)
+    ic = lcurve_corner_index(rough, resid_norm)
+    finite = np.isfinite(chi2r)
+    thr = float(np.min(chi2r[finite]) + k * np.sqrt(2.0 / max(int(n_data), 1))) \
+        if finite.any() else float("inf")
+    ok = np.flatnonzero(finite & (chi2r <= thr))
+    idisc = int(ok.max()) if ok.size else ic
+    rule, idx = "corner", ic
+    if finite[ic] and chi2r[ic] > thr:
+        rule, idx = "discrepancy_over", idisc
+    elif np.log10(alphas[idisc]) - np.log10(alphas[ic]) > max_decades_below:
+        rule, idx = "discrepancy_under", idisc
+    return {"index": int(idx), "alpha": float(alphas[idx]), "rule": rule,
+            "corner": int(ic), "discrepancy": int(idisc), "threshold": thr}

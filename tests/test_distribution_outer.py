@@ -114,3 +114,30 @@ def test_areas_en_mm_s_de_la_distribucion_y_los_nitidos():
     assert area == pytest.approx(float(np.trapezoid(ref, grid)), rel=1e-3)
     rows = area_shares([("P", 0, 3.0), ("sharp 1", 1, 1.0)])
     assert [r[3] for r in rows] == [75.0, 25.0]
+
+
+def test_eleccion_de_alpha_esquina_y_discrepancia():
+    """``choose_alpha``: la esquina de la L salvo que la discrepancia la
+    descarte, y dice qué decidió."""
+    from mossbauer_distribution import choose_alpha
+    alphas = np.logspace(-2, 8, 11)
+    # L con esquina clara en α = 1e3 (índice 5): rugosidad cae y residuo sube.
+    rough = np.array([1e3, 5e2, 2e2, 8e1, 3e1, 1e1, 9.0, 8.5, 8.2, 8.0, 7.9])
+    resid = np.array([16.0, 16.0, 16.0, 16.01, 16.02, 16.05, 17.0, 19.0, 23.0, 30.0, 45.0])
+    n = 256
+    chi2r = resid ** 2 / n
+    c = choose_alpha(alphas, resid, rough, chi2r, n)
+    assert c["rule"] == "corner" and c["index"] == c["corner"]
+    # Si la esquina empeora χ²ᵣ más de lo que permite el ruido → discrepancia.
+    chi2r_bad = chi2r.copy()
+    chi2r_bad[c["corner"]] = chi2r.min() + 1.0
+    c2 = choose_alpha(alphas, resid, rough, chi2r_bad, n)
+    assert c2["rule"] == "discrepancy_over" and c2["index"] < c["corner"]
+    # Esquina en la rama sin regularizar, muy por debajo de la discrepancia.
+    i = np.arange(11)
+    rough_low = np.where(i == 0, 1e3, 10.0 * 0.99 ** i)
+    resid_low = np.where(i == 0, 16.0, 16.0 * 1.05 ** i)
+    chi2r_flat = np.full(11, 1.0); chi2r_flat[-2:] = 3.0
+    c3 = choose_alpha(alphas, resid_low, rough_low, chi2r_flat, n)
+    assert c3["corner"] == 1 and c3["rule"] == "discrepancy_under"
+    assert c3["index"] == c3["discrepancy"] == 8
