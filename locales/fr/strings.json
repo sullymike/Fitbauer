@@ -910,6 +910,8 @@
   "history.clear_confirm": "Effacer tout l'historique des ajustements ?",
   "history.restored": "Ajustement restauré : {name}",
   "history.max_label": "Maximum par fichier :",
+  "history.max_files_label": "Nombre maximal de fichiers :",
+  "history.max_files_tip": "Combien de spectres différents l'historique conserve (les plus récemment utilisés). Au-delà, l'historique entier du spectre non ajusté depuis le plus longtemps est supprimé ; les ajustements avec une note sont conservés.",
   "history.col_dchi2": "Δχ²ᵣ",
   "history.col_note": "Note",
   "history.hint": "Chaque ajustement est rattaché à celui dont il est parti. Restaurer une entrée et ajuster à nouveau ouvre une nouvelle branche ; les autres sont conservées. Double-cliquez dans la colonne Note pour en écrire une (les entrées avec note ne sont jamais supprimées automatiquement).",

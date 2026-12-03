@@ -910,6 +910,8 @@
   "history.clear_confirm": "Clear the entire fit history?",
   "history.restored": "Fit restored: {name}",
   "history.max_label": "Maximum per file:",
+  "history.max_files_label": "Maximum files:",
+  "history.max_files_tip": "How many different spectra the history keeps (the most recently used). Beyond that, the whole history of the spectrum not fitted for the longest is deleted; fits with a note are kept.",
   "history.col_dchi2": "Δχ²ᵣ",
   "history.col_note": "Note",
   "history.hint": "Each fit hangs from the fit it started from. Restoring an entry and fitting again opens a new branch from it; the others are kept. Double-click the Note column to write one (entries with a note are never removed automatically).",

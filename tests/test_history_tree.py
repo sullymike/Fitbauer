@@ -68,3 +68,59 @@ def test_diferencias_respecto_al_padre():
     assert lines[-1].startswith("history.diff_chi2")
     same = ht.describe_changes(_e(1, **base), _e(2, "e1", **base), label=str, tr=_tr)
     assert same[0] == "history.diff_none"
+
+
+def _full(i, counts, enabled, parent=None, f="a.adt"):
+    vars_ = {"baseline": 1.0}
+    fixed = {"baseline": False}
+    for k in range(1, 4):
+        for n in ("delta", "bhf", "neel_temp_k"):
+            vars_[f"s{k}_{n}"] = 0.1 * k + i
+            fixed[f"s{k}_{n}"] = False
+    ms = {"vars": vars_, "fixed": fixed,
+          "sextet_enabled": {str(k): k in enabled for k in range(1, 4)},
+          "component_kind": {str(k): "Sextete" for k in range(1, 4)},
+          "intensity_mode": {str(k): "free" for k in range(1, 4)},
+          "quad_treatment": {str(k): "1st_order" for k in range(1, 4)},
+          "line_profile": "Lorentziana"}
+    return {"id": f"e{i}", "parent": parent, "note": "", "file_path": f, "file_name": f,
+            "mode": "discrete", "red_chi2": 1.0,
+            "payload": {"file_path": f, "counts": counts, "model_state": ms}}
+
+
+def test_en_disco_cuentas_una_vez_y_solo_lo_que_se_usa():
+    """El historial guardaba en cada ajuste las cuentas y las diez
+    componentes; en disco van las cuentas una vez por espectro y, de cada
+    componente, solo si está activa y lo que su tipo usa. Al leer, todo
+    vuelve (lo no guardado, con los valores por defecto)."""
+    import json
+    c1, c2 = [100.0, 99.0, 98.0], [7.0, 8.0]
+    full = [_full(1, c1, {1}), _full(2, c1, {1, 2}, "e1"), _full(3, c2, {1}, f="b.adt")]
+    packed, spectra = ht.pack(full)
+    assert len(spectra) == 2
+    assert all("counts" not in e["payload"] for e in packed)
+    ms = packed[0]["payload"]["model_state"]
+    assert "s1_delta" in ms["vars"] and "s2_delta" not in ms["vars"]
+    assert "s1_neel_temp_k" not in ms["vars"]           # un sextete no lo usa
+    assert set(ms["component_kind"]) == {"1"} and len(ms["sextet_enabled"]) == 3
+    assert full[0]["payload"]["counts"] == c1           # no toca lo de memoria
+    back = ht.unpack(json.loads(json.dumps(packed)), json.loads(json.dumps(spectra)))
+    for a, b in zip(full, back):
+        assert b["payload"]["counts"] == a["payload"]["counts"]
+        assert "spectrum_id" not in b["payload"]
+        en = [k for k, v in a["payload"]["model_state"]["sextet_enabled"].items() if v]
+        for k in en:
+            for n in ("delta", "bhf"):
+                key = f"s{k}_{n}"
+                assert b["payload"]["model_state"]["vars"][key] \
+                    == a["payload"]["model_state"]["vars"][key]
+    # Lo inactivo vuelve con el valor por defecto, para poder restaurar.
+    assert "s2_delta" in back[0]["payload"]["model_state"]["vars"]
+    # Un historial antiguo (completo) se lee tal cual.
+    assert ht.unpack(full, None)[0]["payload"] == full[0]["payload"]
+
+
+def test_limite_de_ficheros_configurable():
+    many = [_e(i, f=f"f{i}") for i in range(12)]
+    out = ht.prune(many, 5, max_files=4)
+    assert [e["file_path"] for e in out] == [f"f{i}" for i in range(8, 12)]

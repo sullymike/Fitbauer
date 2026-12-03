@@ -41,6 +41,7 @@ class FitHistoryMixin:
         al árbol) se encadenan en orden dentro de cada fichero.
         """
         self.fit_history_max = DEFAULT_MAX_HISTORY
+        self.fit_history_max_files = ht.MAX_FILES
         self._history_head = None
         entries: list = []
         try:
@@ -49,19 +50,25 @@ class FitHistoryMixin:
                 if isinstance(data, dict):
                     self.fit_history_max = self._clamp_max(
                         int(data.get("max_entries", DEFAULT_MAX_HISTORY)))
-                    entries = data.get("entries", []) or []
+                    self.fit_history_max_files = self._clamp_max_files(
+                        int(data.get("max_files", ht.MAX_FILES)))
+                    # Compacto (espectros aparte) o completo (versiones anteriores).
+                    entries = ht.unpack(data.get("entries", []) or [], data.get("spectra"))
                 elif isinstance(data, list):   # formato antiguo
                     entries = data
         except Exception:
             pass
-        self.fit_history = ht.prune(ht.migrate(entries), self.fit_history_max)
+        self.fit_history = ht.prune(ht.migrate(entries), self.fit_history_max,
+                                    max_files=self.fit_history_max_files)
 
     def _save_fit_history(self) -> None:
         try:
             HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+            entries, spectra = ht.pack(list(self.fit_history))
             HISTORY_PATH.write_text(
                 json.dumps({"max_entries": getattr(self, "fit_history_max", DEFAULT_MAX_HISTORY),
-                            "entries": list(self.fit_history)},
+                            "max_files": getattr(self, "fit_history_max_files", ht.MAX_FILES),
+                            "spectra": spectra, "entries": entries},
                            ensure_ascii=False, default=str),
                 encoding="utf-8")
         except Exception:
@@ -71,10 +78,26 @@ class FitHistoryMixin:
     def _clamp_max(n: int) -> int:
         return max(MIN_MAX_HISTORY, min(MAX_MAX_HISTORY, int(n)))
 
+    @staticmethod
+    def _clamp_max_files(n: int) -> int:
+        return max(ht.MIN_MAX_FILES, min(ht.MAX_MAX_FILES, int(n)))
+
     def _prune_fit_history(self) -> None:
         head = getattr(self, "_history_head", None)
-        self.fit_history = ht.prune(self.fit_history, self.fit_history_max,
-                                    protect={head} if head else frozenset())
+        self.fit_history = ht.prune(
+            self.fit_history, self.fit_history_max,
+            max_files=getattr(self, "fit_history_max_files", ht.MAX_FILES),
+            protect={head} if head else frozenset())
+
+    def _set_fit_history_max_files(self, n: int) -> None:
+        """Cambia cuántos ficheros se conservan, recorta y persiste."""
+        self._ensure_fit_history()
+        new = self._clamp_max_files(n)
+        if new == getattr(self, "fit_history_max_files", ht.MAX_FILES):
+            return
+        self.fit_history_max_files = new
+        self._prune_fit_history()
+        self._save_fit_history()
 
     def _set_fit_history_max(self, n: int) -> None:
         """Cambia el tope de entradas por fichero, recorta y persiste."""
@@ -223,6 +246,14 @@ class HistoryDialog(QtWidgets.QDialog):
         self.spin.setValue(getattr(win, "fit_history_max", DEFAULT_MAX_HISTORY))
         self.spin.valueChanged.connect(self._on_max_changed)
         cfg.addWidget(self.spin)
+        cfg.addSpacing(16)
+        cfg.addWidget(QtWidgets.QLabel(tr("history.max_files_label")))
+        self.spin_files = QtWidgets.QSpinBox()
+        self.spin_files.setRange(ht.MIN_MAX_FILES, ht.MAX_MAX_FILES)
+        self.spin_files.setValue(getattr(win, "fit_history_max_files", ht.MAX_FILES))
+        self.spin_files.setToolTip(tr("history.max_files_tip"))
+        self.spin_files.valueChanged.connect(self._on_max_files_changed)
+        cfg.addWidget(self.spin_files)
         cfg.addStretch(1)
         v.addLayout(cfg)
 
@@ -342,6 +373,10 @@ class HistoryDialog(QtWidgets.QDialog):
 
     def _on_max_changed(self, n: int) -> None:
         self._win._set_fit_history_max(n)
+        self._populate()
+
+    def _on_max_files_changed(self, n: int) -> None:
+        self._win._set_fit_history_max_files(n)
         self._populate()
 
     def _restore(self) -> None:

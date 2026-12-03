@@ -8,13 +8,18 @@ romper ramas y describir qué cambió respecto al padre.
 """
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import re
 import uuid
 from typing import Callable
 
-#: Ficheros distintos que se conservan (los de uso más reciente).
+#: Ficheros distintos que se conservan (los de uso más reciente); el usuario
+#: lo cambia en la ventana del historial.
 MAX_FILES = 20
+MIN_MAX_FILES = 1
+MAX_MAX_FILES = 500
 
 _COMP_KEY = re.compile(r"s(\d+)_(\w+)")
 
@@ -93,6 +98,128 @@ def prune(entries: list[dict], max_per_file: int, *, max_files: int = MAX_FILES,
                 break
             entries = _remove(entries, pool[0])
     return entries
+
+
+# ── En disco: compacto ───────────────────────────────────────────────────
+# Cada entrada llevaba su sesión entera: las cuentas del espectro (repetidas
+# en cada ajuste del mismo fichero) y los parámetros de las diez componentes
+# aunque solo hubiera dos activas, ~20 KB por ajuste. En disco las cuentas van
+# una vez por espectro (``spectra``, por su huella) y de cada componente
+# inactiva solo queda que está inactiva; al leer se reponen (las inactivas con
+# los valores por defecto), así que en memoria todo sigue como antes.
+
+def _per_idx_key(key: str) -> int | None:
+    m = _COMP_KEY.fullmatch(key)
+    return int(m.group(1)) if m else None
+
+
+def _used_params(ms: dict, idx: str) -> set[str] | None:
+    """Parámetros que usa la componente ``idx`` según su tipo y modos
+    (``None`` si no se sabe: entonces se guardan todos)."""
+    from core.params import relevant_params
+
+    def _get(key, default):
+        m = ms.get(key) if isinstance(ms.get(key), dict) else {}
+        return str(m.get(idx, default))
+    try:
+        used = set(relevant_params(_get("component_kind", "Sextete"),
+                                   _get("intensity_mode", "free"),
+                                   _get("quad_treatment", "1st_order")))
+    except Exception:
+        return None
+    return used | {"int1", "int2", "int3"}
+
+
+def _trim_model_state(ms: dict) -> dict:
+    """Quita de un ``model_state`` lo de las componentes inactivas y, de las
+    activas, los parámetros que su tipo no usa (no entran en el ajuste)."""
+    enabled = ms.get("sextet_enabled") if isinstance(ms.get("sextet_enabled"), dict) else {}
+    active = {str(k) for k, v in enabled.items() if v}
+    used = {i: _used_params(ms, i) for i in active}
+    out = {}
+    for key, val in ms.items():
+        if key == "sextet_enabled" or not isinstance(val, dict):
+            out[key] = val
+            continue
+        trimmed = {}
+        for k, v in val.items():
+            idx = _per_idx_key(str(k))
+            if idx is not None:
+                name = _COMP_KEY.fullmatch(str(k)).group(2)
+                u = used.get(str(idx), set())
+                if str(idx) in active and (u is None or name in u):
+                    trimmed[k] = v
+            elif str(k).isdigit():          # mapas por componente («1»: …)
+                if str(k) in active:
+                    trimmed[k] = v
+            else:
+                trimmed[k] = v
+        out[key] = trimmed
+    return out
+
+
+def _fill_model_state(ms: dict) -> dict:
+    """Repone los parámetros de las componentes que no se guardaron, con los
+    valores por defecto."""
+    from core.session import ModelState
+    enabled = ms.get("sextet_enabled") if isinstance(ms.get("sextet_enabled"), dict) else {}
+    n = max([int(k) for k in enabled if str(k).isdigit()] or [1])
+    base = ModelState.defaults(n_components=n).to_model_state_dict()
+    for key in ("vars", "fixed"):
+        if isinstance(ms.get(key), dict) and isinstance(base.get(key), dict):
+            for k, v in base[key].items():
+                if _per_idx_key(k) is not None:
+                    ms[key].setdefault(k, v)
+    return ms
+
+
+def spectrum_id(counts) -> str:
+    """Huella de unas cuentas (mismo espectro → misma huella)."""
+    raw = json.dumps(counts, separators=(",", ":"), default=str)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def pack(entries: list[dict]) -> tuple[list[dict], dict[str, list]]:
+    """Entradas compactas para el disco y sus espectros, una vez cada uno."""
+    spectra: dict[str, list] = {}
+    out = []
+    for e in entries:
+        e = dict(e)
+        payload = e.get("payload")
+        if isinstance(payload, dict):
+            payload = dict(payload)
+            counts = payload.pop("counts", None)
+            if counts is not None:
+                sid = spectrum_id(counts)
+                spectra.setdefault(sid, counts)
+                payload["spectrum_id"] = sid
+            if isinstance(payload.get("model_state"), dict):
+                payload["model_state"] = _trim_model_state(payload["model_state"])
+            e["payload"] = payload
+        out.append(e)
+    return out, spectra
+
+
+def unpack(entries: list[dict], spectra: dict | None) -> list[dict]:
+    """Lo inverso de :func:`pack` (las entradas antiguas, completas, pasan tal cual)."""
+    spectra = spectra if isinstance(spectra, dict) else {}
+    out = []
+    for e in entries:
+        if not isinstance(e, dict):
+            continue
+        e = dict(e)
+        payload = e.get("payload")
+        if isinstance(payload, dict) and ("spectrum_id" in payload
+                                          or "counts" not in payload):
+            payload = copy.deepcopy(payload)
+            sid = payload.pop("spectrum_id", None)
+            if sid is not None and sid in spectra:
+                payload["counts"] = spectra[sid]
+            if isinstance(payload.get("model_state"), dict):
+                payload["model_state"] = _fill_model_state(payload["model_state"])
+            e["payload"] = payload
+        out.append(e)
+    return out
 
 
 def children_map(entries: list[dict]) -> tuple[list[dict], dict[str, list[dict]]]:

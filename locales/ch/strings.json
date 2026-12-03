@@ -910,6 +910,8 @@
   "history.clear_confirm": "清除全部拟合历史？",
   "history.restored": "拟合已恢复：{name}",
   "history.max_label": "每个文件的最大数量:",
+  "history.max_files_label": "最大文件数：",
+  "history.max_files_tip": "历史记录保存的不同谱的数量（最近使用的）。超出时，删除最久未拟合的谱的全部历史；带备注的拟合会保留。",
   "history.col_dchi2": "Δχ²ᵣ",
   "history.col_note": "备注",
   "history.hint": "每次拟合都挂在它出发的那次拟合之下。恢复某条记录后再拟合，会从那里开出新分支；其他分支保留。双击“备注”列可写备注（有备注的记录不会被自动删除）。",

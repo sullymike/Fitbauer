@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+- **Historial de ajustes compacto en disco, con límite de ficheros visible.**
+  Cada ajuste guardaba su sesión entera en `fit_history.json`: las cuentas
+  del espectro (repetidas en cada ajuste del mismo fichero) y los parámetros
+  de las diez componentes aunque solo hubiera dos activas, ~20 KB por ajuste.
+  Ahora en disco las cuentas van una vez por espectro (`spectra`, por su
+  huella) y de cada componente solo lo que se usa (activa y parámetros de su
+  tipo); al leer se repone todo (lo no guardado, con los valores por
+  defecto), así que restaurar funciona igual, también si el fichero original
+  se movió o borró. ~3,8 KB por ajuste: un historial real de 65 ajustes pasa
+  de 1,4 MB a 0,32 MB. El límite de ficheros (20, ya existía pero fijo e
+  invisible) se elige ahora en la ventana del historial, junto al de ajustes
+  por fichero. Los historiales anteriores se leen tal cual y se compactan al
+  guardar. Tests en `tests/test_history_tree.py` y `tests/test_qt_app.py`.
+
 - **Colores de las componentes: diez por estilo y uno a elegir.** Cada estilo
   de gráfico tenía solo tres colores en ciclo: la componente 4 salía del mismo
   verde que la 1, la 7 también… Ahora hay diez, elegidos con un validador de

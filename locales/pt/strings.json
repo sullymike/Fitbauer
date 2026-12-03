@@ -910,6 +910,8 @@
   "history.clear_confirm": "Apagar todo o histórico de ajustes?",
   "history.restored": "Ajuste restaurado: {name}",
   "history.max_label": "Máximo por ficheiro:",
+  "history.max_files_label": "Máximo de ficheiros:",
+  "history.max_files_tip": "Quantos espetros diferentes o histórico guarda (os usados mais recentemente). Acima disso, apaga-se todo o histórico do espetro há mais tempo sem ajustar; os ajustes com nota são mantidos.",
   "history.col_dchi2": "Δχ²ᵣ",
   "history.col_note": "Nota",
   "history.hint": "Cada ajuste fica pendurado no ajuste de que partiu. Restaurar uma entrada e ajustar de novo abre um novo ramo a partir dela; os outros mantêm-se. Duplo clique na coluna Nota para escrever uma (entradas com nota nunca são apagadas automaticamente).",

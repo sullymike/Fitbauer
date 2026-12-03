@@ -4395,6 +4395,25 @@ def test_historial_en_arbol_ramas_nota_y_diferencias(win):
     # Otro espectro: árbol nuevo.
     win._open_spectrum(root / "calibration.adt")
     assert win._history_head is None
+    # En disco: el espectro una vez y sin componentes inactivas; al volver a
+    # leerlo, restaurar funciona igual.
+    import json
+    from gui import fit_history as fh
+    disk = json.loads(fh.HISTORY_PATH.read_text(encoding="utf-8"))
+    assert len(disk["spectra"]) == 1
+    assert all("counts" not in e["payload"] for e in disk["entries"])
+    win._load_fit_history()
+    a2 = win._history_entry(a["id"])
+    assert a2["payload"]["counts"] == a["payload"]["counts"]
+    win._restore_fit_history_entry(a2)
+    assert win.file.path.name == "Fe3O4.adt"
+    assert not win.components_panels[2].enabled.isChecked()
+    # Límite de ficheros en la ventana: se guarda.
+    dlg = HistoryDialog(win)
+    dlg.spin_files.setValue(7)
+    assert win.fit_history_max_files == 7
+    assert json.loads(fh.HISTORY_PATH.read_text(encoding="utf-8"))["max_files"] == 7
+    dlg.close()
     win.mark_saved()
 
 

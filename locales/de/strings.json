@@ -910,6 +910,8 @@
   "history.clear_confirm": "Den gesamten Fit-Verlauf löschen?",
   "history.restored": "Fit wiederhergestellt: {name}",
   "history.max_label": "Maximum pro Datei:",
+  "history.max_files_label": "Maximal Dateien:",
+  "history.max_files_tip": "Wie viele verschiedene Spektren der Verlauf behält (die zuletzt verwendeten). Darüber hinaus wird der gesamte Verlauf des am längsten nicht angepassten Spektrums gelöscht; Anpassungen mit Notiz bleiben erhalten.",
   "history.col_dchi2": "Δχ²ᵣ",
   "history.col_note": "Notiz",
   "history.hint": "Jeder Fit hängt an dem Fit, von dem er ausging. Einen Eintrag wiederherstellen und erneut fitten öffnet einen neuen Zweig; die anderen bleiben erhalten. Doppelklick in die Spalte Notiz, um eine zu schreiben (Einträge mit Notiz werden nie automatisch gelöscht).",
