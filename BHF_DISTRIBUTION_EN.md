@@ -240,7 +240,8 @@ In the CLI δ, ΔEQ, Γ and the κ slopes are fixed values by default (`--delta`
 `--gamma`, `--delta-slope`, `--quad-slope`, `--d23`). `--free delta,quad,gamma,delta_slope,quad_slope,d23,sharp`
 refines them around the fit of P with the same loop as the GUI
 (`refine_distribution_globals` in `mossbauer_distribution.py`; `sharp` frees δ, ΔEQ, BHF and Γ
-of each sharp component; `d23`, the 2-5/3-4 ratio of the kernel, only in the 1D histogram)
+of each sharp component, and `sharp_delta`, `sharp_quad`, `sharp_bhf`, `sharp_gamma` one by
+one, e.g. to keep the Γ of the crystalline site fixed; `d23`, the 2-5/3-4 ratio of the kernel, only in the 1D histogram)
 and the given value is the starting one. `*_summary.json` records in `refined_globals` the
 value, error, bounds and whether it ended on a bound, and in `area_split` the split of the
 full area (thin layer, normalized absorption × mm/s) between P and each sharp component,

@@ -239,7 +239,8 @@ En la CLI δ, ΔEQ, Γ y las pendientes κ son por defecto valores fijos (`--del
 `--gamma`, `--delta-slope`, `--quad-slope`, `--d23`). `--free delta,quad,gamma,delta_slope,quad_slope,d23,sharp`
 los refina alrededor del ajuste de P con el mismo bucle que la GUI
 (`refine_distribution_globals` en `mossbauer_distribution.py`; `sharp` libera δ, ΔEQ, BHF y Γ
-de cada nítido; `d23`, la razón 2-5/3-4 del kernel, solo en el histograma 1D) y el valor
+de cada nítido, y `sharp_delta`, `sharp_quad`, `sharp_bhf`, `sharp_gamma` uno a uno, p. ej.
+para dejar fija la Γ del sitio cristalino; `d23`, la razón 2-5/3-4 del kernel, solo en el histograma 1D) y el valor
 dado es el de arranque. `*_summary.json` deja en
 `refined_globals` el valor, el error, las cotas y si quedó en una cota, y en `area_split` el
 reparto del área completa (capa fina, absorción normalizada × mm/s) entre P y cada nítido,

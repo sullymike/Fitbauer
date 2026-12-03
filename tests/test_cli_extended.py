@@ -392,3 +392,25 @@ def test_dist_cli_lee_sin_doblar(tmp_path):
         picos.append(dist[int(np.argmax(dist[:, 1])), 0])
     assert picos[0] == pytest.approx(32.5, abs=1.5)
     assert picos[1] == pytest.approx(picos[0], abs=1.5)
+
+
+def test_dist_cli_free_nitido_por_parametro(tmp_path):
+    """--free sharp_delta,sharp_bhf refina δ y BHF del nítido y deja Γ fija
+    (como los demás programas); --free sharp sigue liberando los cuatro."""
+    proc = subprocess.run([sys.executable, str(ROOT / "fit_bhf_distribution_cli.py"),
+                           str(DATA / "sintetico_dist_bhf_nitido.adt"),
+                           "--out-prefix", str(tmp_path / "s"), "--bmin", "10", "--bmax", "55",
+                           "--delta", "0.27", "--gamma", "0.26", "--sharp-bhf", "33",
+                           "--sharp-delta", "-0.11", "--sharp-gamma", "0.14",
+                           "--free", "sharp_delta,sharp_bhf"],
+                          capture_output=True, text=True, cwd=ROOT)
+    assert proc.returncode == 0, proc.stderr
+    s = json.loads((tmp_path / "s_summary.json").read_text(encoding="utf-8"))
+    claves = set(s["refined_globals"]["parameters"])
+    assert claves == {"sharp:0:delta", "sharp:0:bhf"}
+    assert s["sharp_components"][0]["gamma"] == pytest.approx(0.14)
+    from fit_bhf_distribution_cli import outer_specs_for
+    import argparse
+    a = argparse.Namespace(free=["sharp"], dist_2d=False, pair="bhf-quad", variable="bhf")
+    assert [k for k, *_ in outer_specs_for(a, [{}])] == [
+        "sharp:0:delta", "sharp:0:quad", "sharp:0:bhf", "sharp:0:gamma1"]

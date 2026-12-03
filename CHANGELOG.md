@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **CLI de distribuciones: parámetros del nítido libres uno a uno.**
+  `--free sharp` liberaba a la vez δ, ΔEQ, BHF y Γ de cada nítido; en un
+  control con la Γ del sitio cristalino publicada (0,283 mm/s) salía
+  0,286–0,300, y los demás programas la dejan fija. Ahora también
+  `sharp_delta`, `sharp_quad`, `sharp_bhf` y `sharp_gamma` por separado
+  (p. ej. `--free sharp_delta,sharp_bhf`); `sharp` sigue siendo los cuatro.
+  Test en `tests/test_cli_extended.py`.
+
 - **CLI de distribuciones: espectros sin doblar y CSV de velocidad.** La CLI
   siempre doblaba y recortaba los bordes (`folded_velocity_data`), así que un
   solo barrido sin doblar (como los que publica OMBD) o un CSV de velocidad y

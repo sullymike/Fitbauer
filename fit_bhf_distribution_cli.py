@@ -277,8 +277,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--free", default="",
                         help="Parámetros a refinar alrededor del ajuste de P, separados por comas: "
                              "delta, quad, gamma, delta_slope, quad_slope, d23 (razón 2-5/3-4, "
-                             "histograma 1D), sharp (δ, ΔEQ, BHF y Γ de cada nítido) y "
-                             "sharp_int2 (su razón 2-5/3-4, en el resumen como d23). "
+                             "histograma 1D), sharp (δ, ΔEQ, BHF y Γ de cada nítido), uno a uno "
+                             "sharp_delta, sharp_quad, sharp_bhf, sharp_gamma (p. ej. "
+                             "--free sharp_delta,sharp_bhf deja Γ del nítido fija, como los demás "
+                             "programas) y sharp_int2 (su razón 2-5/3-4, en el resumen como d23). "
                              "Es el mismo refinado global que la GUI "
                              "(refine_distribution_globals); el valor dado es el de arranque.")
     parser.add_argument("--scan-alpha", action="store_true", help="Además escanea α para una L-curve simple")
@@ -377,7 +379,11 @@ def parse_args() -> argparse.Namespace:
 
 #: Lo que admite ``--free``.
 FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "d23", "sharp",
-                "sharp_int2")
+                "sharp_delta", "sharp_quad", "sharp_bhf", "sharp_gamma", "sharp_int2")
+
+#: Parámetros de cada nítido que libera ``--free sharp_<nombre>`` (``sharp``: todos).
+SHARP_FREE = {"sharp_delta": "delta", "sharp_quad": "quad", "sharp_bhf": "bhf",
+              "sharp_gamma": "gamma1"}
 
 
 def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float]]:
@@ -406,9 +412,10 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
         for pos, comp in enumerate(sharp_components):
             comp.setdefault("int2_rel", 1.0)
             specs.append((f"sharp:{pos}:int2_rel", "lin", 0.0, 2.0))
-    if "sharp" in free:
+    sharp_names = [p for key, p in SHARP_FREE.items() if "sharp" in free or key in free]
+    if sharp_names:
         for pos, _comp in enumerate(sharp_components):
-            for pname in ("delta", "quad", "bhf", "gamma1"):
+            for pname in sharp_names:
                 spec = COMPONENT_PARAM_SPECS[pname]
                 lo = max(spec.lo, 1e-4) if pname == "gamma1" else spec.lo
                 specs.append((f"sharp:{pos}:{pname}",
