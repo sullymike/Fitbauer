@@ -363,3 +363,32 @@ def test_dist_cli_2d_alpha_auto_y_barrido(tmp_path):
     assert proc.returncode == 0, proc.stderr
     summary = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
     assert summary["alpha_quad"] == pytest.approx(7.0)
+
+
+def test_dist_cli_lee_sin_doblar(tmp_path):
+    """OMBD y otros publican un solo barrido sin doblar o un CSV de velocidad
+    y cuentas: la CLI de distribuciones lo lee como el ajuste normal
+    (--fold single_sweep; el CSV con eje propio, tal cual), sin doblar ni
+    recortar los bordes."""
+    import numpy as np
+    from mossbauer_ws5 import folded_velocity_data
+    v, _y, folded, _c, _vmax, _n = folded_velocity_data(DATA / "sintetico_dist_bhf_gaussiana.adt")
+    csv = tmp_path / "vel.csv"
+    np.savetxt(csv, np.column_stack([v, folded]), delimiter=",",
+               header="velocity_mm_s,counts", comments="")
+    sweep = tmp_path / "sweep.dat"
+    np.savetxt(sweep, np.round(folded).astype(int), fmt="%d")
+    base = ["--nbins", "40", "--bmin", "10", "--bmax", "50", "--gamma", "0.3"]
+    picos = []
+    for f, extra in ((csv, []), (sweep, ["--fold", "single_sweep", "--vmax", str(float(np.max(np.abs(v))))])):
+        proc = subprocess.run([sys.executable, str(ROOT / "fit_bhf_distribution_cli.py"), str(f),
+                               "--out-prefix", str(tmp_path / f.stem), *base, *extra],
+                              capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, proc.stderr
+        spec = np.loadtxt(tmp_path / f"{f.stem}_spectrum.dat")
+        assert spec.shape[0] == folded.size                 # sin recortar
+        assert spec[0, 0] == pytest.approx(-np.max(np.abs(v)), abs=1e-6)
+        dist = np.loadtxt(tmp_path / f"{f.stem}_distribution.dat")
+        picos.append(dist[int(np.argmax(dist[:, 1])), 0])
+    assert picos[0] == pytest.approx(32.5, abs=1.5)
+    assert picos[1] == pytest.approx(picos[0], abs=1.5)

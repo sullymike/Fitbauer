@@ -105,6 +105,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--center", type=float, default=None, help="Centro interno de doblado. Si se omite usa .RES o búsqueda χ².")
     parser.add_argument("--vmax", type=float, default=None, help="Velocidad máxima (mm/s). Si se omite usa .JOB/.PLT o 12.")
     parser.add_argument("--norm-percentile", type=float, default=90.0, help="Percentil para normalizar cuentas dobladas.")
+    parser.add_argument("--fold", choices=("fold", "single_sweep", "two_branches"),
+                        default="fold",
+                        help="Plegado de las cuentas por canal (drive triangular), como en el "
+                             "ajuste normal: 'fold' (doblar; por defecto), 'single_sweep' (un "
+                             "solo barrido o ya doblado: v lineal de −Vmax a +Vmax, sin doblar "
+                             "ni recortar) o 'two_branches' (crudo sin doblar, cada canal en su "
+                             "velocidad). Un fichero con eje de velocidad propio (p. ej. CSV "
+                             "velocidad, cuentas) se usa tal cual.")
+    parser.add_argument("--reverse-velocity", action="store_true",
+                        help="Invierte el sentido del eje de velocidad (equipos que barren "
+                             "de + a −).")
     parser.add_argument("--channel-sub", type=int, default=1, choices=range(1, 9),
                         metavar="N",
                         help="Integra el kernel sobre la anchura del canal con N nodos de "
@@ -741,13 +752,9 @@ def _run(args) -> None:
     bmin = float(args.bmin) if args.bmin is not None else _rango_defecto[0]
     bmax = float(args.bmax) if args.bmax is not None else _rango_defecto[1]
 
-    v, y, folded, center, vmax, norm = folded_velocity_data(
-        in_path,
-        center=args.center,
-        vmax=args.vmax,
-        norm_percentile=args.norm_percentile,
-    )
-    sigma = None if args.unweighted else poisson_sigma(folded, center, norm)
+    v, y, folded, center, vmax, norm, sigma = load_spectrum(in_path, args)
+    if args.unweighted:
+        sigma = None
 
     sharp_components = make_sharp_components(
         args.sharp_bhf,
@@ -907,6 +914,52 @@ def run_fit_1d_alpha(args, v, y, *, delta, quad, gamma, bmin, bmax,
     return run_fit_1d(scan_args, v, y, delta=delta, quad=quad, gamma=gamma,
                       bmin=bmin, bmax=bmax, sharp_components=sharp_components,
                       sigma=sigma)
+
+
+def load_spectrum(in_path: Path, args):
+    """De un fichero a ``(v, y, cuentas_preparadas, centro, vmax, norm, σ)``.
+
+    - Fichero con eje de velocidad propio (p. ej. CSV velocidad–cuentas,
+      cualquier texto que reconozca ``core.spectrum_import``): se usa tal
+      cual, sin doblar ni recortar, como en el ajuste normal; σ = √cuentas
+      (o la del fichero). ``centro`` = 0 y ``vmax`` = máx |v|.
+    - Cuentas por canal con ``--fold fold`` (por defecto) y sin
+      ``--reverse-velocity``: el camino de siempre (``folded_velocity_data``).
+    - Con ``--fold single_sweep`` / ``two_branches`` o ``--reverse-velocity``:
+      ``core.spectrum_loading.prepare_spectrum``, la fuente única de la GUI y
+      del ajuste normal (un solo barrido no se dobla ni se recorta).
+    """
+    from core.spectrum_loading import Acquisition, open_spectrum, prepare_spectrum
+    opened = open_spectrum(in_path)
+    imp = opened.imported
+    if opened.has_velocity_axis:
+        v = np.asarray(imp.x, dtype=float).ravel()
+        if imp.is_counts:
+            yy = np.asarray(imp.y, dtype=float).ravel()
+            sg = (np.abs(np.asarray(imp.sigma, dtype=float).ravel())
+                  if imp.sigma is not None else np.sqrt(np.maximum(yy, 1.0)))
+            norm = float(np.percentile(yy, args.norm_percentile)) or 1.0
+        else:
+            yy, sg = (np.asarray(a, dtype=float).ravel() for a in imp.transmission())
+            norm = 1.0
+        order = np.argsort(v, kind="stable")
+        v, yy, sg = v[order], yy[order], sg[order]
+        return v, yy / norm, yy, 0.0, float(np.max(np.abs(v))), norm, sg / norm
+    if args.fold == "fold" and not args.reverse_velocity:
+        v, y, folded, center, vmax, norm = folded_velocity_data(
+            in_path, center=args.center, vmax=args.vmax,
+            norm_percentile=args.norm_percentile)
+        return v, y, folded, center, vmax, norm, poisson_sigma(folded, center, norm)
+    vmax = args.vmax
+    if vmax is None:
+        vmax = read_normos_sidecar_params(in_path).get("vmax")
+    if vmax is None or not np.isfinite(vmax) or vmax <= 0:
+        vmax = 12.0
+    prep = prepare_spectrum(np.asarray(imp.y, dtype=float),
+                            Acquisition("triangular", args.fold, bool(args.reverse_velocity)),
+                            abs(float(vmax)), center=args.center, path=in_path)
+    return (prep.velocity, prep.y, prep.folded, prep.center, abs(float(vmax)),
+            prep.norm, prep.sigma)
 
 
 def poisson_sigma(folded, center, norm):

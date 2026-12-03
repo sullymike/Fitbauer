@@ -206,7 +206,9 @@ fichero a fichero. Opciones propias de la serie:
 
 Este programa lee un fichero \file{.ws5}/\file{.adt} sin doblar, lo dobla (al
 estilo de NORMOS, aprovechando los ficheros \file{.RES}/\file{.JOB} que lo
-acompañen) y ajusta una distribución hiperfina con el mismo motor que el panel
+acompañen; con \code{-{}-fold single\_sweep} o \code{two\_branches}, como en el
+ajuste normal, no lo dobla, y un fichero con su propio eje de velocidad
+---p.~ej.\ un CSV de velocidad y cuentas--- se usa tal cual) y ajusta una distribución hiperfina con el mismo motor que el panel
 de la GUI del capítulo~\ref{ch:distribuciones}. Los parámetros del kernel
 $\delta$, $\dEQ$ y $\Gamma$ se dan con \code{-{}-delta}/\code{-{}-quad}/%
 \code{-{}-gamma} o se leen de esos ficheros, y son \emph{fijos} salvo que se
@@ -348,6 +350,12 @@ Opción & Valores & Significado \\
   GUI). $1$ = centro del canal (por defecto). \\
 \code{-{}-unweighted} & --- & Ajuste sin pesos, como hasta la v6.0.0. Por
   defecto se pondera con la $\sigma$ Poisson de las cuentas dobladas. \\
+\code{-{}-fold} & \code{fold} $|$ \code{single\_sweep} $|$ \code{two\_branches} &
+  Plegado de las cuentas por canal, como en el ajuste normal: doblar (por
+  defecto), un solo barrido (eje lineal de $-V_{\max}$ a $+V_{\max}$, sin doblar
+  ni recortar los bordes) o el crudo sin doblar. \code{-{}-reverse-velocity}
+  invierte el sentido del eje. No aplica a ficheros con eje de velocidad
+  propio. \\
 \bottomrule
 \end{tabular}
 \end{center}

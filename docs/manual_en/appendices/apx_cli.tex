@@ -201,8 +201,10 @@ file. Series options:
 \label{sec:cli-dist}
 
 The distribution CLI reads a raw \file{.ws5}/\file{.adt} file, folds it
-(NORMOS-style, reusing the \file{.RES}/\file{.JOB} sidecars when present) and
-fits a hyperfine distribution with the same engine as the GUI panel of
+(NORMOS-style, reusing the \file{.RES}/\file{.JOB} sidecars when present; with
+\code{-{}-fold single\_sweep} or \code{two\_branches}, as in the ordinary fit, it
+does not fold, and a file with its own velocity axis ---e.g.\ a CSV of velocity
+and counts--- is used as is) and fits a hyperfine distribution with the same engine as the GUI panel of
 chapter~\ref{ch:distribuciones}. The kernel parameters $\delta$, $\dEQ$ and
 $\Gamma$ are given with \code{-{}-delta}/\code{-{}-quad}/\code{-{}-gamma} or read
 from the sidecars, and are \emph{fixed} unless named in \code{-{}-free}: then
@@ -341,6 +343,11 @@ Option & Values & Meaning \\
   $1$ = channel centre (default). \\
 \code{-{}-unweighted} & --- & Unweighted fit, as up to v6.0.0. By default the
   fit is weighted by the Poisson $\sigma$ of the folded counts. \\
+\code{-{}-fold} & \code{fold} $|$ \code{single\_sweep} $|$ \code{two\_branches} &
+  Folding of the counts per channel, as in the ordinary fit: fold (default), a
+  single sweep (linear axis from $-V_{\max}$ to $+V_{\max}$, neither folded nor
+  edge-trimmed) or the raw unfolded data. \code{-{}-reverse-velocity} reverses
+  the axis. It does not apply to files with their own velocity axis. \\
 \bottomrule
 \end{tabular}
 \end{center}

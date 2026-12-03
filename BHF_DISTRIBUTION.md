@@ -246,6 +246,12 @@ reparto del área completa (capa fina, absorción normalizada × mm/s) entre P y
 calculado como en la GUI (`distribution_absorption_area`, `sharp_component_areas`). El
 antiguo `area_weights_trapz` (integral de los pesos sobre la malla) no es un área física.
 
+La CLI lee también espectros sin doblar, como el ajuste normal: `--fold single_sweep` (un
+solo barrido: eje lineal de −Vmax a +Vmax, sin doblar ni recortar bordes), `--fold
+two_branches` (crudo, cada canal en su velocidad) y `--reverse-velocity`; un fichero con su
+propio eje de velocidad (p. ej. un CSV de velocidad y cuentas) se usa tal cual, con σ =
+√cuentas.
+
 La CLI pondera con la σ Poisson de las cuentas dobladas, la misma que la GUI
 (`--unweighted` ajusta sin pesos, como hasta la v6.0.0); `*_summary.json` lo
 anota en `weighted`.

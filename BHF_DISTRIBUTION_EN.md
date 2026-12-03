@@ -247,6 +247,11 @@ full area (thin layer, normalized absorption × mm/s) between P and each sharp c
 computed as in the GUI (`distribution_absorption_area`, `sharp_component_areas`). The old
 `area_weights_trapz` (integral of the weights over the grid) is not a physical area.
 
+The CLI also reads unfolded spectra, as the ordinary fit does: `--fold single_sweep` (one
+sweep: linear axis from −Vmax to +Vmax, neither folded nor edge-trimmed), `--fold
+two_branches` (raw, each channel at its own velocity) and `--reverse-velocity`; a file with
+its own velocity axis (e.g. a CSV of velocity and counts) is used as is, with σ = √counts.
+
 The CLI weights the fit by the Poisson σ of the folded counts, the same as the GUI
 (`--unweighted` fits without weights, as up to v6.0.0); `*_summary.json` records it in
 `weighted`.

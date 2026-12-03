@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **CLI de distribuciones: espectros sin doblar y CSV de velocidad.** La CLI
+  siempre doblaba y recortaba los bordes (`folded_velocity_data`), así que un
+  solo barrido sin doblar (como los que publica OMBD) o un CSV de velocidad y
+  cuentas no se podían ajustar sin adaptarlos a mano. Ahora `load_spectrum`
+  lee con `core.spectrum_import`: un fichero con eje de velocidad propio se
+  usa tal cual (σ = √cuentas, o la del fichero), y las cuentas por canal
+  admiten `--fold single_sweep|two_branches` y `--reverse-velocity`, por
+  `core.spectrum_loading.prepare_spectrum`, como el ajuste normal y la GUI.
+  Con `--fold fold` (por defecto) el camino no cambia. Test en
+  `tests/test_cli_extended.py`.
+
 - **Distribuciones: α del histograma 2D medido y elegido como en 1D.** En 2D
   no había L-curve en la GUI, `--alpha auto` usaba 10³ fijo y `--scan-alpha`
   daba error, y una sesión nueva arrancaba con α_ΔEQ = 1 (log 0) frente a
