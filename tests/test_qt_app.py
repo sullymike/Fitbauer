@@ -4997,3 +4997,31 @@ def test_area_relativa_y_profundidad_vista_como_area(win):
     win.on_fit()
     assert "±" in activos[0].area_label.text()
     win.mark_saved()
+
+
+def test_lcurve_en_el_histograma_2d(win, monkeypatch):
+    """La L-curve también barre el histograma 2D: α del primer eje y α_ΔEQ con
+    la diferencia de log α del panel; «Usar» fija los dos y dice qué criterio
+    decidió."""
+    import numpy as np
+    from PySide6 import QtWidgets
+    win._load_file(DATA / "sintetico_dist_bhf_gaussiana.adt")
+    win.mode_combo.setCurrentIndex(4)                     # P(BHF, ΔEQ) 2D
+    d = win.dist_panel
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("2D"))
+    assert d.lcurve_link.isEnabled()
+    d.nbins.set_value(11); d.qbins.set_value(5)
+    d.log_alpha.set_value(3.0); d.log_alpha_q.set_value(2.0)   # diferencia −1
+
+    def fake_exec(dlg):
+        use = [b for b in dlg.findChildren(QtWidgets.QPushButton) if "log₁₀" in b.text()]
+        assert use, "falta el botón «Usar α»"
+        use[0].click()
+        return 1
+
+    monkeypatch.setattr(QtWidgets.QDialog, "exec", fake_exec)
+    win.on_lcurve()
+    choice = win._lcurve_choice
+    la = float(np.log10(choice["alpha"]))
+    assert d.log_alpha.value() == pytest.approx(la, abs=0.01)
+    assert d.log_alpha_q.value() == pytest.approx(la - 1.0, abs=0.01)

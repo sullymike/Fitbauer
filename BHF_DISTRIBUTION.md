@@ -343,7 +343,8 @@ en la CLI, `--free sharp_int2`.
   `channel_sub`).
 - **α en la GUI**: log α = 3 en sesiones nuevas (antes 0) y atajos 1/3/5 (antes −5/−2/+1).
   Las sesiones con Tikhonov o TV conservan su regularización, pero conviene repasar α con
-  la L-curve. El histograma 2D no se ha medido en el banco.
+  la L-curve. En el histograma 2D, α_ΔEQ también arranca en 3 (antes 0), y la L-curve, `--alpha
+  auto` y `--scan-alpha` ya barren en 2D (antes, 10³ fijo y error).
 - **Máxima entropía**: con el mismo α regulariza ~10⁴ veces menos que antes; las sesiones
   guardadas con `maxent` necesitan elegir α de nuevo. Con globales libres, el bucle externo
   (y la σ de los globales) es el de Tikhonov.

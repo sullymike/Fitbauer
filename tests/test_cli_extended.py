@@ -337,3 +337,29 @@ def test_dist_cli_refinado_global_free(tmp_path):
     bad = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "x"), "--free", "bhf"],
                          capture_output=True, text=True, cwd=ROOT)
     assert bad.returncode != 0 and "--free" in bad.stderr
+
+
+def test_dist_cli_2d_alpha_auto_y_barrido(tmp_path):
+    """Histograma 2D: --alpha auto barre α (α_ΔEQ = α) y elige con la misma
+    regla que en 1D; --scan-alpha escribe la L-curve también en 2D."""
+    import numpy as np
+    proc = _run_dist_cli(tmp_path, "--dist-2d",
+                         "--bmin", "0", "--bmax", "6", "--nbins", "12",
+                         "--qmin", "-0.5", "--qmax", "0.5", "--nbins-quad", "7",
+                         "--alpha-count", "9", "--scan-alpha")
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+    sel = summary["alpha_selection"]
+    assert sel["rule"] in ("corner", "discrepancy_over", "discrepancy_under")
+    assert summary["alpha_bhf"] == pytest.approx(sel["alpha"])
+    assert summary["alpha_quad"] == pytest.approx(sel["alpha"])
+    assert summary["suggested_alpha_lcurve"] == pytest.approx(sel["alpha"])
+    rows = np.loadtxt(tmp_path / "out_alpha_scan.dat")
+    assert rows.shape == (9, 8)
+    # Con --alpha-quad dado a mano, queda fijo.
+    proc = _run_dist_cli(tmp_path, "--dist-2d", "--bmin", "20", "--bmax", "40",
+                         "--nbins", "11", "--qmin", "-0.5", "--qmax", "0.5",
+                         "--nbins-quad", "5", "--alpha-count", "5", "--alpha-quad", "7")
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+    assert summary["alpha_quad"] == pytest.approx(7.0)

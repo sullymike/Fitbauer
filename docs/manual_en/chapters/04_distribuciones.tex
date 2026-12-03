@@ -787,8 +787,17 @@ cases, where the discrepancy $\alpha$ is used instead:
 The dialog says which criterion decided and marks the suggestion in
 \textcolor{fbgreen}{green}. On bench J this rule keeps the distance to the true
 $P$ at $1{,}10$ times that of the optimal $\alpha$ on average (worst case
-$1{,}51$); with $\alpha$ fixed at 1 it was $1{,}45$ (worst case $4{,}4$). The 2D
-histogram has not been measured on the bench.
+$1{,}51$); with $\alpha$ fixed at 1 it was $1{,}45$ (worst case $4{,}4$).
+
+\paragraph{2D histogram.} The L-curve also scans the 2D histogram: it scans the
+$\alpha$ of the first axis, and that of the second follows it with the same
+difference in $\log\alpha$ that the panel has; \boton{Use $\alpha$=…} sets both.
+On a synthetic bench of our own (five $P(\BHF,\dEQ)$ with the truth on a grid
+finer than the fit grid, $10^4$--$10^7$ counts), the optimal $\alpha$ lies between
+$10^2$ and $10^{4.5}$, slightly below 1D, and the same rule stays on average 5\,\%
+above the optimum (worst case 20\,\%). The ratio between the two $\alpha$ hardly
+matters (between $10^{-2}$ and 1, less than 2\,\%), and a new session starts with
+both at $\log\alpha = 3$.
 
 \subsection{The dialog, panel by panel}
 
@@ -837,8 +846,8 @@ poorly marked corners), so the dialog is \textbf{interactive}:
 Sometimes \textbf{there is no clear corner} (the L is rounded). This usually means
 that the data do not demand much structure: choose an $\alpha$ from the transition
 zone and validate it by the stability of $P(\BHF)$ and by the $\chi^2_r$ of the fit,
-not by the corner. And remember: the L-curve only applies to the \textbf{Histogram}
-(the parametric shapes do not use $\alpha$).
+not by the corner. And remember: the L-curve only applies to the \textbf{Histogram},
+1D or 2D (the parametric shapes do not use $\alpha$).
 \end{aviso}
 
 \section{Correlation $\delta(H)$ and $\dEQ(H)$}
@@ -926,7 +935,8 @@ Each axis has its own controls:
         \menu{log$_{10}\alpha$}.
   \item $Y$ axis (e.g.\ $\dEQ$): \menu{min/max/bins of the second axis} and, with
         Histogram, its own \menu{log$_{10}\alpha$}, which is \textbf{regularized
-        separately}.
+        separately}. The L-curve scans both at once, keeping their difference
+        (\S\ref{sec:lcurve}).
   \item With Gaussian and VBF, each axis also has its own \menu{$\sigma$ min} /
         \menu{$\sigma$ max} pair (units of its variable; $0$ = \emph{auto}, from a
         quarter of the grid step to the width of the range), as in 1D

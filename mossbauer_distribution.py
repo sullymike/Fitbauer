@@ -3800,6 +3800,11 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
 # casi sin regularizar; el criterio de discrepancia (el mayor α cuyo χ²ᵣ no
 # empeora más de k·√(2/n) sobre el mínimo) es más robusto pero menos fino.
 # Juntos: la esquina, salvo que la discrepancia la descarte (máx. +26 %).
+# Histograma 2D P(BHF, ΔEQ) (banco sintético propio: verdad en malla fina,
+# cinco formas, 10⁴–10⁷ cuentas; W1 de las marginales / σ verdadera): el
+# óptimo está entre 10² y 10⁴·⁵, algo por debajo del 1D, y la misma regla
+# queda de media un 5 % por encima (máx. +20 %; α = 10³ fijo, +4 % y máx.
+# +42 %). La razón α_Q/α_B apenas importa (10⁻²–1, < 2 %): α_Q = α_B.
 
 #: Barrido de α por defecto (log10): el mismo en la GUI y la CLI.
 ALPHA_SCAN_LOG10 = (-2.0, 8.0)
@@ -3834,7 +3839,12 @@ def lcurve_corner_index(rough, resid_norm) -> int:
 
 
 def lcurve_metrics(fits, sigma=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(‖residuo/σ‖, ‖Δ²P‖, χ²ᵣ) de una serie de ajustes del barrido de α."""
+    """(‖residuo/σ‖, ‖Δ²P‖, χ²ᵣ) de una serie de ajustes del barrido de α.
+
+    En 2D (pesos de forma (nx, ny)) la rugosidad es la de los dos ejes,
+    √(‖Δ²ₓP‖² + ‖Δ²ᵧP‖²), como la penalización del ajuste; aplanar los pesos
+    mezclaría el final de una fila con el principio de la siguiente.
+    """
     resid, rough, chi2r = [], [], []
     for f in fits:
         r = np.asarray(f.residuals, dtype=float)
@@ -3842,7 +3852,15 @@ def lcurve_metrics(fits, sigma=None) -> tuple[np.ndarray, np.ndarray, np.ndarray
             r = r / np.asarray(sigma, dtype=float)
         resid.append(float(np.linalg.norm(r)))
         chi2r.append(float(np.dot(r, r)) / max(r.size, 1))
-        w = np.asarray(f.weights, dtype=float).ravel()
+        w = np.asarray(f.weights, dtype=float)
+        if w.ndim == 2:
+            s = 0.0
+            for ax in (0, 1):
+                if w.shape[ax] > 2:
+                    s += float(np.sum(np.diff(w, 2, axis=ax) ** 2))
+            rough.append(float(np.sqrt(s)))
+            continue
+        w = w.ravel()
         rough.append(float(np.linalg.norm(np.diff(w, 2))) if w.size > 2 else 0.0)
     return np.array(resid), np.array(rough), np.array(chi2r)
 

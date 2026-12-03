@@ -2,6 +2,25 @@
 
 ## Sin publicar
 
+- **Distribuciones: α del histograma 2D medido y elegido como en 1D.** En 2D
+  no había L-curve en la GUI, `--alpha auto` usaba 10³ fijo y `--scan-alpha`
+  daba error, y una sesión nueva arrancaba con α_ΔEQ = 1 (log 0) frente a
+  α = 10³. Banco sintético propio (cinco P(BHF, ΔEQ): gaussianas con y sin
+  correlación, bimodal, estrecha y ancha; verdad en malla de 0,25 T × 0,01
+  mm/s y ajuste en 2 T × 0,1 mm/s; 10⁴–10⁷ cuentas, dos semillas; métrica:
+  W1 de las marginales entre la σ verdadera): el α óptimo está entre 10² y
+  10⁴·⁵ y baja con las cuentas; `choose_alpha` queda de media un 4,8 % por
+  encima del óptimo (máx. +20 %), y α = 10³ fijo, +4,3 % (máx. +42 %). La
+  razón α_ΔEQ/α apenas importa (10⁻²–1: < 2 % de media). Cambios: (1)
+  `lcurve_metrics` mide en 2D la rugosidad de los dos ejes (antes aplanaba
+  los pesos y mezclaba filas). (2) La L-curve de la GUI se abre con el
+  histograma 2D: barre α y α_ΔEQ lo sigue con la diferencia de log α del
+  panel; «Usar» fija los dos. (3) La CLI barre y elige también en 2D
+  (α_ΔEQ = α, o el `--alpha-quad` dado, fijo) y escribe el
+  `*_alpha_scan.dat` y `alpha_selection`. (4) log α_ΔEQ por defecto 3 (antes
+  0). Tests en `tests/test_distribution_outer.py`,
+  `tests/test_cli_extended.py` y `tests/test_qt_app.py`.
+
 - **Avisos: lo que cambia al actualizar (distribuciones e historial).**
   Resumen de los cambios de comportamiento de los apartados de debajo, para
   quien ya tenga sesiones, guiones o resultados hechos con la v6.0.0.
@@ -25,9 +44,11 @@
     guardadas con Tikhonov o TV conservan su α y su regularización
     (`ALPHA_REF_SCALE` no cambia), pero ese α puede quedar corto: conviene
     repasarlo con la L-curve. La sugerencia de la L-curve puede no ser ya la
-    esquina: el diálogo dice si decidió la esquina o la discrepancia. El
-    histograma 2D no se ha medido en el banco (`--alpha auto` en 2D usa
-    10³).
+    esquina: el diálogo dice si decidió la esquina o la discrepancia.
+    *Histograma 2D:* una sesión nueva arranca con α_ΔEQ también en log α = 3
+    (antes 0, el eje ΔEQ casi sin regularizar); la L-curve ya lo barre y en
+    la CLI `--alpha auto` y `--scan-alpha` también barren en 2D (antes, 10³
+    fijo y error).
   - *Máxima entropía.* Con el mismo α regulariza unas 10⁴ veces menos que
     antes: una sesión guardada con `maxent` da otra P al reajustarla, más
     detallada; hay que volver a elegir α con la L-curve. Con globales libres,

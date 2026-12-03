@@ -231,7 +231,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--nbins-quad", type=int, default=21, help="Bins de la segunda variable en modo 2D.")
     parser.add_argument("--alpha-quad", type=float, default=None,
                         help="Regularización en la dirección de la segunda variable (2D); "
-                             "por defecto igual a --alpha.")
+                             "por defecto igual a --alpha (también en el barrido de "
+                             "--alpha auto/--scan-alpha; dado a mano, queda fijo).")
 
     parser.add_argument("--delta", type=float, default=None, help="δ (desplazamiento isomérico) fijo. Por defecto intenta .RES o 0.")
     parser.add_argument("--quad", type=float, default=None, help="ΔEQ fijo. Por defecto intenta .RES/.JOB o 0.")
@@ -244,8 +245,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--alpha", type=_alpha_arg, default="auto",
                         help="Regularización α del histograma, o «auto» (por defecto): barre α "
                              "y toma la esquina de la curva L salvo que el criterio de "
-                             "discrepancia la descarte (choose_alpha, lo mismo que la GUI). "
-                             "Hasta la v6.0.0 el valor por defecto era 0.01, casi sin regularizar.")
+                             "discrepancia la descarte (choose_alpha, lo mismo que la GUI); "
+                             "también en 2D. Hasta la v6.0.0 el valor por defecto era 0.01, "
+                             "casi sin regularizar.")
     parser.add_argument("--no-fit-baseline", action="store_true", help="Fija la línea base")
     parser.add_argument("--no-fit-slope", action="store_true", help="Fija la pendiente")
     parser.add_argument("--baseline", type=float, default=None, help="Línea base inicial/fija")
@@ -303,8 +305,6 @@ def parse_args() -> argparse.Namespace:
     if args.scan_alpha and args.shape != "histograma":
         parser.error("--scan-alpha solo aplica a --shape histograma "
                      "(las formas paramétricas no usan alpha).")
-    if args.scan_alpha and args.dist_2d:
-        parser.error("--scan-alpha no aplica en modo --dist-2d.")
     if args.pair != "bhf-quad" and not args.dist_2d:
         parser.error("--pair solo aplica con --dist-2d.")
     if args.shape.startswith("czjzek") and (
@@ -469,25 +469,55 @@ def _alpha_arg(text: str):
     return value
 
 
-#: α cuando «auto» no puede barrer (histograma 2D): el de la GUI por defecto.
+#: α cuando «auto» no barre (formas paramétricas, que no lo usan, o un barrido de
+#: menos de 3 puntos): el de la GUI por defecto.
 ALPHA_AUTO_FALLBACK = 1e3
 
 
 def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, sigma):
-    """Barrido de α del histograma 1D: (filas del .dat, elección de choose_alpha)."""
+    """Barrido de α del histograma: (filas del .dat, elección de choose_alpha).
+
+    En 2D se barre α_B con α_Q = α_B, salvo un ``--alpha-quad`` dado a mano,
+    que queda fijo; la columna del pico es la de la primera variable.
+    """
     alphas = np.logspace(np.log10(args.alpha_min), np.log10(args.alpha_max), args.alpha_count)
-    scans = [run_fit_1d_alpha(args, v, y, delta=delta, quad=quad, gamma=gamma,
-                              bmin=bmin, bmax=bmax, sharp_components=sharp_components,
-                              alpha=float(a), sigma=sigma)
-             for a in alphas]
+    if args.dist_2d:
+        scans = [run_fit_2d(argparse.Namespace(**{**vars(args), "alpha": float(a)}),
+                            v, y, delta=delta, quad=quad, gamma=gamma, bmin=bmin, bmax=bmax,
+                            sharp_components=sharp_components, sigma=sigma)
+                 for a in alphas]
+    else:
+        scans = [run_fit_1d_alpha(args, v, y, delta=delta, quad=quad, gamma=gamma,
+                                  bmin=bmin, bmax=bmax, sharp_components=sharp_components,
+                                  alpha=float(a), sigma=sigma)
+                 for a in alphas]
     resid, rough, chi2r = lcurve_metrics(scans, sigma)
     rows = []
-    for r, res_n, rough_n in zip(scans, resid, rough):
+    for a, r, res_n, rough_n in zip(alphas, scans, resid, rough):
         sharp_total = 0.0 if r.sharp_weights is None else float(np.sum(r.sharp_weights))
-        rows.append((r.alpha, r.rms, res_n, rough_n, r.baseline, r.slope,
-                     r.bhf_centers[int(np.argmax(r.weights))], sharp_total))
+        w = np.asarray(r.weights, dtype=float)
+        peak = (r.bhf_centers[int(np.argmax(w.sum(axis=1)))] if w.ndim == 2
+                else r.bhf_centers[int(np.argmax(w))])
+        rows.append((float(a), r.rms, res_n, rough_n, r.baseline, r.slope, peak, sharp_total))
     choice = choose_alpha(alphas, resid, rough, chi2r, len(y)) if alphas.size >= 3 else None
     return np.array(rows), choice
+
+
+def write_alpha_scan(args, out_prefix: Path, summary: dict, scan_rows, alpha_choice,
+                     var_label: str) -> None:
+    """Con ``--scan-alpha``: el ``*_alpha_scan.dat`` (y su PNG) y la sugerencia."""
+    if not args.scan_alpha or scan_rows is None:
+        return
+    lcurve_path = out_prefix.with_name(out_prefix.name + "_alpha_scan.dat")
+    save_dat(lcurve_path, f"alpha rms norm_residual norm_LP baseline slope peak_{var_label} "
+             "sharp_amplitude_sum", scan_rows)
+    suggested_alpha = None if alpha_choice is None else alpha_choice["alpha"]
+    summary["alpha_scan_file"] = str(lcurve_path)
+    summary["suggested_alpha_lcurve"] = suggested_alpha
+    if args.plot:
+        lcurve_png_path = out_prefix.with_name(out_prefix.name + "_alpha_scan.png")
+        maybe_plot_lcurve(lcurve_png_path, scan_rows, suggested_alpha)
+        summary["alpha_scan_plot_file"] = str(lcurve_png_path)
 
 
 def maybe_plot_lcurve(path: Path, curve_rows: np.ndarray, suggested_alpha: float | None) -> None:
@@ -737,8 +767,7 @@ def _run(args) -> None:
 
     # α automático: barrido con los valores de arranque, antes del refinado.
     scan_rows, alpha_choice = None, None
-    if args.shape == "histograma" and not args.dist_2d and (
-            args.alpha == "auto" or args.scan_alpha):
+    if args.shape == "histograma" and (args.alpha == "auto" or args.scan_alpha):
         a_req = args.alpha
         if a_req == "auto":
             args.alpha = ALPHA_AUTO_FALLBACK        # solo para el barrido (no lo usa)
@@ -778,6 +807,7 @@ def _run(args) -> None:
         result2d = refined if specs else run_fit_2d(
             args, v, y, delta=delta, quad=quad, gamma=gamma,
             bmin=bmin, bmax=bmax, sharp_components=sharp_components, sigma=sigma)
+        args.alpha_scan_rows, args.alpha_scan_choice = scan_rows, alpha_choice
         write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm,
                          delta, quad, gamma, bmin, bmax, result2d)
         return
@@ -848,17 +878,7 @@ def _run(args) -> None:
     if result.vbf_components is not None:
         summary["vbf_components"] = [list(c) for c in result.vbf_components]
 
-    if args.scan_alpha:
-        curve_array = scan_rows
-        lcurve_path = out_prefix.with_name(out_prefix.name + "_alpha_scan.dat")
-        save_dat(lcurve_path, f"alpha rms norm_residual norm_LP baseline slope peak_{var_label} sharp_amplitude_sum", curve_array)
-        suggested_alpha = None if alpha_choice is None else alpha_choice["alpha"]
-        summary["alpha_scan_file"] = str(lcurve_path)
-        summary["suggested_alpha_lcurve"] = suggested_alpha
-        if args.plot:
-            lcurve_png_path = out_prefix.with_name(out_prefix.name + "_alpha_scan.png")
-            maybe_plot_lcurve(lcurve_png_path, curve_array, suggested_alpha)
-            summary["alpha_scan_plot_file"] = str(lcurve_png_path)
+    write_alpha_scan(args, out_prefix, summary, scan_rows, alpha_choice, var_label)
 
     if args.plot:
         png_path = out_prefix.with_name(out_prefix.name + "_plot.png")
@@ -942,6 +962,7 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "weighted": not args.unweighted,
             "channel_sub": args.channel_sub,
             "refined_globals": getattr(args, "refined_globals", None),
+            "alpha_selection": getattr(args, "alpha_selection", None),
             "d13": args.d13, "d23": args.d23,
             "delta": delta,
             "quad": quad,
@@ -950,6 +971,8 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "qmin": args.qmin, "qmax": args.qmax, "nbins_quad": args.nbins_quad,
         }
     )
+    write_alpha_scan(args, out_prefix, summary, getattr(args, "alpha_scan_rows", None),
+                     getattr(args, "alpha_scan_choice", None), nombre[x_var])
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
     ux = "T" if x_var == "bhf" else "mm/s"

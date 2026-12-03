@@ -198,8 +198,9 @@ class DistributionFitMixin:
             return
         self._sync_velocity_axis()
         d = self.dist_panel
-        # α/L-curve solo tienen sentido en el histograma regularizado.
-        if d.shape != "Histograma":
+        # α/L-curve solo tienen sentido en el histograma regularizado (1D o 2D).
+        is_2d_hist = d.shape == "2D"
+        if d.shape not in ("Histograma", "2D"):
             QtWidgets.QMessageBox.information(
                 self, tr("bhf.lcurve_alpha"),
                 tr("bhf.lcurve_only_histogram",
@@ -242,10 +243,35 @@ class DistributionFitMixin:
                              bhf=dist_state.kernel_bhf)
             else:
                 extra = dict(variable="bhf", quad=dist_state.quad)
-            with channel_integration(getattr(self, "channel_sub", 1)):
-                fits = [fit_hyperfine_distribution(
-                    self.file.velocity, self.file.y_data, alpha=float(a),
-                    reg_mode=dist_state.reg_mode, **extra, **common) for a in alphas]
+            if is_2d_hist:
+                # 2D: se barre α del primer eje y el del segundo lo sigue con la
+                # misma diferencia de log α que tiene el panel (banco 2D: la
+                # razón α_Q/α_B apenas importa; ver choose_alpha).
+                pair = getattr(self, "dist_pair", ("bhf", "quad"))
+                q_off = float(d.log_alpha_q.value()) - float(d.log_alpha.value())
+                qmin = float(d.qmin.value())
+                qmax = max(qmin + 0.05, float(d.qmax.value()))
+                kw2d = dict(
+                    variable_x=pair[0], variable_y=pair[1],
+                    delta=dist_state.delta, quad=dist_state.quad,
+                    bhf=(dist_state.kernel_bhf if "bhf" not in pair else BHF_DEFAULT_T),
+                    gamma=dist_state.gamma, bmin=bmin, bmax=bmax, nbins_bhf=nbins,
+                    qmin=qmin, qmax=qmax, nbins_quad=max(5, int(round(d.qbins.value()))),
+                    int2_rel=0.5 * (dist_state.d23 if d.uses_d23() else 2.0),
+                    fit_baseline=fit_baseline, fit_slope=fit_slope,
+                    baseline=calib_state.baseline, slope=calib_state.slope,
+                    sharp_components=sharp_components, sigma=self.file.sigma,
+                    profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
+                    compute_effective_dof=False)
+                with channel_integration(getattr(self, "channel_sub", 1)):
+                    fits = [fit_bhf_quad_distribution(
+                        self.file.velocity, self.file.y_data, alpha_bhf=float(a),
+                        alpha_quad=float(a) * 10.0 ** q_off, **kw2d) for a in alphas]
+            else:
+                with channel_integration(getattr(self, "channel_sub", 1)):
+                    fits = [fit_hyperfine_distribution(
+                        self.file.velocity, self.file.y_data, alpha=float(a),
+                        reg_mode=dist_state.reg_mode, **extra, **common) for a in alphas]
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("bhf.lcurve_alpha"),
                                             f"{type(exc).__name__}: {exc}")
@@ -361,10 +387,15 @@ class DistributionFitMixin:
             _update_selection()
 
         cv.mpl_connect("button_press_event", _on_pick)
-        btn_use.clicked.connect(
-            lambda _=False: (
-                d._set_log_alpha(float(np.log10(float(alphas[int(sel["idx"])]))))
-                if alphas.size else None, dlg.accept()))
+        def _use() -> None:
+            if alphas.size:
+                la = float(np.log10(float(alphas[int(sel["idx"])])))
+                if is_2d_hist:                       # el segundo eje, con su diferencia
+                    d.log_alpha_q.set_value(la + q_off)
+                d._set_log_alpha(la)
+            dlg.accept()
+
+        btn_use.clicked.connect(lambda _=False: _use())
         _update_selection()
         dlg.exec()
 

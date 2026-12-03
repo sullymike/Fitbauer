@@ -788,8 +788,17 @@ salvo en dos casos, en los que se usa el $\alpha$ de discrepancia:
 El diálogo dice qué criterio decidió y marca la sugerencia en
 \textcolor{fbgreen}{verde}. En el banco J, esta regla deja la distancia a la
 $P$ verdadera a $1{,}10$ veces la del $\alpha$ óptimo de media (peor caso
-$1{,}51$); con $\alpha$ fijo en 1 era $1{,}45$ (peor caso $4{,}4$). El
-histograma 2D no se ha medido en el banco.
+$1{,}51$); con $\alpha$ fijo en 1 era $1{,}45$ (peor caso $4{,}4$).
+
+\paragraph{Histograma 2D.} La L-curve también barre el histograma 2D: barre
+el $\alpha$ del primer eje, y el del segundo lo sigue con la misma diferencia
+de $\log\alpha$ que tenga el panel; \boton{Usar $\alpha$=…} fija los dos. En
+un banco sintético propio (cinco $P(\BHF,\dEQ)$ con la verdad en una malla
+más fina que la del ajuste, $10^4$--$10^7$ cuentas), el $\alpha$ óptimo está
+entre $10^2$ y $10^{4{,}5}$, algo por debajo del 1D, y la misma regla queda de
+media un 5\,\% por encima del óptimo (peor caso 20\,\%). La razón entre los
+dos $\alpha$ apenas importa (entre $10^{-2}$ y 1, menos de un 2\,\%), y una
+sesión nueva arranca con los dos en $\log\alpha = 3$.
 
 \subsection{El diálogo, panel a panel}
 
@@ -839,8 +848,8 @@ esquinas poco marcadas), así que el diálogo es \textbf{interactivo}:
 A veces \textbf{no hay una esquina clara} (la L es redondeada). Suele significar
 que los datos no exigen mucha estructura: elija una $\alpha$ de la zona de
 transición y valídela por la estabilidad de $P(\BHF)$ y por el $\chi^2_r$ del
-ajuste, no por la esquina. Y recuerde: la L-curve solo aplica al \textbf{Histograma}
-(las formas paramétricas no usan $\alpha$).
+ajuste, no por la esquina. Y recuerde: la L-curve solo aplica al \textbf{Histograma},
+1D o 2D (las formas paramétricas no usan $\alpha$).
 \end{aviso}
 
 \section{Correlación $\delta(H)$ y $\dEQ(H)$}
@@ -929,7 +938,8 @@ Cada eje tiene sus propios controles:
         habituales.
   \item Eje $Y$ (p.\,ej.\ $\dEQ$): \menu{mín/máx/bins del segundo eje} y, con
         Histograma, su propio \menu{log$_{10}\alpha$}, que se \textbf{regulariza
-        por separado}.
+        por separado}. La L-curve barre los dos a la vez, conservando su
+        diferencia (§\ref{sec:lcurve}).
   \item Con Gaussiana y VBF, cada eje tiene además su par \menu{$\sigma$ mín} /
         \menu{$\sigma$ máx} (unidades de su variable; $0$ = \emph{auto}, de un
         cuarto de paso de malla a la anchura del rango), como en el 1D

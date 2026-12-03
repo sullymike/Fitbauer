@@ -217,3 +217,19 @@ def test_maxent_refinado_global_con_bucle_tikhonov():
     assert res.result.reg_mode == "maxent"
     chi2r = np.sum((res.result.residuals / s) ** 2) / y.size
     assert chi2r < 1.3
+
+
+def test_lcurve_metrics_rugosidad_2d():
+    """En 2D la rugosidad es la de los dos ejes, no la de los pesos aplanados
+    (que mezclaría el final de una fila con el principio de la siguiente)."""
+    from types import SimpleNamespace
+    from mossbauer_distribution import lcurve_metrics
+    w = np.outer(np.arange(5.0), np.ones(4))     # lineal en x, constante en y
+    f = SimpleNamespace(residuals=np.zeros(3), weights=w)
+    _r, rough, _c = lcurve_metrics([f])
+    assert rough[0] == pytest.approx(0.0)        # aplanado: ‖Δ²‖ > 0 en los saltos de fila
+    w2 = w.copy(); w2[2, 1] += 1.0
+    _r, rough2, _c = lcurve_metrics([SimpleNamespace(residuals=np.zeros(3), weights=w2)])
+    # Δ² del pico unidad en (2, 1): en x entra entero, [1, −2, 1] → 6; en y
+    # (4 columnas, pico en la segunda) solo [−2, 1] → 5.
+    assert rough2[0] == pytest.approx(np.sqrt(11.0))

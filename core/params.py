@@ -269,7 +269,7 @@ DISTRIBUTION_PARAM_SPECS: dict[str, ParamSpec] = {
     "qmin":        ParamSpec(-1.0,  -4.0,  4.0, 0.01, 3),
     "qmax":        ParamSpec(1.0,   -4.0,  4.0, 0.01, 3),
     "qbins":       ParamSpec(21.0,   5.0, 80.0,  1.0, 0),
-    "log_alpha_q": ParamSpec( 0.0,  -6.0, 10.0,  0.1, 2),
+    "log_alpha_q": ParamSpec( 3.0,  -6.0, 10.0,  0.1, 2),
     # Límites de anchura σ de las gaussianas de VBF/Gaussiana, comunes a todas
     # (unidades del eje: T o mm/s). 0 = automático (resolución de la malla /
     # anchura total). El eje Y solo existe en las formas 2D.

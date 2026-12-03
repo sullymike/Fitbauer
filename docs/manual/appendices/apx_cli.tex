@@ -284,8 +284,9 @@ Opción & Valores & Significado \\
 \code{-{}-alpha} & $\alpha$ $|$ \code{auto} & Intensidad de la
   regularización del histograma. Por defecto \code{auto}: barre $\alpha$ y
   elige como la GUI (§\ref{sec:lcurve}); lo decidido queda en
-  \code{alpha\_selection} del resumen. En 2D, \code{auto} usa $\alpha = 10^3$
-  (sin barrido). Hasta la v6.0.0 el valor por defecto era $0.01$. \\
+  \code{alpha\_selection} del resumen. También en 2D, con
+  \code{-{}-alpha-quad} igual a $\alpha$ salvo que se dé a mano (entonces queda
+  fijo). Hasta la v6.0.0 el valor por defecto era $0.01$. \\
 \code{-{}-edge-anchor} & $B$ & Lleva $P$ hacia $0$ en el primer y el último
   bin (BETA1/BETA2 de NORMOS-DIST), para que el histograma no acumule peso
   espurio en los bordes. $0$ = sin anclaje. \\
@@ -401,7 +402,9 @@ $2$~mm/s). Sin $\BHF$ en la pareja, el kernel usa el campo de
         $\sigma_y$.
 \end{itemize}
 
-La forma binomial y \code{-{}-scan-alpha} no están disponibles en 2D.
+La forma binomial no está disponible en 2D. \code{-{}-scan-alpha} y
+\code{-{}-alpha auto} sí: barren $\alpha$ con $\alpha_{\dEQ} = \alpha$ (o con el
+\code{-{}-alpha-quad} dado, fijo).
 
 \subsection{Elección de \texorpdfstring{$\alpha$}{alfa}}
 

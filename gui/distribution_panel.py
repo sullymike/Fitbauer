@@ -466,9 +466,10 @@ class DistributionPanel(QtWidgets.QGroupBox):
         self.btn_load_fixed.setEnabled(self.shape == "Fija")
         # α regulariza el Histograma (Tikhonov/TV) y también el histograma 2D
         # (α_x/α_y); Gaussiana/VBF/Binomial/Fija (y sus 2D) son paramétricas.
-        # La L-curve solo está implementada para el Histograma 1D.
-        is_histogram = self.shape == "Histograma"
+        # La L-curve barre α del Histograma 1D y del histograma 2D (este con
+        # α_ΔEQ siguiendo a α con la diferencia de log α del panel).
         is_regularized = self.shape in ("Histograma", "2D")
+        is_histogram = is_regularized
         self.lcurve_link.setEnabled(is_histogram)
         self.log_alpha.setEnabled(is_regularized)
         for _btn in getattr(self, "_alpha_preset_btns", ()):

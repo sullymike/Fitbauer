@@ -342,7 +342,8 @@ loop too; in the CLI, `--free sharp_int2`.
   `alpha_selection`, `area_split`, `d13`/`d23`, `channel_sub`).
 - **α in the GUI**: log α = 3 in new sessions (was 0) and presets 1/3/5 (were −5/−2/+1).
   Tikhonov and TV sessions keep their regularization, but α is worth reviewing with the
-  L-curve. The 2D histogram has not been measured on the bench.
+  L-curve. In the 2D histogram, α_ΔEQ also starts at 3 (was 0), and the L-curve, `--alpha
+  auto` and `--scan-alpha` now scan in 2D (before, a fixed 10³ and an error).
 - **Maximum entropy**: the same α regularizes ~10⁴ times less than before; sessions saved
   with `maxent` need α chosen again. With free globals, the outer loop (and the σ of the
   globals) is the Tikhonov one.

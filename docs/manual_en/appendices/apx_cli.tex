@@ -280,7 +280,8 @@ Option & Values & Meaning \\
 \code{-{}-alpha} & $\alpha$ $|$ \code{auto} & Regularization strength of the
   histogram. Default \code{auto}: scans $\alpha$ and chooses as the GUI does
   (\S\ref{sec:lcurve}); the decision is recorded in \code{alpha\_selection} of
-  the summary. In 2D, \code{auto} uses $\alpha = 10^3$ (no scan). Up to v6.0.0
+  the summary. Also in 2D, with \code{-{}-alpha-quad} equal to $\alpha$ unless
+  given by hand (then it stays fixed). Up to v6.0.0
   the default was $0.01$. \\
 \code{-{}-edge-anchor} & $B$ & Pulls $P$ towards $0$ at the first and last
   bin (BETA1/BETA2 of NORMOS-DIST), so the histogram does not pile spurious
@@ -393,7 +394,9 @@ from $-1$ to $2$~mm/s). Without $\BHF$ in the pair, the kernel uses the field of
         $\sigma_y$.
 \end{itemize}
 
-The binomial shape and \code{-{}-scan-alpha} are not available in 2D.
+The binomial shape is not available in 2D. \code{-{}-scan-alpha} and
+\code{-{}-alpha auto} are: they scan $\alpha$ with $\alpha_{\dEQ} = \alpha$ (or with
+the given \code{-{}-alpha-quad}, fixed).
 
 \subsection{Choosing \texorpdfstring{$\alpha$}{alpha}}
 

@@ -99,65 +99,66 @@
 \contentsline {section}{\numberline {5.7}The L-curve: choosing $\alpha $ with a criterion}{48}{section.5.7}%
 \contentsline {subsection}{\numberline {5.7.1}What it is and why it has an L shape}{48}{subsection.5.7.1}%
 \contentsline {paragraph}{The suggestion: corner or discrepancy.}{48}{section*.35}%
-\contentsline {subsection}{\numberline {5.7.2}The dialog, panel by panel}{48}{subsection.5.7.2}%
+\contentsline {paragraph}{2D histogram.}{48}{section*.36}%
+\contentsline {subsection}{\numberline {5.7.2}The dialog, panel by panel}{49}{subsection.5.7.2}%
 \contentsline {subsection}{\numberline {5.7.3}Choosing $\alpha $: automatic or by hand}{49}{subsection.5.7.3}%
 \contentsline {subsection}{\numberline {5.7.4}How to interpret it in practice}{49}{subsection.5.7.4}%
 \contentsline {section}{\numberline {5.8}Correlation $\delta (H)$ and $\Delta E_{Q}(H)$}{50}{section.5.8}%
 \contentsline {section}{\numberline {5.9}2D distributions: $P(B_{\mathrm {hf}}, \Delta E_{Q})$}{50}{section.5.9}%
 \contentsline {section}{\numberline {5.10}Sharp components alongside the distribution}{51}{section.5.10}%
-\contentsline {paragraph}{Area split.}{51}{section*.37}%
-\contentsline {section}{\numberline {5.11}Refining the global parameters}{51}{section.5.11}%
+\contentsline {paragraph}{Area split.}{51}{section*.38}%
+\contentsline {section}{\numberline {5.11}Refining the global parameters}{52}{section.5.11}%
 \contentsline {section}{\numberline {5.12}Step by step: fitting a $P(B_{\mathrm {hf}})$ from scratch}{52}{section.5.12}%
 \contentsline {part}{Mathematical appendices}{52}{Item.44}%
 \contentsline {chapter}{\numberline {A}Mathematical manual of the fitting engine}{53}{appendix.A}%
 \contentsline {section}{\numberline {A.1}Forward model}{53}{section.A.1}%
 \contentsline {subsection}{\numberline {A.1.1}Transmission spectrum}{53}{subsection.A.1.1}%
-\contentsline {subsubsection}{Drive waveform and velocity axis}{53}{section*.38}%
+\contentsline {subsubsection}{Drive waveform and velocity axis}{53}{section*.39}%
 \contentsline {subsection}{\numberline {A.1.2}Line profiles}{54}{subsection.A.1.2}%
-\contentsline {subsubsection}{Lorentzian}{54}{section*.39}%
-\contentsline {subsubsection}{Pseudo-Voigt (Faddeeva)}{54}{section*.40}%
+\contentsline {subsubsection}{Lorentzian}{54}{section*.40}%
+\contentsline {subsubsection}{Pseudo-Voigt (Faddeeva)}{54}{section*.41}%
 \contentsline {subsection}{\numberline {A.1.3}Magnetic sextet}{55}{subsection.A.1.3}%
-\contentsline {subsubsection}{First-order treatment}{55}{section*.43}%
-\contentsline {subsubsection}{Kündig treatment (full axial Hamiltonian)}{55}{section*.45}%
-\contentsline {subsubsection}{Polycrystalline average}{57}{section*.46}%
+\contentsline {subsubsection}{First-order treatment}{55}{section*.44}%
+\contentsline {subsubsection}{Kündig treatment (full axial Hamiltonian)}{55}{section*.46}%
+\contentsline {subsubsection}{Polycrystalline average}{57}{section*.47}%
 \contentsline {subsection}{\numberline {A.1.4}Intensities and texture}{58}{subsection.A.1.4}%
-\contentsline {subsubsection}{Free intensities}{58}{section*.48}%
-\contentsline {subsubsection}{Texture parameter}{58}{section*.49}%
+\contentsline {subsubsection}{Free intensities}{58}{section*.49}%
+\contentsline {subsubsection}{Texture parameter}{58}{section*.50}%
 \contentsline {subsection}{\numberline {A.1.5}Doublet and singlet}{58}{subsection.A.1.5}%
 \contentsline {section}{\numberline {A.2}Discrete fit}{59}{section.A.2}%
 \contentsline {subsection}{\numberline {A.2.1}Parametrization and constraints}{59}{subsection.A.2.1}%
 \contentsline {subsection}{\numberline {A.2.2}Data statistics}{59}{subsection.A.2.2}%
-\contentsline {subsubsection}{Gauss mode}{59}{section*.51}%
-\contentsline {subsubsection}{Poisson mode (IRLS)}{59}{section*.52}%
-\contentsline {subsubsection}{Propagation of the calibration uncertainty}{59}{section*.53}%
+\contentsline {subsubsection}{Gauss mode}{59}{section*.52}%
+\contentsline {subsubsection}{Poisson mode (IRLS)}{59}{section*.53}%
+\contentsline {subsubsection}{Propagation of the calibration uncertainty}{59}{section*.54}%
 \contentsline {subsection}{\numberline {A.2.3}Cost functional and robust losses}{60}{subsection.A.2.3}%
 \contentsline {subsection}{\numberline {A.2.4}Optimization}{60}{subsection.A.2.4}%
-\contentsline {subsubsection}{Trust region (TRF)}{60}{section*.55}%
-\contentsline {subsubsection}{Multistart}{60}{section*.56}%
-\contentsline {subsubsection}{Global optimization (optional)}{61}{section*.58}%
+\contentsline {subsubsection}{Trust region (TRF)}{60}{section*.56}%
+\contentsline {subsubsection}{Multistart}{60}{section*.57}%
+\contentsline {subsubsection}{Global optimization (optional)}{61}{section*.59}%
 \contentsline {subsection}{\numberline {A.2.5}Uncertainties and diagnostics}{61}{subsection.A.2.5}%
-\contentsline {subsubsection}{Covariance}{61}{section*.59}%
-\contentsline {subsubsection}{Goodness-of-fit statistics}{61}{section*.61}%
-\contentsline {subsubsection}{Residual diagnostics}{61}{section*.62}%
-\contentsline {subsubsection}{Bootstrap}{62}{section*.63}%
+\contentsline {subsubsection}{Covariance}{61}{section*.60}%
+\contentsline {subsubsection}{Goodness-of-fit statistics}{61}{section*.62}%
+\contentsline {subsubsection}{Residual diagnostics}{61}{section*.63}%
+\contentsline {subsubsection}{Bootstrap}{62}{section*.64}%
 \contentsline {section}{\numberline {A.3}Distribution fit}{62}{section.A.3}%
 \contentsline {subsection}{\numberline {A.3.1}Discretization and kernel}{62}{subsection.A.3.1}%
 \contentsline {subsection}{\numberline {A.3.2}Augmented linear system}{62}{subsection.A.3.2}%
-\contentsline {subsubsection}{Column-scale preconditioning}{63}{section*.64}%
+\contentsline {subsubsection}{Column-scale preconditioning}{63}{section*.65}%
 \contentsline {subsection}{\numberline {A.3.3}Regularization}{63}{subsection.A.3.3}%
-\contentsline {subsubsection}{Tikhonov (smoothness, L2)}{63}{section*.66}%
-\contentsline {subsubsection}{Total variation (edges, L1)}{63}{section*.67}%
-\contentsline {subsubsection}{Maximum entropy (MaxEnt)}{64}{section*.68}%
+\contentsline {subsubsection}{Tikhonov (smoothness, L2)}{63}{section*.67}%
+\contentsline {subsubsection}{Total variation (edges, L1)}{63}{section*.68}%
+\contentsline {subsubsection}{Maximum entropy (MaxEnt)}{64}{section*.69}%
 \contentsline {subsection}{\numberline {A.3.4}Poisson likelihood in the distribution}{64}{subsection.A.3.4}%
 \contentsline {subsection}{\numberline {A.3.5}Effective degrees of freedom}{64}{subsection.A.3.5}%
 \contentsline {subsection}{\numberline {A.3.6}Selection of the regularization parameter}{64}{subsection.A.3.6}%
-\contentsline {subsubsection}{Dimensionless $\alpha $}{64}{section*.69}%
+\contentsline {subsubsection}{Dimensionless $\alpha $}{64}{section*.70}%
 \contentsline {subsection}{\numberline {A.3.7}Error bars of $P(B_{\mathrm {hf}})$}{65}{subsection.A.3.7}%
 \contentsline {subsection}{\numberline {A.3.8}Parametric distributions}{65}{subsection.A.3.8}%
-\contentsline {paragraph}{VBF (Voigt-Based Fitting, Rancourt--Ping 1991).}{66}{section*.70}%
+\contentsline {paragraph}{VBF (Voigt-Based Fitting, Rancourt--Ping 1991).}{66}{section*.71}%
 \contentsline {subsection}{\numberline {A.3.9}Correlation $\delta (H)$ and $\Delta E_{Q}(H)$ in the kernel}{66}{subsection.A.3.9}%
 \contentsline {subsection}{\numberline {A.3.10}Global refinement (VARPRO)}{66}{subsection.A.3.10}%
-\contentsline {paragraph}{Correlation of $P$ with the globals.}{66}{section*.71}%
+\contentsline {paragraph}{Correlation of $P$ with the globals.}{66}{section*.72}%
 \contentsline {section}{\numberline {A.4}Appendices}{66}{section.A.4}%
 \contentsline {subsection}{\numberline {A.4.1}Sextet calibration}{66}{subsection.A.4.1}%
 \contentsline {subsection}{\numberline {A.4.2}Parameter bounds}{67}{subsection.A.4.2}%
@@ -166,9 +167,9 @@
 \contentsline {chapter}{\numberline {B}Voigt-based fitting (VBF)}{68}{appendix.B}%
 \contentsline {section}{\numberline {B.1}Motivation: a basis of Gaussians for $P(B_{\mathrm {hf}})$}{68}{section.B.1}%
 \contentsline {section}{\numberline {B.2}From field to spectrum: the forward model}{68}{section.B.2}%
-\contentsline {paragraph}{Gaussian kernel normalized to unit area.}{69}{section*.72}%
+\contentsline {paragraph}{Gaussian kernel normalized to unit area.}{69}{section*.73}%
 \contentsline {section}{\numberline {B.3}Why "Voigt-based"}{69}{section.B.3}%
-\contentsline {paragraph}{The dual reading of the Gaussian broadening.}{69}{section*.73}%
+\contentsline {paragraph}{The dual reading of the Gaussian broadening.}{69}{section*.74}%
 \contentsline {section}{\numberline {B.4}Least-squares problem and parametrization}{69}{section.B.4}%
 \contentsline {section}{\numberline {B.5}Areas, populations and percentages}{70}{section.B.5}%
 \contentsline {section}{\numberline {B.6}Correlation $\delta (H)$ and $\Delta E_{Q}(H)$}{71}{section.B.6}%
@@ -187,7 +188,7 @@
 \contentsline {section}{\numberline {D.1}Motivation}{76}{section.D.1}%
 \contentsline {section}{\numberline {D.2}Spectral model}{76}{section.D.2}%
 \contentsline {section}{\numberline {D.3}2D regularization}{76}{section.D.3}%
-\contentsline {paragraph}{Dimensionless $\alpha _B$, $\alpha _Q$.}{77}{section*.77}%
+\contentsline {paragraph}{Dimensionless $\alpha _B$, $\alpha _Q$.}{77}{section*.78}%
 \contentsline {section}{\numberline {D.4}Marginals, moments and correlation}{77}{section.D.4}%
 \contentsline {section}{\numberline {D.5}Simultaneous sharp components}{78}{section.D.5}%
 \contentsline {section}{\numberline {D.6}Choosing $\alpha _B$ and $\alpha _Q$}{78}{section.D.6}%
