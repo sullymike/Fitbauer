@@ -203,13 +203,21 @@ file. Series options:
 The distribution CLI reads a raw \file{.ws5}/\file{.adt} file, folds it
 (NORMOS-style, reusing the \file{.RES}/\file{.JOB} sidecars when present) and
 fits a hyperfine distribution with the same engine as the GUI panel of
-chapter~\ref{ch:distribuciones}. Unlike the GUI, the kernel parameters
-$\delta$, $\dEQ$ and $\Gamma$ are \emph{fixed}: they are given with
-\code{-{}-delta}/\code{-{}-quad}/\code{-{}-gamma} or read from the sidecars.
+chapter~\ref{ch:distribuciones}. The kernel parameters $\delta$, $\dEQ$ and
+$\Gamma$ are given with \code{-{}-delta}/\code{-{}-quad}/\code{-{}-gamma} or read
+from the sidecars, and are \emph{fixed} unless named in \code{-{}-free}: then
+they are refined with the same outer loop as the GUI
+(\S\ref{sec:refinado-global}) and the given value is the starting one. As in the
+GUI, the fit is weighted by the Poisson $\sigma$ of the folded counts
+(\code{-{}-unweighted} restores the unweighted fit of v6.0.0 and earlier).
 
 \begin{lstlisting}[language=bash]
-# Classic P(BHF) histogram (Tikhonov):
-python fit_bhf_distribution_cli.py sample.adt --alpha 0.01 --nbins 50 --plot
+# Classic P(BHF) histogram (Tikhonov), automatic alpha:
+python fit_bhf_distribution_cli.py sample.adt --nbins 50 --plot
+
+# With delta, Gamma and D23 refined and the kernel integrated over the channel:
+python fit_bhf_distribution_cli.py sample.adt --free delta,gamma,d23 \
+    --channel-sub 4
 
 # P(DEQ) doublet distribution; P(IS) singlet distribution:
 python fit_bhf_distribution_cli.py sample.adt --variable quad --bmax 3
@@ -269,7 +277,11 @@ Option & Values & Meaning \\
   for the $Y$ axis in 2D (mm/s). \\
 \code{-{}-reg-mode} & \code{tikhonov} $|$ \code{tv} $|$ \code{maxent} &
   Histogram regularizer. \\
-\code{-{}-alpha} & $\alpha$ & Regularization strength of the histogram. \\
+\code{-{}-alpha} & $\alpha$ $|$ \code{auto} & Regularization strength of the
+  histogram. Default \code{auto}: scans $\alpha$ and chooses as the GUI does
+  (\S\ref{sec:lcurve}); the decision is recorded in \code{alpha\_selection} of
+  the summary. In 2D, \code{auto} uses $\alpha = 10^3$ (no scan). Up to v6.0.0
+  the default was $0.01$. \\
 \code{-{}-edge-anchor} & $B$ & Pulls $P$ towards $0$ at the first and last
   bin (BETA1/BETA2 of NORMOS-DIST), so the histogram does not pile spurious
   weight at the edges. $0$ = no anchoring. \\
@@ -303,7 +315,7 @@ Option & Values & Meaning \\
   $\delta(H)$ and $\dEQ(H)$ of appendix~\ref{ap:mates}; $0$ = classic kernel. \\
 \code{-{}-d13}, \code{-{}-d23} & ratios & Area ratios of lines (1,6)/(3,4) and
   (2,5)/(3,4) of the sextet kernel (NORMOS convention; $3$ and $2$ = powder).
-  Histogram only. \\
+  Histogram only; \code{d23} can be refined with \code{-{}-free}. \\
 \code{-{}-kernel-treatment} & \code{1er\_orden} $|$ \code{hamiltoniano} &
   First-order sextets, or the powder average of the full Hamiltonian (then
   \code{-{}-quad} is the modulus of a random EFG, with asymmetry
@@ -317,6 +329,17 @@ Option & Values & Meaning \\
   top of the distribution, e.g.\ \code{-{}-sharp-bhf 33 -{}-sharp-bhf 49};
   \code{-{}-sharp-delta}, \code{-{}-sharp-quad} and \code{-{}-sharp-gamma}
   set their parameters (by default those of the kernel). \\
+\code{-{}-free} & list & Comma-separated parameters to refine around the fit
+  of $P$: \code{delta}, \code{quad}, \code{gamma}, \code{delta\_slope},
+  \code{quad\_slope}, \code{d23}, \code{sharp} ($\delta$, $\dEQ$, $\BHF$ and
+  $\Gamma$ of each sharp component) and \code{sharp\_int2} (its (2,5)/(3,4)
+  ratio). With \code{-{}-reg-mode maxent}, the refinement uses Tikhonov and only
+  the final $P$ uses entropy (\code{outer\_reg\_mode}). \\
+\code{-{}-channel-sub} & $N$ & Integrates the kernel over the channel width
+  with $N$ Gauss--Legendre nodes (the GUI's \emph{Channel integration}).
+  $1$ = channel centre (default). \\
+\code{-{}-unweighted} & --- & Unweighted fit, as up to v6.0.0. By default the
+  fit is weighted by the Poisson $\sigma$ of the folded counts. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -376,10 +399,12 @@ The binomial shape and \code{-{}-scan-alpha} are not available in 2D.
 
 \code{-{}-scan-alpha} repeats the histogram fit for \code{-{}-alpha-count}
 values of $\alpha$, logarithmically spaced between \code{-{}-alpha-min} and
-\code{-{}-alpha-max}, with the same kernel and options as the main fit. It
-writes a simple L-curve (\file{*\_alpha\_scan.dat}, and a PNG with
-\code{-{}-plot}) and the suggested corner value in the summary
-(\code{suggested\_alpha\_lcurve}).
+\code{-{}-alpha-max}, with the same kernel and options as the main fit (by
+default, 25 values between $10^{-2}$ and $10^{8}$). It writes a simple L-curve
+(\file{*\_alpha\_scan.dat}, with the $\sigma$-weighted residual, and a PNG with
+\code{-{}-plot}) and the suggested value in the summary
+(\code{suggested\_alpha\_lcurve}), chosen with the same rule as the GUI: the
+corner, unless the discrepancy criterion rejects it (\S\ref{sec:lcurve}).
 
 \subsection{Output files}
 
@@ -388,7 +413,12 @@ For 1D fits three files are written next to the input (or under
 residual, folded counts), \file{*\_distribution.dat} (grid, $P$, normalized
 $P$) and \file{*\_summary.json} (all scalar parameters and metrics; for the
 VBF it includes the fitted $(A_j,\mu_j,\sigma_j)$ triplets and the applied
-$\sigma$ bounds, \code{vbf\_sigma\_bounds}). With
+$\sigma$ bounds, \code{vbf\_sigma\_bounds}). The summary also records whether
+the fit was weighted (\code{weighted}), the refined globals with their $\sigma$
+(\code{refined\_globals}), the choice of $\alpha$ (\code{alpha\_selection}), the
+\code{d13}/\code{d23} ratios, the \code{channel\_sub} used and the split of the
+areas in mm/s between the distribution and each sharp component
+(\code{area\_split}). With
 \code{-{}-plot} a PNG with the spectrum and the distribution is added.
 
 In 2D mode the distribution is written as a matrix in

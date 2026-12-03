@@ -209,7 +209,7 @@ mean what they seem:
 ```bash
 python3 fit_bhf_distribution_cli.py sample.ws5 \
   --bmin 0 --bmax 50 --nbins 50 \
-  --gamma 0.18 --alpha 0.01 \
+  --gamma 0.18 \
   --plot --scan-alpha
 
 # P(ΔEQ) with doublets; P(IS) with singlets:
@@ -236,8 +236,20 @@ python3 fit_bhf_distribution_cli.py sample.adt --dist-2d --shape vbf --vbf-compo
 python3 fit_bhf_distribution_cli.py sample.adt --dist-2d --pair delta-quad
 ```
 
-In the CLI δ, ΔEQ, Γ and the κ slopes are fixed values (`--delta`, `--quad`, `--gamma`,
-`--delta-slope`, `--quad-slope`); the global refinement is a GUI feature.
+In the CLI δ, ΔEQ, Γ and the κ slopes are fixed values by default (`--delta`, `--quad`,
+`--gamma`, `--delta-slope`, `--quad-slope`, `--d23`). `--free delta,quad,gamma,delta_slope,quad_slope,d23,sharp`
+refines them around the fit of P with the same loop as the GUI
+(`refine_distribution_globals` in `mossbauer_distribution.py`; `sharp` frees δ, ΔEQ, BHF and Γ
+of each sharp component; `d23`, the 2-5/3-4 ratio of the kernel, only in the 1D histogram)
+and the given value is the starting one. `*_summary.json` records in `refined_globals` the
+value, error, bounds and whether it ended on a bound, and in `area_split` the split of the
+full area (thin layer, normalized absorption × mm/s) between P and each sharp component,
+computed as in the GUI (`distribution_absorption_area`, `sharp_component_areas`). The old
+`area_weights_trapz` (integral of the weights over the grid) is not a physical area.
+
+The CLI weights the fit by the Poisson σ of the folded counts, the same as the GUI
+(`--unweighted` fits without weights, as up to v6.0.0); `*_summary.json` records it in
+`weighted`.
 
 Outputs (prefix `<input>_bhf` or `--out-prefix`):
 
@@ -287,6 +299,17 @@ print(payload["fitted_curve"])
 - The thickness correction applies to the discrete model; distribution fits assume a
   thin absorber.
 
+## Line ratio D23 of the kernel
+
+The area ratio of lines 2-5 to 3-4 of the kernel sextets (NORMOS D23; 2 = isotropic powder,
+0 = moments parallel to the γ beam, 4 = perpendicular) is in the GUI a distribution
+parameter, "D23", visible with the Histogram (1D or 2D) when the kernel has sextets. It is
+fixed at 2 by default (and in sessions that do not carry it); unticking "Fixed" refines it
+with δ, ΔEQ and Γ in the outer loop, and it comes out with its error among the globals. In
+the CLI it is `--d23` (with `--d13`) and `--free d23`. A wrong ratio is the main cause of
+distorted P(BHF) in textured spectra: the fit compensates by broadening P or piling it up
+at the edges.
+
 ## Channel integration
 
 With a continuous sweep, each channel counts while the velocity crosses its width: the
@@ -308,3 +331,25 @@ not move from its start. The status bar says so and the result records it (`oute
 
 The `int2` of a magnetic sharp component with «Fixed» unticked is now refined in the outer
 loop too; in the CLI, `--free sharp_int2`.
+
+## Notices when upgrading from v6.0.0
+
+- **CLI**: it weights by σ (`--unweighted` for the old behaviour) and `--alpha` defaults to
+  `auto` (was 0.01). The scan uses the starting values of the globals, before refining them.
+  To reproduce an old result: `--alpha 0.01 --unweighted`. The `--scan-alpha` scan runs
+  from 10⁻² to 10⁸ (was 10⁻⁶–10²), its residual is weighted and `suggested_alpha_lcurve`
+  follows the GUI rule. The summary has new fields (`weighted`, `refined_globals`,
+  `alpha_selection`, `area_split`, `d13`/`d23`, `channel_sub`).
+- **α in the GUI**: log α = 3 in new sessions (was 0) and presets 1/3/5 (were −5/−2/+1).
+  Tikhonov and TV sessions keep their regularization, but α is worth reviewing with the
+  L-curve. The 2D histogram has not been measured on the bench.
+- **Maximum entropy**: the same α regularizes ~10⁴ times less than before; sessions saved
+  with `maxent` need α chosen again. With free globals, the outer loop (and the σ of the
+  globals) is the Tikhonov one.
+- **Sharp components**: an `int2` with "Fixed" unticked is now refined; tick it for the old
+  behaviour.
+- **D23** is fixed at 2 by default: left alone, nothing changes. If it changes, the area of
+  P in the area split changes too.
+- **Channel integration** > 1 now acts on distributions: with a fixed Γ, P comes out
+  slightly narrower than before. The sharp-component curves in the plot are evaluated at
+  the channel centre.

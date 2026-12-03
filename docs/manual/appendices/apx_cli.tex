@@ -207,13 +207,21 @@ fichero a fichero. Opciones propias de la serie:
 Este programa lee un fichero \file{.ws5}/\file{.adt} sin doblar, lo dobla (al
 estilo de NORMOS, aprovechando los ficheros \file{.RES}/\file{.JOB} que lo
 acompañen) y ajusta una distribución hiperfina con el mismo motor que el panel
-de la GUI del capítulo~\ref{ch:distribuciones}. A diferencia de la GUI, los
-parámetros del kernel $\delta$, $\dEQ$ y $\Gamma$ son \emph{fijos}: se dan con
-\code{-{}-delta}/\code{-{}-quad}/\code{-{}-gamma} o se leen de esos ficheros.
+de la GUI del capítulo~\ref{ch:distribuciones}. Los parámetros del kernel
+$\delta$, $\dEQ$ y $\Gamma$ se dan con \code{-{}-delta}/\code{-{}-quad}/%
+\code{-{}-gamma} o se leen de esos ficheros, y son \emph{fijos} salvo que se
+nombren en \code{-{}-free}: entonces se refinan con el mismo bucle externo que
+la GUI (§\ref{sec:refinado-global}) y el valor dado es el de arranque. Como la
+GUI, el ajuste se pondera con la $\sigma$ Poisson de las cuentas dobladas
+(\code{-{}-unweighted} vuelve al ajuste sin pesos de la v6.0.0 y anteriores).
 
 \begin{lstlisting}[language=bash]
-# Histograma P(BHF) clásico (Tikhonov):
-python fit_bhf_distribution_cli.py muestra.adt --alpha 0.01 --nbins 50 --plot
+# Histograma P(BHF) clásico (Tikhonov), alfa automático:
+python fit_bhf_distribution_cli.py muestra.adt --nbins 50 --plot
+
+# Con delta, Gamma y D23 refinados y el kernel integrado sobre el canal:
+python fit_bhf_distribution_cli.py muestra.adt --free delta,gamma,d23 \
+    --channel-sub 4
 
 # P(DEQ) con dobletes; P(IS) con singletes:
 python fit_bhf_distribution_cli.py muestra.adt --variable quad --bmax 3
@@ -273,8 +281,11 @@ Opción & Valores & Significado \\
   para el eje $Y$ en 2D (mm/s). \\
 \code{-{}-reg-mode} & \code{tikhonov} $|$ \code{tv} $|$ \code{maxent} &
   Regularizador del histograma. \\
-\code{-{}-alpha} & $\alpha$ & Intensidad de la regularización del
-  histograma. \\
+\code{-{}-alpha} & $\alpha$ $|$ \code{auto} & Intensidad de la
+  regularización del histograma. Por defecto \code{auto}: barre $\alpha$ y
+  elige como la GUI (§\ref{sec:lcurve}); lo decidido queda en
+  \code{alpha\_selection} del resumen. En 2D, \code{auto} usa $\alpha = 10^3$
+  (sin barrido). Hasta la v6.0.0 el valor por defecto era $0.01$. \\
 \code{-{}-edge-anchor} & $B$ & Lleva $P$ hacia $0$ en el primer y el último
   bin (BETA1/BETA2 de NORMOS-DIST), para que el histograma no acumule peso
   espurio en los bordes. $0$ = sin anclaje. \\
@@ -310,7 +321,8 @@ Opción & Valores & Significado \\
   clásico. \\
 \code{-{}-d13}, \code{-{}-d23} & razones & Razones de área de las líneas
   (1,6)/(3,4) y (2,5)/(3,4) del kernel de sextetes (convenio de NORMOS; $3$ y
-  $2$ = polvo). Solo histograma. \\
+  $2$ = polvo). Solo histograma; \code{d23} se puede refinar con
+  \code{-{}-free}. \\
 \code{-{}-kernel-treatment} & \code{1er\_orden} $|$ \code{hamiltoniano} &
   Sextetes de primer orden, o el promedio de polvo del Hamiltoniano completo
   (entonces \code{-{}-quad} es el módulo de un EFG aleatorio, con asimetría
@@ -324,6 +336,17 @@ Opción & Valores & Significado \\
   sobre la distribución, p.~ej.\ \code{-{}-sharp-bhf 33 -{}-sharp-bhf 49};
   \code{-{}-sharp-delta}, \code{-{}-sharp-quad} y \code{-{}-sharp-gamma} dan
   sus parámetros (por defecto, los del kernel). \\
+\code{-{}-free} & lista & Parámetros a refinar alrededor del ajuste de $P$,
+  separados por comas: \code{delta}, \code{quad}, \code{gamma},
+  \code{delta\_slope}, \code{quad\_slope}, \code{d23}, \code{sharp} ($\delta$,
+  $\dEQ$, $\BHF$ y $\Gamma$ de cada nítido) y \code{sharp\_int2} (su razón
+  (2,5)/(3,4)). Con \code{-{}-reg-mode maxent}, el refinado se hace con
+  Tikhonov y solo la $P$ final con entropía (\code{outer\_reg\_mode}). \\
+\code{-{}-channel-sub} & $N$ & Integra el kernel sobre la anchura del canal
+  con $N$ nodos de Gauss--Legendre (la \emph{Integración por canal} de la
+  GUI). $1$ = centro del canal (por defecto). \\
+\code{-{}-unweighted} & --- & Ajuste sin pesos, como hasta la v6.0.0. Por
+  defecto se pondera con la $\sigma$ Poisson de las cuentas dobladas. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -385,9 +408,12 @@ La forma binomial y \code{-{}-scan-alpha} no están disponibles en 2D.
 \code{-{}-scan-alpha} repite el ajuste del histograma para
 \code{-{}-alpha-count} valores de $\alpha$, espaciados logarítmicamente entre
 \code{-{}-alpha-min} y \code{-{}-alpha-max}, con el mismo kernel y las mismas
-opciones que el ajuste principal. Escribe una L-curve sencilla
-(\file{*\_alpha\_scan.dat}, y un PNG con \code{-{}-plot}) y el valor sugerido de
-la esquina en el resumen (\code{suggested\_alpha\_lcurve}).
+opciones que el ajuste principal (por defecto, 25 valores entre $10^{-2}$ y
+$10^{8}$). Escribe una L-curve sencilla (\file{*\_alpha\_scan.dat}, con el
+residuo pesado por $\sigma$, y un PNG con \code{-{}-plot}) y el valor sugerido
+en el resumen (\code{suggested\_alpha\_lcurve}), elegido con la misma regla que
+la GUI: la esquina, salvo que el criterio de discrepancia la descarte
+(§\ref{sec:lcurve}).
 
 \subsection{Ficheros de salida}
 
@@ -396,7 +422,12 @@ prefijo de \code{-{}-out-prefix}): \file{*\_spectrum.dat} (velocidad, datos,
 ajuste, residuo, cuentas dobladas), \file{*\_distribution.dat} (malla, $P$, $P$
 normalizada) y \file{*\_summary.json} (todos los parámetros escalares y las
 métricas; con VBF incluye los tríos $(A_j,\mu_j,\sigma_j)$ ajustados y las
-cotas de $\sigma$ aplicadas, \code{vbf\_sigma\_bounds}). Con
+cotas de $\sigma$ aplicadas, \code{vbf\_sigma\_bounds}). El resumen anota
+además si el ajuste se ponderó (\code{weighted}), los globales refinados con su
+$\sigma$ (\code{refined\_globals}), la elección de $\alpha$
+(\code{alpha\_selection}), las razones \code{d13}/\code{d23}, el
+\code{channel\_sub} usado y el reparto de áreas en mm/s de la distribución y de
+cada nítido (\code{area\_split}). Con
 \code{-{}-plot} se añade un PNG con el espectro y la distribución.
 
 En modo 2D la distribución se escribe como matriz en

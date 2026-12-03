@@ -251,7 +251,12 @@ Fixed BHF & Only in $P(\dEQ)$ with the advanced option \menu{Sextet with fixed
 field}. Without it (the usual case) the $P(\dEQ)$ subspectra are doublets, and the
 $P(\text{IS})$ ones always are ($B = 0$). & $0$ & $0\ldots60$ \\[4pt]
 $\Gamma$ & \textbf{Line width} of each subspectrum. \emph{Key}: it controls the
-resolution (see the warning). & $0{,}30$ & $0{,}06\ldots2{,}0$ \\
+resolution (see the warning). & $0{,}30$ & $0{,}06\ldots2{,}0$ \\[4pt]
+D23 & Area ratio of lines (2,5)/(3,4) of every kernel sextet (NORMOS D23
+convention): $2$ = powder; $0$--$4$ = texture. Only with \textbf{Histogram}
+(1D or 2D) and sextets (variable $\BHF$, or a fixed $\BHF > 0$).
+\textbf{Fixed} by default; untick its lock to refine it
+(\S\ref{sec:refinado-global}). & $2$ & $0\ldots4$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -338,12 +343,12 @@ Only for Histogram (1D or 2D):
 
 \begin{itemize}[nosep]
   \item \menu{log$_{10}\alpha$}: strength of the regularization
-        (\S\ref{sec:regularizacion}). $\alpha$ is dimensionless: $\log\alpha
-        \approx 0$ is the natural balance. Less $\alpha$ $\to$ more detail and more
+        (\S\ref{sec:regularizacion}). $\alpha$ is dimensionless; a new session
+        starts at $\log\alpha = 3$. Less $\alpha$ $\to$ more detail and more
         noise; more $\alpha$ $\to$ smoother.
   \item \boton{Fine} / \boton{Medium} / \boton{Smooth} buttons: shortcuts that set
-        $\log\alpha$ to progressively larger values (from more detail to more
-        smoothness), for quick trials.
+        $\log\alpha$ to $1$, $3$ and $5$ (from more detail to more smoothness),
+        for quick trials.
   \item \boton{L-curve $\alpha$}: opens the dialog that \textbf{chooses $\alpha$ with
         a criterion} (\S\ref{sec:lcurve}). It is the recommended route.
 \end{itemize}
@@ -366,6 +371,16 @@ map (\S\ref{sec:dist-2d}).
 \begin{itemize}[nosep]
   \item \menu{Add active sharp components}: fits the distribution and the active
         discrete components at the same time (\S\ref{sec:nitidos}).
+  \item \menu{Channel integration} (fit options, chapter~\ref{ch:simular}):
+        with a value $>1$, the distribution kernel and the sharp-component
+        kernel are integrated over the channel width with Gauss--Legendre
+        quadrature, as in the discrete fit. Evaluating at the channel centre
+        \textbf{broadens} $P$ when $\Gamma$ is fixed and the channel is not much
+        narrower than $\Gamma$: $+0{,}08$~T of $\sigma$ with
+        $\Gamma = 0{,}30$~mm/s and a $0{,}078$~mm/s channel, and up to
+        $+0{,}5$~T with narrow lines. The default is 1 (channel centre). The
+        sharp-component curves in the plot are still drawn at the channel
+        centre.
   \item \menu{Load fixed P…}: only with the \textbf{Fixed} shape; reads a $P$ from a
         file (two columns: value and weight).
 \end{itemize}
@@ -670,7 +685,7 @@ solutions. Default option, suitable for broad, rounded distributions. \\[4pt]
 \emph{edges} and steps; useful if you suspect well-separated populations. \\[4pt]
 \textbf{MaxEnt} (maximum entropy) & Seeks the most ``uniform'' distribution
 compatible with the data (L-BFGS-B with analytical gradient); avoids introducing
-unjustified structure. \\
+unjustified structure. Its $\alpha$ is on the same scale as Tikhonov's. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -679,9 +694,16 @@ unjustified structure. \\
 
 $\alpha$ balances \textbf{fidelity to the data} (small $\alpha$ $\to$ follows the
 noise, rough distribution) against \textbf{smoothness} (large $\alpha$ $\to$ smooth
-distribution but a worse fit). In Fitbauer $\alpha$ is \textbf{dimensionless}:
-$\log_{10}\alpha \approx 0$ is the natural balance for any spectrum, and the useful
-values usually fall between $-1$ and $+2$.
+distribution but a worse fit). In Fitbauer $\alpha$ is \textbf{dimensionless}
+(it does not depend on the scale of the spectrum). With the fit weighted by the
+Poisson $\sigma$ of the counts, useful values usually fall between
+$\log_{10}\alpha = 1$ and $5$: on the bench of NORMOS-DIST synthetic
+distributions (bench J) the optimum lies between $10^3$ and $10^6$, which is why
+a new session starts at $\log\alpha = 3$.
+
+\textbf{Maximum entropy.} The entropy term is weighted by the mean level of
+$P$, so it is scale invariant and the same $\alpha$ regularizes roughly as much
+as with Tikhonov.
 
 \begin{aviso}
 $\alpha$ is the most delicate choice in histogram fitting. Do not leave it to chance:
@@ -748,7 +770,25 @@ shape appears:
 
 Formally, the corner is the point of \textbf{maximum curvature} of the L (Hansen's
 criterion). Fitbauer detects it automatically (Menger curvature over triples of
-points) and marks it in \textcolor{fbgreen}{green} as a \emph{suggestion}.
+points). Misfit and roughness are measured with the residual weighted by each
+channel's $\sigma$.
+
+\paragraph{The suggestion: corner or discrepancy.} The corner alone sometimes
+fails, so the suggestion checks it against the \textbf{discrepancy criterion}:
+the largest $\alpha$ whose $\chi^2_r$ does not exceed the scan minimum by more
+than $2\sqrt{2/n}$ ($n$ = number of channels). The corner is used, except in two
+cases, where the discrepancy $\alpha$ is used instead:
+\begin{itemize}[nosep]
+  \item the corner's $\chi^2_r$ is above that threshold (the corner
+        over-regularizes);
+  \item the corner lies more than two decades below the discrepancy $\alpha$
+        (it is on the under-regularized branch).
+\end{itemize}
+The dialog says which criterion decided and marks the suggestion in
+\textcolor{fbgreen}{green}. On bench J this rule keeps the distance to the true
+$P$ at $1{,}10$ times that of the optimal $\alpha$ on average (worst case
+$1{,}51$); with $\alpha$ fixed at 1 it was $1{,}45$ (worst case $4{,}4$). The 2D
+histogram has not been measured on the bench.
 
 \subsection{The dialog, panel by panel}
 
@@ -932,8 +972,27 @@ of each phase can be seen.
 \paragraph{Area split.} The information panel and the report give the \%
 of the full area of the distribution and of each sharp component (table \emph{Area
 split (quantification)}). The distribution area is the sum of weights times the
-area of one kernel column. In the synthetic \ruta{sintetico\_dist\_bhf\_nitido},
+area of one kernel column, which depends on the D23 ratio
+(\S\ref{sec:panel-kernel}). In the synthetic \ruta{sintetico\_dist\_bhf\_nitido},
 $\alpha$-Fe comes out at 14{,}8\,\% (true value: 15{,}2\,\%).
+
+\section{Refining the global parameters}
+\label{sec:refinado-global}
+
+The common kernel parameters ($\delta$, $\dEQ$, $\Gamma$, the slopes
+$\kappa_\delta$/$\kappa_q$, the D23 ratio) and those of each sharp component
+($\delta$, $\dEQ$, $\BHF$, $\Gamma$ and its line ratio \code{int2}) whose lock is
+\textbf{unticked} are refined in an \textbf{outer loop} around the fit of $P$:
+for each set of global values the optimal $P$ is solved and the resulting
+residual is minimized. The CLI does the same with \code{-{}-free}
+(appendix~\ref{ap:cli}).
+
+\begin{aviso}
+\textbf{With maximum entropy}, the outer loop uses Tikhonov and only the final
+$P$ uses entropy: the maximum-entropy $P$ changes in steps with $\delta$ and
+$\Gamma$, and the loop did not move from its starting value. The status bar
+says so and the result records it.
+\end{aviso}
 
 \section{Step by step: fitting a \texorpdfstring{$P(\BHF)$}{P(BHF)} from scratch}
 \label{sec:paso-a-paso}

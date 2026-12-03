@@ -2,6 +2,62 @@
 
 ## Sin publicar
 
+- **Avisos: lo que cambia al actualizar (distribuciones e historial).**
+  Resumen de los cambios de comportamiento de los apartados de debajo, para
+  quien ya tenga sesiones, guiones o resultados hechos con la v6.0.0.
+  - *CLI de distribuciones, resultados distintos con los mismos argumentos.*
+    (1) Pondera con la σ Poisson de las cuentas dobladas; `--unweighted`
+    vuelve al ajuste sin pesos. (2) `--alpha` vale `auto` por defecto (antes
+    0,01, casi sin regularizar): barre α en 10⁻²–10⁸ con los valores de
+    arranque de los globales (antes de refinarlos) y elige con
+    `choose_alpha`; para reproducir un resultado antiguo, `--alpha 0.01
+    --unweighted`. (3) `--scan-alpha` barre por defecto 10⁻²–10⁸ (antes
+    10⁻⁶–10²), la columna de residuo del `*_alpha_scan.dat` va ponderada con
+    σ y `suggested_alpha_lcurve` sale de la misma regla que la GUI.
+    (4) El resumen gana `weighted`, `refined_globals`, `alpha_selection`,
+    `area_split`, `d13`/`d23` y `channel_sub`; quien lo lea con un guion
+    estricto debe admitirlos. (5) Los guiones de banco de `validacion/`
+    (series J, L y V) llaman a la CLI: al repetirlos salen otros números
+    (ponderación, α automático y barrido nuevo), y los informes de
+    `validacion/informe/` reflejan la versión anterior.
+  - *α en la GUI.* Una sesión nueva arranca en log α = 3 (antes 0) y los
+    atajos Fino/Medio/Suave valen 1/3/5 (antes −5/−2/+1). Las sesiones
+    guardadas con Tikhonov o TV conservan su α y su regularización
+    (`ALPHA_REF_SCALE` no cambia), pero ese α puede quedar corto: conviene
+    repasarlo con la L-curve. La sugerencia de la L-curve puede no ser ya la
+    esquina: el diálogo dice si decidió la esquina o la discrepancia. El
+    histograma 2D no se ha medido en el banco (`--alpha auto` en 2D usa
+    10³).
+  - *Máxima entropía.* Con el mismo α regulariza unas 10⁴ veces menos que
+    antes: una sesión guardada con `maxent` da otra P al reajustarla, más
+    detallada; hay que volver a elegir α con la L-curve. Con globales libres,
+    estos se refinan con Tikhonov y solo la P final usa la entropía (la barra
+    de estado lo dice; `outer_reg_mode` en el resultado y en el resumen de
+    la CLI); su σ y sus correlaciones son las del bucle con Tikhonov.
+  - *Nítidos junto a una distribución.* El `int2` de un nítido magnético
+    con «Fijo» desmarcado ahora se refina (antes se ignoraba aunque
+    estuviera libre): una sesión antigua con int2 libre puede salir con otra
+    razón 2-5 y otro reparto de áreas. Para el comportamiento anterior,
+    marque «Fijo».
+  - *D23 del kernel.* Fija en 2 por defecto y en las sesiones antiguas: sin
+    tocarla, nada cambia. Si se libera o se cambia, también cambia el área
+    de la distribución en el reparto de áreas (×1,2 con D23 = 3,2).
+  - *Integración por canal.* Con un valor > 1 en Opciones avanzadas, el
+    ajuste de distribuciones (y su L-curve) también integra el kernel: las
+    sesiones que ya la tenían activa dan una P algo más estrecha que antes
+    con Γ fija. Por defecto sigue en 1. Las curvas de los nítidos del
+    gráfico se siguen evaluando en el centro del canal.
+  - *Historial de ajustes.* Se guarda en formato compacto; los historiales
+    anteriores se leen y se compactan al guardar. Volver a una versión
+    anterior con un historial ya compactado no es seguro: sus entradas no
+    llevan las cuentas ni los parámetros sin usar, y restaurarlas desde
+    ella puede fallar. El límite de ficheros (20) se elige ahora en la
+    ventana del historial.
+  - *Sobre el análisis externo de las distribuciones.* Dos afirmaciones no
+    se sostenían: el `int2` de los paneles nunca llegaba al kernel de la
+    distribución en la GUI (solo a los nítidos), y el ajuste discreto no
+    promedia con 8 submuestras por defecto (`channel_sub` vale 1).
+
 - **Distribuciones: máxima entropía con la misma escala de α que Tikhonov
   y refinado global que funciona; int2 de los nítidos refinable.**
   (1) El término de entropía se pesaba con α_eff a secas: su curvatura

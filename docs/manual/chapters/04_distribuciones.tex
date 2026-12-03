@@ -250,7 +250,12 @@ BHF fijo & Solo en $P(\dEQ)$ con la opción avanzada \menu{Sextete con campo
 fijo}. Sin ella (lo normal) los subespectros de $P(\dEQ)$ son dobletes, y los de
 $P(\text{IS})$ siempre lo son ($B = 0$). & $0$ & $0\ldots60$ \\[4pt]
 $\Gamma$ & \textbf{Anchura} de línea de cada subespectro. \emph{Clave}: controla
-la resolución (véase el aviso). & $0{,}30$ & $0{,}06\ldots2{,}0$ \\
+la resolución (véase el aviso). & $0{,}30$ & $0{,}06\ldots2{,}0$ \\[4pt]
+D23 & Razón de áreas de las líneas (2,5)/(3,4) de cada sextete del núcleo
+(convenio D23 de NORMOS): $2$ = polvo; $0$--$4$ = textura. Solo con
+\textbf{Histograma} (1D o 2D) y sextetes (variable $\BHF$, o $\BHF$ fijo $>0$).
+\textbf{Fija} por defecto; desmarque su candado para refinarla
+(§\ref{sec:refinado-global}). & $2$ & $0\ldots4$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -337,12 +342,12 @@ Solo para Histograma (1D o 2D):
 
 \begin{itemize}[nosep]
   \item \menu{log$_{10}\alpha$}: fuerza de la regularización
-        (§\ref{sec:regularizacion}). $\alpha$ es adimensional: $\log\alpha
-        \approx 0$ es el equilibrio natural. Menos $\alpha$ $\to$ más detalle y
-        más ruido; más $\alpha$ $\to$ más suave.
+        (§\ref{sec:regularizacion}). $\alpha$ es adimensional; una sesión nueva
+        arranca en $\log\alpha = 3$. Menos $\alpha$ $\to$ más detalle y más
+        ruido; más $\alpha$ $\to$ más suave.
   \item Botones \boton{Fina} / \boton{Media} / \boton{Suave}: atajos que fijan
-        $\log\alpha$ a valores progresivamente mayores (de más detalle a más
-        suavidad), para tantear rápido.
+        $\log\alpha$ a $1$, $3$ y $5$ (de más detalle a más suavidad), para
+        tantear rápido.
   \item \boton{L-curve $\alpha$}: abre el diálogo que \textbf{elige $\alpha$ con
         criterio} (§\ref{sec:lcurve}). Es la vía recomendada.
 \end{itemize}
@@ -365,6 +370,16 @@ Histograma, \menu{log$_{10}\alpha$ del segundo eje}. El botón \boton{Ver mapa 2
 \begin{itemize}[nosep]
   \item \menu{Añadir componentes nítidas activas}: ajusta a la vez la distribución
         y los componentes discretos activos (§\ref{sec:nitidos}).
+  \item \menu{Integración por canal} (opciones de ajuste,
+        capítulo~\ref{ch:simular}): con un valor $>1$, el núcleo de la
+        distribución y el de los nítidos se integran sobre la anchura del canal
+        con cuadratura de Gauss--Legendre, igual que en el ajuste discreto.
+        Evaluar en el centro del canal \textbf{ensancha} $P$ cuando $\Gamma$
+        está fija y el canal no es mucho menor que $\Gamma$: $+0{,}08$~T de
+        $\sigma$ con $\Gamma = 0{,}30$~mm/s y canal de $0{,}078$~mm/s, y hasta
+        $+0{,}5$~T con líneas estrechas. Por defecto vale 1 (centro del canal).
+        Las curvas de los nítidos del gráfico se siguen dibujando en el centro
+        del canal.
   \item \menu{Cargar P fija…}: solo con forma \textbf{Fija}; lee una $P$ de
         fichero (dos columnas: valor y peso).
 \end{itemize}
@@ -669,7 +684,8 @@ redondeadas. \\[4pt]
 \emph{bordes} y escalones; útil si sospecha poblaciones bien separadas. \\[4pt]
 \textbf{MaxEnt} (máxima entropía) & Busca la distribución más «uniforme»
 compatible con los datos (L-BFGS-B con gradiente analítico); evita introducir
-estructura no justificada. \\
+estructura no justificada. Su $\alpha$ está en la misma escala que la de
+Tikhonov. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -679,8 +695,15 @@ estructura no justificada. \\
 $\alpha$ equilibra \textbf{fidelidad a los datos} (poco $\alpha$ $\to$ sigue el
 ruido, distribución rugosa) frente a \textbf{suavidad} (mucho $\alpha$ $\to$
 distribución lisa pero que ajusta peor). En Fitbauer $\alpha$ es
-\textbf{adimensional}: $\log_{10}\alpha \approx 0$ es el equilibrio natural para
-cualquier espectro, y los valores útiles suelen caer entre $-1$ y $+2$.
+\textbf{adimensional} (no depende de la escala del espectro). Con el ajuste
+pesado por la $\sigma$ Poisson de las cuentas, los valores útiles suelen caer
+entre $\log_{10}\alpha = 1$ y $5$: en el banco de distribuciones sintéticas de
+NORMOS-DIST (banco J) el óptimo está entre $10^3$ y $10^6$, y por eso una sesión
+nueva arranca en $\log\alpha = 3$.
+
+\textbf{Máxima entropía.} El término de entropía se pesa con el nivel medio de
+$P$, así que es invariante de escala y el mismo $\alpha$ regulariza
+aproximadamente igual que con Tikhonov.
 
 \begin{aviso}
 $\alpha$ es la elección más delicada del ajuste por histograma. No lo deje al
@@ -748,8 +771,25 @@ una curva con forma de \textbf{L}:
 
 Formalmente, la esquina es el punto de \textbf{máxima curvatura} de la L
 (criterio de Hansen). Fitbauer la detecta automáticamente (curvatura de Menger
-sobre tríos de puntos) y la marca en \textcolor{fbgreen}{verde} como
-\emph{sugerencia}.
+sobre tríos de puntos). Desajuste y rugosidad se miden con el residuo pesado
+por la $\sigma$ de cada canal.
+
+\paragraph{La sugerencia: esquina o discrepancia.} La esquina sola falla a
+veces, así que la sugerencia la contrasta con el \textbf{criterio de
+discrepancia}: el mayor $\alpha$ cuyo $\chi^2_r$ no supera el mínimo del
+barrido en más de $2\sqrt{2/n}$ ($n$ = número de canales). Se usa la esquina,
+salvo en dos casos, en los que se usa el $\alpha$ de discrepancia:
+\begin{itemize}[nosep]
+  \item el $\chi^2_r$ de la esquina pasa de ese umbral (la esquina regulariza
+        de más);
+  \item la esquina cae más de dos décadas por debajo del $\alpha$ de
+        discrepancia (está en la rama sin regularizar).
+\end{itemize}
+El diálogo dice qué criterio decidió y marca la sugerencia en
+\textcolor{fbgreen}{verde}. En el banco J, esta regla deja la distancia a la
+$P$ verdadera a $1{,}10$ veces la del $\alpha$ óptimo de media (peor caso
+$1{,}51$); con $\alpha$ fijo en 1 era $1{,}45$ (peor caso $4{,}4$). El
+histograma 2D no se ha medido en el banco.
 
 \subsection{El diálogo, panel a panel}
 
@@ -936,8 +976,26 @@ contribución de cada fase.
 \paragraph{Reparto del área.} El panel de información y el informe dan el
 \% del área completa de la distribución y de cada nítido (tabla \emph{Reparto del
 área (cuantificación)}). El área de la distribución es la suma de pesos por el área
-de una columna del núcleo. En el sintético \ruta{sintetico\_dist\_bhf\_nitido} el
+de una columna del núcleo, que depende de la razón D23 (§\ref{sec:panel-kernel}). En el sintético \ruta{sintetico\_dist\_bhf\_nitido} el
 $\alpha$-Fe sale con un 14{,}8\,\% (valor verdadero: 15{,}2\,\%).
+
+\section{Refinado de los globales}
+\label{sec:refinado-global}
+
+Los parámetros comunes del núcleo ($\delta$, $\dEQ$, $\Gamma$, las pendientes
+$\kappa_\delta$/$\kappa_q$, la razón D23) y los de cada nítido ($\delta$,
+$\dEQ$, $\BHF$, $\Gamma$ y su razón de líneas \code{int2}) con el candado
+\textbf{desmarcado} se refinan en un \textbf{bucle externo} alrededor del ajuste
+de $P$: para cada juego de globales se resuelve la $P$ óptima y se minimiza el
+residuo resultante. La CLI hace lo mismo con \code{-{}-free}
+(anexo~\ref{ap:cli}).
+
+\begin{aviso}
+\textbf{Con máxima entropía}, el bucle externo se hace con Tikhonov y solo la
+$P$ final con entropía: la $P$ de máxima entropía cambia a saltos con $\delta$
+y $\Gamma$, y el bucle no se movía del valor de arranque. La barra de estado lo
+indica y el resultado lo anota.
+\end{aviso}
 
 \section{Paso a paso: ajustar una \texorpdfstring{$P(\BHF)$}{P(BHF)} desde cero}
 \label{sec:paso-a-paso}

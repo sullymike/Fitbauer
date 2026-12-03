@@ -208,7 +208,7 @@ significan lo que parece:
 ```bash
 python3 fit_bhf_distribution_cli.py muestra.ws5 \
   --bmin 0 --bmax 50 --nbins 50 \
-  --gamma 0.18 --alpha 0.01 \
+  --gamma 0.18 \
   --plot --scan-alpha
 
 # P(ΔEQ) con dobletes; P(IS) con singletes:
@@ -331,3 +331,25 @@ resultado lo anota (`outer_reg_mode`).
 
 El `int2` de un nítido magnético con «Fijo» desmarcado se refina también en el bucle externo;
 en la CLI, `--free sharp_int2`.
+
+## Avisos al actualizar desde la v6.0.0
+
+- **CLI**: pondera con σ (`--unweighted` para lo anterior) y `--alpha` es `auto` por
+  defecto (antes 0.01). El barrido usa los valores de arranque de los globales, antes de
+  refinarlos. Para reproducir un resultado antiguo: `--alpha 0.01 --unweighted`. El
+  barrido de `--scan-alpha` va de 10⁻² a 10⁸ (antes 10⁻⁶–10²), su residuo va ponderado y
+  `suggested_alpha_lcurve` sigue la regla de la GUI. El resumen trae campos nuevos
+  (`weighted`, `refined_globals`, `alpha_selection`, `area_split`, `d13`/`d23`,
+  `channel_sub`).
+- **α en la GUI**: log α = 3 en sesiones nuevas (antes 0) y atajos 1/3/5 (antes −5/−2/+1).
+  Las sesiones con Tikhonov o TV conservan su regularización, pero conviene repasar α con
+  la L-curve. El histograma 2D no se ha medido en el banco.
+- **Máxima entropía**: con el mismo α regulariza ~10⁴ veces menos que antes; las sesiones
+  guardadas con `maxent` necesitan elegir α de nuevo. Con globales libres, el bucle externo
+  (y la σ de los globales) es el de Tikhonov.
+- **Nítidos**: un `int2` con «Fijo» desmarcado ahora se refina; márquelo para el
+  comportamiento anterior.
+- **D23** fija en 2 por defecto: sin tocarla no cambia nada. Si cambia, cambia también el
+  área de P en el reparto de áreas.
+- **Integración por canal** > 1 ya actúa en las distribuciones: con Γ fija, P sale algo más
+  estrecha que antes. Las curvas de los nítidos del gráfico se evalúan en el centro del canal.
