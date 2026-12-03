@@ -68,6 +68,8 @@ from mossbauer_distribution import (
     fit_czjzek_hyperfine_distribution,
     fit_hyperfine_distribution,
     fit_vbf_hyperfine_distribution,
+    global_parameter_covariance,
+    refine_distribution_globals,
     second_difference_matrix,
 )
 from mossbauer_ws5 import folded_velocity_data, read_normos_sidecar_params
@@ -242,6 +244,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sharp-quad", type=float, default=None, help="ΔEQ de los sextetes nítidos; por defecto usa --quad")
     parser.add_argument("--sharp-gamma", type=float, default=None, help="Γ de los sextetes nítidos; por defecto usa --gamma")
 
+    parser.add_argument("--free", default="",
+                        help="Parámetros a refinar alrededor del ajuste de P, separados por comas: "
+                             "delta, quad, gamma, delta_slope, quad_slope y sharp (δ, ΔEQ, BHF y Γ "
+                             "de cada nítido). Es el mismo refinado global que la GUI "
+                             "(refine_distribution_globals); el valor dado es el de arranque.")
     parser.add_argument("--scan-alpha", action="store_true", help="Además escanea α para una L-curve simple")
     parser.add_argument("--alpha-min", type=float, default=1e-6)
     parser.add_argument("--alpha-max", type=float, default=1e2)
@@ -312,6 +319,17 @@ def parse_args() -> argparse.Namespace:
     if (args.kernel_treatment != "1er_orden" and
             (args.shape != "histograma" or args.dist_2d)):
         parser.error("--kernel-treatment solo aplica a --shape histograma 1D.")
+    args.free = [t.strip() for t in str(args.free).split(",") if t.strip()]
+    unknown = [t for t in args.free if t not in FREE_CHOICES]
+    if unknown:
+        parser.error(f"--free: {', '.join(unknown)} no se reconoce "
+                     f"(opciones: {', '.join(FREE_CHOICES)}).")
+    if args.free and args.dist_2d and args.shape in ("gaussiana", "vbf"):
+        parser.error("--free no aplica a las gaussianas 2D (ajustan δ/ΔEQ/Γ dentro).")
+    if ({"delta_slope", "quad_slope"} & set(args.free)) and args.dist_2d:
+        parser.error("--free delta_slope/quad_slope solo aplica en 1D.")
+    if "sharp" in args.free and not args.sharp_bhf:
+        parser.error("--free sharp requiere --sharp-bhf.")
     if args.source_polarized and (
             args.shape != "histograma" or args.dist_2d
             or args.variable != "bhf"
@@ -319,6 +337,59 @@ def parse_args() -> argparse.Namespace:
         parser.error("--source-polarized solo aplica a --shape histograma 1D "
                      "con --variable bhf y kernel 1er_orden.")
     return args
+
+
+#: Lo que admite ``--free``.
+FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "sharp")
+
+
+def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float]]:
+    """``specs`` del refinado global para ``--free``, con las mismas reglas y
+    cotas por defecto que la GUI: no se refina una variable de la malla, las
+    pendientes solo si tienen sentido con la variable, Γ en log."""
+    from core.params import COMPONENT_PARAM_SPECS
+    ds = effective_distribution_specs()
+    free = set(args.free)
+    dist_vars = PAIRS_2D[args.pair] if args.dist_2d else (args.variable,)
+    specs: list[tuple[str, str, float, float]] = []
+    for name in ("delta", "quad"):
+        if name in free and name not in dist_vars:
+            specs.append((f"dist_{name}", "lin", ds[name].lo, ds[name].hi))
+    if "gamma" in free:
+        specs.append(("dist_gamma", "loggamma", ds["gamma"].lo, ds["gamma"].hi))
+    if "delta_slope" in free and args.variable in ("bhf", "quad"):
+        specs.append(("dist_delta_slope", "lin", -0.02, 0.02))
+    if "quad_slope" in free and args.variable in ("bhf", "delta"):
+        specs.append(("dist_quad_slope", "lin", -0.02, 0.02))
+    if "sharp" in free:
+        for pos, _comp in enumerate(sharp_components):
+            for pname in ("delta", "quad", "bhf", "gamma1"):
+                spec = COMPONENT_PARAM_SPECS[pname]
+                lo = max(spec.lo, 1e-4) if pname == "gamma1" else spec.lo
+                specs.append((f"sharp:{pos}:{pname}",
+                              "loggamma" if pname == "gamma1" else "lin", lo, spec.hi))
+    return specs
+
+
+def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
+    """Refinado global con el motor: (resultado, valores finales, resumen)."""
+    res = refine_distribution_globals(fit_at, specs, base, is_2d=bool(args.dist_2d))
+    info: dict = {"parameters": {}, "budget_exhausted": bool(res.opt.get("exhausted"))}
+    cov = None
+    if "jac" in res.opt:
+        cov = global_parameter_covariance(
+            res.opt["jac"], res.opt["fun"],
+            float(getattr(res.result, "effective_dof", None) or 0.0))
+    for i, (key, kind, lo, hi) in enumerate(specs):
+        value = float(np.exp(res.x[i])) if kind == "loggamma" else float(res.x[i])
+        err = None
+        if cov is not None and cov[i, i] >= 0:
+            err = float(np.sqrt(cov[i, i])) * (value if kind == "loggamma" else 1.0)
+        tol = 1e-6 * max(float(res.hi[i] - res.lo[i]), 1e-9)
+        at_bound = bool(min(res.x[i] - res.lo[i], res.hi[i] - res.x[i]) < tol)
+        info["parameters"][key] = {"value": value, "error": err, "bounds": [lo, hi],
+                                   "at_bound": at_bound}
+    return res.result, res.values, info
 
 
 def save_dat(path: Path, header: str, data: np.ndarray) -> None:
@@ -588,17 +659,37 @@ def _run(args) -> None:
         sharp_gamma=args.sharp_gamma,
     )
 
+    base = {"delta": delta, "quad": quad, "gamma": gamma,
+            "delta_slope": args.delta_slope, "quad_slope": args.quad_slope,
+            "sharp": sharp_components}
+    specs = outer_specs_for(args, sharp_components)
+    refined_info = None
+
+    def fit_at(vals: dict, _final: bool):
+        a = argparse.Namespace(**{**vars(args), "delta_slope": vals["delta_slope"],
+                                  "quad_slope": vals["quad_slope"]})
+        run = run_fit_2d if args.dist_2d else run_fit_1d
+        return run(a, v, y, delta=vals["delta"], quad=vals["quad"], gamma=vals["gamma"],
+                   bmin=bmin, bmax=bmax, sharp_components=vals["sharp"], sigma=sigma)
+
+    if specs:
+        refined, vals, refined_info = refine_globals(args, fit_at, specs, base)
+        delta, quad, gamma = vals["delta"], vals["quad"], vals["gamma"]
+        args.delta_slope, args.quad_slope = vals["delta_slope"], vals["quad_slope"]
+        sharp_components = vals["sharp"] or []
+        args.refined_globals = refined_info
+
     if args.dist_2d:
-        result2d = run_fit_2d(args, v, y, delta=delta, quad=quad, gamma=gamma,
-                              bmin=bmin, bmax=bmax, sharp_components=sharp_components,
-                              sigma=sigma)
+        result2d = refined if specs else run_fit_2d(
+            args, v, y, delta=delta, quad=quad, gamma=gamma,
+            bmin=bmin, bmax=bmax, sharp_components=sharp_components, sigma=sigma)
         write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm,
                          delta, quad, gamma, bmin, bmax, result2d)
         return
 
-    result = run_fit_1d(args, v, y, delta=delta, quad=quad, gamma=gamma,
-                        bmin=bmin, bmax=bmax, sharp_components=sharp_components,
-                        sigma=sigma)
+    result = refined if specs else run_fit_1d(
+        args, v, y, delta=delta, quad=quad, gamma=gamma,
+        bmin=bmin, bmax=bmax, sharp_components=sharp_components, sigma=sigma)
 
     var_label = {"quad": "DeltaEQ_mm_s", "delta": "IS_mm_s"}.get(
         args.variable, "BHF_T")
@@ -632,6 +723,7 @@ def _run(args) -> None:
             "vmax": vmax,
             "norm_factor": norm,
             "weighted": not args.unweighted,
+            "refined_globals": getattr(args, "refined_globals", None),
             "variable": args.variable,
             "delta": delta,
             "quad": quad,
@@ -642,7 +734,8 @@ def _run(args) -> None:
             "peak_position": float(result.bhf_centers[int(np.argmax(result.weights))]),
             "area_weights_trapz": float(np.trapezoid(result.weights, result.bhf_centers)),
             "sharp_components": [
-                {"bhf": comp["bhf"], "amplitude": amp}
+                {"bhf": comp["bhf"], "delta": comp["delta"], "quad": comp["quad"],
+                 "gamma": comp["gamma"], "amplitude": amp}
                 for comp, amp in zip(sharp_components, [] if result.sharp_weights is None else result.sharp_weights.tolist())
             ],
         }
@@ -760,6 +853,7 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "vmax": vmax,
             "norm_factor": norm,
             "weighted": not args.unweighted,
+            "refined_globals": getattr(args, "refined_globals", None),
             "delta": delta,
             "quad": quad,
             "gamma": gamma,

@@ -3480,3 +3480,202 @@ def scan_alpha(
 ) -> list[BhfDistributionFit]:
     """Ejecuta el ajuste para varios alpha, util para L-curve/inspeccion visual."""
     return [fit_bhf_distribution(v, y, alpha=float(a), **kwargs) for a in alphas]
+
+
+# ── Refinado global (bucle externo VARPRO) ───────────────────────────────
+# P (o los parámetros de la forma) se resuelve dentro de cada evaluación; aquí
+# se refinan los parámetros no lineales comunes: δ, ΔEQ, Γ, las pendientes
+# κδ/κq y los de los nítidos. Vive en el motor para que la GUI y la CLI hagan
+# exactamente lo mismo (antes el bucle estaba dentro de la GUI y la CLI dejaba
+# fijos estos parámetros).
+
+#: Claves de los globales de la distribución en ``specs`` → nombre en los valores.
+OUTER_GLOBAL_NAMES = {"dist_delta": "delta", "dist_quad": "quad", "dist_gamma": "gamma",
+                      "dist_delta_slope": "delta_slope",
+                      "dist_quad_slope": "quad_slope"}
+
+
+@dataclass
+class OuterRefinement:
+    """Resultado de :func:`refine_distribution_globals`.
+
+    ``x`` va en las variables del optimizador (log Γ para ``loggamma``);
+    ``values``, en unidades físicas. ``opt`` lleva la jacobiana y los residuos
+    en el óptimo (``jac``, ``fun``, ``x``), ``exhausted`` si se agotaron las
+    evaluaciones y ``dm_dx`` (derivadas de media y desviación de P)."""
+    result: Any
+    specs: list
+    x: np.ndarray | None
+    lo: np.ndarray | None
+    hi: np.ndarray | None
+    values: dict
+    opt: dict
+
+
+def _sharp_key(pname: str) -> str:
+    return "gamma" if pname == "gamma1" else pname
+
+
+def outer_x0_bounds(specs, base: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Arranque y cotas del optimizador para ``specs`` desde los valores ``base``."""
+    x0, lo, hi = [], [], []
+    for key, kind, lo_v, hi_v in specs:
+        if key in OUTER_GLOBAL_NAMES:
+            cur = base[OUTER_GLOBAL_NAMES[key]]
+        else:
+            _sharp, pos_txt, pname = key.split(":")
+            cur = base["sharp"][int(pos_txt)][_sharp_key(pname)]
+        cur = float(cur)
+        if kind == "loggamma":
+            x0.append(np.log(max(cur, lo_v))); lo.append(np.log(lo_v)); hi.append(np.log(hi_v))
+        else:
+            x0.append(cur); lo.append(lo_v); hi.append(hi_v)
+    return (np.array(x0, dtype=float), np.array(lo, dtype=float),
+            np.array(hi, dtype=float))
+
+
+def outer_values(specs, x, base: dict) -> dict:
+    """Valores físicos para el punto ``x`` del optimizador (lo que no está en
+    ``specs`` queda como en ``base``; los nítidos se copian)."""
+    vals = dict(base)
+    sharp = base.get("sharp")
+    vals["sharp"] = [dict(c) for c in sharp] if sharp else None
+    for i, (key, kind, _lo, _hi) in enumerate(specs):
+        value = float(np.exp(x[i])) if kind == "loggamma" else float(x[i])
+        if key in OUTER_GLOBAL_NAMES:
+            vals[OUTER_GLOBAL_NAMES[key]] = value
+        elif vals["sharp"] is not None:
+            _sharp, pos_txt, pname = key.split(":")
+            vals["sharp"][int(pos_txt)][_sharp_key(pname)] = value
+    return vals
+
+
+def outer_derivatives(fit_at, x: np.ndarray, lo: np.ndarray, hi: np.ndarray):
+    """(jacobiana del residuo, derivadas de los momentos de P) respecto a x.
+
+    Diferencias centradas reajustando la distribución en x ± h (2n ajustes
+    internos); h es una milésima del intervalo permitido de cada parámetro.
+    La jacobiana es N × n; las derivadas de (media, desviación) de P,
+    2 × n. Cualquiera de las dos es None si no se pudo calcular.
+    """
+    def evalua(xi: np.ndarray):
+        r = fit_at(xi)
+        m = distribution_moments(r.bhf_centers, r.probability)
+        mom = np.array([m.get("mean", np.nan), m.get("std", np.nan)], dtype=float)
+        return np.asarray(r.residuals, dtype=float), mom
+
+    try:
+        J = D = None
+        for i in range(x.size):
+            span = float(hi[i] - lo[i]) if np.isfinite(hi[i] - lo[i]) else 1.0
+            h = 1e-3 * max(span, 1e-6)
+            a, b = max(x[i] - h, lo[i]), min(x[i] + h, hi[i])
+            xa, xb = x.copy(), x.copy()
+            xa[i], xb[i] = a, b
+            (ra, ma), (rb, mb) = evalua(xa), evalua(xb)
+            if J is None:
+                J = np.empty((ra.size, x.size)); D = np.empty((2, x.size))
+            J[:, i] = (rb - ra) / (b - a)
+            D[:, i] = (mb - ma) / (b - a)
+        if J is None or not np.all(np.isfinite(J)):
+            return None, None
+        return J, (D if np.all(np.isfinite(D)) else None)
+    except Exception:
+        return None, None
+
+
+class _OuterBudgetExhausted(Exception):
+    pass
+
+
+def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = False,
+                                progress=None, max_evals: int | None = None,
+                                ) -> OuterRefinement:
+    """Refina los parámetros de ``specs`` alrededor del ajuste de la distribución.
+
+    ``run_fit(values, final)`` ajusta P con los valores físicos ``values``
+    (claves ``delta``, ``quad``, ``gamma``, ``delta_slope``, ``quad_slope`` y
+    ``sharp``, lista de nítidos) y devuelve el resultado del motor; ``final``
+    es True solo en el ajuste que se muestra. ``specs`` es una lista de
+    ``(clave, "lin"|"loggamma", cota_inf, cota_sup)`` con claves
+    ``dist_delta``… o ``sharp:<pos>:<parámetro>``. ``progress(info)`` recibe
+    dicts con ``phase`` (``refine``, ``final``, ``correlations``).
+
+    Sin ``specs`` hace un único ajuste. Se minimizan los residuos ponderados
+    del ajuste interno con ``least_squares`` y como mucho ``max_evals``
+    ajustes (25·(n+1) por defecto, contando los de la jacobiana); si se
+    agotan, se queda el mejor punto evaluado. Después calcula por diferencias
+    centradas la jacobiana (para la covarianza de los globales) y las
+    derivadas de los momentos de P.
+    """
+    import time
+    from scipy.optimize import least_squares
+
+    notify = progress if progress is not None else (lambda _info: None)
+    specs = list(specs)
+    if not specs:
+        notify({"phase": "final"})
+        vals = outer_values([], np.zeros(0), base)
+        return OuterRefinement(run_fit(vals, True), specs, None, None, None, vals, {})
+
+    max_evals = 25 * (len(specs) + 1) if max_evals is None else int(max_evals)
+    state = {"eval": 0, "best_rms": np.inf, "last": 0.0, "best_cost": np.inf, "best_x": None}
+    opt_out: dict = {}
+    x0, lo, hi = outer_x0_bounds(specs, base)
+    x0 = np.clip(x0, lo, hi)
+
+    def residual_outer(x: np.ndarray) -> np.ndarray:
+        if int(state["eval"]) >= max_evals:
+            raise _OuterBudgetExhausted()
+        fit = run_fit(outer_values(specs, x, base), False)
+        resid = fit.residuals
+        rms = float(np.sqrt(np.mean(resid * resid))) if resid.size else float("nan")
+        state["eval"] = int(state["eval"]) + 1
+        if np.isfinite(rms):
+            state["best_rms"] = min(float(state["best_rms"]), rms)
+            cost = float(np.dot(resid, resid))
+            if cost < float(state["best_cost"]):
+                state["best_cost"] = cost
+                state["best_x"] = np.array(x, dtype=float)
+        now = time.monotonic()
+        if state["eval"] == 1 or now - float(state["last"]) > 0.20:
+            state["last"] = now
+            notify({"phase": "refine", "iteration": int(state["eval"]),
+                    "max_iter": max_evals, "rms": rms,
+                    "best_rms": float(state["best_rms"])})
+        return resid
+
+    notify({"phase": "refine"})
+    try:
+        opt = least_squares(residual_outer, x0, bounds=(lo, hi), max_nfev=max_evals)
+        x_fit = opt.x
+        opt_out.update(jac=opt.jac, fun=opt.fun, x=opt.x)
+    except _OuterBudgetExhausted:
+        opt_out["exhausted"] = True
+        x_fit = x0 if state["best_x"] is None else state["best_x"]
+    vals = outer_values(specs, x_fit, base)
+    notify({"phase": "final"})
+    result = run_fit(vals, True)
+    # Jacobiana del bucle externo por diferencias centradas con un paso
+    # razonable. En 1D siempre: la que deja least_squares usa ~1e-8 y ahí
+    # manda la tolerancia de los ajustes paramétricos internos (σ de Γ y sus
+    # correlaciones cambiaban ×3 entre ajustes casi idénticos), y con los
+    # mismos ajustes sale cómo se mueven la media y la anchura de P con cada
+    # global. En 2D el ajuste interno es lineal y la de least_squares es
+    # estable: solo si se agotó el presupuesto y no la hay.
+    if not is_2d or "jac" not in opt_out:
+        xb = np.asarray(x_fit, dtype=float)
+        n_deriv = 2 * xb.size
+        count = {"k": 0}
+
+        def fit_deriv(x):
+            count["k"] += 1
+            notify({"phase": "correlations", "iteration": count["k"], "max_iter": n_deriv})
+            return run_fit(outer_values(specs, x, base), False)
+
+        jac, dm = outer_derivatives(fit_deriv, xb, lo, hi)
+        if jac is not None:
+            opt_out.update(jac=jac, fun=np.asarray(result.residuals), x=xb)
+        if not is_2d and getattr(result, "moment_cov", None) is not None:
+            opt_out["dm_dx"] = dm
+    return OuterRefinement(result, specs, np.asarray(x_fit, dtype=float), lo, hi, vals, opt_out)

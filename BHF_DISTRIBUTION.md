@@ -230,8 +230,12 @@ python3 fit_bhf_distribution_cli.py muestra.adt --dist-2d --shape vbf --vbf-comp
 python3 fit_bhf_distribution_cli.py muestra.adt --dist-2d --pair delta-quad
 ```
 
-En la CLI δ, ΔEQ, Γ y las pendientes κ son valores fijos (`--delta`, `--quad`, `--gamma`,
-`--delta-slope`, `--quad-slope`); el refinado global es una función de la GUI.
+En la CLI δ, ΔEQ, Γ y las pendientes κ son por defecto valores fijos (`--delta`, `--quad`,
+`--gamma`, `--delta-slope`, `--quad-slope`). `--free delta,quad,gamma,delta_slope,quad_slope,sharp`
+los refina alrededor del ajuste de P con el mismo bucle que la GUI
+(`refine_distribution_globals` en `mossbauer_distribution.py`; `sharp` libera δ, ΔEQ, BHF y Γ
+de cada nítido) y el valor dado es el de arranque. `*_summary.json` deja en
+`refined_globals` el valor, el error, las cotas y si quedó en una cota.
 
 La CLI pondera con la σ Poisson de las cuentas dobladas, la misma que la GUI
 (`--unweighted` ajusta sin pesos, como hasta la v6.0.0); `*_summary.json` lo

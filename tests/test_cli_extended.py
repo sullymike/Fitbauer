@@ -273,3 +273,27 @@ def test_dist_cli_pondera_con_la_sigma_de_la_interfaz(tmp_path):
         out[tag] = json.loads((d / "out_summary.json").read_text(encoding="utf-8"))
     assert out["w"]["weighted"] is True and out["u"]["weighted"] is False
     assert out["w"]["rms"] != out["u"]["rms"]
+
+
+def test_dist_cli_refinado_global_free(tmp_path):
+    """``--free`` refina δ/Γ con el mismo bucle que la GUI
+    (``refine_distribution_globals``) y deja valor, error y cotas en el
+    resumen; sin ``--free`` no hay refinado."""
+    cmd = [sys.executable, str(ROOT / "fit_bhf_distribution_cli.py"),
+           str(DATA / "hierro_metalico_alphaFe.adt"), "--nbins", "30",
+           "--bmin", "25", "--bmax", "40"]
+    out = {}
+    for tag, extra in (("fijo", ()), ("libre", ("--free", "delta,gamma"))):
+        proc = subprocess.run([*cmd, "--out-prefix", str(tmp_path / tag), *extra],
+                              capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, proc.stderr
+        out[tag] = json.loads((tmp_path / f"{tag}_summary.json").read_text(encoding="utf-8"))
+    assert out["fijo"]["refined_globals"] is None
+    ref = out["libre"]["refined_globals"]["parameters"]
+    assert set(ref) == {"dist_delta", "dist_gamma"}
+    assert ref["dist_delta"]["error"] > 0 and not ref["dist_gamma"]["at_bound"]
+    assert out["libre"]["delta"] == ref["dist_delta"]["value"]
+    assert out["libre"]["rms"] < 0.5 * out["fijo"]["rms"]
+    bad = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "x"), "--free", "bhf"],
+                         capture_output=True, text=True, cwd=ROOT)
+    assert bad.returncode != 0 and "--free" in bad.stderr

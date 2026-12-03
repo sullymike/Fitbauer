@@ -10,7 +10,6 @@ from PySide6 import QtCore, QtWidgets
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
-from scipy.optimize import least_squares
 
 from mossbauer_i18n import tr
 from core.constants import APP_VERSION, BHF_DEFAULT_T, SEXTET_PARAM_NAMES
@@ -32,6 +31,8 @@ from mossbauer_distribution import (
     fit_vbf_2d_distribution,
     correlation_curve,
     global_parameter_covariance,
+    outer_derivatives,
+    refine_distribution_globals,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -723,152 +724,43 @@ class DistributionFitMixin:
                                         ctl._lo if u_lo is None else u_lo,
                                         ctl._hi if u_hi is None else u_hi))
 
-        # Tope de evaluaciones del ajuste interno, contando también las de la
-        # jacobiana por diferencias finitas (``max_nfev`` de least_squares no
-        # las cuenta: con varios nítidos se hacían 60·(n+1) ajustes y la barra
-        # se quedaba en 60/60). Al agotarlo se usa el mejor punto evaluado.
-        max_outer_evals = 25 * (len(outer_specs) + 1)
-        progress_state: dict = {"eval": 0, "best_rms": np.inf, "last_update": 0.0,
-                                "best_cost": np.inf, "best_x": None}
-        # Jacobiana y residuos del bucle externo en el óptimo: dan la
-        # covarianza de δ/ΔEQ/pendientes (banda de la curva de correlación).
+        # El bucle externo vive en el motor (refine_distribution_globals): la
+        # CLI hace lo mismo. Aquí solo se traducen los valores a run_fit y el
+        # progreso a texto.
         outer_opt: dict = {}
+        base_values = {"delta": base_delta, "quad": base_quad, "gamma": base_gamma,
+                       "delta_slope": base_delta_slope, "quad_slope": base_quad_slope,
+                       "sharp": sharp_components}
 
-        class _OuterBudgetExhausted(Exception):
-            pass
-
-        def x0_bounds() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-            x0, lo, hi = [], [], []
-            for key, kind, lo_v, hi_v in outer_specs:
-                if key == "dist_delta":
-                    cur = base_delta
-                elif key == "dist_quad":
-                    cur = base_quad
-                elif key == "dist_gamma":
-                    cur = base_gamma
-                elif key == "dist_delta_slope":
-                    cur = base_delta_slope
-                elif key == "dist_quad_slope":
-                    cur = base_quad_slope
-                else:
-                    _sharp, pos_txt, pname = key.split(":")
-                    cur = float(sharp_components[int(pos_txt)]["gamma" if pname == "gamma1" else pname])
-                if kind == "loggamma":
-                    x0.append(np.log(max(cur, lo_v))); lo.append(np.log(lo_v)); hi.append(np.log(hi_v))
-                else:
-                    x0.append(cur); lo.append(lo_v); hi.append(hi_v)
-            return np.array(x0, dtype=float), np.array(lo, dtype=float), np.array(hi, dtype=float)
-
-        def expand(x: np.ndarray):
-            delta_value = base_delta
-            quad_value = base_quad
-            gamma_value = base_gamma
-            delta_slope_value = base_delta_slope
-            quad_slope_value = base_quad_slope
-            local_sharp = [dict(c) for c in sharp_components] if sharp_components else None
-            for i, (key, kind, _lo, _hi) in enumerate(outer_specs):
-                value = float(np.exp(x[i])) if kind == "loggamma" else float(x[i])
-                if key == "dist_delta":
-                    delta_value = value
-                elif key == "dist_quad":
-                    quad_value = value
-                elif key == "dist_gamma":
-                    gamma_value = value
-                elif key == "dist_delta_slope":
-                    delta_slope_value = value
-                elif key == "dist_quad_slope":
-                    quad_slope_value = value
-                elif local_sharp is not None:
-                    _sharp, pos_txt, pname = key.split(":")
-                    local_sharp[int(pos_txt)]["gamma" if pname == "gamma1" else pname] = value
-            return (delta_value, quad_value, gamma_value, local_sharp,
-                    delta_slope_value, quad_slope_value)
+        def fit_values(vals: dict, final: bool):
+            return run_fit(vals["delta"], vals["quad"], vals["gamma"], vals["sharp"],
+                           vals["delta_slope"], vals["quad_slope"], final=final)
 
         def compute_distribution(update_progress):
             cancel_poll["fn"] = update_progress
-            fitted_x_local = None
-            if outer_specs:
-                update_progress(tr("progress.distribution_refine",
-                                   default="Refinando parámetros globales libres…"))
-                x0, lo, hi = x0_bounds()
-                x0 = np.clip(x0, lo, hi)
+            phases = {
+                "refine": tr("progress.distribution_refine",
+                             default="Refinando parámetros globales libres…"),
+                "final": (tr("progress.distribution_compute_final",
+                             default="Calculando distribución final…") if outer_specs
+                          else tr("progress.distribution_compute", shape=shape_txt,
+                                  default=f"Calculando distribución {shape_txt}…")),
+                "correlations": tr("progress.distribution_correlations",
+                                   default="Correlaciones de P con los globales…"),
+            }
 
-                def residual_outer(x: np.ndarray) -> np.ndarray:
-                    if int(progress_state["eval"]) >= max_outer_evals:
-                        raise _OuterBudgetExhausted()
-                    dd, qq, gg, ss, dsl, qsl = expand(x)
-                    fit = run_fit(dd, qq, gg, ss, dsl, qsl, final=False)
-                    resid = fit.residuals
-                    rms = float(np.sqrt(np.mean(resid * resid))) if resid.size else float("nan")
-                    progress_state["eval"] = int(progress_state["eval"]) + 1
-                    if np.isfinite(rms):
-                        progress_state["best_rms"] = min(float(progress_state["best_rms"]), rms)
-                        cost = float(np.dot(resid, resid))
-                        if cost < float(progress_state["best_cost"]):
-                            progress_state["best_cost"] = cost
-                            progress_state["best_x"] = np.array(x, dtype=float)
-                    now = time.monotonic()
-                    if (progress_state["eval"] == 1
-                            or now - float(progress_state["last_update"]) > 0.20):
-                        progress_state["last_update"] = now
-                        update_progress({
-                            "phase": tr("progress.distribution_refine",
-                                        default="Refinando parámetros globales libres…"),
-                            "iteration": int(progress_state["eval"]),
-                            "max_iter": max_outer_evals,
-                            "rms": rms,
-                            "best_rms": float(progress_state["best_rms"]),
-                        })
-                    return resid
+            def notify(info: dict) -> None:
+                text = phases.get(info.get("phase"), "")
+                if "iteration" in info:
+                    update_progress({**{k: v for k, v in info.items() if k != "phase"},
+                                     "phase": text})
+                else:
+                    update_progress(text)
 
-                try:
-                    opt = least_squares(residual_outer, x0, bounds=(lo, hi),
-                                        max_nfev=max_outer_evals)
-                    fitted_x_local = opt.x
-                    outer_opt.update(jac=opt.jac, fun=opt.fun, x=opt.x)
-                except _OuterBudgetExhausted:
-                    outer_opt["exhausted"] = True
-                    best_x = progress_state["best_x"]
-                    fitted_x_local = x0 if best_x is None else best_x
-                    # Sin jacobiana del optimizador: se calcula en el mejor
-                    # punto (abajo), también en 2D.
-                delta_final, quad_final, gamma_final, sharp_final, dslope_final, qslope_final = expand(fitted_x_local)
-                update_progress(tr("progress.distribution_compute_final",
-                                   default="Calculando distribución final…"))
-                result_local = run_fit(delta_final, quad_final, gamma_final, sharp_final,
-                                       dslope_final, qslope_final)
-                # Jacobiana del bucle externo por diferencias centradas con un
-                # paso razonable. En 1D siempre: la que deja least_squares usa
-                # ~1e-8 y ahí manda la tolerancia de los ajustes paramétricos
-                # internos (σ de Γ y sus correlaciones cambiaban ×3 entre
-                # ajustes casi idénticos), y con los mismos ajustes sale cómo
-                # se mueven la media y la anchura de P con cada global. En 2D
-                # el ajuste interno es lineal y la de least_squares es
-                # estable: solo si se agotó el presupuesto y no la hay (cada
-                # ajuste 2D cuesta segundos).
-                if not is_2d or "jac" not in outer_opt:
-                    xb = np.asarray(fitted_x_local, dtype=float)
-                    n_deriv = 2 * xb.size
-                    cuenta = {"k": 0}
-
-                    def fit_deriv(x):
-                        cuenta["k"] += 1
-                        update_progress({
-                            "phase": tr("progress.distribution_correlations",
-                                        default="Correlaciones de P con los globales…"),
-                            "iteration": cuenta["k"], "max_iter": n_deriv})
-                        return run_fit(*expand(x), final=False)
-
-                    jac, dm = self._distribution_outer_derivatives(fit_deriv, xb, lo, hi)
-                    if jac is not None:
-                        outer_opt.update(jac=jac, fun=np.asarray(result_local.residuals), x=xb)
-                    if not is_2d and getattr(result_local, "moment_cov", None) is not None:
-                        outer_opt["dm_dx"] = dm
-            else:
-                update_progress(tr("progress.distribution_compute", shape=shape_txt,
-                                   default=f"Calculando distribución {shape_txt}…"))
-                result_local = run_fit(base_delta, base_quad, base_gamma, sharp_components)
-            return result_local, fitted_x_local
+            ref = refine_distribution_globals(fit_values, outer_specs, base_values,
+                                              is_2d=is_2d, progress=notify)
+            outer_opt.update(ref.opt)
+            return ref.result, ref.x
 
         live = bool(getattr(self, "_dist_live_refit", False))
         self._pre_fit_snapshot = self._project_state().to_session_payload()
@@ -1210,39 +1102,8 @@ class DistributionFitMixin:
     @staticmethod
     def _distribution_outer_derivatives(fit_at, x: np.ndarray, lo: np.ndarray,
                                         hi: np.ndarray):
-        """(jacobiana del residuo, derivadas de los momentos de P) respecto a x.
-
-        Diferencias centradas reajustando la distribución en x ± h (2n ajustes
-        internos); h es una milésima del intervalo permitido de cada parámetro.
-        La jacobiana es N × n; las derivadas de (media, desviación) de P,
-        2 × n. Cualquiera de las dos es None si no se pudo calcular.
-        """
-        from mossbauer_distribution import distribution_moments
-
-        def evalua(xi: np.ndarray):
-            r = fit_at(xi)
-            m = distribution_moments(r.bhf_centers, r.probability)
-            mom = np.array([m.get("mean", np.nan), m.get("std", np.nan)], dtype=float)
-            return np.asarray(r.residuals, dtype=float), mom
-
-        try:
-            J = D = None
-            for i in range(x.size):
-                span = float(hi[i] - lo[i]) if np.isfinite(hi[i] - lo[i]) else 1.0
-                h = 1e-3 * max(span, 1e-6)
-                a, b = max(x[i] - h, lo[i]), min(x[i] + h, hi[i])
-                xa, xb = x.copy(), x.copy()
-                xa[i], xb[i] = a, b
-                (ra, ma), (rb, mb) = evalua(xa), evalua(xb)
-                if J is None:
-                    J = np.empty((ra.size, x.size)); D = np.empty((2, x.size))
-                J[:, i] = (rb - ra) / (b - a)
-                D[:, i] = (mb - ma) / (b - a)
-            if J is None or not np.all(np.isfinite(J)):
-                return None, None
-            return J, (D if np.all(np.isfinite(D)) else None)
-        except Exception:
-            return None, None
+        """Ver :func:`mossbauer_distribution.outer_derivatives`."""
+        return outer_derivatives(fit_at, x, lo, hi)
 
     @staticmethod
     def _distribution_moment_sensitivity(fit_at, x: np.ndarray, lo: np.ndarray,

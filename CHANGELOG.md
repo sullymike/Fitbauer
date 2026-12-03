@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **Refinado global de las distribuciones en el motor, también en la CLI.**
+  El bucle externo que refina δ, ΔEQ, Γ, las pendientes κ y los parámetros de
+  los nítidos alrededor del ajuste de P estaba dentro de la GUI
+  (`compute_distribution`); la CLI los dejaba fijos. Ahora es
+  `refine_distribution_globals` en `mossbauer_distribution.py` (con
+  `outer_derivatives` para la jacobiana y las derivadas de los momentos); la
+  GUI lo llama sin cambiar resultados y la CLI lo expone con `--free
+  delta,quad,gamma,delta_slope,quad_slope,sharp`, con las mismas cotas por
+  defecto que la GUI y valor ± error en `refined_globals` del resumen. Tests
+  en `tests/test_distribution_outer.py` y `tests/test_cli_extended.py`.
+
 - **La CLI de distribuciones pondera con σ, como la interfaz.**
   `fit_bhf_distribution_cli.py` llamaba al motor sin `sigma`: ajustaba sin
   pesos, mientras la GUI pondera con la σ Poisson de las cuentas dobladas, así
