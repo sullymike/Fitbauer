@@ -684,6 +684,28 @@ def test_razon_d23_de_la_distribucion(win, tmp_path):
     win.mark_saved()
 
 
+def test_integracion_por_canal_llega_a_la_distribucion(win, monkeypatch):
+    """La opción «Integración por canal» (channel_sub) del ajuste discreto
+    también integra el kernel de la distribución."""
+    import mossbauer_distribution as md
+    import gui.distribution_fit as gdf
+    usados = []
+
+    def espia(n):
+        usados.append(n)
+        return md.channel_integration(n)
+    monkeypatch.setattr(gdf, "channel_integration", espia)
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    win._show_distribution_dialog = lambda r: None
+    win.mode_combo.setCurrentIndex(1)
+    _fix_dist_globals(win.dist_panel)
+    win.dist_panel.nbins.set_value(30)
+    win.channel_sub = 4
+    win.on_fit()
+    assert usados == [4] and md._CHANNEL_SUB == 1
+    win.channel_sub = 1
+
+
 def test_pbhf_maxent_reg_mode_fits(win):
     """El modo de regularización 'maxent' ajusta un histograma P(BHF) positivo."""
     import numpy as np

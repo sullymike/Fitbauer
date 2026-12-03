@@ -32,6 +32,7 @@ from mossbauer_distribution import (
     correlation_curve,
     global_parameter_covariance,
     area_shares,
+    channel_integration,
     choose_alpha,
     lcurve_corner_index,
     lcurve_metrics,
@@ -238,9 +239,10 @@ class DistributionFitMixin:
                              bhf=dist_state.kernel_bhf)
             else:
                 extra = dict(variable="bhf", quad=dist_state.quad)
-            fits = [fit_hyperfine_distribution(
-                self.file.velocity, self.file.y_data, alpha=float(a),
-                reg_mode=dist_state.reg_mode, **extra, **common) for a in alphas]
+            with channel_integration(getattr(self, "channel_sub", 1)):
+                fits = [fit_hyperfine_distribution(
+                    self.file.velocity, self.file.y_data, alpha=float(a),
+                    reg_mode=dist_state.reg_mode, **extra, **common) for a in alphas]
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("bhf.lcurve_alpha"),
                                             f"{type(exc).__name__}: {exc}")
@@ -744,8 +746,11 @@ class DistributionFitMixin:
                 else:
                     update_progress(text)
 
-            ref = refine_distribution_globals(fit_values, outer_specs, base_values,
-                                              is_2d=is_2d, progress=notify)
+            # «Integración por canal» (Opciones avanzadas) también aquí, como
+            # en el ajuste discreto.
+            with channel_integration(getattr(self, "channel_sub", 1)):
+                ref = refine_distribution_globals(fit_values, outer_specs, base_values,
+                                                  is_2d=is_2d, progress=notify)
             outer_opt.update(ref.opt)
             return ref.result, ref.x
 

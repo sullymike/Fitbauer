@@ -381,7 +381,7 @@
   "button.show_distribution": "Verteilung anzeigen…",
   "bhf.no_distribution_yet": "Noch keine angepasste Verteilung zum Anzeigen vorhanden.",
   "tooltip.fit_sigma": "Mit dem Voigt-Profil deaktivieren Sie „Fest“, um σ während des Fits zu verfeinern.",
-  "tooltip.channel_sub": "1 = Modell in der Kanalmitte auswerten (klassisch). Größere Werte integrieren das Modell über die Kanalbreite (Gauß-Legendre-Quadratur); nützlich, wenn die Kanalbreite nicht viel kleiner als Γ ist.",
+  "tooltip.channel_sub": "1 = Modell in der Kanalmitte auswerten (klassisch). Größere Werte integrieren das Modell über die Kanalbreite (Gauß-Legendre-Quadratur), in der diskreten und in der Verteilungsanpassung; nützlich, wenn die Kanalbreite nicht viel kleiner als Γ ist (bei festem Γ verbreitert die Auswertung in der Mitte die Verteilungen).",
   "yes": "ja",
   "no": "nein",
   "plot.transmission_ylabel": "Normierte Transmission",

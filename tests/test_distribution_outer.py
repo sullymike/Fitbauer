@@ -141,3 +141,30 @@ def test_eleccion_de_alpha_esquina_y_discrepancia():
     c3 = choose_alpha(alphas, resid_low, rough_low, chi2r_flat, n)
     assert c3["corner"] == 1 and c3["rule"] == "discrepancy_under"
     assert c3["index"] == c3["discrepancy"] == 8
+
+
+def test_integracion_por_canal_quita_el_ensanchamiento_de_p():
+    """Datos integrados sobre el canal (barrido continuo) con líneas
+    estrechas: con el kernel en el centro del canal P sale más ancha de lo que
+    es; con ``channel_integration`` se recupera. Fuera del bloque, el kernel
+    vuelve a ser el del centro."""
+    import mossbauer_distribution as md
+    v = np.linspace(-10, 10, 256)
+    dv = v[1] - v[0]
+    centers = np.arange(20.0, 45.0, 0.25)
+    p = np.exp(-0.5 * ((centers - 33) / 0.3) ** 2)
+    p /= p.sum()
+    x, w = np.polynomial.legendre.leggauss(8)
+    K = sum(0.5 * wk * md.build_hyperfine_distribution_kernel(v + 0.5 * dv * xk, centers, gamma=0.12)
+            for xk, wk in zip(x, w))
+    y = 1.0 - 0.05 * K @ p
+    kw = dict(pmin=20, pmax=45, nbins=100, alpha=1e-2, gamma=0.12, sigma=np.full_like(y, 1e-5))
+    centro = md.fit_hyperfine_distribution(v, y, **kw)
+    with md.channel_integration(8):
+        canal = md.fit_hyperfine_distribution(v, y, **kw)
+    s_centro = md.distribution_moments(centro.bhf_centers, centro.probability)["std"]
+    s_canal = md.distribution_moments(canal.bhf_centers, canal.probability)["std"]
+    assert s_centro > 0.6 and abs(s_canal - 0.3) < 0.05
+    assert md._CHANNEL_SUB == 1
+    K1 = md.build_hyperfine_distribution_kernel(v, centers, gamma=0.12)
+    assert np.abs(K1 - K).max() > 1e-3          # el del centro es otro

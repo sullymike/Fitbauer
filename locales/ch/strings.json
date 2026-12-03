@@ -381,7 +381,7 @@
   "button.show_distribution": "显示分布…",
   "bhf.no_distribution_yet": "尚无可显示的已拟合分布。",
   "tooltip.fit_sigma": "使用 Voigt 线型时，取消勾选“固定”以在拟合过程中细化 σ。",
-  "tooltip.channel_sub": "1 = 在通道中心处计算模型（经典方式）。更大的值将在通道宽度上对模型进行积分（高斯-勒让德求积）；当通道宽度并非远小于 Γ 时很有用。",
+  "tooltip.channel_sub": "1 = 在通道中心计算模型（经典）。更大的值在通道宽度上积分模型（高斯-勒让德求积），同时用于离散拟合和分布拟合；当通道宽度并非远小于 Γ 时有用（Γ 固定时在中心计算会使分布变宽）。",
   "yes": "是",
   "no": "否",
   "plot.transmission_ylabel": "归一化透射",

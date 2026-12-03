@@ -304,6 +304,15 @@ def test_dist_cli_refinado_global_free(tmp_path):
     assert out["fijo"]["alpha"] == pytest.approx(sel["alpha"]) and sel["alpha"] > 1.0
     (fila,) = out["libre"]["area_split"]
     assert fila["name"] == "P" and fila["area_mm_s"] > 0 and fila["percent"] == 100.0
+    # Integración por canal: llega al ajuste y queda anotada.
+    proc = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "cs"), "--alpha", "100",
+                           "--channel-sub", "4"], capture_output=True, text=True, cwd=ROOT)
+    assert proc.returncode == 0, proc.stderr
+    cs = json.loads((tmp_path / "cs_summary.json").read_text(encoding="utf-8"))
+    proc = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "c1"), "--alpha", "100"],
+                          capture_output=True, text=True, cwd=ROOT)
+    c1 = json.loads((tmp_path / "c1_summary.json").read_text(encoding="utf-8"))
+    assert cs["channel_sub"] == 4 and c1["channel_sub"] == 1 and cs["rms"] != c1["rms"]
     # La razón 2-5/3-4 del kernel (histograma 1D).
     proc = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "d23"), "--free", "d23"],
                           capture_output=True, text=True, cwd=ROOT)

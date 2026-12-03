@@ -13,6 +13,8 @@ interfaz.
 """
 from __future__ import annotations
 
+import functools
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -554,7 +556,7 @@ def kernel_column_area(gamma: float, profile: str = "Lorentz",
     """
     from core.reconstruction import area_integration_grid
     grid = area_integration_grid()
-    with line_profile(profile, voigt_sigma):
+    with line_profile(profile, voigt_sigma), channel_integration(1):
         col = build_hyperfine_distribution_kernel(
             grid, np.array([BHF_DEFAULT_T]), variable="bhf", gamma=float(gamma),
             int2_rel=float(int2_rel), int3_rel=float(int3_rel))[:, 0]
@@ -580,7 +582,7 @@ def sharp_component_areas(components, weights, profile: str = "Lorentz",
     if not components:
         return []
     grid = area_integration_grid()
-    with line_profile(profile, voigt_sigma):
+    with line_profile(profile, voigt_sigma), channel_integration(1):
         K, _bhf = build_sharp_kernel(grid, list(components))
     return [float(w) * float(np.trapezoid(np.maximum(K[:, i], 0.0), grid))
             for i, w in enumerate(np.asarray(weights, dtype=float))]
@@ -610,6 +612,62 @@ def bhf_grid(bmin: float = 0.0, bmax: float = 50.0, nbins: int = 50) -> np.ndarr
     return parameter_grid(bmin, bmax, nbins)
 
 
+# ── Integración del kernel sobre el canal ────────────────────────────────
+# Con barrido continuo cada canal cuenta mientras la velocidad recorre su
+# anchura: el espectro medido es el modelo promediado sobre el canal, no su
+# valor en el centro. Evaluarlo en el centro ensancha P cuando Γ está fija o
+# calibrada (+0,08 T de σ con Γ = 0,30 y canal 0,078 mm/s; +0,5 T con
+# canal/Γ ≈ 0,65). Es la opción «Integración por canal» (``channel_sub``)
+# del ajuste discreto, con la misma cuadratura de Gauss-Legendre; 1 = centro.
+_CHANNEL_SUB = 1
+_CHANNEL_INSIDE = False
+
+
+@contextmanager
+def channel_integration(n_sub: int):
+    """Integra los kernels construidos dentro del bloque sobre la anchura del
+    canal con ``n_sub`` nodos de Gauss-Legendre (1 = centro del canal)."""
+    global _CHANNEL_SUB
+    prev = _CHANNEL_SUB
+    _CHANNEL_SUB = max(1, int(n_sub or 1))
+    try:
+        yield
+    finally:
+        _CHANNEL_SUB = prev
+
+
+def _channel_averaged(builder):
+    """Envuelve un constructor de kernel ``builder(v, ...)``: con
+    ``channel_integration(n>1)`` activo, promedia el kernel sobre el canal.
+    Las llamadas anidadas (un constructor que usa otro) no se promedian dos
+    veces. Si devuelve una tupla, se promedia el primer elemento."""
+    @functools.wraps(builder)
+    def wrapper(v, *args, **kwargs):
+        global _CHANNEL_INSIDE
+        n = _CHANNEL_SUB
+        if n <= 1 or _CHANNEL_INSIDE:
+            return builder(v, *args, **kwargs)
+        vel = np.asarray(v, dtype=float)
+        dv = float(np.median(np.diff(vel))) if vel.size > 1 else 0.0
+        x, w = np.polynomial.legendre.leggauss(n)
+        _CHANNEL_INSIDE = True
+        try:
+            acc = rest = None
+            for xk, wk in zip(x, w):
+                out = builder(vel + 0.5 * dv * float(xk), *args, **kwargs)
+                K, tail = (out[0], out[1:]) if isinstance(out, tuple) else (out, None)
+                if K is None:
+                    return out
+                acc = 0.5 * wk * np.asarray(K, dtype=float) if acc is None \
+                    else acc + 0.5 * wk * np.asarray(K, dtype=float)
+                rest = tail
+        finally:
+            _CHANNEL_INSIDE = False
+        return acc if rest is None else (acc, *rest)
+    return wrapper
+
+
+@_channel_averaged
 def build_bhf_kernel(
     v: np.ndarray,
     bhf_centers: np.ndarray,
@@ -672,6 +730,7 @@ def build_bhf_kernel(
     return np.column_stack(cols)
 
 
+@_channel_averaged
 def build_bhf_quad_distribution_kernel(
     v: np.ndarray,
     bhf_centers: np.ndarray,
@@ -1464,6 +1523,7 @@ def fit_vbf_2d_distribution(
     )
 
 
+@_channel_averaged
 def build_hyperfine_distribution_kernel(
     v: np.ndarray,
     centers: np.ndarray,
@@ -1982,6 +2042,7 @@ def _component_value(component: dict[str, float], name: str, default: float) -> 
     return float(value)
 
 
+@_channel_averaged
 def build_sharp_kernel(
     v: np.ndarray,
     components: list[dict[str, float]] | None,

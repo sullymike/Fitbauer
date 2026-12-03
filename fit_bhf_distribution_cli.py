@@ -71,6 +71,7 @@ from mossbauer_distribution import (
     ALPHA_SCAN_LOG10,
     ALPHA_SCAN_POINTS,
     area_shares,
+    channel_integration,
     choose_alpha,
     lcurve_metrics,
     distribution_absorption_area,
@@ -104,6 +105,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--center", type=float, default=None, help="Centro interno de doblado. Si se omite usa .RES o búsqueda χ².")
     parser.add_argument("--vmax", type=float, default=None, help="Velocidad máxima (mm/s). Si se omite usa .JOB/.PLT o 12.")
     parser.add_argument("--norm-percentile", type=float, default=90.0, help="Percentil para normalizar cuentas dobladas.")
+    parser.add_argument("--channel-sub", type=int, default=1, choices=range(1, 9),
+                        metavar="N",
+                        help="Integra el kernel sobre la anchura del canal con N nodos de "
+                             "Gauss-Legendre (1 = centro del canal, por defecto). Es la "
+                             "«Integración por canal» de la GUI; con Γ fija y canal no ≪ Γ, "
+                             "evaluar en el centro ensancha P.")
     parser.add_argument("--unweighted", action="store_true",
                         help="Ajustar sin pesos (como antes): por defecto se pondera con la σ Poisson de las cuentas dobladas, igual que la interfaz.")
 
@@ -656,7 +663,8 @@ def main() -> None:
     # El convenio de posiciones envuelve todo el ajuste y se restaura al salir.
     with sextet_pattern(args.sextet_pattern), \
             intensity_convention(args.intensity_convention), \
-            line_asymmetry(args.line_asym):
+            line_asymmetry(args.line_asym), \
+            channel_integration(args.channel_sub):
         _run(args)
 
 
@@ -794,6 +802,7 @@ def _run(args) -> None:
             "vmax": vmax,
             "norm_factor": norm,
             "weighted": not args.unweighted,
+            "channel_sub": args.channel_sub,
             "refined_globals": getattr(args, "refined_globals", None),
             "d13": args.d13, "d23": args.d23,
             "alpha_selection": getattr(args, "alpha_selection", None),
@@ -914,6 +923,7 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "vmax": vmax,
             "norm_factor": norm,
             "weighted": not args.unweighted,
+            "channel_sub": args.channel_sub,
             "refined_globals": getattr(args, "refined_globals", None),
             "d13": args.d13, "d23": args.d23,
             "delta": delta,

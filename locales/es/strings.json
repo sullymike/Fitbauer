@@ -381,7 +381,7 @@
   "button.show_distribution": "Ver distribución…",
   "bhf.no_distribution_yet": "Aún no hay ninguna distribución ajustada que mostrar.",
   "tooltip.fit_sigma": "Con perfil Voigt, desmarca 'Fijo' para refinar σ en el ajuste.",
-  "tooltip.channel_sub": "1 = evaluar el modelo en el centro del canal (clásico). Valores mayores integran el modelo sobre la anchura del canal (cuadratura de Gauss-Legendre); útil cuando la anchura de canal no es mucho menor que Γ.",
+  "tooltip.channel_sub": "1 = evaluar el modelo en el centro del canal (clásico). Valores mayores integran el modelo sobre la anchura del canal (cuadratura de Gauss-Legendre), en el ajuste discreto y en el de distribuciones; útil cuando la anchura de canal no es mucho menor que Γ (con Γ fija, evaluar en el centro ensancha las distribuciones).",
   "yes": "sí",
   "no": "no",
   "plot.transmission_ylabel": "Transmisión normalizada",

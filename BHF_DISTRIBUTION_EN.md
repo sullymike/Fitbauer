@@ -286,3 +286,14 @@ print(payload["fitted_curve"])
   velocity calibration and the folding point. See the P(IS) appendix of the manual.
 - The thickness correction applies to the discrete model; distribution fits assume a
   thin absorber.
+
+## Channel integration
+
+With a continuous sweep, each channel counts while the velocity crosses its width: the
+measured spectrum is the model averaged over the channel. The **Channel integration** option
+in Advanced options (`channel_sub`, 1 = channel centre, the default) now also integrates the
+distribution and sharp-component kernels with Gauss-Legendre quadrature, as the discrete fit
+does; in the CLI, `--channel-sub N`. With Γ fixed or calibrated, evaluating at the centre
+broadens P: +0.08 T in σ with Γ = 0.30 mm/s and a 0.078 mm/s channel (±10 mm/s, 256
+points), +0.3 T with Γ = 0.20 and up to +0.5 T with narrow lines (channel/Γ ≈ 0.65). Spectra
+generated point by point (NORMOS-DIST, bench J) do not include that integration.

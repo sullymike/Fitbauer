@@ -381,7 +381,7 @@
   "button.show_distribution": "Show distribution…",
   "bhf.no_distribution_yet": "No fitted distribution to show yet.",
   "tooltip.fit_sigma": "With the Voigt profile, uncheck 'Fixed' to refine σ during the fit.",
-  "tooltip.channel_sub": "1 = evaluate the model at the channel center (classic). Higher values integrate the model over the channel width (Gauss-Legendre quadrature); useful when the channel width is not much smaller than Γ.",
+  "tooltip.channel_sub": "1 = evaluate the model at the channel centre (classic). Larger values integrate the model over the channel width (Gauss-Legendre quadrature), in both the discrete and the distribution fit; useful when the channel width is not much smaller than Γ (with Γ fixed, evaluating at the centre broadens distributions).",
   "yes": "yes",
   "no": "no",
   "plot.transmission_ylabel": "Normalized transmission",

@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+- **Distribuciones: la «Integración por canal» también integra el kernel.**
+  La opción de Opciones avanzadas (`channel_sub`) solo actuaba en el ajuste
+  discreto; la distribución evaluaba siempre en el centro del canal. Ahora
+  `channel_integration` (motor) envuelve los cuatro constructores de kernel
+  (`build_bhf_kernel`, `build_bhf_quad_distribution_kernel`,
+  `build_hyperfine_distribution_kernel`, `build_sharp_kernel`) con la misma
+  cuadratura de Gauss-Legendre que el discreto, sin promediar dos veces las
+  llamadas anidadas; la GUI la aplica al ajuste y a la L-curve, y la CLI
+  gana `--channel-sub` (anotado en el resumen). Por defecto sigue en 1 (sin
+  cambios). Medido: con Γ fija, evaluar en el centro ensancha σ de P en
+  +0,08 T (Γ = 0,30, canal 0,078 mm/s) y hasta +0,5 T (canal/Γ ≈ 0,65). Nota:
+  el análisis externo decía que el discreto promedia con 8 submuestras por
+  defecto; no es así (por defecto 1). Tests en `tests/test_distribution_outer.py`,
+  `tests/test_cli_extended.py` y `tests/test_qt_app.py`.
+
 - **Distribuciones: α por defecto y elección automática recalibrados con el
   banco J de NORMOS-DIST.** El comentario de `ALPHA_REF_SCALE` decía que el
   codo de la curva L caía en log α ≈ 0; midiendo W1 frente a la P verdadera

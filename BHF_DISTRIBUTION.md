@@ -309,3 +309,13 @@ la CLI es `--d23` (con `--d13`) y `--free d23`. Una razón equivocada es la caus
 P(BHF) deformadas en espectros con textura: el ajuste compensa ensanchando P o apilándola
 en los bordes.
 
+## Integración por canal
+
+Con barrido continuo cada canal cuenta mientras la velocidad recorre su anchura: el espectro
+medido es el modelo promediado sobre el canal. La opción **Integración por canal** de
+Opciones avanzadas (`channel_sub`, 1 = centro del canal, por defecto) integra con
+Gauss-Legendre también el kernel de la distribución y el de los nítidos, como el ajuste
+discreto; en la CLI, `--channel-sub N`. Con Γ fija o calibrada, evaluar en el centro
+ensancha P: +0,08 T de σ con Γ = 0,30 mm/s y canal de 0,078 mm/s (±10 mm/s, 256 puntos),
++0,3 T con Γ = 0,20 y hasta +0,5 T con líneas estrechas (canal/Γ ≈ 0,65). Los espectros
+generados punto a punto (NORMOS-DIST, banco J) no llevan esa integración.
