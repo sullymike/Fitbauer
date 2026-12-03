@@ -32,7 +32,7 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
     ("menu.tools", ["fit.batch_fit", "fit.global_neel_fit", "-",
                     "fit.ollama_start"]),
     ("menu.view", ["view.guided_mode", "-", "view.show_residual", "view.show_legend", "view.show_component_fill",
-                   "view.compact_params", "view.delta_vs_alpha", "-", "@theme", "@plot_style", "@color_theme",
+                   "view.compact_params", "view.delta_vs_alpha", "view.depth_as_area", "-", "@theme", "@plot_style", "@color_theme",
                    "@language", "-", "view.configure_layout"]),
 ]
 
@@ -99,6 +99,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("view.show_component_fill", "menu.view", "options.show_component_fill", ""),
     ("view.compact_params", "menu.view", "options.compact_params", ""),
     ("view.delta_vs_alpha", "menu.view", "delta_ref.option", ""),
+    ("view.depth_as_area", "menu.view", "depth_area.option", ""),
     ("view.configure_layout", "menu.view", "view.configure_layout", ""),
     # ── Ayuda ──
     ("help.open", "menu.help", "help.open", "F1"),
@@ -634,6 +635,13 @@ class MenuBuilderMixin:
         self.act_delta_vs_alpha.setToolTip(tr("delta_ref.option_tip"))
         self.act_delta_vs_alpha.toggled.connect(self._on_delta_vs_alpha_toggled)
         self._reg("view.delta_vs_alpha", self.act_delta_vs_alpha)
+        # Profundidad de los paneles vista como área absoluta (solo se ve
+        # distinto: el ajuste sigue con la profundidad).
+        self.act_depth_as_area = QtGui.QAction(tr("depth_area.option"), self, checkable=True)
+        self.act_depth_as_area.setChecked(getattr(self, "depth_as_area", False))
+        self.act_depth_as_area.setToolTip(tr("depth_area.option_tip"))
+        self.act_depth_as_area.toggled.connect(self._on_depth_as_area_toggled)
+        self._reg("view.depth_as_area", self.act_depth_as_area)
         view_menu.addSeparator()
         # Tema UI (QStyle de Qt). Por defecto Fusion.
         theme_menu = view_menu.addMenu(tr("options.theme"))

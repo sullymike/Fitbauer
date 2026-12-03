@@ -122,6 +122,48 @@ def component_area_percentages(
     defecto), el perfil que hubiera quedado en el estado global y el área
     recortada al rango medido.
     """
+    active, area_arr = _component_areas(
+        components, velocity, values, constraints=constraints,
+        line_profile_kind=line_profile_kind, voigt_sigma=voigt_sigma)
+    total = float(np.sum(area_arr))
+    pct = 100.0 * area_arr / total if total > 0 else np.zeros_like(area_arr)
+    return active, area_arr, pct
+
+
+def component_area_per_depth(
+    components: list[Any],
+    velocity: np.ndarray | None = None,
+    values: Mapping[str, float] | None = None,
+    *,
+    constraints: list[dict] | None = None,
+    line_profile_kind: str | None = None,
+    voigt_sigma: float = 0.05,
+) -> dict[int, float]:
+    """Área (mm/s, sobre la base normalizada) por unidad de profundidad.
+
+    La absorción de todas las formas es proporcional a ``depth``, así que el
+    área absoluta de una componente es ``depth · área_por_profundidad``, con
+    el factor calculado igual que :func:`component_area_percentages` (resto de
+    parámetros, ligaduras, perfil y asimetría) pero con profundidad 1. Sirve
+    para VER la profundidad como área sin cambiar lo que se ajusta.
+    """
+    active, areas = _component_areas(
+        components, velocity, values, constraints=constraints,
+        line_profile_kind=line_profile_kind, voigt_sigma=voigt_sigma,
+        unit_depth=True)
+    return {int(i): float(a) for i, a in zip(active, areas)}
+
+
+def _component_areas(
+    components: list[Any],
+    velocity: np.ndarray | None,
+    values: Mapping[str, float] | None,
+    *,
+    constraints: list[dict] | None,
+    line_profile_kind: str | None,
+    voigt_sigma: float,
+    unit_depth: bool = False,
+) -> tuple[list[int], np.ndarray]:
     from core.fit_engine import Component, _build_components_list, resolve_values
     from core.physics import line_asymmetry
 
@@ -140,6 +182,8 @@ def component_area_percentages(
     if values is not None:
         vals.update({k: float(v) for k, v in values.items() if isinstance(v, (int, float))})
     vals = resolve_values(vals, comps, constraints or [])
+    if unit_depth:
+        vals.update({f"s{c.idx}_depth": 1.0 for c in comps})
     grid = area_integration_grid(velocity)
     ctx = (line_profile(line_profile_kind, voigt_sigma)
            if line_profile_kind is not None else nullcontext())
@@ -150,11 +194,7 @@ def component_area_percentages(
             extras = entry[2] if len(entry) > 2 else None
             absorption = component_absorption(grid, kind, params, extras=extras)
             areas.append(max(0.0, float(np.trapezoid(np.maximum(absorption, 0.0), grid))))
-    active = [c.idx for c in comps]
-    area_arr = np.array(areas, dtype=float)
-    total = float(np.sum(area_arr))
-    pct = 100.0 * area_arr / total if total > 0 else np.zeros_like(area_arr)
-    return active, area_arr, pct
+    return [c.idx for c in comps], np.array(areas, dtype=float)
 
 
 def reconstruct_discrete_model(

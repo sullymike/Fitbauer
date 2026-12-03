@@ -16,6 +16,7 @@ from core.spectrum_loading import (
 from core.fit_engine import FitState, resolve_values
 from core.result_views import discrete_result_view
 from core.reconstruction import (
+    component_area_per_depth as core_component_area_per_depth,
     component_area_percentages as core_component_area_percentages,
     component_absorption_area,
     component_params_array,
@@ -832,14 +833,20 @@ class ModelWorkflowMixin:
         )
 
     def component_percentage_errors(self) -> dict[int, float]:
+        return self.component_area_errors()[0]
+
+    def component_area_errors(self) -> tuple[dict[int, float], dict[int, float]]:
+        """Errores del área relativa (%) y de la absoluta (mm/s) de cada
+        componente, propagados con la covarianza del último ajuste."""
         result = self.runtime_results.fit_result
         if result is None or result.cov is None or not result.free_keys:
-            return {}
+            return {}, {}
         base_values = dict(result.values)
         active, _areas, _pct0 = self.component_area_percentages(base_values)
         if not active:
-            return {}
+            return {}, {}
         jac = np.zeros((len(active), len(result.free_keys)), dtype=float)
+        jac_a = np.zeros_like(jac)
         for j, key in enumerate(result.free_keys):
             if key not in base_values:
                 continue
@@ -848,15 +855,59 @@ class ModelWorkflowMixin:
             vals_p = base_values.copy(); vals_m = base_values.copy()
             vals_p[key] = x + step
             vals_m[key] = x - step
-            _a, _ar, pct_p = self.component_area_percentages(vals_p)
-            _a, _ar, pct_m = self.component_area_percentages(vals_m)
+            _a, area_p, pct_p = self.component_area_percentages(vals_p)
+            _a, area_m, pct_m = self.component_area_percentages(vals_m)
             jac[:, j] = (pct_p - pct_m) / (2.0 * step)
+            jac_a[:, j] = (area_p - area_m) / (2.0 * step)
         try:
-            cov_pct = jac @ result.cov @ jac.T
+            errs = np.sqrt(np.maximum(np.diag(jac @ result.cov @ jac.T), 0.0))
+            errs_a = np.sqrt(np.maximum(np.diag(jac_a @ result.cov @ jac_a.T), 0.0))
         except Exception:
-            return {}
-        errs = np.sqrt(np.maximum(np.diag(cov_pct), 0.0))
-        return {idx: float(err) for idx, err in zip(active, errs)}
+            return {}, {}
+        return ({idx: float(e) for idx, e in zip(active, errs)},
+                {idx: float(e) for idx, e in zip(active, errs_a)})
+
+    def _refresh_component_areas(self, pct_active=(), percentages=(),
+                                 pct_errors: dict | None = None) -> None:
+        """Área relativa en la cabecera de cada componente (con dos o más
+        activas) y, si se pide, la profundidad vista como área absoluta."""
+        panels = getattr(self, "components_panels", None)
+        if not panels:
+            return
+        pct = dict(zip(pct_active, percentages)) if len(pct_active) > 1 else {}
+        pct_errors = pct_errors or {}
+        for cp in panels:
+            cp.set_area_share(pct.get(cp.idx), pct_errors.get(cp.idx))
+        factors: dict[int, float] = {}
+        if getattr(self, "depth_as_area", False):
+            calib_state = self.calib.to_view_state()
+            try:
+                factors = core_component_area_per_depth(
+                    self._active_component_states(), self.file.velocity,
+                    constraints=self.enabled_constraints(),
+                    line_profile_kind=calib_state.line_profile,
+                    voigt_sigma=calib_state.voigt_sigma)
+            except Exception:
+                factors = {}
+            # Las inactivas también se ven como área (con sus parámetros).
+            missing = [cp for cp in panels if cp.idx not in factors]
+            if missing:
+                try:
+                    factors.update(core_component_area_per_depth(
+                        [cp.to_view_state() for cp in missing], self.file.velocity,
+                        line_profile_kind=calib_state.line_profile,
+                        voigt_sigma=calib_state.voigt_sigma))
+                except Exception:
+                    pass
+        for cp in panels:
+            cp.set_depth_as_area(factors.get(cp.idx) if factors else None)
+
+    def _on_depth_as_area_toggled(self, checked: bool) -> None:
+        self.depth_as_area = bool(checked)
+        self._update_info_panel()
+        if not hasattr(self, "info_panel"):
+            self._refresh_component_areas()
+        self._save_settings()
 
     def calibration_iso_ref(self) -> float | None:
         """δ del α-Fe de la calibración, en la escala de velocidad del patrón
@@ -1000,11 +1051,13 @@ class ModelWorkflowMixin:
             return
         if self.file.counts is None or self.file.folded is None:
             self.info_panel.set_lines([])
+            self._refresh_component_areas()
             return
         active = [comp_state.idx for comp_state in self._active_component_states()]
         fixed = self._fixed_param_keys()
         pct_active, areas, percentages = self.component_area_percentages()
-        pct_errors = self.component_percentage_errors()
+        pct_errors, area_errors = self.component_area_errors()
+        self._refresh_component_areas(pct_active, percentages, pct_errors)
         calib_state = self.calib.to_view_state()
         center = float(calib_state.center)
         _res = self.runtime_results.fit_result
@@ -1073,15 +1126,17 @@ class ModelWorkflowMixin:
         corr = result.correlations if result is not None else {}
         # Las correlaciones van como tabla de colores al final (set_lines).
         lines.append("")
-        if len(pct_active) > 1:
+        if pct_active:
             lines.append(tr("info.area_percent_header"))
             for idx, area, pct in zip(pct_active, areas, percentages):
                 err = pct_errors.get(idx)
                 err_txt = f" ± {err:.3g}%" if err is not None else ""
+                a_err = area_errors.get(idx)
+                area_txt = f"{area:.6g}" + (f" ± {a_err:.3g}" if a_err is not None else "")
                 comp_state = self.components_panels[idx - 1].to_view_state()
                 kind_disp = tr(f"kind.{comp_state.kind}", default=comp_state.kind)
                 lines.append(tr("info.component_percent_line", idx=idx, kind=kind_disp,
-                               pct=pct, err_txt=err_txt, area=area))
+                               pct=pct, err_txt=err_txt, area=area_txt))
             lines.append("")
         avisos_cotas = self._bound_warnings(result)
         if avisos_cotas:

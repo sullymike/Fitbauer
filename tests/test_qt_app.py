@@ -4812,3 +4812,57 @@ def test_serie_informe_pdf(make_window, app, tmp_path):
     assert sw.btn_pdf.isEnabled()
     w.mark_saved()
     sw.mark_saved()
+
+
+def test_area_relativa_y_profundidad_vista_como_area(win):
+    """Cada componente enseña su área relativa (y su error tras ajustar) y,
+    con Vista › intensidad como área, la profundidad se ve y se escribe como
+    área absoluta (mm/s) sin cambiar lo que se ajusta."""
+    from pathlib import Path
+    from gui.fit_limits_dialog import ParamLimitsDialog
+    from mossbauer_i18n import tr
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    win._open_spectrum(root / "Fe3O4.adt")
+    win.load_session_file(root / "Fe3O4_session.json")
+    activos = [cp for cp in win.components_panels if cp.enabled.isChecked()]
+    assert len(activos) >= 2
+    _act, areas, pct = win.component_area_percentages()
+    for cp, p in zip(activos, pct):
+        assert cp.area_label.isVisible() or not win.isVisible()
+        assert not cp.area_label.isHidden()
+        assert f"{p:.1f}" in cp.area_label.text()
+    assert all(cp.area_label.isHidden() for cp in win.components_panels
+               if not cp.enabled.isChecked())
+
+    cp = activos[0]
+    ctl = cp.params["depth"]
+    depth = ctl.value()
+    win.act_depth_as_area.setChecked(True)
+    assert ctl.label.text().rstrip(" ↔") == tr("depth_area.short")
+    assert ctl.spin.value() == pytest.approx(areas[0], rel=1e-3, abs=1e-4)
+    assert ctl.value() == depth                       # exacto, sin redondeo
+    assert win._component_states()[0].value("depth") == depth
+    factor = ctl.display_scale
+    # Lo que se escribe es área: se guarda la profundidad que la da.
+    ctl.spin.setValue(2.0 * ctl.spin.value())
+    assert ctl.value() == pytest.approx(2.0 * depth, rel=1e-3)
+    # Cambiar Γ cambia el área mostrada, no la profundidad.
+    d_now = ctl.value()
+    g = cp.params["gamma1"]
+    g.spin.setValue(1.5 * g.value())
+    assert ctl.value() == pytest.approx(d_now, rel=1e-6)
+    assert ctl.display_scale > factor * 1.3
+    # Las cotas se ven en área y se guardan en profundidad.
+    dlg = ParamLimitsDialog(cp, ctl, "A", "depth")
+    dlg.ed_lo.setText("0.01")
+    dlg.ed_hi.setText("")
+    dlg._accept()
+    assert ctl.fit_limits()[0] == pytest.approx(0.01 / ctl.display_scale)
+    ctl.apply_fit_limits(None, None)
+    win.act_depth_as_area.setChecked(False)
+    assert ctl.label.text() == tr("slider.s_depth")
+    assert ctl.spin.value() == pytest.approx(ctl.value(), abs=1e-4)
+    # Tras ajustar, el área relativa lleva su error.
+    win.on_fit()
+    assert "±" in activos[0].area_label.text()
+    win.mark_saved()

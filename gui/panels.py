@@ -504,6 +504,11 @@ class ComponentPanel(QtWidgets.QWidget):
         self.more_btn.clicked.connect(self._toggle_more)
         row.addWidget(self.more_btn)
         row.addStretch(1)
+        # Área relativa de la componente (con su error tras un ajuste).
+        self.area_label = QtWidgets.QLabel()
+        self.area_label.setToolTip(tr("component.area_share_tip"))
+        self.area_label.hide()
+        row.addWidget(self.area_label)
         # Candado: fija o libera de una vez los parámetros de la componente
         # (gui/fix_lock.py); se crea abajo, cuando ya existen los controles.
         self._lock_slot = row.count()
@@ -716,6 +721,30 @@ class ComponentPanel(QtWidgets.QWidget):
         ctl.reference_note = tr("delta_ref.long_alpha" if state == "alpha"
                                 else "delta_ref.long_source")
         ctl.set_extra_tip(tip)
+
+    def set_area_share(self, pct: float | None, err: float | None = None) -> None:
+        """Área relativa (%) en la cabecera; ``None`` la oculta."""
+        if pct is None:
+            self.area_label.hide()
+            return
+        err_txt = f" ± {err:.2g}" if err is not None and err > 0 else ""
+        self.area_label.setText(tr("component.area_share", pct=f"{pct:.1f}", err=err_txt))
+        self.area_label.show()
+
+    def set_depth_as_area(self, area_per_depth: float | None) -> None:
+        """Muestra la profundidad como área absoluta (mm/s) si se da el área por
+        unidad de profundidad; con ``None``, como profundidad. Solo cambia lo
+        que se ve: fijo, cotas y ligaduras siguen sobre la profundidad."""
+        ctl = self.params.get("depth")
+        if ctl is None:
+            return
+        on = area_per_depth is not None and area_per_depth > 0
+        ctl.set_display_scale(area_per_depth if on else 1.0)
+        ctl.source_label = tr("slider.s_depth")
+        ctl.set_label(tr("depth_area.short") if on else tr("slider.s_depth"))
+        ctl.reference_note = (tr("depth_area.reference", factor=f"{area_per_depth:.5g}")
+                              if on else None)
+        ctl.set_extra_tip(ctl.reference_note or "")
 
     def after_bulk_fix(self) -> None:
         """Tras fijar/liberar en bloque con las señales de cada parámetro

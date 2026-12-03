@@ -115,6 +115,7 @@ class MossbauerQtWindow(WindowMixins, QtWidgets.QMainWindow):
         self.channel_sub = 1               # integración del modelo por canal (1 = centro)
         self.wide_delta = False            # líneas sueltas: δ ampliado a ±(vmax+2)
         self.delta_vs_alpha = False        # δ de los paneles respecto al α-Fe
+        self.depth_as_area = False         # profundidad de los paneles vista como área
         self.auto_global = True            # escalado DE automático si χ²red alto
         self._simulate_enabled = False      # igual que Tk: al cargar solo se dibujan datos
         self._dirty = False                 # trabajo sin guardar (aviso al cerrar)

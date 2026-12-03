@@ -1,6 +1,8 @@
 """Controles reutilizables de la GUI Qt."""
 from __future__ import annotations
 
+import math
+
 from PySide6 import QtCore, QtWidgets
 
 from mossbauer_i18n import tr
@@ -69,6 +71,10 @@ class ParamControl(QtWidgets.QWidget):
         #: Lo que se resta al valor para mostrarlo (δ respecto al α-Fe); el
         #: valor interno, el rango y las cotas siguen en su referencia propia.
         self._offset = 0.0
+        #: Factor por el que se multiplica al mostrarlo (profundidad vista
+        #: como área): mostrado = (valor − offset)·escala.
+        self._scale = 1.0
+        self._step = float(step)
         #: Valor interno exacto, para no perder decimales al desplazarlo.
         self._raw: float | None = None
         self._extra_tip = ""
@@ -143,16 +149,41 @@ class ParamControl(QtWidgets.QWidget):
 
     def value(self) -> float:
         shown = float(self.spin.value())
-        if not self._offset:
+        if not self._offset and self._scale == 1.0:
             return shown
         tol = 0.5 * 10.0 ** -self.spin.decimals() + 1e-12
-        if self._raw is not None and abs(self._raw - self._offset - shown) <= tol:
+        if self._raw is not None and abs(self.to_display(self._raw) - shown) <= tol:
             return self._raw
-        return shown + self._offset
+        return self.from_display(shown)
 
     @property
     def display_offset(self) -> float:
         return self._offset
+
+    @property
+    def display_scale(self) -> float:
+        return self._scale
+
+    def to_display(self, value: float) -> float:
+        """Valor interno → lo que se ve (y se escribe) en el control."""
+        return (float(value) - self._offset) * self._scale
+
+    def from_display(self, shown: float) -> float:
+        """Lo que se ve en el control → valor interno."""
+        return float(shown) / self._scale + self._offset
+
+    def set_display_scale(self, scale: float) -> None:
+        """Muestra ``(valor − offset)·escala`` sin cambiar el valor interno, el
+        rango ni las cotas, y sin emitir señal. Escala ≤ 0 o no finita = 1."""
+        scale = float(scale) if scale and math.isfinite(scale) and scale > 0 else 1.0
+        if scale == self._scale:
+            return
+        v = self.value()
+        self._scale = scale
+        self.spin.setSingleStep(self._step * scale)
+        self.set_range(self._lo, self._hi)
+        self.set_value(v)
+        self._update_limits_marker()
 
     def set_display_offset(self, offset: float) -> None:
         """Muestra ``valor − offset`` sin cambiar el valor interno, el rango
@@ -176,7 +207,7 @@ class ParamControl(QtWidgets.QWidget):
         self._syncing = True
         self.spin.blockSignals(True)
         self.slider.blockSignals(True)
-        self.spin.setValue(v - self._offset)
+        self.spin.setValue(self.to_display(v))
         self._raw = max(self._lo, min(self._hi, v))
         self.slider.setValue(self._value_to_slider(self.value()))
         self.slider.blockSignals(False)
@@ -190,10 +221,11 @@ class ParamControl(QtWidgets.QWidget):
         self._syncing = True
         self.spin.blockSignals(True)
         self.slider.blockSignals(True)
-        self.spin.setRange(self._lo - self._offset, self._hi - self._offset)
+        self.spin.setRange(self.to_display(self._lo), self.to_display(self._hi))
         if step is not None:
-            self.spin.setSingleStep(float(step))
-        self.spin.setValue(value - self._offset)
+            self._step = float(step)
+            self.spin.setSingleStep(self._step * self._scale)
+        self.spin.setValue(self.to_display(value))
         self._raw = value
         self.slider.setValue(self._value_to_slider(self.value()))
         self.slider.blockSignals(False)
@@ -212,7 +244,8 @@ class ParamControl(QtWidgets.QWidget):
         self.spin.setDecimals(int(spec.decimals))
         self.spin.blockSignals(False)
         self._spec_range = (float(spec.lo), float(spec.hi))
-        self.spin.setSingleStep(float(spec.step))
+        self._step = float(spec.step)
+        self.spin.setSingleStep(self._step * self._scale)
         self._apply_display_range()
         self.set_value(value)
 
@@ -270,9 +303,9 @@ class ParamControl(QtWidgets.QWidget):
             tip = f"{tip}\n\n{self._extra_tip}" if tip else self._extra_tip
         if self.has_fit_limits():
             lo, hi = self._fit_limits
-            off = self._offset
-            txt = tr("tooltip.fit_limits_set", lo="−∞" if lo is None else f"{lo - off:.6g}",
-                     hi="+∞" if hi is None else f"{hi - off:.6g}",
+            txt = tr("tooltip.fit_limits_set",
+                     lo="−∞" if lo is None else f"{self.to_display(lo):.6g}",
+                     hi="+∞" if hi is None else f"{self.to_display(hi):.6g}",
                      default="Cotas del ajuste: {lo} … {hi}")
             tip = f"{tip}\n\n{txt}" if tip else txt
         self.label.setToolTip(tip)
@@ -306,7 +339,7 @@ class ParamControl(QtWidgets.QWidget):
     def _on_spin_changed(self, shown: float) -> None:
         if self._syncing:
             return
-        value = float(shown) + self._offset
+        value = self.from_display(shown)
         self._raw = value
         self._syncing = True
         self.slider.blockSignals(True)
@@ -321,8 +354,8 @@ class ParamControl(QtWidgets.QWidget):
         value = self._slider_to_value(pos)
         self._syncing = True
         self.spin.blockSignals(True)
-        self.spin.setValue(value - self._offset)
-        value = float(self.spin.value()) + self._offset
+        self.spin.setValue(self.to_display(value))
+        value = self.from_display(self.spin.value())
         self._raw = value
         self.spin.blockSignals(False)
         self._syncing = False

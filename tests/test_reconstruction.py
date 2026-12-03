@@ -246,3 +246,31 @@ def test_area_de_la_distribucion_cuadra_con_la_curva():
     w = np.exp(-0.5 * ((centers - 30) / 3) ** 2) * 0.002
     full = md.distribution_absorption_area(w, 0.2)
     assert np.trapezoid(K @ w, v) / full == pytest.approx(0.99, abs=0.01)
+
+
+@pytest.mark.parametrize("kind", ["Sextete", "Doblete", "Singlete", "Relajacion",
+                                  "BlumeTjon", "NeelSize"])
+def test_area_por_profundidad_es_el_factor_del_area(kind):
+    """Todas las formas son lineales en la profundidad: área = depth × factor,
+    y el factor no depende de la profundidad (vale también con depth = 0)."""
+    from core.reconstruction import component_area_per_depth
+
+    class Snap:
+        def __init__(self, depth):
+            self.idx, self.kind = 1, kind
+            self.values = dict(zip(("delta", "quad", "bhf", "gamma1", "gamma2", "gamma3",
+                                    "depth", "int1", "int2", "int3"),
+                                   _params(quad=0.4, depth=depth)))
+
+        def value(self, name, default=0.0):
+            return self.values.get(name, default)
+
+        def prefixed_values(self):
+            return {f"s1_{k}": v for k, v in self.values.items()}
+
+    v = np.linspace(-10, 10, 256)
+    factor = component_area_per_depth([Snap(0.07)], v)[1]
+    assert factor > 0
+    _a, areas, _p = component_area_percentages([Snap(0.07)], v)
+    assert areas[0] == pytest.approx(0.07 * factor, rel=1e-9)
+    assert component_area_per_depth([Snap(0.0)], v)[1] == pytest.approx(factor, rel=1e-12)

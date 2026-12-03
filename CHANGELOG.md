@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+- **Área relativa en cada componente y profundidad vista como área.** La
+  cabecera de cada componente activa enseña su área relativa (con su error tras
+  un ajuste); antes solo salía en el panel de información. Nueva opción
+  *Vista › Mostrar la intensidad de las componentes como área (mm/s)*: el
+  control de profundidad muestra y edita el área absoluta de absorción (sobre
+  la base normalizada; con integral de transmisión, la de τ). Como la
+  referencia de δ, solo cambia lo que se ve: se ajusta, se fija, se acota, se
+  liga y se guarda la profundidad, y el área = profundidad ×
+  `core.reconstruction.component_area_per_depth` (el área con profundidad 1,
+  calculada como el reparto de áreas). El diálogo de cotas usa la misma
+  conversión (`ParamControl.to_display`/`from_display`, que generaliza el
+  desplazamiento de δ a desplazamiento y escala). El panel de información da
+  también el error del área absoluta, y el reparto aparece con una sola
+  componente. Tests en `tests/test_reconstruction.py` y `tests/test_qt_app.py`.
+
 - **El CLI y `--serve` ajustan espectros con eje de velocidad propio.** Un
   fichero de velocidad–cuentas (o transmisión), como los `.fld` de Moessfit o
   un espectro ya doblado con drive seno, se rechazaba sin ventana («no contiene
