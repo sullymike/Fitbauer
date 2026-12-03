@@ -68,7 +68,10 @@ from mossbauer_distribution import (
     fit_czjzek_hyperfine_distribution,
     fit_hyperfine_distribution,
     fit_vbf_hyperfine_distribution,
+    area_shares,
+    distribution_absorption_area,
     global_parameter_covariance,
+    sharp_component_areas,
     refine_distribution_globals,
     second_difference_matrix,
 )
@@ -398,6 +401,26 @@ def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
         info["parameters"][key] = {"value": value, "error": err, "bounds": [lo, hi],
                                    "at_bound": at_bound}
     return res.result, res.values, info
+
+
+def area_split_summary(args, result, gamma, sharp_components) -> list[dict]:
+    """Reparto del área completa (capa fina, absorción normalizada × mm/s)
+    entre la distribución y cada nítido, como la GUI: P = Σ pesos × área de
+    una columna del kernel (con su razón de líneas); cada nítido, su peso ×
+    el área de su columna, sin recortar al rango medido."""
+    profile = "Lorentz" if args.shape == "gaussiana" else args.profile
+    int2_rel = int3_rel = 1.0
+    if args.shape == "histograma" and not args.dist_2d:
+        int3_rel = 3.0 / args.d13
+        int2_rel = 3.0 * args.d23 / (2.0 * args.d13)
+    rows = [("P", 0, distribution_absorption_area(
+        np.ravel(result.weights), gamma, profile, args.voigt_sigma, int2_rel, int3_rel))]
+    sw = [] if getattr(result, "sharp_weights", None) is None else list(result.sharp_weights)
+    for i, area in enumerate(sharp_component_areas(sharp_components[:len(sw)], sw,
+                                                   profile, args.voigt_sigma)):
+        rows.append((f"sharp {i + 1}", i + 1, area))
+    return [{"name": n, "index": i, "area_mm_s": a, "percent": pct}
+            for n, i, a, pct in area_shares(rows)]
 
 
 def save_dat(path: Path, header: str, data: np.ndarray) -> None:
@@ -734,6 +757,7 @@ def _run(args) -> None:
             "weighted": not args.unweighted,
             "refined_globals": getattr(args, "refined_globals", None),
             "d13": args.d13, "d23": args.d23,
+            "area_split": area_split_summary(args, result, gamma, sharp_components),
             "variable": args.variable,
             "delta": delta,
             "quad": quad,

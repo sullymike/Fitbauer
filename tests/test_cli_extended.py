@@ -294,6 +294,9 @@ def test_dist_cli_refinado_global_free(tmp_path):
     assert ref["dist_delta"]["error"] > 0 and not ref["dist_gamma"]["at_bound"]
     assert out["libre"]["delta"] == ref["dist_delta"]["value"]
     assert out["libre"]["rms"] < 0.5 * out["fijo"]["rms"]
+    # Área en mm/s (no la integral de los pesos): sin nítidos, todo es P.
+    (fila,) = out["libre"]["area_split"]
+    assert fila["name"] == "P" and fila["area_mm_s"] > 0 and fila["percent"] == 100.0
     # La razón 2-5/3-4 del kernel (histograma 1D).
     proc = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "d23"), "--free", "d23"],
                           capture_output=True, text=True, cwd=ROOT)

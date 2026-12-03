@@ -1,5 +1,6 @@
 """Refinado global de la distribución en el motor (``refine_distribution_globals``)."""
 import numpy as np
+import pytest
 
 from mossbauer_distribution import outer_values, outer_x0_bounds, refine_distribution_globals
 
@@ -88,3 +89,28 @@ def test_recupera_la_razon_d23_de_un_espectro_texturado():
     res = refine_distribution_globals(run_fit, [("dist_d23", "lin", 0.0, 4.0)], base)
     assert abs(res.values["d23"] - 3.2) < 0.1
     assert np.sum(res.result.residuals ** 2) < 0.8 * np.sum(fijo.residuals ** 2)
+
+
+def test_areas_en_mm_s_de_la_distribucion_y_los_nitidos():
+    """El área de una columna depende de la razón de líneas (D23 = 3.2 pesa
+    1.2 veces la de polvo), la de un nítido es la del sextete de capa fina
+    con su peso, y ``area_shares`` da los porcentajes."""
+    from core.physics import component_absorption
+    from core.reconstruction import area_integration_grid
+    from mossbauer_distribution import (area_shares, kernel_column_area,
+                                        sharp_component_areas)
+    a1 = kernel_column_area(0.3)
+    assert kernel_column_area(0.3, int2_rel=1.6) / a1 == pytest.approx(1.2, rel=1e-3)
+    # int1 = 3: el convenio de los nítidos de la GUI (pesos 3:2:1 = 12 por
+    # sextete, como component_absorption); la CLI usa int1 = 1 y su peso es
+    # el de esa columna. El área sale de la columna del ajuste en los dos.
+    comp = {"bhf": 33.0, "delta": 0.0, "quad": 0.0, "gamma": 0.14, "int1": 3.0}
+    (area,) = sharp_component_areas([comp], [0.006])
+    (area_cli,) = sharp_component_areas([{**comp, "int1": 1.0}], [0.018])
+    assert area_cli == pytest.approx(area, rel=1e-9)
+    grid = area_integration_grid()
+    ref = component_absorption(grid, "Sextete", np.array(
+        [0.0, 0.0, 33.0, 0.14, 1.0, 1.0, 0.006, 3.0, 2.0, 1.0]))
+    assert area == pytest.approx(float(np.trapezoid(ref, grid)), rel=1e-3)
+    rows = area_shares([("P", 0, 3.0), ("sharp 1", 1, 1.0)])
+    assert [r[3] for r in rows] == [75.0, 25.0]

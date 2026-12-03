@@ -236,7 +236,10 @@ los refina alrededor del ajuste de P con el mismo bucle que la GUI
 (`refine_distribution_globals` en `mossbauer_distribution.py`; `sharp` libera δ, ΔEQ, BHF y Γ
 de cada nítido; `d23`, la razón 2-5/3-4 del kernel, solo en el histograma 1D) y el valor
 dado es el de arranque. `*_summary.json` deja en
-`refined_globals` el valor, el error, las cotas y si quedó en una cota.
+`refined_globals` el valor, el error, las cotas y si quedó en una cota, y en `area_split` el
+reparto del área completa (capa fina, absorción normalizada × mm/s) entre P y cada nítido,
+calculado como en la GUI (`distribution_absorption_area`, `sharp_component_areas`). El
+antiguo `area_weights_trapz` (integral de los pesos sobre la malla) no es un área física.
 
 La CLI pondera con la σ Poisson de las cuentas dobladas, la misma que la GUI
 (`--unweighted` ajusta sin pesos, como hasta la v6.0.0); `*_summary.json` lo

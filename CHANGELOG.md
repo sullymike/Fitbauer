@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Distribuciones: reparto de áreas en mm/s en el motor y en la CLI; el
+  área de P respeta D23.** La CLI solo daba `area_weights_trapz`, la
+  integral de los pesos sobre la malla, que no es un área física. Ahora el
+  resumen trae `area_split`: el área completa (capa fina) de P y de cada
+  nítido, con su porcentaje, calculada como en la GUI. El motor gana
+  `sharp_component_areas` (área con la columna del propio ajuste) y
+  `area_shares`; `kernel_column_area`/`distribution_absorption_area` aceptan
+  la razón de líneas, porque D23 ≠ 2 cambia el área de cada columna (×1.2
+  con D23 = 3.2), y la GUI la pasa: sin esto, con D23 libre el reparto de
+  áreas con nítidos salía sesgado. Tests en `tests/test_distribution_outer.py`
+  y `tests/test_cli_extended.py`.
+
 - **Distribuciones: la razón de líneas D23 del kernel, ajustable.** En la
   GUI el kernel de la distribución usaba siempre 3:2:1 (D23 = 2, polvo
   isótropo) y no había control: el `int2` de los paneles solo llegaba a los

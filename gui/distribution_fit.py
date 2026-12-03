@@ -31,6 +31,7 @@ from mossbauer_distribution import (
     fit_vbf_2d_distribution,
     correlation_curve,
     global_parameter_covariance,
+    area_shares,
     outer_derivatives,
     refine_distribution_globals,
 )
@@ -1099,7 +1100,10 @@ class DistributionFitMixin:
         profile = "Lorentz" if shape == "Gaussiana" else calib_state.line_profile
         sigma = calib_state.voigt_sigma
         gamma = float(self.dist_panel.gamma.value())
-        rows = [(dist_name, 0, distribution_absorption_area(result.weights, gamma, profile, sigma))]
+        # La razón D23 cambia el área de cada columna del kernel.
+        int2_rel = 0.5 * float(self.dist_panel.d23.value()) if self.dist_panel.uses_d23() else 1.0
+        rows = [(dist_name, 0, distribution_absorption_area(result.weights, gamma, profile, sigma,
+                                                            int2_rel=int2_rel))]
         grid = area_integration_grid()
         with line_profile(profile, sigma):
             for idx, kind, params, extras in sharp_for_area:
@@ -1107,9 +1111,7 @@ class DistributionFitMixin:
                 label = tr("plot.sharp_label", kind=tr(f"kind.{kind}", default=kind))
                 rows.append((f"{label} {idx}", idx,
                              float(np.trapezoid(np.maximum(a, 0.0), grid))))
-        total = sum(r[2] for r in rows)
-        return tuple((lbl, idx, area, 100.0 * area / total if total > 0 else 0.0)
-                     for lbl, idx, area in rows)
+        return area_shares(rows)
 
     @staticmethod
     def _distribution_outer_derivatives(fit_at, x: np.ndarray, lo: np.ndarray,

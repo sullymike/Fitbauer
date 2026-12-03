@@ -537,7 +537,8 @@ def neel_size_relaxation_absorption(
 
 
 def kernel_column_area(gamma: float, profile: str = "Lorentz",
-                       voigt_sigma: float = 0.05) -> float:
+                       voigt_sigma: float = 0.05, int2_rel: float = 1.0,
+                       int3_rel: float = 1.0) -> float:
     """Área COMPLETA (capa fina) de una columna del kernel con peso 1.
 
     Cada columna es un sextete (o su colapso en doblete/singlete) con las
@@ -545,22 +546,49 @@ def kernel_column_area(gamma: float, profile: str = "Lorentz",
     dónde caen las líneas, así que una sola integral sirve para toda la malla
     (y para 1D, 2D, Czjzek o Le Caër, que reparten la misma área). Se integra
     en la rejilla amplia de :func:`core.reconstruction.area_integration_grid`,
-    sin recortar al rango medido.
+    sin recortar al rango medido. Sí depende de la razón de líneas
+    (``int2_rel``/``int3_rel``: D23 ≠ 2 cambia el peso total de la columna).
     """
     from core.reconstruction import area_integration_grid
     grid = area_integration_grid()
     with line_profile(profile, voigt_sigma):
         col = build_hyperfine_distribution_kernel(
-            grid, np.array([BHF_DEFAULT_T]), variable="bhf", gamma=float(gamma))[:, 0]
+            grid, np.array([BHF_DEFAULT_T]), variable="bhf", gamma=float(gamma),
+            int2_rel=float(int2_rel), int3_rel=float(int3_rel))[:, 0]
     return float(np.trapezoid(np.maximum(col, 0.0), grid))
 
 
 def distribution_absorption_area(weights: np.ndarray, gamma: float,
                                  profile: str = "Lorentz",
-                                 voigt_sigma: float = 0.05) -> float:
+                                 voigt_sigma: float = 0.05, int2_rel: float = 1.0,
+                                 int3_rel: float = 1.0) -> float:
     """Área completa de la parte distribuida: Σ pesos × área de una columna."""
     w = np.clip(np.asarray(weights, dtype=float), 0.0, None)
-    return float(w.sum()) * kernel_column_area(gamma, profile, voigt_sigma)
+    return float(w.sum()) * kernel_column_area(gamma, profile, voigt_sigma,
+                                               int2_rel, int3_rel)
+
+
+def sharp_component_areas(components, weights, profile: str = "Lorentz",
+                          voigt_sigma: float = 0.05) -> list[float]:
+    """Área completa (capa fina) de cada nítido: su peso ajustado × el área de
+    su columna, la misma que usa el ajuste (:func:`build_sharp_kernel`),
+    integrada sin recortar al rango medido."""
+    from core.reconstruction import area_integration_grid
+    if not components:
+        return []
+    grid = area_integration_grid()
+    with line_profile(profile, voigt_sigma):
+        K, _bhf = build_sharp_kernel(grid, list(components))
+    return [float(w) * float(np.trapezoid(np.maximum(K[:, i], 0.0), grid))
+            for i, w in enumerate(np.asarray(weights, dtype=float))]
+
+
+def area_shares(rows) -> tuple:
+    """``(nombre, índice, área)`` → ``(nombre, índice, área, %)``."""
+    rows = list(rows)
+    total = sum(float(r[2]) for r in rows)
+    return tuple((lbl, idx, float(area), 100.0 * float(area) / total if total > 0 else 0.0)
+                 for lbl, idx, area in rows)
 
 
 def parameter_grid(pmin: float = 0.0, pmax: float = 50.0, nbins: int = 50) -> np.ndarray:
