@@ -30,13 +30,20 @@ def test_save_get_list_delete(tmp_path):
     assert lib.get("alpha") is None and not lib.delete("alpha")
 
 
-def test_delete_keeps_other_files(tmp_path):
-    """La carpeta del equipo guardará calibraciones: no se borran con el perfil."""
+def test_delete_moves_whole_instrument_to_trash(tmp_path):
+    """Borrar un equipo se lleva su carpeta entera (calibraciones incluidas) a
+    la papelera, que no se lista como equipo."""
     lib = InstrumentLibrary(tmp_path)
     folder = lib.save(_profile("A")).parent
     (folder / "calib.adt").write_text("1\n")
-    lib.delete("A")
-    assert (folder / "calib.adt").exists() and lib.get("A") is None
+    dest = lib.delete("A")
+    assert not folder.exists() and lib.get("A") is None and lib.names() == []
+    assert dest.parent == lib.trash_folder == tmp_path / ".borrados"
+    assert (dest / "calib.adt").read_text() == "1\n"
+    # Otro borrado del mismo equipo no pisa el anterior.
+    lib.save(_profile("A"))
+    dest2 = lib.delete("A")
+    assert dest2 != dest and dest.exists() and dest2.exists()
 
 
 def test_slug_clash_refused(tmp_path):
@@ -182,13 +189,14 @@ def test_calibrations_stored_with_file_copy(tmp_path):
     copy = lib.calibration_file("A", recs[1])
     assert copy.read_text() == "1\n2\n" and copy.parent.parent == tmp_path / "lib" / "a"
     assert lib.calibration_for("A", dt.date(2025, 7, 1)).isomer_shift == -0.11
-    # Borrar el equipo conserva sus calibraciones.
-    lib.delete("A")
-    assert copy.exists()
-    lib.save(_profile("A"))
-    assert len(lib.calibrations("A")) == 2
     assert lib.remove_calibration("A", rec.id) and not copy.exists()
     assert not lib.remove_calibration("A", rec.id)
+    # Borrar el equipo se lleva sus calibraciones: uno nuevo con el mismo
+    # nombre empieza sin ninguna (antes heredaba las del borrado).
+    dest = lib.delete("A")
+    assert (dest / "calibrations.json").exists()
+    lib.save(_profile("A"))
+    assert lib.calibrations("A") == []
 
 
 def test_profile_date_order_roundtrip():

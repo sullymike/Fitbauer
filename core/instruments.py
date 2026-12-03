@@ -9,7 +9,8 @@ número: cada laboratorio da de alta los suyos.
 Cada equipo vive en su carpeta, ``<raíz>/<equipo>/``, con su perfil
 (``instrument.json``) y sus calibraciones (``calibrations.json`` y la copia de
 cada espectro de calibración en ``calibrations/``). La raíz se puede compartir
-(p. ej. una carpeta de red del grupo).
+(p. ej. una carpeta de red del grupo). Un equipo borrado va entero a
+``<raíz>/.borrados/`` (:meth:`InstrumentLibrary.delete`).
 
 **Elección de la calibración** (``calibration_rule`` del equipo):
 
@@ -244,6 +245,10 @@ def instrument_slug(name: str) -> str:
     return slug or "equipo"
 
 
+#: Subcarpeta de la raíz donde van los equipos borrados.
+TRASH_DIR = ".borrados"
+
+
 class InstrumentLibrary:
     """Equipos guardados bajo una carpeta raíz (uno por subcarpeta)."""
 
@@ -418,13 +423,29 @@ class InstrumentLibrary:
             "calibration_file_path": str(cal_file) if cal_file else None,
         }
 
-    def delete(self, name: str) -> bool:
-        """Borra el perfil; sus calibraciones y la carpeta se conservan si las hay."""
+    @property
+    def trash_folder(self) -> Path:
+        """Papelera de equipos borrados (no se lista como equipo)."""
+        return self.root / TRASH_DIR
+
+    def delete(self, name: str) -> Path | None:
+        """Borra el equipo ENTERO (perfil y calibraciones) moviendo su carpeta
+        a la papelera, ``<raíz>/.borrados/<carpeta>-<fecha y hora>``, por si
+        fue un error. Devuelve dónde quedó, o ``None`` si no existía.
+
+        Antes solo se borraba el perfil y las calibraciones se quedaban,
+        invisibles, en la carpeta: un equipo nuevo con el mismo nombre las
+        heredaba sin avisar.
+        """
         folder = self._folder(name)
-        path = folder / PROFILE_FILE
         if self.get(name) is None:
-            return False
-        path.unlink()
-        if folder.is_dir() and not any(folder.iterdir()):
-            shutil.rmtree(folder, ignore_errors=True)
-        return True
+            return None
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        dest = self.trash_folder / f"{folder.name}-{stamp}"
+        n = 2
+        while dest.exists():
+            dest = self.trash_folder / f"{folder.name}-{stamp}-{n}"
+            n += 1
+        self.trash_folder.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(folder), str(dest))
+        return dest

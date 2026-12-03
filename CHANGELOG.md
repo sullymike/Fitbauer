@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **Eliminar equipos desde el gestor, enteros y a la papelera.** El gestor de
+  equipos tiene «Eliminar equipo…» junto a «Nuevo equipo…» (antes solo se
+  podía desde *Archivo › Importar…*). Borrar un equipo se lleva ahora su
+  carpeta ENTERA, calibraciones incluidas, a `<raíz>/.borrados/<equipo>-<fecha>`
+  en lugar de borrar solo el perfil: las calibraciones se quedaban invisibles
+  y un equipo nuevo con el mismo nombre las heredaba sin avisar. La
+  confirmación dice cuántas calibraciones se van y dónde quedan; los dos
+  sitios usan la misma (`confirm_and_delete_instrument`). Las sesiones
+  guardadas conservan su calibración. Tests en `tests/test_instruments.py` y
+  `tests/test_qt_fold_modes.py`.
+
 - **Área relativa en cada componente y profundidad vista como área.** La
   cabecera de cada componente activa enseña su área relativa (con su error tras
   un ajuste); antes solo salía en el panel de información. Nueva opción

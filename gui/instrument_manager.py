@@ -25,6 +25,26 @@ _DATE_ORDERS = (("dmy", "instr.date_dmy", "día/mes/año"),
                 ("mdy", "instr.date_mdy", "mes/día/año"))
 
 
+def confirm_and_delete_instrument(parent, library: InstrumentLibrary, name: str) -> bool:
+    """Pide confirmación y borra el equipo entero (va a la papelera de la
+    biblioteca). Devuelve si se borró."""
+    n = len(library.calibrations(name))
+    ans = QtWidgets.QMessageBox.question(
+        parent, tr("import.delete_instrument", default="Eliminar equipo"),
+        tr("import.delete_confirm", name=name, n=n, trash=str(library.trash_folder),
+           default="¿Eliminar el equipo «{name}» y sus {n} calibraciones? "
+                   "Se guardan en {trash}, por si hiciera falta recuperarlas."))
+    if ans != QtWidgets.QMessageBox.StandardButton.Yes:
+        return False
+    try:
+        library.delete(name)
+    except OSError as exc:
+        QtWidgets.QMessageBox.critical(
+            parent, tr("import.delete_instrument", default="Eliminar equipo"), str(exc))
+        return False
+    return True
+
+
 def pattern_label(pattern: str) -> str:
     for value, key, default in _PATTERNS:
         if value == pattern:
@@ -164,6 +184,10 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         top.addWidget(self.instrument_combo, stretch=1)
         self.btn_new = QtWidgets.QPushButton(tr("instr.new", default="Nuevo equipo…"))
         top.addWidget(self.btn_new)
+        self.btn_delete = QtWidgets.QPushButton(
+            tr("instr.delete", default="Eliminar equipo…"))
+        self.btn_delete.setToolTip(tr("instr.delete_tip"))
+        top.addWidget(self.btn_delete)
         top.addWidget(QtWidgets.QLabel(tr("instr.date_order", default="Fechas en sus ficheros")))
         self.date_order_combo = QtWidgets.QComboBox()
         for value, key, default in _DATE_ORDERS:
@@ -243,6 +267,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
 
         btn_close.clicked.connect(self.accept)
         self.btn_new.clicked.connect(self._on_new)
+        self.btn_delete.clicked.connect(self._on_delete)
         self.btn_add_current.clicked.connect(self._on_add_current)
         self.btn_add_manual.clicked.connect(self._on_add_manual)
         self.btn_remove.clicked.connect(self._on_remove)
@@ -283,6 +308,11 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
                                                str(exc))
                 return
         self._reload(name)
+
+    def _on_delete(self) -> None:
+        name = self.instrument_name()
+        if name and confirm_and_delete_instrument(self, self.library, name):
+            self._reload(None)
 
     def _on_date_order(self) -> None:
         profile = self.library.get(self.instrument_name() or "")
@@ -361,6 +391,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
 
     def _refresh_buttons(self) -> None:
         has = self.instrument_name() is not None
+        self.btn_delete.setEnabled(has)
         self.btn_add_manual.setEnabled(has)
         self.btn_add_current.setEnabled(
             has and self.current_calibration is not None

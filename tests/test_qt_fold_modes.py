@@ -682,3 +682,35 @@ def test_sample_sessions_open_their_spectrum(make_window, monkeypatch):
         win = make_window()
         assert win.load_session_file(DATA / name)
         assert win.file.path.exists() and win.file.path.parent == DATA
+
+
+def test_manager_deletes_whole_instrument_to_trash(qapp, tmp_path, monkeypatch):
+    """«Eliminar equipo…» del gestor borra el equipo con sus calibraciones
+    (a la papelera) tras confirmar; con «No» no toca nada."""
+    from gui.instrument_manager import InstrumentManagerDialog
+    QMB = mq.QtWidgets.QMessageBox
+    lib = _lab(tmp_path)
+    n = len(lib.calibrations("Lab B"))
+    asked = []
+    answer = [QMB.StandardButton.No]
+
+    def _question(_parent, _title, text, *a, **k):
+        asked.append(text)
+        return answer[0]
+    monkeypatch.setattr(QMB, "question", staticmethod(_question))
+    dlg = InstrumentManagerDialog(None, lib, "Lab B")
+    assert dlg.btn_delete.isEnabled()
+    dlg.btn_delete.click()
+    assert lib.get("Lab B") is not None and len(lib.calibrations("Lab B")) == n
+    assert "Lab B" in asked[0] and str(n) in asked[0] and str(lib.trash_folder) in asked[0]
+    answer[0] = QMB.StandardButton.Yes
+    dlg.btn_delete.click()
+    assert lib.get("Lab B") is None
+    assert dlg.instrument_name() != "Lab B"
+    trashed = list(lib.trash_folder.iterdir())
+    assert len(trashed) == 1 and (trashed[0] / "calibrations.json").exists()
+    # Uno nuevo con el mismo nombre empieza sin calibraciones.
+    from core.instruments import InstrumentProfile
+    lib.save(InstrumentProfile(name="Lab B"))
+    assert lib.calibrations("Lab B") == []
+    dlg.deleteLater()

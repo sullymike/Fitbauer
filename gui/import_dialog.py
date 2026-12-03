@@ -399,13 +399,9 @@ class ImportDialog(QtWidgets.QDialog):
         name = self.instrument_name()
         if not name:
             return
-        ans = QtWidgets.QMessageBox.question(
-            self, tr("import.delete_instrument", default="Eliminar equipo"),
-            tr("import.delete_confirm", name=name,
-               default="¿Eliminar el equipo «{name}»? Sus ficheros no se tocan."))
-        if ans != QtWidgets.QMessageBox.StandardButton.Yes:
+        from gui.instrument_manager import confirm_and_delete_instrument
+        if not confirm_and_delete_instrument(self, self.library, name):
             return
-        self.library.delete(name)
         self._reload_instruments(None)
         self._apply_profile(None)
         self.refresh()
