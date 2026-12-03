@@ -158,7 +158,7 @@ Cada superposición tiene una casilla que la oculta; la elección se recuerda.
 
 ## Datos e informes
 
-- **Archivo → Exportar distribución…** (o **Guardar datos…** en el diálogo de P(x) o del
+- **Resultados → Exportar distribución** (o **Guardar datos…** en el diálogo de P(x) o del
   mapa 2D) guarda la distribución en texto tabulado: variable, P normalizada, σ de P,
   peso y, con pendientes κ, la curva δ(x)/ΔEQ(x) con su σ; en 2D, una fila por celda.
   La cabecera (`#`) resume forma, α, χ², ν, χ²ᵣ, AIC, BIC y los globales con su σ.

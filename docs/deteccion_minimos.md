@@ -1,7 +1,7 @@
 # Detección automática de mínimos en espectros Mössbauer
 
-Módulo: `gui/minima_analysis.py` · Clase: `MinimaAnalysisMixin`  
-Acción de GUI: **Ajuste → Inicializar desde mínimos**
+Módulo: `core/component_detection.py` (GUI: `gui/minima_analysis.py`)  
+Acción de GUI: **Modelo → Inicializar desde mínimos**
 
 ---
 
@@ -135,6 +135,31 @@ asigna componentes:
 
 Las profundidades iniciales se reescalan para que el modelo propuesto no exceda la
 absorción máxima de los datos.
+
+---
+
+## Paso 9 (v6): propuestas evaluadas y BIC
+
+Las reglas del paso 8 son rápidas pero no comprueban que el resultado explique
+el espectro. Desde la v6.0, **Modelo → Inicializar desde mínimos** las usa como
+una propuesta entre varias (`evaluate_detection` en `core/component_detection.py`):
+
+1. Con los mismos mínimos genera interpretaciones alternativas: la de las
+   reglas, dobletes que comparten una línea, quitar una componente débil, una
+   búsqueda hacia delante en haz (hasta 6 componentes, anchura 4)…
+2. Todas se puntúan antes con un ajuste lineal de profundidades (NNLS); las
+   mejores (`MAX_FITS` = 6) se ajustan en local.
+3. Gana la propuesta de **menor BIC**; un modelo con más componentes tiene que
+   bajar el BIC al menos 6. Para comparar, el doblete es simétrico y el sextete
+   tiene las tres anchuras iguales (si no, un doblete asimétrico y dos singletes
+   no se distinguen); al panel llegan libres, como siempre.
+4. Se mira el residuo de la ganadora y se añade una componente donde quede
+   estructura, solo si baja el BIC al menos 6 (`RESIDUAL_DBIC`, el mismo umbral
+   que **Modelo → Autoajustar el residuo**).
+
+Una ventana lista todas las propuestas con su χ² reducido y su ΔBIC, para que la
+decisión se vea. En 21 espectros de ejemplo con respuesta conocida acierta los
+tipos de componente en los 21 (solo las reglas: 17).
 
 ---
 

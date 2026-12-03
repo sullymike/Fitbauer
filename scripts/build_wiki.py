@@ -64,6 +64,7 @@ PAGES: list[Page] = [
     Page("Profile-likelihood", "Profile likelihood", "en", "docs/profile_likelihood.md", "Fitting"),
     Page("Batch-fitting", "Batch fitting", "en", "docs/batch_fit.md", "Fitting"),
     Page("Command-line-tools", "Command-line tools", "en", None, "Reference"),
+    Page("CLI-server", "CLI as a server", "en", "docs/cli_server.md", "Reference"),
     Page("NORMOS-interoperability", "NORMOS (.JOB)", "en", "docs/normos_job_en.md", "Reference"),
     Page("Session-format", "Session format", "en", "docs/session_format.md", "Reference"),
     Page("Sextet-model", "Sextet model (spec)", "en", "docs/sextet_model.md", "Reference"),
@@ -80,6 +81,7 @@ PAGES: list[Page] = [
     Page("ES-Verosimilitud-perfilada", "Verosimilitud perfilada", "es", "docs/perfil_verosimilitud.md", "Ajuste"),
     Page("ES-Ajuste-en-serie", "Ajuste en serie", "es", "docs/ajuste_batch.md", "Ajuste"),
     Page("ES-Linea-de-comandos", "Línea de comandos", "es", None, "Referencia"),
+    Page("ES-Servidor-CLI", "El CLI como servidor", "es", "docs/servidor_cli.md", "Referencia"),
     Page("ES-NORMOS-interoperabilidad", "NORMOS (.JOB)", "es", "docs/normos_job.md", "Referencia"),
     Page("ES-Formato-de-sesion", "Formato de sesión", "es", "docs/formato_sesion.md", "Referencia"),
     Page("ES-Modelo-de-sextete", "Modelo de sextete (spec)", "es", "docs/modelo_sextete.md", "Referencia"),
@@ -100,6 +102,10 @@ EXCLUDED = {
     # (/home/jorge/...) y la única sin par en inglés. Sigue en docs/ para quien
     # clone el repositorio, que es su público real.
     "docs/normos_dosbox_guide.md": "guía de trabajo interna con rutas locales",
+    # Cómo se construyen y publican los paquetes (CI, PyInstaller, contrato con
+    # el actualizador): para quien mantiene el programa. Lo que necesita quien
+    # instala está en INSTALL*.md.
+    "docs/ejecutables.md": "documentación interna de empaquetado",
 }
 
 BANNER = {
@@ -163,8 +169,14 @@ def page_cli(lang: str) -> str:
             "    --spectrum sample.adt --out sample.fit.json\n\n"
             "# Monte Carlo errors and asymmetric profile-likelihood intervals\n"
             "python mossbauer_fit_cli.py --template template.json --spectrum sample.adt \\\n"
-            "    --out sample.fit.json --bootstrap 200 --profile-likelihood\n"
+            "    --out sample.fit.json --bootstrap 200 --profile-likelihood\n\n"
+            "# A series: chained starts, metadata from the file name, one table\n"
+            "python mossbauer_fit_cli.py --template template.json --spectrum T*.adt \\\n"
+            "    --out series.batch.json --chain previous --meta-regex '(?P<v>[0-9]+)K' \\\n"
+            "    --table series.tsv\n"
             "```\n\n"
+            "Every result carries the fit diagnosis. For many fits driven by another program,\n"
+            "`--serve` keeps one process alive: see [CLI as a server](CLI-server).\n\n"
             "<details><summary>Full options</summary>\n\n```text\n{help1}\n```\n</details>\n\n"
             "## Distribution fitting — `fit_bhf_distribution_cli.py`\n\n"
             "Covers the same modes as the GUI: `P(BHF)`, `P(ΔEQ)` and `P(IS)`, histogram /\n"
@@ -182,8 +194,16 @@ def page_cli(lang: str) -> str:
             "# NORMOS-style binomial (5 % solute, 12 neighbours); 2D P(IS, ΔEQ)\n"
             "python fit_bhf_distribution_cli.py sample.adt --shape binomial \\\n"
             "    --binomial-conc 5 --binomial-start 33 --binomial-step -2.5\n"
-            "python fit_bhf_distribution_cli.py sample.adt --dist-2d --pair delta-quad\n"
+            "python fit_bhf_distribution_cli.py sample.adt --dist-2d --pair delta-quad\n\n"
+            "# Unfolded single sweep (or a velocity + counts CSV, read as is);\n"
+            "# refine δ, Γ and the D23 line ratio; sharp site with its Γ kept fixed\n"
+            "python fit_bhf_distribution_cli.py sweep.adt --fold single_sweep\n"
+            "python fit_bhf_distribution_cli.py sample.adt --shape gaussiana --free delta,gamma,d23\n"
+            "python fit_bhf_distribution_cli.py sample.adt --sharp-bhf 33 \\\n"
+            "    --free sharp_delta,sharp_bhf\n"
             "```\n\n"
+            "`--alpha auto` (the default) scans α and picks it with the same rule as the GUI's\n"
+            "L-curve; the summary says which rule decided.\n\n"
             "<details><summary>Full options</summary>\n\n```text\n{help2}\n```\n</details>\n\n"
             "See also: [Distribution fitting](Distribution-fitting) · [Batch fitting](Batch-fitting)\n"
         )
@@ -202,8 +222,14 @@ def page_cli(lang: str) -> str:
             "    --spectrum medida.adt --out medida.fit.json\n\n"
             "# Errores Monte Carlo e intervalos asimétricos por verosimilitud perfilada\n"
             "python mossbauer_fit_cli.py --template plantilla.json --spectrum medida.adt \\\n"
-            "    --out medida.fit.json --bootstrap 200 --profile-likelihood\n"
+            "    --out medida.fit.json --bootstrap 200 --profile-likelihood\n\n"
+            "# Una serie: arranques encadenados, metadatos del nombre, una tabla\n"
+            "python mossbauer_fit_cli.py --template plantilla.json --spectrum T*.adt \\\n"
+            "    --out serie.batch.json --chain previous --meta-regex '(?P<v>[0-9]+)K' \\\n"
+            "    --table serie.tsv\n"
             "```\n\n"
+            "Cada resultado lleva el diagnóstico del ajuste. Para muchos ajustes desde otro\n"
+            "programa, `--serve` mantiene un solo proceso: ver [El CLI como servidor](ES-Servidor-CLI).\n\n"
             "<details><summary>Todas las opciones</summary>\n\n```text\n{help1}\n```\n</details>\n\n"
             "## Ajuste de distribuciones — `fit_bhf_distribution_cli.py`\n\n"
             "Cubre los mismos modos que la GUI: `P(BHF)`, `P(ΔEQ)` y `P(IS)`, formas histograma /\n"
@@ -221,8 +247,16 @@ def page_cli(lang: str) -> str:
             "# Binomial al estilo NORMOS (5 % de soluto, 12 vecinos); 2D P(IS, ΔEQ)\n"
             "python fit_bhf_distribution_cli.py muestra.adt --shape binomial \\\n"
             "    --binomial-conc 5 --binomial-start 33 --binomial-step -2.5\n"
-            "python fit_bhf_distribution_cli.py muestra.adt --dist-2d --pair delta-quad\n"
+            "python fit_bhf_distribution_cli.py muestra.adt --dist-2d --pair delta-quad\n\n"
+            "# Un solo barrido sin doblar (o un CSV de velocidad y cuentas, tal cual);\n"
+            "# refinar δ, Γ y la razón D23; sitio nítido con su Γ fija\n"
+            "python fit_bhf_distribution_cli.py barrido.adt --fold single_sweep\n"
+            "python fit_bhf_distribution_cli.py muestra.adt --shape gaussiana --free delta,gamma,d23\n"
+            "python fit_bhf_distribution_cli.py muestra.adt --sharp-bhf 33 \\\n"
+            "    --free sharp_delta,sharp_bhf\n"
             "```\n\n"
+            "`--alpha auto` (por defecto) barre α y lo elige con la misma regla que la L-curve de\n"
+            "la GUI; el resumen dice qué regla decidió.\n\n"
             "<details><summary>Todas las opciones</summary>\n\n```text\n{help2}\n```\n</details>\n\n"
             "Ver también: [Distribuciones](ES-Distribuciones) · [Ajuste en serie](ES-Ajuste-en-serie)\n"
         )
@@ -254,16 +288,26 @@ the same or a lower χ² in all of them. See [NORMOS (.JOB)](NORMOS-interoperabi
 
 | I want to… | Go to |
 |---|---|
-| Install the program | [Installation](Installation) |
+| Install the program (Windows, Linux, macOS packages) | [Installation](Installation) |
+| Be walked through a first fit | [User flows › Guided fit](User-flows#1-guided-fit-first-time) |
 | See the typical workflow | [User flows](User-flows) |
+| Read a spectrum from any instrument, keep instruments and dated calibrations | [User flows › Open a spectrum](User-flows#2-open-a-spectrum) |
+| Know whether a fit can be trusted | [User flows › Is the fit reliable?](User-flows#5-is-the-fit-reliable) |
 | Understand folding and the folding point | [Folding](Folding) |
 | Check the velocity calibration | [Calibration (33 T)](Calibration-33T) |
 | Fit `P(BHF)`, `P(ΔEQ)`, `P(IS)` or 2D distributions | [Distribution fitting](Distribution-fitting) |
 | Get realistic error bars | [Profile likelihood](Profile-likelihood) |
 | Fit a whole temperature series | [Batch fitting](Batch-fitting) |
-| Open a NORMOS `.JOB` | [NORMOS (.JOB)](NORMOS-interoperability) |
+| Open a NORMOS `.JOB`, a WMOSS `.po` or a WinNormos `.pxp` | [NORMOS (.JOB)](NORMOS-interoperability) |
 | Run fits without a GUI | [Command-line tools](Command-line-tools) |
 | Understand the code layout | [Architecture](Architecture) |
+
+## What's new in v{APP_VERSION}
+
+Installers for Windows, Linux and macOS with automatic updates, a **guided mode**,
+**fit diagnostics** (✓ / ⚠ / ✗), starting models chosen by BIC, a redesigned
+**batch fitting** window (also for distributions) and menus organised by the steps of
+the work. Full list in the [release notes]({REPO_URL}/releases/tag/v{APP_VERSION}).
 
 ## Full manual
 
@@ -299,16 +343,26 @@ al mismo χ² o a uno menor en todos ellos. Ver [NORMOS (.JOB)](ES-NORMOS-intero
 
 | Quiero… | Ir a |
 |---|---|
-| Instalar el programa | [Instalación](ES-Instalacion) |
+| Instalar el programa (paquetes para Windows, Linux y macOS) | [Instalación](ES-Instalacion) |
+| Que me guíe en un primer ajuste | [Flujos de usuario › Ajuste guiado](ES-Flujos-de-usuario#1-ajuste-guiado-la-primera-vez) |
 | Ver el flujo de trabajo típico | [Flujos de usuario](ES-Flujos-de-usuario) |
+| Leer un espectro de cualquier equipo, guardar equipos y calibraciones por fecha | [Flujos de usuario › Abrir un espectro](ES-Flujos-de-usuario#2-abrir-un-espectro) |
+| Saber si un ajuste es fiable | [Flujos de usuario › ¿Es fiable?](ES-Flujos-de-usuario#5-es-fiable-el-ajuste) |
 | Entender el plegado y el folding point | [Plegado](ES-Plegado) |
 | Comprobar la calibración de velocidad | [Calibración (33 T)](ES-Calibracion-33T) |
 | Ajustar distribuciones `P(BHF)`, `P(ΔEQ)`, `P(IS)` o 2D | [Distribuciones](ES-Distribuciones) |
 | Obtener barras de error realistas | [Verosimilitud perfilada](ES-Verosimilitud-perfilada) |
 | Ajustar una serie de temperaturas | [Ajuste en serie](ES-Ajuste-en-serie) |
-| Abrir un `.JOB` de NORMOS | [NORMOS (.JOB)](ES-NORMOS-interoperabilidad) |
+| Abrir un `.JOB` de NORMOS, un `.po` de WMOSS o un `.pxp` de WinNormos | [NORMOS (.JOB)](ES-NORMOS-interoperabilidad) |
 | Ajustar sin interfaz gráfica | [Línea de comandos](ES-Linea-de-comandos) |
 | Entender la organización del código | [Arquitectura](ES-Arquitectura) |
+
+## Novedades de la v{APP_VERSION}
+
+Instaladores para Windows, Linux y macOS con actualización automática, **modo guiado**,
+**diagnóstico del ajuste** (✓ / ⚠ / ✗), modelos de partida elegidos por BIC, una ventana
+de **ajuste en serie** nueva (también para distribuciones) y menús ordenados por los pasos
+del trabajo. Lista completa en las [notas de la versión]({BLOB}/RELEASE_NOTES_v{APP_VERSION}_ES.md).
 
 ## Manual completo
 

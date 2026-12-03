@@ -1,6 +1,40 @@
+# Instalación
+
+Desde la v6.0.0 Fitbauer se instala como cualquier programa de escritorio, sin
+Python. Si prefieres ejecutarlo desde el código, sigue la segunda parte.
+
+*English: [INSTALL_EN.md](INSTALL_EN.md).*
+
+## Paquetes listos para usar (recomendado)
+
+Descarga el fichero de tu sistema de la lista **Assets** de la
+[última versión](https://github.com/sullymike/Fitbauer/releases/latest):
+
+| Sistema | Fichero | Qué es |
+|---|---|---|
+| **Windows** | `Fitbauer-<versión>-windows-x64-setup.exe` | Instalador: entrada en el menú Inicio y desinstalador, **sin permisos de administrador** |
+| | `Fitbauer-<versión>-windows-x64.exe` | Portable: un solo fichero, doble clic para abrirlo |
+| **Linux** | `Fitbauer-<versión>-linux-x86_64.AppImage` | Un solo fichero: `chmod +x` y ejecutarlo |
+| | `Fitbauer-<versión>-linux-amd64.deb` | Paquete Debian/Ubuntu: `sudo apt install ./Fitbauer-…deb` |
+| **macOS** | `Fitbauer-<versión>-macos-arm64.dmg` | Apple Silicon (M1 y posteriores) |
+| | `Fitbauer-<versión>-macos-x86_64.dmg` | Mac con Intel |
+| **Código** | `Fitbauer-<versión>.zip` | Código Python (ver más abajo) |
+
+Junto a cada paquete hay un `.sha256` para comprobarlo.
+
+- **Paquetes sin firmar.** Todavía no llevan firma de código: la primera vez,
+  Windows SmartScreen pide *Más información › Ejecutar de todas formas*, y macOS,
+  clic derecho › *Abrir*.
+- **Actualizar.** *Ayuda › Buscar actualizaciones…* reconoce cómo se instaló
+  Fitbauer, descarga el paquete que corresponde y reinicia el programa.
+- **Desde la v5.3.0 o anteriores:** instala una vez un paquete de la release;
+  después las actualizaciones son automáticas.
+
+---
+
 # Instalación desde código Python
 
-No hace falta descargar un `.exe`. Basta con tener Python instalado.
+Hace falta Python 3.11 o posterior.
 
 ## Linux
 
@@ -31,6 +65,17 @@ python install.py
 fitbauer.bat
 ```
 
+## Instalación manual (cualquier sistema)
+
+```bash
+git clone https://github.com/sullymike/Fitbauer.git
+cd Fitbauer
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python fitbauer.py
+```
+
 ## Qué hace `install.py`
 
 - Crea un entorno virtual local `.venv`.
@@ -54,9 +99,9 @@ python install.py --no-menu     # instala sin tocar los menús
 python install.py --uninstall   # elimina la entrada de menú
 ```
 
-## Actualizar
+## Actualizar (instalación desde código)
 
-Descarga una nueva release, descomprímela y ejecuta otra vez:
+*Ayuda › Buscar actualizaciones…* también funciona aquí. A mano: descarga una nueva release, descomprímela y ejecuta otra vez:
 
 ```bash
 python3 install.py

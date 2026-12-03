@@ -1,6 +1,6 @@
 # Spectrum comparison (visual overlay)
 
-Available since **v4.10.0** · Menu **File → Compare spectrum…**
+Available since **v4.10.0** · Menu **Data → Compare spectrum…**
 
 Modules: `gui/file_actions.py` (`on_open_comparison`, `on_clear_comparison`),
 `gui/canvas.py` (render), `gui/state.py`
@@ -25,12 +25,12 @@ temperature series at a glance, or contrast a spectrum with a reference.
 
 ## Usage flow
 
-1. First load a **main spectrum** (File → Load…). Without a main spectrum,
+1. First load a **main spectrum** (File → Open…). Without a main spectrum,
    "Compare spectrum…" shows a warning and does nothing.
-2. **File → Compare spectrum…** → select an ADT/WS5/CSV file.
+2. **Data → Compare spectrum…** → select an ADT/WS5/CSV file.
 3. The spectrum is normalized and overlaid (first line: orange).
 4. Repeat to add more (second: teal, etc.), up to 6.
-5. **File → Clear comparison** removes all (the action is enabled only when there is
+5. **Data → Clear comparison** removes all (the action is enabled only when there is
    at least one).
 
 ---

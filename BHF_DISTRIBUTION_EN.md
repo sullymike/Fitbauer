@@ -159,7 +159,7 @@ Each overlay has a check that hides it; the choice is remembered.
 
 ## Data and reports
 
-- **File → Export distribution…** (or **Save data…** in the P(x) or 2D map dialog) saves
+- **Results → Export distribution** (or **Save data…** in the P(x) or 2D map dialog) saves
   the distribution as tab-separated text: variable, normalised P, σ of P, weight and,
   with κ slopes, the δ(x)/ΔEQ(x) curve with its σ; in 2D, one row per cell. The header
   (`#`) summarises shape, α, χ², ν, reduced χ², AIC, BIC and the globals with their σ.

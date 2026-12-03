@@ -1,6 +1,6 @@
 # Comparación de espectros (superposición visual)
 
-Disponible desde **v4.10.0** · Menú **Archivo → Comparar espectro…**
+Disponible desde **v4.10.0** · Menú **Datos → Comparar espectro…**
 
 Módulos: `gui/file_actions.py` (`on_open_comparison`, `on_clear_comparison`),
 `gui/canvas.py` (render), `gui/state.py`
@@ -28,10 +28,10 @@ referencia.
 
 1. Cargar primero un **espectro principal** (Archivo → Cargar…). Sin espectro
    principal, "Comparar espectro…" muestra un aviso y no hace nada.
-2. **Archivo → Comparar espectro…** → seleccionar un fichero ADT/WS5/CSV.
+2. **Datos → Comparar espectro…** → seleccionar un fichero ADT/WS5/CSV.
 3. El espectro se normaliza y se superpone (primera línea: naranja).
 4. Repetir para añadir más (segunda: teal, etc.), hasta 6.
-5. **Archivo → Limpiar comparación** elimina todos (la acción se habilita solo cuando
+5. **Datos → Limpiar comparación** elimina todos (la acción se habilita solo cuando
    hay al menos uno).
 
 ---

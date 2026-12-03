@@ -1,7 +1,7 @@
 # Automatic Peak Detection in Mössbauer Spectra
 
-Module: `gui/minima_analysis.py` · Class: `MinimaAnalysisMixin`  
-GUI action: **Fit → Initialize from minima**
+Module: `core/component_detection.py` (GUI: `gui/minima_analysis.py`)  
+GUI action: **Model → Initialize from minima**
 
 ---
 
@@ -135,6 +135,31 @@ assigns components:
 
 Initial depths are rescaled so that the proposed model does not exceed the maximum
 absorption of the data.
+
+---
+
+## Step 9 (v6): evaluated proposals and BIC
+
+The rules of step 8 are fast but never check that the result explains the
+spectrum. Since v6.0, **Model → Initialize from minima** uses them as one
+proposal among several (`evaluate_detection` in `core/component_detection.py`):
+
+1. From the same minima it generates alternative interpretations: the rules'
+   one, doublets sharing a line, a weak component removed, a forward beam search
+   (up to 6 components, beam width 4)…
+2. All are pre-scored with a linear fit of the depths (NNLS); the best
+   (`MAX_FITS` = 6) are fitted locally.
+3. The proposal with the **lowest BIC** wins; a model with more components must
+   lower the BIC by at least 6. For the comparison the doublet is symmetric and
+   the sextet has three equal widths (otherwise an asymmetric doublet and two
+   singlets are indistinguishable); the panel gets them free as usual.
+4. The residual of the winner is inspected and a component is added where
+   structure remains, only if the BIC drops by at least 6 (`RESIDUAL_DBIC`, the
+   same threshold as **Model → Auto-fit the residual**).
+
+A window lists every proposal with its reduced χ² and ΔBIC, so the decision is
+visible. On 21 example spectra with a known answer it gets the component types
+right in all 21 (the rules alone: 17).
 
 ---
 
