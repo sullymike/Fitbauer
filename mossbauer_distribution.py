@@ -3492,7 +3492,7 @@ def scan_alpha(
 #: Claves de los globales de la distribución en ``specs`` → nombre en los valores.
 OUTER_GLOBAL_NAMES = {"dist_delta": "delta", "dist_quad": "quad", "dist_gamma": "gamma",
                       "dist_delta_slope": "delta_slope",
-                      "dist_quad_slope": "quad_slope"}
+                      "dist_quad_slope": "quad_slope", "dist_d23": "d23"}
 
 
 @dataclass
@@ -3594,8 +3594,9 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     """Refina los parámetros de ``specs`` alrededor del ajuste de la distribución.
 
     ``run_fit(values, final)`` ajusta P con los valores físicos ``values``
-    (claves ``delta``, ``quad``, ``gamma``, ``delta_slope``, ``quad_slope`` y
-    ``sharp``, lista de nítidos) y devuelve el resultado del motor; ``final``
+    (claves ``delta``, ``quad``, ``gamma``, ``delta_slope``, ``quad_slope``,
+    ``d23`` —razón de áreas 2-5/3-4 del kernel— y ``sharp``, lista de
+    nítidos) y devuelve el resultado del motor; ``final``
     es True solo en el ajuste que se muestra. ``specs`` es una lista de
     ``(clave, "lin"|"loggamma", cota_inf, cota_sup)`` con claves
     ``dist_delta``… o ``sharp:<pos>:<parámetro>``. ``progress(info)`` recibe

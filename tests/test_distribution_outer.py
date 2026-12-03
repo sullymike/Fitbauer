@@ -59,3 +59,32 @@ def test_presupuesto_agotado_se_queda_el_mejor_punto():
          "sharp": None}, max_evals=3)
     assert res.opt.get("exhausted") is True
     assert res.result is not None and -2.0 <= res.values["delta"] <= 2.0
+
+
+def test_recupera_la_razon_d23_de_un_espectro_texturado():
+    """Espectro sintético P(BHF) gaussiana con D23 = 3.2 (textura): con la
+    razón fija en 2 (polvo) el ajuste se resiente; liberada, el refinado la
+    recupera y el χ² baja."""
+    from mossbauer_distribution import (build_hyperfine_distribution_kernel,
+                                        fit_hyperfine_distribution)
+    rng = np.random.default_rng(3)
+    v = np.linspace(-10, 10, 400)
+    centers = np.linspace(20, 40, 41)
+    p = np.exp(-0.5 * ((centers - 31.0) / 2.0) ** 2)
+    K = build_hyperfine_distribution_kernel(v, centers, gamma=0.3, int2_rel=1.6)
+    counts = 1e6 * (1.0 - 0.02 * K @ (p / p.sum()))
+    y_raw = rng.poisson(counts).astype(float)
+    norm = float(np.percentile(y_raw, 90))
+    y, sigma = y_raw / norm, np.sqrt(y_raw) / norm
+
+    def run_fit(vals, final):
+        return fit_hyperfine_distribution(
+            v, y, pmin=20, pmax=40, nbins=41, alpha=1e-2, sigma=sigma,
+            delta=vals["delta"], gamma=vals["gamma"], int2_rel=0.5 * vals["d23"])
+
+    base = {"delta": 0.0, "quad": 0.0, "gamma": 0.3, "delta_slope": 0.0,
+            "quad_slope": 0.0, "d23": 2.0, "sharp": None}
+    fijo = run_fit(base, True)
+    res = refine_distribution_globals(run_fit, [("dist_d23", "lin", 0.0, 4.0)], base)
+    assert abs(res.values["d23"] - 3.2) < 0.1
+    assert np.sum(res.result.residuals ** 2) < 0.8 * np.sum(fijo.residuals ** 2)

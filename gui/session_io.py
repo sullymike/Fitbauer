@@ -370,6 +370,7 @@ class SessionIOMixin:
                     "dist_bmin": dp.bmin, "dist_bmax": dp.bmax,
                     "dist_nbins": dp.nbins, "dist_log_alpha": dp.log_alpha,
                     "dist_delta_slope": dp.delta_slope, "dist_quad_slope": dp.quad_slope,
+                    "dist_d23": dp.d23,
                     "dist_kernel_eta": dp.kernel_eta,
                     "dist_source_bhf": dp.source_bhf,
                     "dist_source_theta": dp.source_theta,
@@ -419,6 +420,7 @@ class SessionIOMixin:
                 _fix_ctls = {
                     "delta": dp.delta, "quad": dp.quad, "gamma": dp.gamma,
                     "delta_slope": dp.delta_slope, "quad_slope": dp.quad_slope,
+                    "d23": dp.d23,
                     "binom_conc": dp.binom_conc, "binom_start": dp.binom_start,
                     "binom_step": dp.binom_step,
                     "czjzek_sigma": dp.czjzek_sigma, "czjzek_delta0": dp.czjzek_delta0,
@@ -426,6 +428,11 @@ class SessionIOMixin:
                 for name, ctl in _fix_ctls.items():
                     if name in fixed_map:
                         ctl.set_fixed(bool(fixed_map[name]))
+                # Sesiones sin D23 (anteriores a ella): 3:2:1 fijo, como eran.
+                if "dist_d23" not in state:
+                    dp.d23.set_value(2.0)
+                if "d23" not in fixed_map:
+                    dp.d23.set_fixed(True)
             # Sincroniza las acciones del menú avanzado si ya existen
             for grp_attr, val, items in (
                 ("likelihood_action_group", self.likelihood, ("gauss", "poisson")),

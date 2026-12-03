@@ -246,7 +246,8 @@ def parse_args() -> argparse.Namespace:
 
     parser.add_argument("--free", default="",
                         help="Parámetros a refinar alrededor del ajuste de P, separados por comas: "
-                             "delta, quad, gamma, delta_slope, quad_slope y sharp (δ, ΔEQ, BHF y Γ "
+                             "delta, quad, gamma, delta_slope, quad_slope, d23 (razón 2-5/3-4, "
+                             "histograma 1D) y sharp (δ, ΔEQ, BHF y Γ "
                              "de cada nítido). Es el mismo refinado global que la GUI "
                              "(refine_distribution_globals); el valor dado es el de arranque.")
     parser.add_argument("--scan-alpha", action="store_true", help="Además escanea α para una L-curve simple")
@@ -328,6 +329,10 @@ def parse_args() -> argparse.Namespace:
         parser.error("--free no aplica a las gaussianas 2D (ajustan δ/ΔEQ/Γ dentro).")
     if ({"delta_slope", "quad_slope"} & set(args.free)) and args.dist_2d:
         parser.error("--free delta_slope/quad_slope solo aplica en 1D.")
+    if "d23" in args.free and (args.shape != "histograma" or args.dist_2d):
+        parser.error("--free d23 solo aplica a --shape histograma 1D (como --d23).")
+    if "d23" in args.free and args.variable != "bhf" and args.fixed_bhf <= 0:
+        parser.error("--free d23 necesita sextetes en el kernel (--variable bhf o --fixed-bhf > 0).")
     if "sharp" in args.free and not args.sharp_bhf:
         parser.error("--free sharp requiere --sharp-bhf.")
     if args.source_polarized and (
@@ -340,7 +345,7 @@ def parse_args() -> argparse.Namespace:
 
 
 #: Lo que admite ``--free``.
-FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "sharp")
+FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "d23", "sharp")
 
 
 def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float]]:
@@ -361,6 +366,9 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
         specs.append(("dist_delta_slope", "lin", -0.02, 0.02))
     if "quad_slope" in free and args.variable in ("bhf", "delta"):
         specs.append(("dist_quad_slope", "lin", -0.02, 0.02))
+    if "d23" in free:
+        # Razón 2-5/3-4 del kernel (0 = momentos ∥ γ, 4 = ⊥, 2 = polvo).
+        specs.append(("dist_d23", "lin", 0.0, 4.0))
     if "sharp" in free:
         for pos, _comp in enumerate(sharp_components):
             for pname in ("delta", "quad", "bhf", "gamma1"):
@@ -661,13 +669,13 @@ def _run(args) -> None:
 
     base = {"delta": delta, "quad": quad, "gamma": gamma,
             "delta_slope": args.delta_slope, "quad_slope": args.quad_slope,
-            "sharp": sharp_components}
+            "d23": args.d23, "sharp": sharp_components}
     specs = outer_specs_for(args, sharp_components)
     refined_info = None
 
     def fit_at(vals: dict, _final: bool):
         a = argparse.Namespace(**{**vars(args), "delta_slope": vals["delta_slope"],
-                                  "quad_slope": vals["quad_slope"]})
+                                  "quad_slope": vals["quad_slope"], "d23": vals["d23"]})
         run = run_fit_2d if args.dist_2d else run_fit_1d
         return run(a, v, y, delta=vals["delta"], quad=vals["quad"], gamma=vals["gamma"],
                    bmin=bmin, bmax=bmax, sharp_components=vals["sharp"], sigma=sigma)
@@ -676,6 +684,7 @@ def _run(args) -> None:
         refined, vals, refined_info = refine_globals(args, fit_at, specs, base)
         delta, quad, gamma = vals["delta"], vals["quad"], vals["gamma"]
         args.delta_slope, args.quad_slope = vals["delta_slope"], vals["quad_slope"]
+        args.d23 = vals["d23"]
         sharp_components = vals["sharp"] or []
         args.refined_globals = refined_info
 
@@ -724,6 +733,7 @@ def _run(args) -> None:
             "norm_factor": norm,
             "weighted": not args.unweighted,
             "refined_globals": getattr(args, "refined_globals", None),
+            "d13": args.d13, "d23": args.d23,
             "variable": args.variable,
             "delta": delta,
             "quad": quad,
@@ -854,6 +864,7 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "norm_factor": norm,
             "weighted": not args.unweighted,
             "refined_globals": getattr(args, "refined_globals", None),
+            "d13": args.d13, "d23": args.d23,
             "delta": delta,
             "quad": quad,
             "gamma": gamma,

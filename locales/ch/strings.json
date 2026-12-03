@@ -358,6 +358,8 @@
   "bhf.vbf_ncomp": "VBF 分量",
   "slider.dist_delta_slope": "κδ  dδ/dH (mm/s·T⁻¹)",
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
+  "slider.dist_d23": "D23 谱线比 2-5/3-4",
+  "tooltip.dist_d23": "核中六线谱第2-5线与第3-4线的面积比（NORMOS 的 D23）。2 = 各向同性粉末；0 = 磁矩平行于γ束；4 = 垂直。默认固定；取消「固定」即可与 δ、ΔEQ、Γ 一起精修。仅用于含六线谱的直方图和二维直方图。",
   "bhf.kernel_treatment_label": "核",
   "bhf.kernel_1st_order": "一阶",
   "bhf.kernel_hamiltonian": "哈密顿量（粉末）",

@@ -646,6 +646,44 @@ def test_globales_de_la_distribucion_con_sus_errores(win):
     assert 1e-4 < np.sqrt(cov[("dist_gamma", "dist_gamma")]) / gv["dist_gamma"] < 0.5
 
 
+def test_razon_d23_de_la_distribucion(win, tmp_path):
+    """D23 (razón 2-5/3-4 del kernel) solo aparece con Histograma y sextetes,
+    está fija en 2 por defecto, se guarda en la sesión y, desmarcada, se
+    refina con los globales y sale en el resultado con su error. Una sesión
+    sin D23 la deja fija en 2."""
+    import json
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    captured = {}
+    win._show_distribution_dialog = lambda r: captured.setdefault("r", r)
+    win.mode_combo.setCurrentIndex(1)                     # P(BHF)
+    d = win.dist_panel
+    assert d.uses_d23() and d.d23.isVisibleTo(d) and d.d23.is_fixed()
+    assert d.d23.value() == 2.0
+    _fix_dist_globals(d)
+    d.nbins.set_value(30)
+    d.d23.set_fixed(False)
+    win.on_fit()
+    r = captured["r"]
+    gv = r.global_values
+    assert "dist_d23" in gv["free"]
+    assert 0.0 <= gv["dist_d23"] <= 4.0 and gv["dist_d23"] == pytest.approx(d.d23.value())
+    assert r.global_cov[("dist_d23", "dist_d23")] > 0
+    ms = win._project_state().to_session_payload()["model_state"]
+    assert ms["dist_d23"] == pytest.approx(d.d23.value()) and ms["dist_fixed"]["d23"] is False
+    # VBF no la usa: se oculta.
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("VBF"))
+    assert not d.uses_d23() and not d.d23.isVisibleTo(d)
+    # Sesión antigua (sin D23): vuelve a 2 y fija.
+    payload = win._project_state().to_session_payload()
+    payload["model_state"].pop("dist_d23")
+    payload["model_state"]["dist_fixed"].pop("d23")
+    path = tmp_path / "vieja.json"
+    path.write_text(json.dumps(payload, default=str), encoding="utf-8")
+    win.load_session_file(path)
+    assert d.d23.value() == 2.0 and d.d23.is_fixed()
+    win.mark_saved()
+
+
 def test_pbhf_maxent_reg_mode_fits(win):
     """El modo de regularización 'maxent' ajusta un histograma P(BHF) positivo."""
     import numpy as np

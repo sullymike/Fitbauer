@@ -504,6 +504,7 @@ class DistributionFitMixin:
         base_gamma = dist_state.gamma
         base_delta_slope = dist_state.delta_slope
         base_quad_slope = dist_state.quad_slope
+        base_d23 = dist_state.d23 if d.uses_d23() else 2.0
         v_arr = self.file.velocity
         y_arr = self.file.y_data
 
@@ -523,9 +524,11 @@ class DistributionFitMixin:
                     sharp_for_fit: list[dict] | None,
                     delta_slope_value: float | None = None,
                     quad_slope_value: float | None = None,
-                    final: bool = True):
+                    final: bool = True, d23_value: float | None = None):
             dsl = base_delta_slope if delta_slope_value is None else delta_slope_value
             qsl = base_quad_slope if quad_slope_value is None else quad_slope_value
+            # Razón 2-5/3-4 del kernel (D23, con D13 = 3): int2_rel = D23/2.
+            int2_rel = 0.5 * float(base_d23 if d23_value is None else d23_value)
             if shape in ("Gaussiana 2D", "VBF 2D"):
                 # Gaussianas bivariantes sobre la misma malla; sin α. La primera
                 # evaluación prueba varios arranques y las demás parten de su
@@ -572,6 +575,7 @@ class DistributionFitMixin:
                     bmin=bmin, bmax=bmax, nbins_bhf=nbins,
                     qmin=qmin, qmax=qmax, nbins_quad=qbins,
                     alpha_bhf=alpha, alpha_quad=alpha_q,
+                    int2_rel=int2_rel,
                     fit_baseline=fit_baseline, fit_slope=fit_slope,
                     baseline=calib_state.baseline, slope=calib_state.slope,
                     sharp_components=sharp_for_fit,
@@ -596,7 +600,7 @@ class DistributionFitMixin:
             if shape == "Histograma":
                 return fit_hyperfine_distribution(
                     v_arr, y_arr, pmin=bmin, pmax=bmax, nbins=nbins, alpha=alpha,
-                    reg_mode=dist_state.reg_mode,
+                    reg_mode=dist_state.reg_mode, int2_rel=int2_rel,
                     profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
                     delta_slope=dsl, quad_slope=qsl,
                     kernel_treatment=dist_state.kernel_treatment,
@@ -693,6 +697,9 @@ class DistributionFitMixin:
                 outer_specs.append(("dist_delta_slope", "lin", d.delta_slope._lo, d.delta_slope._hi))
             if not dist_state.is_fixed("quad_slope") and var in ("bhf", "delta"):
                 outer_specs.append(("dist_quad_slope", "lin", d.quad_slope._lo, d.quad_slope._hi))
+        # Razón 2-5/3-4 del kernel: la textura del absorbente (D23 = 2 en polvo).
+        if d.uses_d23() and not dist_state.is_fixed("d23"):
+            outer_specs.append(("dist_d23", "lin", d.d23._lo, d.d23._hi))
         if sharp_components:
             for pos, idx in enumerate(sharp_indices):
                 cp = self.components_panels[idx - 1]
@@ -730,11 +737,13 @@ class DistributionFitMixin:
         outer_opt: dict = {}
         base_values = {"delta": base_delta, "quad": base_quad, "gamma": base_gamma,
                        "delta_slope": base_delta_slope, "quad_slope": base_quad_slope,
+                       "d23": base_d23,
                        "sharp": sharp_components}
 
         def fit_values(vals: dict, final: bool):
             return run_fit(vals["delta"], vals["quad"], vals["gamma"], vals["sharp"],
-                           vals["delta_slope"], vals["quad_slope"], final=final)
+                           vals["delta_slope"], vals["quad_slope"], final=final,
+                           d23_value=vals["d23"])
 
         def compute_distribution(update_progress):
             cancel_poll["fn"] = update_progress
@@ -796,6 +805,8 @@ class DistributionFitMixin:
                     d.delta_slope.set_value(value)
                 elif key == "dist_quad_slope":
                     d.quad_slope.set_value(value)
+                elif key == "dist_d23":
+                    d.d23.set_value(value)
                 elif key.startswith("sharp:"):
                     _sharp, pos_txt, pname = key.split(":")
                     cp = self.components_panels[sharp_indices[int(pos_txt)] - 1]
@@ -826,6 +837,7 @@ class DistributionFitMixin:
                          "dist_gamma": float(d.gamma.value()),
                          "dist_delta_slope": float(d.delta_slope.value()),
                          "dist_quad_slope": float(d.quad_slope.value()),
+                         "dist_d23": float(d.d23.value()),
                          "free": libres,
                          # Parámetros del bucle externo (globales y de los
                          # nítidos): consumen grados de libertad.
@@ -1061,7 +1073,7 @@ class DistributionFitMixin:
         if fitted_x is None:
             return []
         nombres = {"dist_delta": "δ", "dist_quad": "ΔEQ", "dist_gamma": "Γ",
-                   "dist_delta_slope": "κδ", "dist_quad_slope": "κq"}
+                   "dist_delta_slope": "κδ", "dist_quad_slope": "κq", "dist_d23": "D23"}
         out = []
         for i, (key, kind, lo, hi) in enumerate(outer_specs):
             value = float(np.exp(fitted_x[i])) if kind == "loggamma" else float(fitted_x[i])
@@ -1243,13 +1255,16 @@ class DistributionFitMixin:
                       ("dist_quad", "ΔEQ", "mm/s", "quad" not in dvars),
                       ("dist_gamma", "Γ", "mm/s", True),
                       ("dist_delta_slope", "κδ", kappa_unit, variable in ("bhf", "quad")),
-                      ("dist_quad_slope", "κq", kappa_unit, variable in ("bhf", "delta"))]
+                      ("dist_quad_slope", "κq", kappa_unit, variable in ("bhf", "delta")),
+                      ("dist_d23", "D23", "", True)]
         for key, label, unit, aplica in candidatos:
             if not aplica or key not in gv:
                 continue
             value = float(gv[key])
             if key.endswith("_slope") and value == 0.0 and key not in free:
                 continue
+            if key == "dist_d23" and value == 2.0 and key not in free:
+                continue                     # polvo isótropo fijo: nada que contar
             var = cov.get((key, key))
             filas.append({"key": key, "label": label, "value": value, "unit": unit,
                           "sigma": float(np.sqrt(var)) if var and var > 0 else None,

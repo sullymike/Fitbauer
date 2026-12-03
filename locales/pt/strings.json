@@ -358,6 +358,8 @@
   "bhf.vbf_ncomp": "Componentes VBF",
   "slider.dist_delta_slope": "κδ  dδ/dH (mm/s·T⁻¹)",
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
+  "slider.dist_d23": "D23 razão linhas 2-5/3-4",
+  "tooltip.dist_d23": "Razão das áreas das linhas 2-5 face às 3-4 dos sextetos do kernel (D23 do NORMOS). 2 = pó isotrópico; 0 = momentos paralelos ao feixe γ; 4 = perpendiculares. Fixa por omissão; desmarque «Fixo» para a refinar com δ, ΔEQ e Γ. Só a usam o Histograma e o histograma 2D com sextetos.",
   "bhf.kernel_treatment_label": "Kernel",
   "bhf.kernel_1st_order": "1.ª ordem",
   "bhf.kernel_hamiltonian": "Hamiltoniano (pó)",

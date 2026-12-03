@@ -258,6 +258,13 @@ class DistributionPanel(QtWidgets.QGroupBox):
             0.0, -0.02, 0.02, 0.0005, 4)
         self.delta_slope.set_fixed(True)
         self.quad_slope.set_fixed(True)
+        # Razón 2-5/3-4 del kernel magnético (D23 de NORMOS; 2 = polvo
+        # isótropo). Solo la usan el Histograma y el histograma 2D con
+        # sextetes; desmarcar «Fijo» la refina en la capa externa.
+        self.d23 = ParamControl(tr("slider.dist_d23", default="D23 razón líneas 2-5/3-4"),
+                                2.0, 0.0, 4.0, 0.01, 3)
+        self.d23.set_help(tr("tooltip.dist_d23", default=""))
+        self.d23.set_fixed(True)
         # Opción avanzada de P(ΔEQ): sextetes con campo fijo en vez de dobletes.
         self.field_enabled = QtWidgets.QCheckBox(
             tr("bhf.field_advanced", default="Sextete con campo fijo (avanzado)"))
@@ -267,7 +274,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
         self.fixed_bhf.label.setText(
             tr("slider.dist_fixed_bhf_active", default="BHF fijo (T)"))
         for w in (self.delta, self.quad, self.field_enabled, self.fixed_bhf,
-                  self.gamma, self.delta_slope, self.quad_slope):
+                  self.gamma, self.d23, self.delta_slope, self.quad_slope):
             left_v.addWidget(w)
             if not isinstance(w, ParamControl):
                 continue
@@ -562,10 +569,19 @@ class DistributionPanel(QtWidgets.QGroupBox):
             return float(self.fixed_bhf.value())
         return 0.0
 
+    def uses_d23(self) -> bool:
+        """Si la forma y el kernel usan la razón D23: Histograma (1D o 2D)
+        con sextetes en el kernel."""
+        is_2d = is_2d_shape(self.shape)
+        if self.shape not in ("Histograma", "2D"):
+            return False
+        return "bhf" in self._variables(is_2d) or self.effective_fixed_bhf() > 0.0
+
     def _sync_field_controls(self) -> None:
         optional = self._field_optional()
         self.field_enabled.setVisible(optional)
         self.fixed_bhf.setVisible(optional and self.field_enabled.isChecked())
+        self.d23.setVisible(self.uses_d23())
         if not self._shape_choices_2d:
             self._sync_czjzek_choices(self._distribution_variable)
         self._sync_warning()
@@ -769,6 +785,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
             log_alpha=self.log_alpha.value(),
             delta_slope=self.delta_slope.value(),
             quad_slope=self.quad_slope.value(),
+            d23=self.d23.value(),
             kernel_treatment=self.kernel_treatment,
             kernel_eta=self.kernel_eta.value(),
             source_bhf=self.source_bhf.value(),
@@ -795,6 +812,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
                 "gamma": self.gamma.is_fixed(),
                 "delta_slope": self.delta_slope.is_fixed(),
                 "quad_slope": self.quad_slope.is_fixed(),
+                "d23": self.d23.is_fixed(),
                 "binom_conc": self.binom_conc.is_fixed(),
                 "binom_start": self.binom_start.is_fixed(),
                 "binom_step": self.binom_step.is_fixed(),

@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Distribuciones: la razón de líneas D23 del kernel, ajustable.** En la
+  GUI el kernel de la distribución usaba siempre 3:2:1 (D23 = 2, polvo
+  isótropo) y no había control: el `int2` de los paneles solo llegaba a los
+  nítidos. Una razón equivocada (textura) deforma P(BHF): el ajuste la
+  ensancha o la apila en los bordes. Ahora el panel de distribución tiene
+  «D23» (razón 2-5/3-4, 0–4), visible con Histograma 1D/2D y sextetes en el
+  kernel, fija en 2 por defecto y en las sesiones antiguas; desmarcada, se
+  refina en el bucle externo (`dist_d23` en `refine_distribution_globals`) y
+  sale con su error en los globales. Sesión `dist_d23`/`dist_fixed.d23`. En la
+  CLI, `--free d23` (histograma 1D) y `d13`/`d23` en el resumen. Tests en
+  `tests/test_distribution_outer.py` (recupera D23 = 3.2 de un sintético),
+  `tests/test_qt_app.py` y `tests/test_cli_extended.py`.
+
 - **Refinado global de las distribuciones en el motor, también en la CLI.**
   El bucle externo que refina δ, ΔEQ, Γ, las pendientes κ y los parámetros de
   los nítidos alrededor del ajuste de P estaba dentro de la GUI

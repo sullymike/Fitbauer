@@ -422,6 +422,9 @@ class DistributionViewState:
     # Correlación δ(H)/ΔEQ(H) (mm/s·T⁻¹) y nº de gaussianas del VBF (opt-in).
     delta_slope: float = 0.0
     quad_slope:  float = 0.0
+    #: Razón de áreas de las líneas 2-5/3-4 del kernel magnético (NORMOS D23;
+    #: 2 = polvo isótropo). Fija por defecto.
+    d23: float = 2.0
     kernel_treatment: str = "1st_order"
     kernel_eta: float = 0.0
     source_bhf: float = 33.0
@@ -496,6 +499,7 @@ class DistributionViewState:
             log_alpha=_num("dist_log_alpha", d.log_alpha),
             delta_slope=_num("dist_delta_slope", d.delta_slope),
             quad_slope=_num("dist_quad_slope", d.quad_slope),
+            d23=_num("dist_d23", d.d23),
             kernel_treatment=str(state.get("dist_kernel_treatment",
                                            d.kernel_treatment)),
             kernel_eta=_num("dist_kernel_eta", d.kernel_eta),
@@ -517,7 +521,8 @@ class DistributionViewState:
             qmax=_num("dist_qmax", d.qmax),
             qbins=int(_num("dist_qbins", d.qbins)),
             log_alpha_q=_num("dist_log_alpha_q", d.log_alpha_q),
-            fixed=dict(state.get("dist_fixed") or {}),
+            # D23 no existía: en sesiones antiguas queda fija (como era).
+            fixed={"d23": True, **dict(state.get("dist_fixed") or {})},
         )
 
     @staticmethod
@@ -559,6 +564,7 @@ class DistributionViewState:
             "dist_log_alpha": float(self.log_alpha),
             "dist_delta_slope": float(self.delta_slope),
             "dist_quad_slope": float(self.quad_slope),
+            "dist_d23": float(self.d23),
             "dist_kernel_treatment": str(self.kernel_treatment),
             "dist_kernel_eta": float(self.kernel_eta),
             "dist_source_bhf": float(self.source_bhf),

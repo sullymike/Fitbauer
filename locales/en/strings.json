@@ -358,6 +358,8 @@
   "bhf.vbf_ncomp": "VBF components",
   "slider.dist_delta_slope": "κδ  dδ/dH (mm/s·T⁻¹)",
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
+  "slider.dist_d23": "D23 line ratio 2-5/3-4",
+  "tooltip.dist_d23": "Area ratio of lines 2-5 to 3-4 of the kernel sextets (NORMOS D23). 2 = isotropic powder; 0 = moments parallel to the γ beam; 4 = perpendicular. Fixed by default; untick «Fixed» to refine it together with δ, ΔEQ and Γ. Only used by the Histogram and the 2D histogram with sextets.",
   "bhf.kernel_treatment_label": "Kernel",
   "bhf.kernel_1st_order": "1st order",
   "bhf.kernel_hamiltonian": "Hamiltonian (powder)",

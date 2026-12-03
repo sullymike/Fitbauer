@@ -231,10 +231,11 @@ python3 fit_bhf_distribution_cli.py muestra.adt --dist-2d --pair delta-quad
 ```
 
 En la CLI δ, ΔEQ, Γ y las pendientes κ son por defecto valores fijos (`--delta`, `--quad`,
-`--gamma`, `--delta-slope`, `--quad-slope`). `--free delta,quad,gamma,delta_slope,quad_slope,sharp`
+`--gamma`, `--delta-slope`, `--quad-slope`, `--d23`). `--free delta,quad,gamma,delta_slope,quad_slope,d23,sharp`
 los refina alrededor del ajuste de P con el mismo bucle que la GUI
 (`refine_distribution_globals` en `mossbauer_distribution.py`; `sharp` libera δ, ΔEQ, BHF y Γ
-de cada nítido) y el valor dado es el de arranque. `*_summary.json` deja en
+de cada nítido; `d23`, la razón 2-5/3-4 del kernel, solo en el histograma 1D) y el valor
+dado es el de arranque. `*_summary.json` deja en
 `refined_globals` el valor, el error, las cotas y si quedó en una cota.
 
 La CLI pondera con la σ Poisson de las cuentas dobladas, la misma que la GUI
@@ -288,3 +289,15 @@ print(payload["fitted_curve"])
   calibración de velocidad y al folding point. Ver el anexo de distribuciones P(IS) del manual.
 - La corrección de espesor se aplica al modelo discreto; los ajustes de distribución
   suponen absorbente delgado.
+
+## Razón de líneas D23 del kernel
+
+La razón de áreas de las líneas 2-5 frente a 3-4 de los sextetes del kernel (D23 de NORMOS;
+2 = polvo isótropo, 0 = momentos paralelos al rayo γ, 4 = perpendiculares) es en la GUI un
+parámetro de la distribución, «D23», visible con el Histograma (1D o 2D) cuando el kernel
+lleva sextetes. Está fija en 2 por defecto (y en las sesiones que no la traen); desmarcando
+«Fijo» se refina con δ, ΔEQ y Γ en el bucle externo y sale con su error en los globales. En
+la CLI es `--d23` (con `--d13`) y `--free d23`. Una razón equivocada es la causa principal de
+P(BHF) deformadas en espectros con textura: el ajuste compensa ensanchando P o apilándola
+en los bordes.
+
