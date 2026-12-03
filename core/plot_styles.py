@@ -17,6 +17,28 @@ from functools import lru_cache
 
 import matplotlib
 
+#: Colores de las componentes 1–10 (estilos claros). Antes había solo tres y se
+#: repetían en ciclo: la 4 salía del mismo verde que la 1. Elegidos con el
+#: validador de paletas (dataviz): vecinos separados también para daltonismo,
+#: ninguno parecido al azul de los datos ni al rojo del modelo.
+COMPONENTS_PALETTE_LIGHT = ("#10b981", "#f59e0b", "#8b5cf6", "#0ea5e9", "#a16207",
+                            "#0369a1", "#9d174d", "#d946ef", "#15803d", "#84cc16")
+
+
+def component_style(style: dict, idx: int, colors: dict | None = None):
+    """(color, tipo de línea) de la componente ``idx`` (1…10) en ``style``.
+
+    ``colors`` = colores elegidos a mano por componente (``{idx: "#rrggbb"}``);
+    sin él, el de la paleta del estilo. Fuente única para la ventana, la serie
+    y los informes.
+    """
+    palette = style.get("components_palette") or COMPONENTS_PALETTE_LIGHT
+    linestyles = style.get("components_linestyles") or ("-",)
+    k = max(0, int(idx) - 1)
+    color = (colors or {}).get(int(idx)) or palette[k % len(palette)]
+    return color, linestyles[k % len(linestyles)]
+
+
 # ── Base "clásico" (replica el aspecto histórico de la GUI) ─────────────────
 _CLASSIC = dict(
     # Colores principales
@@ -40,7 +62,7 @@ _CLASSIC = dict(
     component_lw=1.65, component_alpha=0.95,
     title_weight="bold",
     spines_hide=(),
-    components_palette=("#16a34a", "#f97316", "#8b5cf6"),
+    components_palette=COMPONENTS_PALETTE_LIGHT,
     # Banda 1σ alrededor del modelo (compatible con la GUI; off por defecto)
     show_band=False, band_color="#dc2626", band_alpha=0.0,
     # rcParams overrides
@@ -69,7 +91,7 @@ _MODERN.update(
     component_lw=1.5, component_alpha=0.85,
     title_weight="semibold",
     spines_hide=("top", "right"),
-    components_palette=("#10b981", "#f59e0b", "#8b5cf6"),
+    components_palette=COMPONENTS_PALETTE_LIGHT,
     show_band=True, band_color="#2563eb", band_alpha=0.12,
     rc={
         "font.family": "sans-serif",
@@ -106,7 +128,11 @@ _PUBLICATION.update(
     component_lw=0.9, component_alpha=1.0,
     title_weight="normal",
     spines_hide=(),
-    components_palette=("#404040", "#808080", "#a0a0a0"),
+    # Grises y tipos de línea: diez combinaciones distintas.
+    components_palette=("#000000", "#555555", "#888888", "#000000", "#555555",
+                        "#888888", "#000000", "#555555", "#888888", "#000000"),
+    components_linestyles=("-", "--", ":", "-.", (0, (5, 1, 1, 1, 1, 1)),
+                           (0, (1, 1)), "--", "-.", (0, (5, 1, 1, 1, 1, 1)), ":"),
     show_band=False, band_color="#000000", band_alpha=0.0,
     rc={
         "font.family": "serif",
@@ -146,7 +172,8 @@ _DARK.update(
     component_lw=1.5, component_alpha=0.9,
     title_weight="bold",
     spines_hide=("top", "right"),
-    components_palette=("#34d399", "#fbbf24", "#a78bfa"),
+    components_palette=("#34d399", "#fbbf24", "#a78bfa", "#a3e635", "#f0abfc",
+                        "#e11d48", "#67e8f9", "#65a30d", "#c026d3", "#ca8a04"),
     show_band=True, band_color="#e2e8f0", band_alpha=0.08,
     rc={
         "font.family": "sans-serif",

@@ -902,6 +902,16 @@ class ModelWorkflowMixin:
         for cp in panels:
             cp.set_depth_as_area(factors.get(cp.idx) if factors else None)
 
+    def component_colors(self) -> dict[int, str]:
+        """Colores elegidos a mano (``{idx: "#rrggbb"}``); el resto, paleta."""
+        return {cp.idx: cp.color for cp in getattr(self, "components_panels", [])
+                if getattr(cp, "color", None)}
+
+    def _on_component_color_changed(self) -> None:
+        if not self._building:
+            self.mark_dirty()
+        self._refresh_plot()
+
     def _on_depth_as_area_toggled(self, checked: bool) -> None:
         self.depth_as_area = bool(checked)
         self._update_info_panel()
@@ -1364,6 +1374,7 @@ class ModelWorkflowMixin:
             ms.component_kind[comp_state.idx] = comp_state.kind
             ms.intensity_mode[comp_state.idx] = comp_state.intensity_mode
             ms.quad_treatment[comp_state.idx] = comp_state.quad_treatment
+        ms.component_color = self.component_colors()
         self._fit_options_state().apply_to_model_state(ms)
         from core.param_overrides import (component_fit_bound_overrides,
                                           global_fit_bound_overrides)

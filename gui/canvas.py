@@ -7,7 +7,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 
 from mossbauer_i18n import tr
-from core.plot_styles import get_style
+from core.plot_styles import component_style, get_style
 
 
 class SpectrumCanvas(FigureCanvas):
@@ -71,7 +71,8 @@ class SpectrumCanvas(FigureCanvas):
                residual: np.ndarray | None = None,
                style_name: str | None = None,
                dist_map_2d=None,
-               comparison: list | None = None) -> None:
+               comparison: list | None = None,
+               component_colors: dict | None = None) -> None:
         s = style or get_style("classic")
         actual_show_residual = bool(show_residual)
         show_component_fill = bool(show_component_fill)
@@ -120,10 +121,12 @@ class SpectrumCanvas(FigureCanvas):
         # Los tipos van en la firma: la leyenda («Sextete 3» → «Doblete 3») solo
         # se reescribe al reconstruir.
         comp_kinds = tuple((int(idx), str(kind)) for idx, kind, _ in (components or []))
+        # Los colores elegidos a mano también: el refresco rápido no repinta.
+        colors_sig = tuple(sorted((component_colors or {}).items()))
         layout_sig = (actual_show_residual, model is not None, n_comp, comp_kinds, n_cmp,
                       bool(show_legend), show_component_fill, style_name,
                       int(np.asarray(v).size),
-                      int(np.asarray(mv).size), has_2d)
+                      int(np.asarray(mv).size), has_2d, colors_sig)
         if (self._artists is not None and self._layout_sig == layout_sig
                 and style_name is not None and not map_changed):
             try:
@@ -179,10 +182,12 @@ class SpectrumCanvas(FigureCanvas):
         comp_fills: list = []
         fill_alpha = s.get("component_fill_alpha", 0.12)
         if components:
-            palette = s.get("components_palette") or ("#10b981", "#f59e0b", "#8b5cf6")
             for idx, kind, comp in components:
                 label = str(kind) if idx <= 0 else f"{tr(f'kind.{kind}', default=kind)} {idx}"
-                color = s.get("dist_line", s.get("model", "#dc2626")) if idx <= 0 else palette[(idx - 1) % len(palette)]
+                if idx <= 0:
+                    color, ls = s.get("dist_line", s.get("model", "#dc2626")), "-"
+                else:
+                    color, ls = component_style(s, idx, component_colors)
                 # Área sombreada por encima del subespectro. Es opcional: se puede
                 # ocultar desde Vista → "Mostrar área de componentes".
                 if show_component_fill:
@@ -192,7 +197,7 @@ class SpectrumCanvas(FigureCanvas):
                                               color=color, alpha=fill_alpha,
                                               linewidth=0, zorder=1)
                     comp_fills.append(fc)
-                ln, = self.ax.plot(mv, comp, "-",
+                ln, = self.ax.plot(mv, comp, linestyle=ls,
                                    color=color,
                                    lw=s.get("component_lw", 1.4),
                                    alpha=s.get("component_alpha", 0.85),

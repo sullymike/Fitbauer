@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from mossbauer_i18n import tr
+from core.plot_styles import component_style
 
 if TYPE_CHECKING:  # pragma: no cover
     from gui.series_window import SeriesWindow
@@ -250,14 +251,15 @@ def _entry_page(sw, i: int):
     except Exception:
         c = None
     s = sw._style()
-    palette = s.get("components_palette") or ("#10b981", "#f59e0b", "#8b5cf6")
+    colors = sw._component_colors()
     if c is not None:
         vv, yy, rec = c
         mv = rec.model_v if rec.model_v is not None else vv
         a1.plot(vv, yy, ".", ms=2.2, color=s.get("data", "#2563eb"), alpha=0.7)
         for comp in rec.components:
-            col = "#2563eb" if comp.idx == 0 else palette[(comp.idx - 1) % len(palette)]
-            a1.plot(mv, comp.y, "-", lw=0.9, color=col, alpha=0.9)
+            col, ls = (("#2563eb", "-") if comp.idx == 0
+                       else component_style(s, comp.idx, colors))
+            a1.plot(mv, comp.y, linestyle=ls, lw=0.9, color=col, alpha=0.9)
         a1.plot(mv, rec.model_dense, "-", lw=1.3, color=s.get("model", "#dc2626"))
         resid = np.asarray(rec.residual, float)
         a2.plot(vv[:len(resid)], resid, "-", lw=0.6, color="#475569")

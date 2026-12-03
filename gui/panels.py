@@ -475,6 +475,8 @@ class ComponentPanel(QtWidgets.QWidget):
     paramChanged = QtCore.Signal()
     #: Solo cambió qué está fijo (candado): no hace falta recalcular la curva.
     fixStateChanged = QtCore.Signal()
+    #: Cambió el color elegido a mano (solo el dibujo).
+    colorChanged = QtCore.Signal()
 
     # Qué parámetros usa cada tipo (los demás se agrisan).
     # 'int3' es la intensidad de referencia (=1, oculta y siempre fija, igual
@@ -496,6 +498,16 @@ class ComponentPanel(QtWidgets.QWidget):
         self.type_combo = CodeComboBox(
             [(k, tr(f"kind.{k}", default=k)) for k in COMPONENT_KINDS])
         row.addWidget(self.enabled)
+        # Color de la componente en el gráfico: la muestra enseña el que se
+        # usa (el de la paleta o el elegido); clic → elegir o volver al automático.
+        self.color: str | None = None
+        self._auto_color = "#888888"
+        self.color_btn = QtWidgets.QToolButton()
+        self.color_btn.setFixedSize(16, 16)
+        self.color_btn.setToolTip(tr("component.color_tip"))
+        self.color_btn.clicked.connect(self._show_color_menu)
+        row.addWidget(self.color_btn)
+        self._paint_color_btn()
         # Plegar/desplegar los parámetros secundarios fijos.
         self.show_more = False
         self.more_btn = QtWidgets.QToolButton()
@@ -721,6 +733,47 @@ class ComponentPanel(QtWidgets.QWidget):
         ctl.reference_note = tr("delta_ref.long_alpha" if state == "alpha"
                                 else "delta_ref.long_source")
         ctl.set_extra_tip(tip)
+
+    # ── Color en el gráfico ───────────────────────────────────────────────
+    def _paint_color_btn(self) -> None:
+        col = self.color or self._auto_color
+        border = "#111827" if self.color else "#9ca3af"
+        self.color_btn.setStyleSheet(
+            f"QToolButton {{ background: {col}; border: 1px solid {border};"
+            f" border-radius: 3px; }}")
+
+    def set_auto_color(self, color: str) -> None:
+        """Color que le da la paleta del estilo (se ve si no se eligió otro)."""
+        if color and color != self._auto_color:
+            self._auto_color = color
+            self._paint_color_btn()
+
+    def set_color(self, color: str | None, *, emit: bool = True) -> None:
+        """Color elegido a mano (``None`` = el de la paleta)."""
+        color = QtGui.QColor(color).name() if color and QtGui.QColor(color).isValid() else None
+        if color == self.color:
+            return
+        self.color = color
+        self._paint_color_btn()
+        if emit:
+            self.colorChanged.emit()
+
+    def _show_color_menu(self) -> None:
+        menu = QtWidgets.QMenu(self)
+        pick = menu.addAction(tr("component.color_pick", default="Elegir color…"))
+        pick.triggered.connect(lambda _c=False: self._pick_color())
+        auto = menu.addAction(tr("component.color_auto", default="Automático (paleta)"))
+        auto.setCheckable(True)
+        auto.setChecked(self.color is None)
+        auto.triggered.connect(lambda _c=False: self.set_color(None))
+        menu.exec(self.color_btn.mapToGlobal(self.color_btn.rect().bottomLeft()))
+
+    def _pick_color(self) -> None:
+        col = QtWidgets.QColorDialog.getColor(
+            QtGui.QColor(self.color or self._auto_color), self,
+            tr("component.color_title", idx=self.idx, default="Color de la componente {idx}"))
+        if col.isValid():
+            self.set_color(col.name())
 
     def set_area_share(self, pct: float | None, err: float | None = None) -> None:
         """Área relativa (%) en la cabecera; ``None`` la oculta."""

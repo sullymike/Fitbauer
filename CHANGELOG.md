@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Colores de las componentes: diez por estilo y uno a elegir.** Cada estilo
+  de gráfico tenía solo tres colores en ciclo: la componente 4 salía del mismo
+  verde que la 1, la 7 también… Ahora hay diez, elegidos con un validador de
+  paletas (vecinos separados también para daltonismo, ninguno parecido al azul
+  de los datos ni al rojo del modelo); el estilo oscuro tiene los suyos y el
+  de publicación combina tres grises con diez tipos de línea. El clásico usa
+  ya la misma paleta que el moderno (sus dos primeros tonos cambian
+  ligeramente). Cada componente tiene junto a «usar componente» una muestra
+  de su color: clic → elegir otro o volver al automático; se guarda en la
+  sesión (`component_color`). Fuente única `core.plot_styles.component_style`
+  para la ventana, la serie y su informe. Tests en
+  `tests/test_component_colors.py`.
+
 - **Editor de mínimos: botón «Añadir mínimo…».** Añadir mínimos a mano solo
   se podía con un clic en zona vacía del gráfico, y la ayuda traducida ni
   siquiera lo decía (solo el texto por defecto del código). Ahora hay un

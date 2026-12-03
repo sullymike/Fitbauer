@@ -190,6 +190,7 @@ class SessionIOMixin:
             kind_map = _per_component_map(state.get("component_kind", {}))
             imode_map = _per_component_map(state.get("intensity_mode", {}))
             qtreat_map = _per_component_map(state.get("quad_treatment", {}))
+            color_map = _per_component_map(state.get("component_color", {}))
             n_saved = state.get("n_components")
             if n_saved is None:
                 enabled_idx = [int(k) for k, v in enabled_map.items()
@@ -248,6 +249,7 @@ class SessionIOMixin:
                 if qt_v in QUAD_TREATMENTS:
                     cp._set_quad_treatment(qt_v)
                 cp.apply_values(vmap)
+                cp.set_color(color_map.get(str(cp.idx)), emit=False)
                 en = enabled_map.get(str(cp.idx))
                 if en is not None:
                     cp.enabled.setChecked(bool(en))

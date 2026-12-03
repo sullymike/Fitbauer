@@ -255,7 +255,12 @@ class FitWorkflowMixin:
             style_name=self.plot_style_name,
             dist_map_2d=getattr(self, "_dist_map_2d", None),
             comparison=getattr(self, "comparison_spectra", []),
+            component_colors=getattr(self, "component_colors", dict)(),
         )
+        # La muestra de color de cada componente sigue a la paleta del estilo.
+        from core.plot_styles import component_style
+        for cp in getattr(self, "components_panels", []):
+            cp.set_auto_color(component_style(style, cp.idx)[0])
         overlay = getattr(self, "_draw_guided_overlay", None)
         if overlay is not None:
             overlay()

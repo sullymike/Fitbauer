@@ -20,6 +20,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 from mossbauer_i18n import tr
+from core.plot_styles import component_style
 from gui.fit_workflow import FitCancelledError
 from core.batch_fit import (CHAIN_PREVIOUS, CHAIN_TEMPLATE, SeriesReading,
                             extract_metadata, fit_series_spectrum,
@@ -1091,7 +1092,8 @@ class SeriesWindow(QtWidgets.QDialog):
         comps = [(c.idx, c.kind, c.y) for c in rec.components]
         canvas.render(v, y, rec.model_dense, comps, style=self._style(),
                       model_v=rec.model_v, residual=rec.residual,
-                      style_name=getattr(self.win, "plot_style_name", None))
+                      style_name=getattr(self.win, "plot_style_name", None),
+                      component_colors=self._component_colors())
 
     def delta_offset(self) -> float:
         """Lo que se resta a δ para mostrarlo como en los paneles: el δ(α-Fe)
@@ -1365,7 +1367,7 @@ class SeriesWindow(QtWidgets.QDialog):
             self.all_canvas.draw_idle()
             return
         comps_on = self.all_components.isChecked()
-        palette = s.get("components_palette") or ("#10b981", "#f59e0b", "#8b5cf6")
+        colors = self._component_colors()
         if self.all_mode.currentData() == "dist":
             self._draw_all_distributions(fig, idxs)
             self.all_canvas.draw_idle()
@@ -1378,7 +1380,7 @@ class SeriesWindow(QtWidgets.QDialog):
             for k, i in enumerate(idxs):
                 ax = fig.add_subplot(nrows, ncols, k + 1)
                 self._all_axes[ax] = i
-                self._draw_small(ax, i, s, palette, comps_on)
+                self._draw_small(ax, i, s, colors, comps_on)
         else:
             self.all_canvas.setMinimumHeight(max(380, 70 * len(idxs) + 120))
             self.draw_cascade(fig.add_subplot(1, 1, 1), idxs)
@@ -1461,7 +1463,12 @@ class SeriesWindow(QtWidgets.QDialog):
         v = (e.get("result") or {}).get("verdict")
         return _VERDICT_COLOR.get(v, "#334155") if v != "ok" else "#334155"
 
-    def _draw_small(self, ax, i: int, s: dict, palette, comps_on: bool) -> None:
+    def _component_colors(self) -> dict:
+        """Colores elegidos a mano en las componentes de la ventana."""
+        f = getattr(self.win, "component_colors", None)
+        return f() if callable(f) else {}
+
+    def _draw_small(self, ax, i: int, s: dict, colors: dict, comps_on: bool) -> None:
         e = self.entries[i]
         ax.tick_params(labelsize=7)
         ax.grid(True, alpha=0.25)
@@ -1480,8 +1487,8 @@ class SeriesWindow(QtWidgets.QDialog):
             mv = rec.model_v if rec.model_v is not None else v_
             if comps_on:
                 for comp in rec.components:
-                    ax.plot(mv, comp.y, "-", lw=0.8, alpha=0.8,
-                            color=palette[(comp.idx - 1) % len(palette)])
+                    col, ls = component_style(s, comp.idx, colors)
+                    ax.plot(mv, comp.y, linestyle=ls, lw=0.8, alpha=0.8, color=col)
             ax.plot(mv, rec.model_dense, "-", lw=1.1, color=s.get("model", "#dc2626"))
         res = e.get("result") or {}
         v = res.get("verdict")

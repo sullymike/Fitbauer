@@ -13,6 +13,8 @@ construye exactamente el mismo ``FitState`` sin Tk.
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -80,6 +82,10 @@ def clean_user_bounds(raw) -> dict[str, tuple[float | None, float | None]]:
     return out
 
 
+#: Color «#rrggbb» de una componente.
+_HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
 @dataclass
 class ModelState:
     """Estado del modelo de ajuste sin Tk: dicts planos en vez de ``tk.Variable``."""
@@ -91,6 +97,9 @@ class ModelState:
     intensity_mode: dict[int, str]
     quad_treatment: dict[int, str]
     constraints: list = field(default_factory=list)
+    #: Color elegido a mano por componente (``{idx: "#rrggbb"}``); solo se
+    #: guardan los elegidos, el resto usa la paleta del estilo de gráfico.
+    component_color: dict = field(default_factory=dict)
     line_profile: str = "Lorentziana"
     likelihood: str = "gauss"
     robust_loss: str = "linear"
@@ -213,6 +222,9 @@ class ModelState:
         for k, v in _per_component(state.get("quad_treatment", {})).items():
             if v in _QUAD_TREATMENTS:
                 self.quad_treatment[int(k)] = v
+        for k, v in _per_component(state.get("component_color", {})).items():
+            if isinstance(v, str) and _HEX_COLOR.fullmatch(v):
+                self.component_color[int(k)] = v.lower()
         for flag in ("fit_velocity", "fit_center", "fit_sigma",
                      "propagate_calib", "global_opt", "wide_delta",
                      "auto_global", "soft_bounds"):
@@ -378,6 +390,8 @@ class ModelState:
             "component_kind": {str(k): v for k, v in self.component_kind.items()},
             "intensity_mode": {str(k): v for k, v in self.intensity_mode.items()},
             "quad_treatment": {str(k): v for k, v in self.quad_treatment.items()},
+            **({"component_color": {str(k): v for k, v in self.component_color.items()}}
+               if self.component_color else {}),
             "fit_velocity": self.fit_velocity,
             "fit_center": self.fit_center,
             "fit_sigma": self.fit_sigma,
