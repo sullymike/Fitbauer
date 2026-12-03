@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Editor de mínimos: botón «Añadir mínimo…».** Añadir mínimos a mano solo
+  se podía con un clic en zona vacía del gráfico, y la ayuda traducida ni
+  siquiera lo decía (solo el texto por defecto del código). Ahora hay un
+  botón que pide la velocidad (y avisa si ya hay un mínimo ahí), el cursor
+  pasa a cruz sobre el gráfico en modo edición y la ayuda lo explica en los
+  8 idiomas. Sin mínimos detectados ya se entra a la edición para añadirlos
+  (antes avisaba y no dejaba hacer nada). Test en `tests/test_qt_app.py`.
+
 - **La calibración fijada guarda el sentido del eje.** «Usar como
   calibración» no guardaba si el α-Fe se midió con «Invertir sentido», y un
   fichero abierto sin equipo heredaba el sentido del último espectro abierto.

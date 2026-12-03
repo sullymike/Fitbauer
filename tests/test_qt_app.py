@@ -964,6 +964,36 @@ def test_minima_canvas_click_adds_or_toggles(win):
     assert win._minima_entries[0]["included"] is (not inc_before)
 
 
+def test_minima_add_button_and_empty_detection(win, monkeypatch):
+    """«Añadir mínimo…» añade uno en la velocidad pedida (o avisa si ya lo
+    hay), y sin mínimos detectados se entra igual a la edición para
+    añadirlos a mano (antes avisaba y no dejaba hacer nada)."""
+    from PySide6 import QtCore, QtWidgets
+    from mossbauer_i18n import tr
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    monkeypatch.setattr(win, "detect_absorption_minima", lambda *a, **k: ([], 1.0, 0.0))
+    win.on_edit_minima(redetect=True)
+    assert win._minima_edit_mode and win._minima_entries == []
+    assert win.btn_minima_add.text() == tr("minima.add")
+    assert win.canvas.cursor().shape() == QtCore.Qt.CursorShape.CrossCursor
+    answer = [(-5.3, True)]
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getDouble",
+                        staticmethod(lambda *a, **k: answer[0]))
+    win.btn_minima_add.click()
+    assert len(win._minima_entries) == 1
+    assert win._minima_entries[0]["pos"] == pytest.approx(-5.3, abs=0.1)
+    assert len(win._minima_rows) == 1 and win._minima_entries[0]["depth"] > 0
+    # En el mismo sitio: no lo duplica y lo dice.
+    win.btn_minima_add.click()
+    assert len(win._minima_entries) == 1
+    assert "mm/s" in win.statusBar().currentMessage()
+    answer[0] = (0.0, False)                        # cancelar: nada
+    win.btn_minima_add.click()
+    assert len(win._minima_entries) == 1
+    win._exit_minima_edit()
+    assert win.canvas.cursor().shape() != QtCore.Qt.CursorShape.CrossCursor
+
+
 def test_propose_from_minima_builds_components(win):
     """Proponer desde mínimos curados configura componentes y simula."""
     win._load_file(DATA / "hierro_metalico_alphaFe.adt")

@@ -13,7 +13,7 @@ Interacción:
 from __future__ import annotations
 
 import numpy as np
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from mossbauer_i18n import tr
 from core.param_overrides import effective_peak_detection_specs as _eff_pd
@@ -42,6 +42,13 @@ class MinimaEditorMixin:
             tr("minima.redetect", default="Volver a detectar"))
         self.btn_minima_detect.clicked.connect(lambda _=False: self.on_edit_minima(redetect=True))
         lay.addWidget(self.btn_minima_detect)
+        # Añadir a mano, visible (antes solo lo decía el texto de ayuda: un
+        # clic en zona vacía del gráfico, que casi nadie descubría).
+        self.btn_minima_add = QtWidgets.QPushButton(
+            tr("minima.add", default="Añadir mínimo…"))
+        self.btn_minima_add.setToolTip(tr("minima.add_tip"))
+        self.btn_minima_add.clicked.connect(lambda _=False: self.on_add_minimum())
+        lay.addWidget(self.btn_minima_add)
 
         self._minima_list_container = QtWidgets.QWidget()
         self._minima_list_layout = QtWidgets.QVBoxLayout(self._minima_list_container)
@@ -88,10 +95,8 @@ class MinimaEditorMixin:
                 for p in peaks
             ]
         if not self._minima_entries:
-            QtWidgets.QMessageBox.information(
-                self, tr("minima.editor_title", default="Mínimos detectados"),
-                tr("msg.auto_minima_none", default="No se detectaron mínimos."))
-            return
+            # Sin mínimos detectados se entra igual: se pueden añadir a mano.
+            self.statusBar().showMessage(tr("minima.none_detected_add"), 10000)
         self._minima_edit_mode = True
         self._populate_minima_list()
         if hasattr(self, "minima_editor"):
@@ -99,9 +104,13 @@ class MinimaEditorMixin:
         # Asegura el render base y dibuja el overlay de marcadores encima.
         self._refresh_plot()
         self._draw_minima_overlay_mpl()
+        if getattr(self, "canvas", None) is not None:
+            self.canvas.setCursor(QtCore.Qt.CursorShape.CrossCursor)
 
     def _exit_minima_edit(self) -> None:
         self._minima_edit_mode = False
+        if getattr(self, "canvas", None) is not None:
+            self.canvas.unsetCursor()
         if hasattr(self, "minima_editor"):
             self.minima_editor.hide()
         self._draw_minima_overlay_mpl()   # con edit_mode=False, limpia el overlay
@@ -197,20 +206,53 @@ class MinimaEditorMixin:
         y = np.asarray(self.file.y_data, dtype=float)
         if v.size == 0 or y.size == 0:
             return
-        idx = int(np.argmin(np.abs(v - float(x))))
         # Si se clica sobre/cerca de un mínimo existente, alterna en vez de duplicar.
-        if v.size > 1:
-            dv = float(np.nanmedian(np.abs(np.diff(np.sort(v)))))
-        else:
-            dv = 0.05
+        nearest = self._nearest_minimum(x)
+        if nearest is not None:
+            self._on_minima_marker_clicked(nearest)
+            return
+        self._add_minimum(x)
+
+    def _nearest_minimum(self, x: float) -> int | None:
+        """Índice del mínimo ya marcado sobre/cerca de ``x`` (o ``None``)."""
+        if not self._minima_entries or self.file.velocity is None:
+            return None
+        v = np.asarray(self.file.velocity, dtype=float)
+        idx = int(np.argmin(np.abs(v - float(x))))
+        dv = float(np.nanmedian(np.abs(np.diff(np.sort(v))))) if v.size > 1 else 0.05
         _pd = _eff_pd()
         tol = max(_pd["plotly_tol_factor"].default * abs(dv), _pd["plotly_tol_min"].default)
-        if self._minima_entries:
-            distances = [abs(float(e["pos"]) - float(x)) for e in self._minima_entries]
-            nearest = int(np.argmin(distances))
-            if distances[nearest] <= tol or abs(int(self._minima_entries[nearest]["i"]) - idx) <= 1:
-                self._on_minima_marker_clicked(nearest)
-                return
+        distances = [abs(float(e["pos"]) - float(x)) for e in self._minima_entries]
+        nearest = int(np.argmin(distances))
+        if distances[nearest] <= tol or abs(int(self._minima_entries[nearest]["i"]) - idx) <= 1:
+            return nearest
+        return None
+
+    def on_add_minimum(self) -> None:
+        """Botón «Añadir mínimo…»: pide la velocidad y lo añade (lo mismo que
+        un clic en zona vacía del gráfico)."""
+        if not getattr(self, "_minima_edit_mode", False) or self.file.velocity is None:
+            return
+        v = np.asarray(self.file.velocity, dtype=float)
+        x, ok = QtWidgets.QInputDialog.getDouble(
+            self, tr("minima.add", default="Añadir mínimo…"),
+            tr("minima.add_prompt", default="Velocidad (mm/s):"),
+            0.0, float(np.min(v)), float(np.max(v)), 3)
+        if not ok:
+            return
+        nearest = self._nearest_minimum(x)
+        if nearest is not None:
+            pos = float(self._minima_entries[nearest]["pos"])
+            self.statusBar().showMessage(
+                tr("minima.add_exists", pos=f"{pos:.3f}"), 8000)
+            return
+        self._add_minimum(x)
+
+    def _add_minimum(self, x: float) -> None:
+        """Añade un mínimo en el canal más cercano a ``x``."""
+        v = np.asarray(self.file.velocity, dtype=float)
+        y = np.asarray(self.file.y_data, dtype=float)
+        idx = int(np.argmin(np.abs(v - float(x))))
         calib_state = self.calib.to_view_state()
         baseline = float(getattr(self, "_minima_baseline", calib_state.baseline))
         slope = float(getattr(self, "_minima_slope", calib_state.slope))
