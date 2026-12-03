@@ -574,10 +574,10 @@ class DistributionPanel(QtWidgets.QGroupBox):
         return 0.0
 
     def uses_d23(self) -> bool:
-        """Si la forma y el kernel usan la razón D23: Histograma (1D o 2D)
-        con sextetes en el kernel."""
+        """Si la forma y el kernel usan la razón D23: Histograma (1D o 2D),
+        Gaussiana o VBF (1D) con sextetes en el kernel."""
         is_2d = is_2d_shape(self.shape)
-        if self.shape not in ("Histograma", "2D"):
+        if self.shape not in ("Histograma", "2D", "Gaussiana", "VBF"):
             return False
         return "bhf" in self._variables(is_2d) or self.effective_fixed_bhf() > 0.0
 

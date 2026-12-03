@@ -240,7 +240,7 @@ En la CLI δ, ΔEQ, Γ y las pendientes κ son por defecto valores fijos (`--del
 los refina alrededor del ajuste de P con el mismo bucle que la GUI
 (`refine_distribution_globals` en `mossbauer_distribution.py`; `sharp` libera δ, ΔEQ, BHF y Γ
 de cada nítido, y `sharp_delta`, `sharp_quad`, `sharp_bhf`, `sharp_gamma` uno a uno, p. ej.
-para dejar fija la Γ del sitio cristalino; `d23`, la razón 2-5/3-4 del kernel, solo en el histograma 1D) y el valor
+para dejar fija la Γ del sitio cristalino; `d23`, la razón 2-5/3-4 del kernel, en el histograma, la gaussiana y el VBF 1D) y el valor
 dado es el de arranque. `*_summary.json` deja en
 `refined_globals` el valor, el error, las cotas y si quedó en una cota, y en `area_split` el
 reparto del área completa (capa fina, absorción normalizada × mm/s) entre P y cada nítido,
@@ -309,7 +309,7 @@ print(payload["fitted_curve"])
 
 La razón de áreas de las líneas 2-5 frente a 3-4 de los sextetes del kernel (D23 de NORMOS;
 2 = polvo isótropo, 0 = momentos paralelos al rayo γ, 4 = perpendiculares) es en la GUI un
-parámetro de la distribución, «D23», visible con el Histograma (1D o 2D) cuando el kernel
+parámetro de la distribución, «D23», visible con el Histograma (1D o 2D), la Gaussiana y el VBF cuando el kernel
 lleva sextetes. Está fija en 2 por defecto (y en las sesiones que no la traen); desmarcando
 «Fijo» se refina con δ, ΔEQ y Γ en el bucle externo y sale con su error en los globales. En
 la CLI es `--d23` (con `--d13`) y `--free d23`. Una razón equivocada es la causa principal de
@@ -357,7 +357,10 @@ en la CLI, `--free sharp_int2`.
   (y la σ de los globales) es el de Tikhonov.
 - **Nítidos**: un `int2` con «Fijo» desmarcado ahora se refina; márquelo para el
   comportamiento anterior.
-- **D23** fija en 2 por defecto: sin tocarla no cambia nada. Si cambia, cambia también el
+- **Formas paramétricas con globales libres** (Gaussiana, VBF, Binomial, Czjzek…): el bucle
+  externo deriva con un paso mayor y converge donde antes se paraba; los globales refinados
+  pueden salir algo distintos. El histograma no cambia.
+- **D23** fija en 2 por defecto (también con Gaussiana y VBF): sin tocarla no cambia nada. Si cambia, cambia también el
   área de P en el reparto de áreas.
 - **Integración por canal** > 1 ya actúa en las distribuciones: con Γ fija, P sale algo más
   estrecha que antes. Las curvas de los nítidos del gráfico se evalúan en el centro del canal.

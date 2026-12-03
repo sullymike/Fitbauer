@@ -2,6 +2,24 @@
 
 ## Sin publicar
 
+- **Distribuciones: D23 también en la Gaussiana y el VBF; el bucle externo
+  converge con las formas paramétricas.** (1) La razón de líneas D23 solo
+  llegaba al kernel del histograma: la Gaussiana y el VBF seguían en polvo
+  (D23 = 2), y en un control texturado la gaussiana quedaba en χ²ᵣ ≈ 13
+  frente a 1,2 de otro programa con la razón libre.
+  `fit_vbf_hyperfine_distribution` acepta `int2_rel`/`int3_rel`; en la GUI el
+  control D23 aparece también con Gaussiana y VBF (y entra en el reparto de
+  áreas), y en la CLI `--d13`/`--d23` y `--free d23` valen con `--shape
+  gaussiana|vbf`. (2) Al probarlo salió otro fallo: con un ajuste interno no
+  lineal (Gaussiana, VBF, Binomial, Czjzek…) el bucle externo derivaba con
+  el paso de `least_squares` (~1e-8), por debajo del ruido de la tolerancia
+  interna, y se paraba antes del mínimo o agotaba las evaluaciones (VBF con
+  D23 = 3,2: salía 2,66). `refine_distribution_globals` acepta `diff_step`, y
+  la GUI y la CLI usan `OUTER_DIFF_STEP_PARAMETRIC` = 1e-3 con esas formas;
+  afecta también a δ, ΔEQ, Γ y los nítidos refinados con ellas. El
+  histograma no cambia. Tests en `tests/test_distribution_outer.py` y
+  `tests/test_qt_app.py`.
+
 - **CLI de distribuciones: parámetros del nítido libres uno a uno.**
   `--free sharp` liberaba a la vez δ, ΔEQ, BHF y Γ de cada nítido; en un
   control con la Γ del sitio cristalino publicada (0,283 mm/s) salía
@@ -79,8 +97,12 @@
     estuviera libre): una sesión antigua con int2 libre puede salir con otra
     razón 2-5 y otro reparto de áreas. Para el comportamiento anterior,
     marque «Fijo».
+  - *Formas paramétricas con globales libres* (Gaussiana, VBF, Binomial,
+    Czjzek…): el bucle externo deriva ahora con un paso mayor y converge
+    donde antes se paraba; δ, ΔEQ, Γ y los nítidos refinados pueden salir
+    algo distintos (mejor ajustados). El histograma no cambia.
   - *D23 del kernel.* Fija en 2 por defecto y en las sesiones antiguas: sin
-    tocarla, nada cambia. Si se libera o se cambia, también cambia el área
+    tocarla, nada cambia. Ahora también con Gaussiana y VBF. Si se libera o se cambia, también cambia el área
     de la distribución en el reparto de áreas (×1,2 con D23 = 3,2).
   - *Integración por canal.* Con un valor > 1 en Opciones avanzadas, el
     ajuste de distribuciones (y su L-curve) también integra el kernel: las

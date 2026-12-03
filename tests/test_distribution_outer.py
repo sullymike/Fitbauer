@@ -233,3 +233,38 @@ def test_lcurve_metrics_rugosidad_2d():
     # Δ² del pico unidad en (2, 1): en x entra entero, [1, −2, 1] → 6; en y
     # (4 columnas, pico en la segunda) solo [−2, 1] → 5.
     assert rough2[0] == pytest.approx(np.sqrt(11.0))
+
+
+@pytest.mark.parametrize("shape", ["Gaussiana", "VBF"])
+def test_d23_tambien_en_la_gaussiana_y_el_vbf(shape):
+    """La razón D23 llega al kernel de Gaussiana/VBF (antes fijo en polvo, 2):
+    con un espectro texturado (D23 = 3.2), liberada, se recupera y el χ²
+    baja mucho (en un control real la gaussiana quedaba en χ²ᵣ ≈ 13)."""
+    from mossbauer_distribution import (OUTER_DIFF_STEP_PARAMETRIC,
+                                        build_hyperfine_distribution_kernel,
+                                        fit_vbf_hyperfine_distribution)
+    rng = np.random.default_rng(5)
+    v = np.linspace(-10, 10, 400)
+    centers = np.linspace(20, 40, 81)
+    p = np.exp(-0.5 * ((centers - 31.0) / 2.0) ** 2)
+    K = build_hyperfine_distribution_kernel(v, centers, gamma=0.3, int2_rel=1.6)
+    counts = 1e6 * (1.0 - 0.02 * K @ (p / p.sum()))
+    y_raw = rng.poisson(counts).astype(float)
+    norm = float(np.percentile(y_raw, 90))
+    y, sigma = y_raw / norm, np.sqrt(y_raw) / norm
+
+    def run_fit(vals, final):
+        return fit_vbf_hyperfine_distribution(
+            v, y, pmin=20, pmax=40, nbins=41, sigma=sigma, shape=shape,
+            n_components=1 if shape == "Gaussiana" else 2,
+            profile="Lorentz", gamma=vals["gamma"], int2_rel=0.5 * vals["d23"])
+
+    base = {"delta": 0.0, "quad": 0.0, "gamma": 0.3, "delta_slope": 0.0,
+            "quad_slope": 0.0, "d23": 2.0, "sharp": None}
+    fijo = run_fit(base, True)
+    res = refine_distribution_globals(run_fit, [("dist_d23", "lin", 0.0, 4.0)], base,
+                                      diff_step=OUTER_DIFF_STEP_PARAMETRIC)
+    assert abs(res.values["d23"] - 3.2) < 0.05
+    chi_fijo = np.sum((fijo.residuals / sigma) ** 2) / v.size
+    chi_libre = np.sum((res.result.residuals / sigma) ** 2) / v.size
+    assert chi_libre < 1.2 and chi_fijo > 1.5 * chi_libre

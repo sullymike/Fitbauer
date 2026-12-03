@@ -332,7 +332,7 @@ def test_dist_cli_refinado_global_free(tmp_path):
     d23 = s["refined_globals"]["parameters"]["dist_d23"]
     assert 0.0 <= d23["value"] <= 4.0 and s["d23"] == d23["value"]
     bad = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "x"), "--free", "d23",
-                          "--shape", "vbf"], capture_output=True, text=True, cwd=ROOT)
+                          "--shape", "binomial"], capture_output=True, text=True, cwd=ROOT)
     assert bad.returncode != 0 and "d23" in bad.stderr
     bad = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "x"), "--free", "bhf"],
                          capture_output=True, text=True, cwd=ROOT)

@@ -670,8 +670,13 @@ def test_razon_d23_de_la_distribucion(win, tmp_path):
     assert r.global_cov[("dist_d23", "dist_d23")] > 0
     ms = win._project_state().to_session_payload()["model_state"]
     assert ms["dist_d23"] == pytest.approx(d.d23.value()) and ms["dist_fixed"]["d23"] is False
-    # VBF no la usa: se oculta.
-    d.shape_combo.setCurrentIndex(d.shape_combo.findData("VBF"))
+    # Gaussiana y VBF también la usan (y la refinan); Binomial no: se oculta.
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("Gaussiana"))
+    assert d.uses_d23() and d.d23.isVisibleTo(d)
+    captured.clear()
+    win.on_fit()
+    assert "dist_d23" in captured["r"].global_values["free"]
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("Binomial"))
     assert not d.uses_d23() and not d.d23.isVisibleTo(d)
     # Sesión antigua (sin D23): vuelve a 2 y fija.
     payload = win._project_state().to_session_payload()

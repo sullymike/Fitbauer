@@ -241,7 +241,7 @@ In the CLI δ, ΔEQ, Γ and the κ slopes are fixed values by default (`--delta`
 refines them around the fit of P with the same loop as the GUI
 (`refine_distribution_globals` in `mossbauer_distribution.py`; `sharp` frees δ, ΔEQ, BHF and Γ
 of each sharp component, and `sharp_delta`, `sharp_quad`, `sharp_bhf`, `sharp_gamma` one by
-one, e.g. to keep the Γ of the crystalline site fixed; `d23`, the 2-5/3-4 ratio of the kernel, only in the 1D histogram)
+one, e.g. to keep the Γ of the crystalline site fixed; `d23`, the 2-5/3-4 ratio of the kernel, in the 1D histogram, Gaussian and VBF)
 and the given value is the starting one. `*_summary.json` records in `refined_globals` the
 value, error, bounds and whether it ended on a bound, and in `area_split` the split of the
 full area (thin layer, normalized absorption × mm/s) between P and each sharp component,
@@ -309,7 +309,7 @@ print(payload["fitted_curve"])
 
 The area ratio of lines 2-5 to 3-4 of the kernel sextets (NORMOS D23; 2 = isotropic powder,
 0 = moments parallel to the γ beam, 4 = perpendicular) is in the GUI a distribution
-parameter, "D23", visible with the Histogram (1D or 2D) when the kernel has sextets. It is
+parameter, "D23", visible with the Histogram (1D or 2D), the Gaussian and the VBF when the kernel has sextets. It is
 fixed at 2 by default (and in sessions that do not carry it); unticking "Fixed" refines it
 with δ, ΔEQ and Γ in the outer loop, and it comes out with its error among the globals. In
 the CLI it is `--d23` (with `--d13`) and `--free d23`. A wrong ratio is the main cause of
@@ -355,7 +355,10 @@ loop too; in the CLI, `--free sharp_int2`.
   globals) is the Tikhonov one.
 - **Sharp components**: an `int2` with "Fixed" unticked is now refined; tick it for the old
   behaviour.
-- **D23** is fixed at 2 by default: left alone, nothing changes. If it changes, the area of
+- **Parametric shapes with free globals** (Gaussian, VBF, Binomial, Czjzek…): the outer loop
+  differentiates with a larger step and converges where it used to stop; the refined globals
+  may come out slightly different. The histogram does not change.
+- **D23** is fixed at 2 by default (also with Gaussian and VBF): left alone, nothing changes. If it changes, the area of
   P in the area split changes too.
 - **Channel integration** > 1 now acts on distributions: with a fixed Γ, P comes out
   slightly narrower than before. The sharp-component curves in the plot are evaluated at

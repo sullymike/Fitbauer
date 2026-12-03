@@ -36,6 +36,7 @@ from mossbauer_distribution import (
     choose_alpha,
     lcurve_corner_index,
     lcurve_metrics,
+    OUTER_DIFF_STEP_PARAMETRIC,
     outer_derivatives,
     refine_distribution_globals,
 )
@@ -635,6 +636,7 @@ class DistributionFitMixin:
                     delta_slope=dsl, quad_slope=qsl,
                     sigma_min=dist_state.vbf_sigma_min,
                     sigma_max=dist_state.vbf_sigma_max,
+                    int2_rel=int2_rel,
                     **common)
             if shape == "Gaussiana":
                 # "Gaussiana" = VBF con una sola gaussiana y línea Lorentziana (el
@@ -646,6 +648,7 @@ class DistributionFitMixin:
                     n_components=1, profile="Lorentz", shape="Gaussiana",
                     sigma_min=dist_state.vbf_sigma_min,
                     sigma_max=dist_state.vbf_sigma_max,
+                    int2_rel=int2_rel,
                     **common)
             if shape in EFG_SIGMA_SHAPES:
                 # |ΔEQ| de un gradiente de campo aleatorio (Czjzek) o aleatorio
@@ -807,9 +810,13 @@ class DistributionFitMixin:
             # «Integración por canal» (Opciones avanzadas) también aquí, como
             # en el ajuste discreto.
             with channel_integration(getattr(self, "channel_sub", 1)):
-                ref = refine_distribution_globals(fit_values, outer_specs, base_values,
-                                                  is_2d=is_2d, progress=notify,
-                                                  run_fit_outer=fit_outer)
+                ref = refine_distribution_globals(
+                    fit_values, outer_specs, base_values, is_2d=is_2d, progress=notify,
+                    run_fit_outer=fit_outer,
+                    # Ajuste interno no lineal: paso de la jacobiana mayor que
+                    # su tolerancia (ver OUTER_DIFF_STEP_PARAMETRIC).
+                    diff_step=(None if shape in ("Histograma", "2D", "Fija")
+                               else OUTER_DIFF_STEP_PARAMETRIC))
             outer_opt.update(ref.opt)
             return ref.result, ref.x
 

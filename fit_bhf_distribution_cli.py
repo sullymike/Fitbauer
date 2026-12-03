@@ -78,6 +78,7 @@ from mossbauer_distribution import (
     global_parameter_covariance,
     sharp_component_areas,
     refine_distribution_globals,
+    OUTER_DIFF_STEP_PARAMETRIC,
 )
 from mossbauer_ws5 import folded_velocity_data, read_normos_sidecar_params
 
@@ -192,11 +193,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--d13", type=float, default=3.0,
                         help="Razón de áreas de las líneas (1,6)/(3,4) del kernel "
                              "sextete (convenio NORMOS D13; 3 = patrón "
-                             "estándar). Solo --shape histograma.")
+                             "estándar). --shape histograma, gaussiana o vbf.")
     parser.add_argument("--d23", type=float, default=2.0,
                         help="Razón de áreas de las líneas (2,5)/(3,4) del kernel "
                              "sextete (convenio NORMOS D23; 2 = polvo, 0-4 = "
-                             "textura). Solo --shape histograma.")
+                             "textura). --shape histograma, gaussiana o vbf (1D).")
     parser.add_argument("--kernel-treatment",
                         choices=["1er_orden", "hamiltoniano"],
                         default="1er_orden",
@@ -277,7 +278,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--free", default="",
                         help="Parámetros a refinar alrededor del ajuste de P, separados por comas: "
                              "delta, quad, gamma, delta_slope, quad_slope, d23 (razón 2-5/3-4, "
-                             "histograma 1D), sharp (δ, ΔEQ, BHF y Γ de cada nítido), uno a uno "
+                             "histograma, gaussiana o vbf 1D), sharp (δ, ΔEQ, BHF y Γ de cada nítido), uno a uno "
                              "sharp_delta, sharp_quad, sharp_bhf, sharp_gamma (p. ej. "
                              "--free sharp_delta,sharp_bhf deja Γ del nítido fija, como los demás "
                              "programas) y sharp_int2 (su razón 2-5/3-4, en el resumen como d23). "
@@ -346,8 +347,8 @@ def parse_args() -> argparse.Namespace:
         if lo > 0 and hi > 0 and hi <= lo:
             parser.error(f"{name}: σ máx ({hi:g}) debe ser mayor que σ mín ({lo:g}).")
     if (args.d13 != 3.0 or args.d23 != 2.0) and (
-            args.shape != "histograma" or args.dist_2d):
-        parser.error("--d13/--d23 solo aplican a --shape histograma 1D.")
+            args.shape not in D23_SHAPES or args.dist_2d):
+        parser.error("--d13/--d23 solo aplican a --shape histograma, gaussiana o vbf (1D).")
     if (args.kernel_treatment != "1er_orden" and
             (args.shape != "histograma" or args.dist_2d)):
         parser.error("--kernel-treatment solo aplica a --shape histograma 1D.")
@@ -360,8 +361,9 @@ def parse_args() -> argparse.Namespace:
         parser.error("--free no aplica a las gaussianas 2D (ajustan δ/ΔEQ/Γ dentro).")
     if ({"delta_slope", "quad_slope"} & set(args.free)) and args.dist_2d:
         parser.error("--free delta_slope/quad_slope solo aplica en 1D.")
-    if "d23" in args.free and (args.shape != "histograma" or args.dist_2d):
-        parser.error("--free d23 solo aplica a --shape histograma 1D (como --d23).")
+    if "d23" in args.free and (args.shape not in D23_SHAPES or args.dist_2d):
+        parser.error("--free d23 solo aplica a --shape histograma, gaussiana o vbf 1D "
+                     "(como --d23).")
     if "d23" in args.free and args.variable != "bhf" and args.fixed_bhf <= 0:
         parser.error("--free d23 necesita sextetes en el kernel (--variable bhf o --fixed-bhf > 0).")
     if "sharp_int2" in args.free and not args.sharp_bhf:
@@ -378,6 +380,9 @@ def parse_args() -> argparse.Namespace:
 
 
 #: Lo que admite ``--free``.
+#: Formas cuyo kernel admite la razón de líneas D13/D23 (1D).
+D23_SHAPES = ("histograma", "gaussiana", "vbf")
+
 FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "d23", "sharp",
                 "sharp_delta", "sharp_quad", "sharp_bhf", "sharp_gamma", "sharp_int2")
 
@@ -429,8 +434,10 @@ def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
     # final (su resolvedor deja el bucle quieto; ver refine_distribution_globals).
     outer_tik = args.reg_mode == "maxent" and args.shape == "histograma" and not args.dist_2d
     fit_outer = (lambda vals, final: fit_at(vals, final, "tikhonov")) if outer_tik else None
-    res = refine_distribution_globals(fit_at, specs, base, is_2d=bool(args.dist_2d),
-                                      run_fit_outer=fit_outer)
+    res = refine_distribution_globals(
+        fit_at, specs, base, is_2d=bool(args.dist_2d), run_fit_outer=fit_outer,
+        # Ajuste interno no lineal: paso de la jacobiana mayor que su tolerancia.
+        diff_step=None if args.shape == "histograma" else OUTER_DIFF_STEP_PARAMETRIC)
     info: dict = {"parameters": {}, "budget_exhausted": bool(res.opt.get("exhausted")),
                   "outer_reg_mode": "tikhonov" if outer_tik else None}
     cov = None
@@ -457,7 +464,7 @@ def area_split_summary(args, result, gamma, sharp_components) -> list[dict]:
     el área de su columna, sin recortar al rango medido."""
     profile = "Lorentz" if args.shape == "gaussiana" else args.profile
     int2_rel = int3_rel = 1.0
-    if args.shape == "histograma" and not args.dist_2d:
+    if args.shape in D23_SHAPES and not args.dist_2d:
         int3_rel = 3.0 / args.d13
         int2_rel = 3.0 * args.d23 / (2.0 * args.d13)
     rows = [("P", 0, distribution_absorption_area(
@@ -666,15 +673,15 @@ def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
         # resultados distintos con los mismos datos.
         sigma=sigma,
     )
+    # Textura del kernel (convenio NORMOS D13/D23, ratios de área con
+    # anchuras iguales): int3_rel = 3/D13, int2_rel = 3·D23/(2·D13)
+    # (banco NORMOS-2, serie L6: DIST admite D23≠2 y el kernel clásico
+    # 3:2:1 sesgaba ⟨B⟩ ~1.5 T y σ hasta +4 T). Histograma, gaussiana y VBF.
+    if args.d13 <= 0:
+        raise SystemExit("FAIL  --d13 debe ser > 0")
+    int3_rel = 3.0 / args.d13
+    int2_rel = 3.0 * args.d23 / (2.0 * args.d13)
     if args.shape == "histograma":
-        # Textura del kernel (convenio NORMOS D13/D23, ratios de área con
-        # anchuras iguales): int3_rel = 3/D13, int2_rel = 3·D23/(2·D13)
-        # (banco NORMOS-2, serie L6: DIST admite D23≠2 y el kernel clásico
-        # 3:2:1 sesgaba ⟨B⟩ ~1.5 T y σ hasta +4 T).
-        if args.d13 <= 0:
-            raise SystemExit("FAIL  --d13 debe ser > 0")
-        int3_rel = 3.0 / args.d13
-        int2_rel = 3.0 * args.d23 / (2.0 * args.d13)
         return fit_hyperfine_distribution(
             v, y, alpha=args.alpha,
             reg_mode=args.reg_mode, edge_anchor=args.edge_anchor,
@@ -700,6 +707,7 @@ def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
             delta_slope=args.delta_slope, quad_slope=args.quad_slope,
             shape="Gaussiana" if gaussian else "VBF",
             sigma_min=args.vbf_sigma_min, sigma_max=args.vbf_sigma_max,
+            int2_rel=int2_rel, int3_rel=int3_rel,
             **common)
     if args.shape in ("czjzek", "czjzek-ext", "lecaer"):
         return fit_czjzek_hyperfine_distribution(

@@ -2705,8 +2705,13 @@ def fit_vbf_hyperfine_distribution(
     sigma_min: float | None = None,
     sigma_max: float | None = None,
     sigma: np.ndarray | None = None,
+    int2_rel: float = 1.0,
+    int3_rel: float = 1.0,
 ) -> BhfDistributionFit:
     """VBF (Voigt-Based Fitting, Rancourt–Ping 1991): P como suma de N gaussianas.
+
+    ``int2_rel``/``int3_rel``: razones de líneas del kernel de sextetes, como
+    en el histograma (D23 = 2·int2_rel con D13 = 3); 1 = polvo isótropo.
 
     Con ``sigma`` (σ de los datos por canal) los residuos se ponderan, como en
     el histograma y el Czjzek; sin ella, todos los canales pesan igual.
@@ -2733,7 +2738,8 @@ def fit_vbf_hyperfine_distribution(
     with line_profile(profile, voigt_sigma):
         K = build_hyperfine_distribution_kernel(
             v, centers, variable=variable, delta=delta, quad=quad, bhf=bhf, gamma=gamma,
-            delta_slope=delta_slope, quad_slope=quad_slope, h_ref=h_ref)
+            delta_slope=delta_slope, quad_slope=quad_slope, h_ref=h_ref,
+            int2_rel=int2_rel, int3_rel=int3_rel)
         K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights = build_sharp_kernel_for_fit(
             v, sharp_components, default_delta=delta, default_quad=quad, default_gamma=gamma)
     n_sharp = K_sharp.shape[1] if K_sharp is not None else 0
@@ -3688,9 +3694,18 @@ class _OuterBudgetExhausted(Exception):
     pass
 
 
+#: Paso relativo de las diferencias finitas del bucle externo cuando el ajuste
+#: interno es no lineal (Gaussiana, VBF, Binomial, Czjzek…): con el de
+#: ``least_squares`` (~1e-8) manda el ruido de su tolerancia y el bucle se para
+#: antes del mínimo o agota las evaluaciones (VBF con D23 = 3.2: 2.66 / sin
+#: converger); con 1e-4–1e-2 llega. El histograma (interno lineal) no lo usa.
+OUTER_DIFF_STEP_PARAMETRIC = 1e-3
+
+
 def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = False,
                                 progress=None, max_evals: int | None = None,
-                                run_fit_outer=None) -> OuterRefinement:
+                                run_fit_outer=None,
+                                diff_step: float | None = None) -> OuterRefinement:
     """Refina los parámetros de ``specs`` alrededor del ajuste de la distribución.
 
     ``run_fit(values, final)`` ajusta P con los valores físicos ``values``
@@ -3715,6 +3730,10 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     los globales, las diferencias finitas ven pendiente cero y el bucle no se
     mueve del arranque; con Tikhonov (suave) en el bucle y la entropía solo
     en la P final, sí. ``opt["outer_differs"]`` lo anota.
+
+    ``diff_step``: paso relativo de la jacobiana de ``least_squares``
+    (``OUTER_DIFF_STEP_PARAMETRIC`` con formas paramétricas); ``None``, el
+    suyo por defecto.
     """
     import time
     from scipy.optimize import least_squares
@@ -3756,7 +3775,8 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
 
     notify({"phase": "refine"})
     try:
-        opt = least_squares(residual_outer, x0, bounds=(lo, hi), max_nfev=max_evals)
+        opt = least_squares(residual_outer, x0, bounds=(lo, hi), max_nfev=max_evals,
+                            **({} if diff_step is None else {"diff_step": float(diff_step)}))
         x_fit = opt.x
         opt_out.update(jac=opt.jac, fun=opt.fun, x=opt.x)
     except _OuterBudgetExhausted:
