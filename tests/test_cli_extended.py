@@ -304,6 +304,17 @@ def test_dist_cli_refinado_global_free(tmp_path):
     assert out["fijo"]["alpha"] == pytest.approx(sel["alpha"]) and sel["alpha"] > 1.0
     (fila,) = out["libre"]["area_split"]
     assert fila["name"] == "P" and fila["area_mm_s"] > 0 and fila["percent"] == 100.0
+    # Razón 2-5/3-4 de un nítido (α-Fe de polvo: D23 = 2).
+    proc = subprocess.run([sys.executable, str(ROOT / "fit_bhf_distribution_cli.py"),
+                           str(DATA / "sintetico_dist_bhf_nitido.adt"),
+                           "--out-prefix", str(tmp_path / "si"), "--bmin", "10", "--bmax", "55",
+                           "--delta", "0.27", "--gamma", "0.26", "--sharp-bhf", "33",
+                           "--sharp-delta", "-0.11", "--sharp-gamma", "0.14",
+                           "--free", "sharp_int2"], capture_output=True, text=True, cwd=ROOT)
+    assert proc.returncode == 0, proc.stderr
+    si = json.loads((tmp_path / "si_summary.json").read_text(encoding="utf-8"))
+    assert "sharp:0:int2_rel" in si["refined_globals"]["parameters"]
+    assert abs(si["sharp_components"][0]["d23"] - 2.0) < 0.6
     # Integración por canal: llega al ajuste y queda anotada.
     proc = subprocess.run([*cmd, "--out-prefix", str(tmp_path / "cs"), "--alpha", "100",
                            "--channel-sub", "4"], capture_output=True, text=True, cwd=ROOT)

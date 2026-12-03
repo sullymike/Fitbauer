@@ -18,7 +18,7 @@ from core.plot_styles import get_style
 from core.reconstruction import reconstruct_distribution_curves
 from core.validation import format_validation_issues, validate_distribution_parameters
 from core.param_overrides import effective_fit_init_specs as _eff_fi, effective_distribution_specs as _eff_ds
-from core.params import EFG_SIGMA_SHAPES, LECAER_SHAPE, is_2d_shape
+from core.params import EFG_SIGMA_SHAPES, LECAER_SHAPE, is_2d_shape, relevant_params
 from gui.distribution_panel import DistributionPanel
 from gui.fit_workflow import GuiFitRenderState, GuiFitResult
 from mossbauer_distribution import (
@@ -41,6 +41,9 @@ from mossbauer_distribution import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+
+#: Tipos de nítido de seis líneas (los que tienen razón 2-5/3-4).
+SHARP_SIX_LINE = ("Sextete", "Relajacion", "BlumeTjon", "NeelSize")
 
 #: Réplicas del Monte Carlo paramétrico de la banda 1σ de P (Histograma):
 #: ~0.05 s con Tikhonov y ~0.5 s con TV; error relativo de σ ≈ 7 %.
@@ -504,7 +507,8 @@ class DistributionFitMixin:
                     sharp_for_fit: list[dict] | None,
                     delta_slope_value: float | None = None,
                     quad_slope_value: float | None = None,
-                    final: bool = True, d23_value: float | None = None):
+                    final: bool = True, d23_value: float | None = None,
+                    reg_mode_value: str | None = None):
             dsl = base_delta_slope if delta_slope_value is None else delta_slope_value
             qsl = base_quad_slope if quad_slope_value is None else quad_slope_value
             # Razón 2-5/3-4 del kernel (D23, con D13 = 3): int2_rel = D23/2.
@@ -580,7 +584,7 @@ class DistributionFitMixin:
             if shape == "Histograma":
                 return fit_hyperfine_distribution(
                     v_arr, y_arr, pmin=bmin, pmax=bmax, nbins=nbins, alpha=alpha,
-                    reg_mode=dist_state.reg_mode, int2_rel=int2_rel,
+                    reg_mode=reg_mode_value or dist_state.reg_mode, int2_rel=int2_rel,
                     profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
                     delta_slope=dsl, quad_slope=qsl,
                     kernel_treatment=dist_state.kernel_treatment,
@@ -710,6 +714,22 @@ class DistributionFitMixin:
                                         "loggamma" if pname == "gamma1" else "lin",
                                         ctl._lo if u_lo is None else u_lo,
                                         ctl._hi if u_hi is None else u_hi))
+                # Razón 2-5/3-4 de un nítido magnético con «Fijo» desmarcado
+                # (y modo de intensidad libre): se refina como δ o Γ. El
+                # kernel la lleva en el convenio del motor, int2_rel =
+                # 1.5·int2/int1; las cotas del control se pasan a ese convenio.
+                ctl = cp.params.get("int2")
+                int1_gui = comp_state.value("int1", 3.0)
+                if (ctl is not None and comp_state.kind in SHARP_SIX_LINE
+                        and not comp_state.is_fixed("int2") and abs(int1_gui) > 1e-12
+                        and "int2" in relevant_params(
+                            comp_state.kind, comp_state.intensity_mode or "free",
+                            comp_state.quad_treatment or "1st_order")):
+                    u_lo, u_hi = ctl.fit_limits()
+                    lo_w = ctl._lo if u_lo is None else u_lo
+                    hi_w = ctl._hi if u_hi is None else u_hi
+                    outer_specs.append((f"sharp:{pos}:int2_rel", "lin",
+                                        1.5 * lo_w / int1_gui, 1.5 * hi_w / int1_gui))
 
         # El bucle externo vive en el motor (refine_distribution_globals): la
         # CLI hace lo mismo. Aquí solo se traducen los valores a run_fit y el
@@ -720,10 +740,17 @@ class DistributionFitMixin:
                        "d23": base_d23,
                        "sharp": sharp_components}
 
-        def fit_values(vals: dict, final: bool):
+        def fit_values(vals: dict, final: bool, reg_mode_value: str | None = None):
             return run_fit(vals["delta"], vals["quad"], vals["gamma"], vals["sharp"],
                            vals["delta_slope"], vals["quad_slope"], final=final,
-                           d23_value=vals["d23"])
+                           d23_value=vals["d23"], reg_mode_value=reg_mode_value)
+
+        # Máxima entropía: el bucle externo con Tikhonov (suave) y la entropía
+        # solo en la P final (ver refine_distribution_globals).
+        outer_tikhonov = (shape == "Histograma" and dist_state.reg_mode == "maxent"
+                          and bool(outer_specs))
+        fit_outer = ((lambda vals, final: fit_values(vals, final, "tikhonov"))
+                     if outer_tikhonov else None)
 
         def compute_distribution(update_progress):
             cancel_poll["fn"] = update_progress
@@ -750,7 +777,8 @@ class DistributionFitMixin:
             # en el ajuste discreto.
             with channel_integration(getattr(self, "channel_sub", 1)):
                 ref = refine_distribution_globals(fit_values, outer_specs, base_values,
-                                                  is_2d=is_2d, progress=notify)
+                                                  is_2d=is_2d, progress=notify,
+                                                  run_fit_outer=fit_outer)
             outer_opt.update(ref.opt)
             return ref.result, ref.x
 
@@ -793,7 +821,11 @@ class DistributionFitMixin:
                 elif key.startswith("sharp:"):
                     _sharp, pos_txt, pname = key.split(":")
                     cp = self.components_panels[sharp_indices[int(pos_txt)] - 1]
-                    cp.params[pname].set_value(value)
+                    if pname == "int2_rel":           # convenio del motor → control
+                        int1_gui = cp.params["int1"].value()
+                        cp.params["int2"].set_value(value * int1_gui / 1.5)
+                    else:
+                        cp.params[pname].set_value(value)
         for name, value in (getattr(result, "fitted_globals", None) or {}).items():
             {"delta": d.delta, "quad": d.quad, "gamma": d.gamma}[name].set_value(float(value))
         if getattr(result, "czjzek_sigma", None) is not None:
@@ -830,7 +862,10 @@ class DistributionFitMixin:
                          # bucle agotó sus evaluaciones.
                          "outer": self._outer_for_diagnostics(
                              outer_specs, fitted_x, sharp_indices),
-                         "budget_exhausted": bool(outer_opt.get("exhausted"))}
+                         "budget_exhausted": bool(outer_opt.get("exhausted")),
+                         # Con máxima entropía los globales se refinan con
+                         # Tikhonov; se dice (informe y diagnóstico).
+                         "outer_reg_mode": "tikhonov" if outer_tikhonov else None}
         if is_2d:
             result = dataclasses.replace(result, global_cov=global_cov,
                                          global_values=global_values)
@@ -926,6 +961,8 @@ class DistributionFitMixin:
             reg_tag = f"/{result.reg_mode}" if getattr(result, "reg_mode", None) else ""
             msg = (f"{label}: {shape_txt}{reg_tag}  bins={nbins}  "
                    f"α=10^{dist_state.log_alpha:.2f}  RMS={result.rms:.5g}")
+            if outer_tikhonov:
+                msg += "  · " + tr("status.maxent_outer_tikhonov")
 
         gui_result = GuiFitResult(
             mode="distribution",
@@ -1062,6 +1099,11 @@ class DistributionFitMixin:
             value = float(np.exp(fitted_x[i])) if kind == "loggamma" else float(fitted_x[i])
             if key.startswith("sharp:"):
                 _s, pos_txt, pname = key.split(":")
+                if pname == "int2_rel":               # se muestra en el convenio del panel
+                    pname = "int2"
+                    f = self.components_panels[sharp_indices[int(pos_txt)] - 1] \
+                        .params["int1"].value() / 1.5
+                    value, lo, hi = value * f, lo * f, hi * f
                 lbl = self._param_display_name(f"s{sharp_indices[int(pos_txt)]}_{pname}")
             else:
                 lbl = nombres.get(key, key)

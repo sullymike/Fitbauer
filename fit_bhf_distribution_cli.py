@@ -264,8 +264,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--free", default="",
                         help="Parámetros a refinar alrededor del ajuste de P, separados por comas: "
                              "delta, quad, gamma, delta_slope, quad_slope, d23 (razón 2-5/3-4, "
-                             "histograma 1D) y sharp (δ, ΔEQ, BHF y Γ "
-                             "de cada nítido). Es el mismo refinado global que la GUI "
+                             "histograma 1D), sharp (δ, ΔEQ, BHF y Γ de cada nítido) y "
+                             "sharp_int2 (su razón 2-5/3-4, en el resumen como d23). "
+                             "Es el mismo refinado global que la GUI "
                              "(refine_distribution_globals); el valor dado es el de arranque.")
     parser.add_argument("--scan-alpha", action="store_true", help="Además escanea α para una L-curve simple")
     parser.add_argument("--alpha-min", type=float, default=10.0 ** ALPHA_SCAN_LOG10[0])
@@ -350,6 +351,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--free d23 solo aplica a --shape histograma 1D (como --d23).")
     if "d23" in args.free and args.variable != "bhf" and args.fixed_bhf <= 0:
         parser.error("--free d23 necesita sextetes en el kernel (--variable bhf o --fixed-bhf > 0).")
+    if "sharp_int2" in args.free and not args.sharp_bhf:
+        parser.error("--free sharp_int2 requiere --sharp-bhf.")
     if "sharp" in args.free and not args.sharp_bhf:
         parser.error("--free sharp requiere --sharp-bhf.")
     if args.source_polarized and (
@@ -362,7 +365,8 @@ def parse_args() -> argparse.Namespace:
 
 
 #: Lo que admite ``--free``.
-FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "d23", "sharp")
+FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "d23", "sharp",
+                "sharp_int2")
 
 
 def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float]]:
@@ -386,6 +390,11 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
     if "d23" in free:
         # Razón 2-5/3-4 del kernel (0 = momentos ∥ γ, 4 = ⊥, 2 = polvo).
         specs.append(("dist_d23", "lin", 0.0, 4.0))
+    if "sharp_int2" in free:
+        # Razón 2-5/3-4 de cada nítido (convenio del motor: int2_rel = D23/2).
+        for pos, comp in enumerate(sharp_components):
+            comp.setdefault("int2_rel", 1.0)
+            specs.append((f"sharp:{pos}:int2_rel", "lin", 0.0, 2.0))
     if "sharp" in free:
         for pos, _comp in enumerate(sharp_components):
             for pname in ("delta", "quad", "bhf", "gamma1"):
@@ -398,8 +407,14 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
 
 def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
     """Refinado global con el motor: (resultado, valores finales, resumen)."""
-    res = refine_distribution_globals(fit_at, specs, base, is_2d=bool(args.dist_2d))
-    info: dict = {"parameters": {}, "budget_exhausted": bool(res.opt.get("exhausted"))}
+    # Máxima entropía: bucle externo con Tikhonov y entropía solo en la P
+    # final (su resolvedor deja el bucle quieto; ver refine_distribution_globals).
+    outer_tik = args.reg_mode == "maxent" and args.shape == "histograma" and not args.dist_2d
+    fit_outer = (lambda vals, final: fit_at(vals, final, "tikhonov")) if outer_tik else None
+    res = refine_distribution_globals(fit_at, specs, base, is_2d=bool(args.dist_2d),
+                                      run_fit_outer=fit_outer)
+    info: dict = {"parameters": {}, "budget_exhausted": bool(res.opt.get("exhausted")),
+                  "outer_reg_mode": "tikhonov" if outer_tik else None}
     cov = None
     if "jac" in res.opt:
         cov = global_parameter_covariance(
@@ -743,9 +758,10 @@ def _run(args) -> None:
             args.alpha = ALPHA_AUTO_FALLBACK
             args.alpha_selection = {"alpha": ALPHA_AUTO_FALLBACK, "rule": "default"}
 
-    def fit_at(vals: dict, _final: bool):
+    def fit_at(vals: dict, _final: bool, reg_mode: str | None = None):
         a = argparse.Namespace(**{**vars(args), "delta_slope": vals["delta_slope"],
-                                  "quad_slope": vals["quad_slope"], "d23": vals["d23"]})
+                                  "quad_slope": vals["quad_slope"], "d23": vals["d23"],
+                                  "reg_mode": reg_mode or args.reg_mode})
         run = run_fit_2d if args.dist_2d else run_fit_1d
         return run(a, v, y, delta=vals["delta"], quad=vals["quad"], gamma=vals["gamma"],
                    bmin=bmin, bmax=bmax, sharp_components=vals["sharp"], sigma=sigma)
@@ -818,7 +834,8 @@ def _run(args) -> None:
             "area_weights_trapz": float(np.trapezoid(result.weights, result.bhf_centers)),
             "sharp_components": [
                 {"bhf": comp["bhf"], "delta": comp["delta"], "quad": comp["quad"],
-                 "gamma": comp["gamma"], "amplitude": amp}
+                 "gamma": comp["gamma"], "d23": 2.0 * float(comp.get("int2_rel", 1.0)),
+                 "amplitude": amp}
                 for comp, amp in zip(sharp_components, [] if result.sharp_weights is None else result.sharp_weights.tolist())
             ],
         }

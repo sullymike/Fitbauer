@@ -69,6 +69,10 @@ def _rel_weights_gammas(
 # cambian el α por defecto y la elección automática (ver ``choose_alpha``).
 ALPHA_REF_SCALE = 1e-4
 
+#: Calibración de la máxima entropía frente a Tikhonov (mismo α, misma
+#: regularización aproximada en el banco J): ver ``_solve_maxent``.
+MAXENT_ALPHA_SCALE = 10.0 ** -1.5
+
 
 @dataclass(frozen=True)
 class BhfQuadDistribution2DFit:
@@ -2539,6 +2543,11 @@ def fit_hyperfine_distribution(
         x0 = np.clip(np.asarray(params0, dtype=float), lower_arr, upper_arr)
         x0[dist_start:dist_end] = np.maximum(x0[dist_start:dist_end], m * 1e-3)
         idx = np.arange(dist_start, dist_end)
+        # Peso de la entropía invariante de escala: α_eff·m·c. La curvatura
+        # del término (α_eff·c·m/Pⱼ) es ~α_eff·c donde P ≈ m, igual que la del
+        # penalizador de Tikhonov; sin «m» dependía del tamaño de P (de la
+        # profundidad de absorción) y el mismo α regularizaba ~10⁴ veces más.
+        a_ent = alpha_eff * m * MAXENT_ALPHA_SCALE
 
         def phi_grad(z):
             r = yw - Xw @ z
@@ -2546,8 +2555,8 @@ def fit_hyperfine_distribution(
             P = z[dist_start:dist_end]
             Pg = np.maximum(P, 1e-300)
             ent = float(np.sum(P * np.log(Pg / m)))          # −α·S = +α·Σ P log(P/m)
-            phi = 0.5 * float(r @ r) + alpha_eff * ent
-            g[dist_start:dist_end] += alpha_eff * (np.log(Pg / m) + 1.0)
+            phi = 0.5 * float(r @ r) + a_ent * ent
+            g[dist_start:dist_end] += a_ent * (np.log(Pg / m) + 1.0)
             return phi, g
 
         bounds = list(zip(lower_arr.tolist(), upper_arr.tolist()))
@@ -2557,7 +2566,7 @@ def fit_hyperfine_distribution(
         try:
             H = XtWX.copy()
             Pd = np.maximum(opt.x[dist_start:dist_end], 1e-9)
-            H[idx, idx] += alpha_eff * (1.0 / Pd)
+            H[idx, idx] += a_ent * (1.0 / Pd)
             eff = float(np.trace(np.linalg.solve(H, XtWX)))
         except Exception:
             eff = float(X.shape[1])
@@ -3681,7 +3690,7 @@ class _OuterBudgetExhausted(Exception):
 
 def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = False,
                                 progress=None, max_evals: int | None = None,
-                                ) -> OuterRefinement:
+                                run_fit_outer=None) -> OuterRefinement:
     """Refina los parámetros de ``specs`` alrededor del ajuste de la distribución.
 
     ``run_fit(values, final)`` ajusta P con los valores físicos ``values``
@@ -3699,12 +3708,20 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     agotan, se queda el mejor punto evaluado. Después calcula por diferencias
     centradas la jacobiana (para la covarianza de los globales) y las
     derivadas de los momentos de P.
+
+    ``run_fit_outer`` (opcional) es el ajuste que usan el bucle y las
+    derivadas; ``run_fit`` solo el final. Sirve para la máxima entropía: su
+    resolvedor (L-BFGS-B, para por tolerancia) da una P escalonada frente a
+    los globales, las diferencias finitas ven pendiente cero y el bucle no se
+    mueve del arranque; con Tikhonov (suave) en el bucle y la entropía solo
+    en la P final, sí. ``opt["outer_differs"]`` lo anota.
     """
     import time
     from scipy.optimize import least_squares
 
     notify = progress if progress is not None else (lambda _info: None)
     specs = list(specs)
+    fit_outer = run_fit if run_fit_outer is None else run_fit_outer
     if not specs:
         notify({"phase": "final"})
         vals = outer_values([], np.zeros(0), base)
@@ -3719,7 +3736,7 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     def residual_outer(x: np.ndarray) -> np.ndarray:
         if int(state["eval"]) >= max_evals:
             raise _OuterBudgetExhausted()
-        fit = run_fit(outer_values(specs, x, base), False)
+        fit = fit_outer(outer_values(specs, x, base), False)
         resid = fit.residuals
         rms = float(np.sqrt(np.mean(resid * resid))) if resid.size else float("nan")
         state["eval"] = int(state["eval"]) + 1
@@ -3763,13 +3780,15 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
         def fit_deriv(x):
             count["k"] += 1
             notify({"phase": "correlations", "iteration": count["k"], "max_iter": n_deriv})
-            return run_fit(outer_values(specs, x, base), False)
+            return fit_outer(outer_values(specs, x, base), False)
 
         jac, dm = outer_derivatives(fit_deriv, xb, lo, hi)
         if jac is not None:
             opt_out.update(jac=jac, fun=np.asarray(result.residuals), x=xb)
         if not is_2d and getattr(result, "moment_cov", None) is not None:
             opt_out["dm_dx"] = dm
+    if run_fit_outer is not None:
+        opt_out["outer_differs"] = True
     return OuterRefinement(result, specs, np.asarray(x_fit, dtype=float), lo, hi, vals, opt_out)
 
 

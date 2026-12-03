@@ -2,6 +2,29 @@
 
 ## Sin publicar
 
+- **Distribuciones: máxima entropía con la misma escala de α que Tikhonov
+  y refinado global que funciona; int2 de los nítidos refinable.**
+  (1) El término de entropía se pesaba con α_eff a secas: su curvatura
+  (α/Pⱼ) dependía del tamaño de P, es decir de la profundidad de absorción,
+  y con el mismo α regularizaba ~10⁴ veces más que Tikhonov (en el banco J,
+  χ²ᵣ = 450 con α = 10⁴ frente a 1). Ahora se pesa con α_eff·m·c (m, el
+  nivel medio de P; c = `MAXENT_ALPHA_SCALE` = 10⁻¹·⁵, calibrada en el banco
+  J para que la transición coincida con la de Tikhonov con 10⁴–10⁷ cuentas):
+  invariante de escala y con el mismo α útil. (2) Con máxima entropía el
+  bucle externo no se movía del arranque: el resolvedor interno (L-BFGS-B,
+  para por tolerancia) da una P escalonada frente a δ/Γ y las diferencias
+  finitas ven pendiente cero. `refine_distribution_globals` acepta
+  `run_fit_outer`: con máxima entropía la GUI y la CLI refinan los globales
+  (y su jacobiana) con Tikhonov y resuelven la P final con entropía; en el
+  banco, δ y Γ vuelven a la verdad (antes χ²ᵣ ≈ 20). La barra de estado lo
+  dice y `global_values`/`refined_globals` anotan `outer_reg_mode`. (3) El
+  `int2` de un nítido magnético con «Fijo» desmarcado (y modo de intensidad
+  libre) entra en el refinado global (antes se ignoraba aunque estuviera
+  libre), en el convenio del motor y de vuelta al panel en el suyo; en la
+  CLI, `--free sharp_int2` (el resumen da su `d23`). Tests en
+  `tests/test_distribution_outer.py`, `tests/test_qt_app.py` y
+  `tests/test_cli_extended.py`.
+
 - **Distribuciones: la «Integración por canal» también integra el kernel.**
   La opción de Opciones avanzadas (`channel_sub`) solo actuaba en el ajuste
   discreto; la distribución evaluaba siempre en el centro del canal. Ahora

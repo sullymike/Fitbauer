@@ -297,3 +297,14 @@ does; in the CLI, `--channel-sub N`. With Γ fixed or calibrated, evaluating at 
 broadens P: +0.08 T in σ with Γ = 0.30 mm/s and a 0.078 mm/s channel (±10 mm/s, 256
 points), +0.3 T with Γ = 0.20 and up to +0.5 T with narrow lines (channel/Γ ≈ 0.65). Spectra
 generated point by point (NORMOS-DIST, bench J) do not include that integration.
+
+## Maximum entropy and global refinement
+
+The entropy term is weighted by the mean level of P (`MAXENT_ALPHA_SCALE`), so it is scale
+invariant and the same α regularizes roughly as much as with Tikhonov (before, ~10⁴ times
+more). With maximum entropy and free globals, the outer loop uses Tikhonov (smooth) and the
+final P uses entropy: the entropy solver gives a step-like P against δ and Γ, so the loop did
+not move from its start. The status bar says so and the result records it (`outer_reg_mode`).
+
+The `int2` of a magnetic sharp component with «Fixed» unticked is now refined in the outer
+loop too; in the CLI, `--free sharp_int2`.

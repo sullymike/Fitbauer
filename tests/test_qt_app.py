@@ -3783,6 +3783,28 @@ def test_distribucion_con_nitido_da_el_reparto_de_area(win, monkeypatch):
     assert tr("rep.area_split_header") in texto
 
 
+def test_int2_del_nitido_se_refina_en_la_distribucion(win, monkeypatch):
+    """Con «Fijo» desmarcado, el int2 de un nítido magnético entra en el
+    refinado global (antes se ignoraba) y vuelve al panel en su convenio; el
+    sintético es α-Fe de polvo (3:2:1, int2 = 2)."""
+    from PySide6 import QtWidgets
+    monkeypatch.setattr(QtWidgets.QDialog, "exec", lambda self: 0)
+    win._load_file(DATA / "sintetico_dist_bhf_nitido.adt")
+    win.load_session_file(DATA / "sintetico_dist_bhf_nitido_session.json")
+    cp = win.components_panels[0]
+    for name in ("delta", "quad", "bhf", "gamma1"):
+        cp.params[name].set_fixed(True)
+    cp.params["int2"].set_fixed(False)
+    cp.params["int2"].set_value(3.0)
+    win.on_fit_distribution()
+    r = win.runtime_results.distribution_result
+    outer = r.global_values["outer"]
+    (fila,) = [o for o in outer if o[0] == win._param_display_name("s1_int2")]
+    assert cp.params["int2"].value() == pytest.approx(fila[1], abs=0.006)
+    assert abs(cp.params["int2"].value() - 2.0) < 0.6
+    assert r.global_values["n_outer"] >= 1
+
+
 def test_limites_de_parametros_se_aplican_sin_reiniciar(win):
     """Guardar el diálogo de límites cambia al momento el rango, el paso y los
     decimales de los controles (antes había que reiniciar), sin tocar los

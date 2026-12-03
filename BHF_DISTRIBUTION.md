@@ -319,3 +319,15 @@ discreto; en la CLI, `--channel-sub N`. Con Γ fija o calibrada, evaluar en el c
 ensancha P: +0,08 T de σ con Γ = 0,30 mm/s y canal de 0,078 mm/s (±10 mm/s, 256 puntos),
 +0,3 T con Γ = 0,20 y hasta +0,5 T con líneas estrechas (canal/Γ ≈ 0,65). Los espectros
 generados punto a punto (NORMOS-DIST, banco J) no llevan esa integración.
+
+## Máxima entropía y refinado global
+
+El término de entropía se pesa con el nivel medio de P (`MAXENT_ALPHA_SCALE`), así que es
+invariante de escala y el mismo α regulariza aproximadamente igual que con Tikhonov (antes,
+~10⁴ veces más). Con máxima entropía y globales libres, el bucle externo se hace con
+Tikhonov (suave) y la P final con entropía: el resolvedor de la entropía da una P escalonada
+frente a δ y Γ y el bucle no se movía del arranque. La barra de estado lo indica y el
+resultado lo anota (`outer_reg_mode`).
+
+El `int2` de un nítido magnético con «Fijo» desmarcado se refina también en el bucle externo;
+en la CLI, `--free sharp_int2`.

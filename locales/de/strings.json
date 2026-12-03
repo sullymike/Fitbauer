@@ -360,6 +360,7 @@
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
   "slider.dist_d23": "D23 Linienverhältnis 2-5/3-4",
   "tooltip.dist_d23": "Flächenverhältnis der Linien 2-5 zu 3-4 der Kernel-Sextette (NORMOS D23). 2 = isotropes Pulver; 0 = Momente parallel zum γ-Strahl; 4 = senkrecht. Standardmäßig fest; «Fest» abwählen, um es mit δ, ΔEQ und Γ zu verfeinern. Nur für Histogramm und 2D-Histogramm mit Sextetten.",
+  "status.maxent_outer_tikhonov": "Globale mit Tikhonov verfeinert, finales P mit maximaler Entropie",
   "bhf.kernel_treatment_label": "Kernel",
   "bhf.kernel_1st_order": "1. Ordnung",
   "bhf.kernel_hamiltonian": "Hamiltonian (Pulver)",

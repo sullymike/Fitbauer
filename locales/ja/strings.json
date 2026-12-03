@@ -360,6 +360,7 @@
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
   "slider.dist_d23": "D23 線比 2-5/3-4",
   "tooltip.dist_d23": "カーネルの六重線における線2-5と線3-4の面積比（NORMOSのD23）。2 = 等方性粉末、0 = 磁気モーメントがγ線に平行、4 = 垂直。既定では固定。「固定」を外すとδ、ΔEQ、Γと一緒に精密化します。六重線を含むヒストグラムと2Dヒストグラムでのみ使用。",
+  "status.maxent_outer_tikhonov": "グローバルはTikhonovで精密化、最終PはMaxEnt",
   "bhf.kernel_treatment_label": "カーネル",
   "bhf.kernel_1st_order": "1 次",
   "bhf.kernel_hamiltonian": "ハミルトニアン（粉末）",

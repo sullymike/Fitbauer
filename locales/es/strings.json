@@ -360,6 +360,7 @@
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
   "slider.dist_d23": "D23 razón líneas 2-5/3-4",
   "tooltip.dist_d23": "Razón de áreas de las líneas 2-5 frente a 3-4 de los sextetes del kernel (D23 de NORMOS). 2 = polvo isótropo; 0 = momentos paralelos al rayo γ; 4 = perpendiculares. Fija por defecto; desmarca «Fijo» para refinarla junto a δ, ΔEQ y Γ. Solo la usan el Histograma y el histograma 2D con sextetes.",
+  "status.maxent_outer_tikhonov": "globales refinados con Tikhonov, P final con máxima entropía",
   "bhf.kernel_treatment_label": "Kernel",
   "bhf.kernel_1st_order": "1er orden",
   "bhf.kernel_hamiltonian": "Hamiltoniano (polvo)",

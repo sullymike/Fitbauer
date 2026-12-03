@@ -168,3 +168,52 @@ def test_integracion_por_canal_quita_el_ensanchamiento_de_p():
     assert md._CHANNEL_SUB == 1
     K1 = md.build_hyperfine_distribution_kernel(v, centers, gamma=0.12)
     assert np.abs(K1 - K).max() > 1e-3          # el del centro es otro
+
+
+def _sintetico_gaussiana(depth=0.05, n=1e6, seed=5):
+    import mossbauer_distribution as md
+    rng = np.random.default_rng(seed)
+    v = np.linspace(-10, 10, 256)
+    centers = np.arange(5.0, 52.0, 1.0)
+    p = np.exp(-0.5 * ((centers - 30.0) / 3.0) ** 2)
+    K = md.build_hyperfine_distribution_kernel(v, centers, gamma=0.3)
+    counts = n * (1.0 - depth * K @ (p / p.max()) / 3.0)
+    raw = rng.poisson(counts).astype(float)
+    return v, raw / n, np.sqrt(raw) / n
+
+
+def test_maxent_invariante_de_escala():
+    """La entropía se pesa con el nivel de P: la misma forma con tres veces
+    más absorción da la misma P normalizada con el mismo α (antes la
+    regularización dependía de la profundidad)."""
+    import mossbauer_distribution as md
+    res = []
+    for depth in (0.03, 0.09):
+        v, y, s = _sintetico_gaussiana(depth=depth, n=1e9)
+        f = md.fit_hyperfine_distribution(v, y, pmin=4.5, pmax=51.5, nbins=47, gamma=0.3,
+                                          sigma=s * 0 + 1e-4, alpha=1e4, reg_mode="maxent")
+        res.append(np.asarray(f.probability))
+    assert np.abs(res[0] - res[1]).max() < 0.05 * res[0].max()
+
+
+def test_maxent_refinado_global_con_bucle_tikhonov():
+    """Con máxima entropía el bucle externo se quedaba en el arranque (la P
+    del L-BFGS-B es escalonada frente a δ y Γ); con Tikhonov en el bucle y
+    la entropía en la P final recupera δ = 0 y Γ = 0.3."""
+    import mossbauer_distribution as md
+    v, y, s = _sintetico_gaussiana()
+
+    def mk(mode):
+        return lambda vals, final: md.fit_hyperfine_distribution(
+            v, y, pmin=4.5, pmax=51.5, nbins=47, sigma=s, alpha=1e3, reg_mode=mode,
+            delta=vals["delta"], gamma=vals["gamma"])
+    base = {"delta": 0.08, "quad": 0.0, "gamma": 0.4, "delta_slope": 0.0,
+            "quad_slope": 0.0, "d23": 2.0, "sharp": None}
+    specs = [("dist_delta", "lin", -1.0, 1.0), ("dist_gamma", "loggamma", 0.06, 2.0)]
+    res = md.refine_distribution_globals(mk("maxent"), specs, base,
+                                         run_fit_outer=mk("tikhonov"))
+    assert abs(res.values["delta"]) < 0.01 and abs(res.values["gamma"] - 0.3) < 0.02
+    assert res.opt["outer_differs"] is True
+    assert res.result.reg_mode == "maxent"
+    chi2r = np.sum((res.result.residuals / s) ** 2) / y.size
+    assert chi2r < 1.3

@@ -360,6 +360,7 @@
   "slider.dist_quad_slope": "κq  dΔEQ/dH (mm/s·T⁻¹)",
   "slider.dist_d23": "D23 rapport raies 2-5/3-4",
   "tooltip.dist_d23": "Rapport des aires des raies 2-5 aux raies 3-4 des sextets du noyau (D23 de NORMOS). 2 = poudre isotrope ; 0 = moments parallèles au faisceau γ ; 4 = perpendiculaires. Fixé par défaut ; décochez « Fixe » pour l'affiner avec δ, ΔEQ et Γ. Utilisé seulement par l'histogramme et l'histogramme 2D avec sextets.",
+  "status.maxent_outer_tikhonov": "globaux affinés avec Tikhonov, P final par entropie maximale",
   "bhf.kernel_treatment_label": "Kernel",
   "bhf.kernel_1st_order": "1er ordre",
   "bhf.kernel_hamiltonian": "Hamiltonien (poudre)",
