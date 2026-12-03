@@ -107,6 +107,8 @@ class CalibrationActionsMixin:
             "calibration_file_path": str(self.file.path),
             # Vmax e IS dependen del patrón con que se ajustó el α-Fe.
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
+            # Sentido del eje con que se midió: se aplica a lo que se abra.
+            "reverse_velocity": bool(calib_state.reverse_velocity),
         }
         self._refresh_calib_label()
         QtWidgets.QMessageBox.information(
@@ -160,6 +162,7 @@ class CalibrationActionsMixin:
             "calibration_file_name": self.file.path.name,
             "calibration_file_path": str(self.file.path),
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
+            "reverse_velocity": bool(calib_state.reverse_velocity),
         }
         self._refresh_calib_label()
 
@@ -302,6 +305,8 @@ class CalibrationActionsMixin:
             txt += f"Vmax = {vmax_txt} mm/s · IS = {iso_txt} mm/s"
             if info.get("source") == "instrument":
                 txt += "<br>" + self._instrument_calib_text(info)
+            if code == "local" and info.get("reverse_velocity"):
+                txt += "<br>" + tr("calib.reversed")
             if abs(escala - 1.0) > 1e-12:
                 txt += "<br>" + tr(
                     "calib.converted", vmax=f"{float(vmax):.4f}",

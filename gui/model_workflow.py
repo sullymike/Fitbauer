@@ -1604,12 +1604,14 @@ class ModelWorkflowMixin:
                 return
             path = Path(name)
         calib_state = self.calib.to_view_state()
+        cal_reverse = self._calibration_reverse()
         try:
             dlg = ImportDialog(
                 self, Path(path), library=self._instrument_library(),
                 vmax=calib_state.vmax, drive_form=calib_state.drive_form,
                 fold_mode=calib_state.fold_mode,
-                reverse=calib_state.reverse_velocity,
+                reverse=(calib_state.reverse_velocity if cal_reverse is None
+                         else cal_reverse),
                 instrument=getattr(self.file, "instrument", None),
                 sextet_pattern=getattr(self, "sextet_pattern", "normos"),
                 current_calibration=self._current_calibration_entry)
@@ -1644,6 +1646,7 @@ class ModelWorkflowMixin:
         except OSError:
             found = []
         if len(found) != 1:
+            self._apply_calibration_reverse()
             self._load_file(path)
             if len(found) > 1:
                 self.statusBar().showMessage(tr(
@@ -1657,6 +1660,29 @@ class ModelWorkflowMixin:
                  default="Equipo reconocido: {name}")
         current = self.statusBar().currentMessage()
         self.statusBar().showMessage(f"{msg} · {current}" if current else msg, 15000)
+
+    def _calibration_reverse(self) -> bool | None:
+        """Sentido del eje guardado con la calibración fijada (``None`` si no
+        lo guarda: web, sesiones o calibraciones anteriores)."""
+        info = self.calibration_info or {}
+        if info.get("source") != "local" or "reverse_velocity" not in info:
+            return None
+        return bool(info["reverse_velocity"])
+
+    def _apply_calibration_reverse(self) -> None:
+        """Al abrir un fichero sin equipo, el sentido del eje es el de la
+        calibración fijada, si lo guarda; antes se quedaba el del último
+        espectro abierto. Si cambia, se avisa al terminar la carga."""
+        rev = self._calibration_reverse()
+        if rev is None or rev == self.calib.reverse_velocity.isChecked():
+            return
+        prev, self._building = self._building, True
+        try:
+            self.calib.set_fold_mode(self.calib.fold_mode, rev)
+        finally:
+            self._building = prev
+        self._pre_load_notes = [tr(
+            "status.reverse_from_calibration" if rev else "status.forward_from_calibration")]
 
     def _load_with_profile(self, path: Path, profile, calibration_id: str | None = None) -> None:
         """Carga ``path`` como un fichero del equipo ``profile``: sus
@@ -1705,7 +1731,9 @@ class ModelWorkflowMixin:
         opened = open_spectrum(path, hints, library=lib, instrument=instrument,
                                calibration_id=calibration_id)
         imported = opened.imported
-        self._load_notes = []
+        # Avisos de antes de abrir (p. ej. el sentido de la calibración).
+        self._load_notes = list(getattr(self, "_pre_load_notes", None) or [])
+        self._pre_load_notes = None
         if opened.has_velocity_axis:
             self._load_velocity_data(opened)
         else:

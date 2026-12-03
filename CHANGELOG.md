@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **La calibración fijada guarda el sentido del eje.** «Usar como
+  calibración» no guardaba si el α-Fe se midió con «Invertir sentido», y un
+  fichero abierto sin equipo heredaba el sentido del último espectro abierto.
+  Ahora la calibración local guarda `reverse_velocity` y, al abrir un fichero
+  sin equipo (Cargar, arrastrar, recientes; también es lo que propone
+  *Importar…*), el panel toma ese sentido, con aviso en la barra de estado si
+  cambia; la etiqueta de la calibración lo indica. Con equipo manda su perfil,
+  como antes; las calibraciones que no lo guardan (web, anteriores) dejan el
+  panel como esté. Test en `tests/test_qt_fold_modes.py`.
+
 - **Eliminar equipos desde el gestor, enteros y a la papelera.** El gestor de
   equipos tiene «Eliminar equipo…» junto a «Nuevo equipo…» (antes solo se
   podía desde *Archivo › Importar…*). Borrar un equipo se lleva ahora su

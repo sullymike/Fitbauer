@@ -714,3 +714,36 @@ def test_manager_deletes_whole_instrument_to_trash(qapp, tmp_path, monkeypatch):
     lib.save(InstrumentProfile(name="Lab B"))
     assert lib.calibrations("Lab B") == []
     dlg.deleteLater()
+
+
+def test_fixed_calibration_carries_velocity_direction(make_window, tmp_path, monkeypatch):
+    """La calibración fijada guarda el sentido del eje y lo aplica a lo que se
+    abre sin equipo; antes cada fichero heredaba el del último abierto."""
+    import shutil
+    from mossbauer_i18n import tr
+    monkeypatch.setattr(mq.QtWidgets.QMessageBox, "information",
+                        staticmethod(lambda *a, **k: None))
+    win = make_window()
+    from core.instruments import InstrumentLibrary
+    win._instruments = InstrumentLibrary(tmp_path / "lib")      # sin equipos
+    files = []
+    for n in ("cal.adt", "a.adt", "b.adt"):
+        shutil.copy(SPECTRUM, tmp_path / n)
+        files.append(tmp_path / n)
+    win._open_spectrum(files[0])
+    rev = win.calib.reverse_velocity
+    rev.setChecked(True)
+    win._use_as_calibration_quick()
+    assert win.calibration_info["reverse_velocity"] is True
+    assert tr("calib.reversed") in win.calib_label.text()
+    # Otro espectro dejó el panel sin invertir: el siguiente vuelve al de la calibración.
+    rev.setChecked(False)
+    win._open_spectrum(files[1])
+    assert rev.isChecked() and win.file.velocity[0] > 0
+    assert tr("status.reverse_from_calibration") in win.statusBar().currentMessage()
+    # Calibración antigua (sin sentido guardado): se respeta el panel.
+    win.calibration_info = {k: v for k, v in win.calibration_info.items()
+                            if k != "reverse_velocity"}
+    rev.setChecked(False)
+    win._open_spectrum(files[2])
+    assert not rev.isChecked() and win.file.velocity[0] < 0
