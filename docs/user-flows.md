@@ -60,7 +60,11 @@ lo que se cambia allí aparece en la guía.
 2. Valores de partida: **Modelo › Inicializar desde mínimos** compara varias
    interpretaciones de los mínimos y se queda con la de menor BIC (una ventana
    lista todas las propuestas). **Modelo › Editar mínimos (semi-manual)…**
-   permite añadir o alternar mínimos con el ratón.
+   permite añadir o alternar mínimos con el ratón. El botón de biblioteca de
+   cada componente la guarda en **tu biblioteca de compuestos** (con
+   temperatura, campo, medio, disolvente y un color) o carga una entrada
+   guardada; la identificación de fases también busca ahí (**Modelo ›
+   Biblioteca de compuestos…** para gestionarla, exportarla e importarla).
 3. Fijar parámetros con sus candados (uno por componente y uno global), añadir
    restricciones (**Modelo › Restricciones entre parámetros…**) y cotas por
    componente (**Modelo › Cotas por componente…**).

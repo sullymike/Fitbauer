@@ -477,6 +477,8 @@ class ComponentPanel(QtWidgets.QWidget):
     fixStateChanged = QtCore.Signal()
     #: Cambió el color elegido a mano (solo el dibujo).
     colorChanged = QtCore.Signal()
+    #: Botón de biblioteca de compuestos: ``"save"`` o ``"load"``.
+    libraryRequested = QtCore.Signal(str)
 
     # Qué parámetros usa cada tipo (los demás se agrisan).
     # 'int3' es la intensidad de referencia (=1, oculta y siempre fija, igual
@@ -508,6 +510,21 @@ class ComponentPanel(QtWidgets.QWidget):
         self.color_btn.clicked.connect(self._show_color_menu)
         row.addWidget(self.color_btn)
         self._paint_color_btn()
+        # Biblioteca de compuestos propia: guardar esta componente o cargar
+        # una entrada (gui/compound_library_ui.py).
+        self.library_btn = QtWidgets.QToolButton()
+        self.library_btn.setAutoRaise(True)
+        self.library_btn.setIcon(self.style().standardIcon(
+            QtWidgets.QStyle.SP_FileDialogDetailedView))
+        self.library_btn.setToolTip(tr("compound.button_tip"))
+        self.library_btn.setPopupMode(QtWidgets.QToolButton.InstantPopup)
+        lib_menu = QtWidgets.QMenu(self.library_btn)
+        lib_menu.addAction(tr("compound.save_action"),
+                           lambda: self.libraryRequested.emit("save"))
+        lib_menu.addAction(tr("compound.load_action"),
+                           lambda: self.libraryRequested.emit("load"))
+        self.library_btn.setMenu(lib_menu)
+        row.addWidget(self.library_btn)
         # Plegar/desplegar los parámetros secundarios fijos.
         self.show_more = False
         self.more_btn = QtWidgets.QToolButton()

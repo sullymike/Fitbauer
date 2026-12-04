@@ -11,6 +11,7 @@ from core.constants import GLOBAL_PARAM_NAMES, SEXTET_PARAM_NAMES
 from core.folding import channel_velocity_axis, detect_fold_center, fold_center_window
 from core.spectrum_import import ImportedSpectrum, ImportHints, read_spectrum_file
 from core.instruments import is_instrument_bundle
+from core.compound_library import is_compounds_file
 from core.spectrum_loading import (
     Acquisition, PreparedSpectrum, initial_fold_center, open_spectrum, prepare_spectrum,
 )
@@ -1479,7 +1480,10 @@ class ModelWorkflowMixin:
         event.acceptProposedAction()
         sufijo = ruta.suffix.lower()
         try:
-            if sufijo == ".json":
+            if sufijo == ".json" and is_compounds_file(ruta):
+                from gui.compound_library_ui import import_compounds_interactive
+                import_compounds_interactive(self, self._compound_library(), ruta)
+            elif sufijo == ".json":
                 self.load_session_file(ruta)
             elif sufijo == ".job":
                 self.import_normos_job_file(ruta)

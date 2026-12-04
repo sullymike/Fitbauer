@@ -49,6 +49,14 @@ class PhaseMatch:
     reference_url: str
     distance: float          # 0 = idéntico; menor es mejor
     score: float             # 1/(1+distance) ∈ (0, 1]; mayor es mejor
+    #: ``"reference"`` (base del programa) o ``"user"`` (biblioteca propia,
+    #: :mod:`core.compound_library`); de esta, su compuesto, entrada, color y
+    #: condiciones de medida.
+    source: str = "reference"
+    compound_id: str | None = None
+    entry_id: str | None = None
+    color: str | None = None
+    conditions: str = ""
 
     @property
     def score_pct(self) -> float:
@@ -162,14 +170,21 @@ def suggest_phases(
             reference_url=e.get("reference_url", ""),
             distance=distance,
             score=1.0 / (1.0 + distance),
+            source=str(e.get("source") or "reference"),
+            compound_id=e.get("compound_id"),
+            entry_id=e.get("entry_id"),
+            color=e.get("color"),
+            conditions=str(e.get("conditions") or ""),
         ))
 
     matches.sort(key=lambda m: m.distance)
     # Deduplicar por (fase, sitio) conservando el mejor, manteniendo orden.
-    seen: set[tuple[str, int | None]] = set()
+    # (Cada entrada de la biblioteca propia cuenta aparte: son condiciones
+    # de medida distintas.)
+    seen: set[tuple] = set()
     unique: list[PhaseMatch] = []
     for m in matches:
-        key = (m.sample, m.site)
+        key = (m.sample, m.site, m.entry_id)
         if key in seen:
             continue
         seen.add(key)

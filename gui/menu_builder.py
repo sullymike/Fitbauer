@@ -21,7 +21,7 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                    "file.compare_spectrum", "file.clear_comparison"]),
     ("menu.model", ["fit.init_from_minima", "fit.auto_from_minima", "fit.auto_residual",
                     "fit.edit_minima", "-",
-                    "model.phase_predict", "fit.identify_phases", "-",
+                    "model.phase_predict", "fit.identify_phases", "model.compound_library", "-",
                     "fit.free_all", "fit.fix_all", "fit.constraints", "fit.physical_presets", "-",
                     "model.param_limits", "fit.component_limits"]),
     ("menu.fit", ["fit.run", "fit.undo_fit", "fit.history", "-", "@mode", "-", "fit.advanced_options"]),
@@ -62,6 +62,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.edit_minima", "menu.model", "minima.edit_action", "Ctrl+E"),
     ("model.phase_predict", "menu.model", "phase.predict_toggle", ""),
     ("fit.identify_phases", "menu.model", "phase.identify", ""),
+    ("model.compound_library", "menu.model", "compound.menu", ""),
     ("fit.free_all", "menu.model", "fit.free_all", "Ctrl+F"),
     ("fit.fix_all", "menu.model", "fit.fix_all", "Ctrl+Shift+F"),
     ("fit.constraints", "menu.model", "options.constraints", ""),
@@ -321,6 +322,11 @@ class MenuBuilderMixin:
         self.act_identify_phases.setEnabled(False)
         prep_menu.addAction(self.act_identify_phases)
         self._reg("fit.identify_phases", self.act_identify_phases)
+        act_compounds = QtGui.QAction(
+            tr("compound.menu", default="Biblioteca de compuestos…"), self)
+        act_compounds.triggered.connect(lambda _checked=False: self.on_compound_library())
+        prep_menu.addAction(act_compounds)
+        self._reg("model.compound_library", act_compounds)
         self.act_edit_minima = QtGui.QAction(
             tr("minima.edit_action", default="Editar mínimos (semi-manual)…"), self)
         self.act_edit_minima.triggered.connect(lambda _checked=False: self.on_edit_minima())

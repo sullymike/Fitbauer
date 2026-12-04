@@ -490,7 +490,23 @@ you are going to publish, especially if the panel warns of high correlations.
         each component with a database of reference phases, with their
         references. The database gives $\delta$ relative to $\alpha$-Fe; if the
         calibration has $\delta(\alpha\text{-Fe})$ it is subtracted before
-        comparing. It is a suggestion, not an identification.
+        comparing. It is a suggestion, not an identification. It also searches
+        your own library (below); its entries are marked with a star ($\star$) and their
+        measurement conditions.
+  \item \textbf{Your own compound library}. Each component's library button
+        (next to its colour) \emph{saves it to the library} with its type, all
+        its parameters and the measurement conditions (temperature, applied
+        field, medium ---solid, frozen solution…---, solvent, reference and
+        notes), or \emph{loads} an entry: type, parameters and the compound's
+        colour, optionally fixed so that only its area is fitted. Each compound
+        takes any number of entries (one per condition) and a colour of its own.
+        $\delta$ is saved relative to $\alpha$-Fe when the calibration has
+        $\delta(\alpha\text{-Fe})$, and is then valid across instruments;
+        otherwise relative to the source, with a warning. \menu{Model > Compound
+        library…} lets you rename, recolour, delete, export and import (a
+        \texttt{.json}; importing only adds compounds and entries, without
+        deleting or duplicating; it can also be dragged onto the window). The
+        \emph{Folder} button opens or copies where it is stored.
   \item \menu{Data > Find centre}: refines the folding centre.
   \item \menu{Model > Fix all} / \menu{Free all} and the locks
         (§\ref{sec:params-visibles}): fix or free everything at once.

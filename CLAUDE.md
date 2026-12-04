@@ -55,6 +55,10 @@ del código de la GUI.**
   fichero en el ajuste en serie (`gui/instrument_manager.py` = gestor).
   Reconocimiento: `match_text`/`match_name` del perfil e `InstrumentLibrary.recognize`; *Cargar*,
   arrastrar y recientes (`_open_spectrum`) aplican el único equipo que reconoce el fichero.
+- `compound_library.py` — biblioteca de compuestos del usuario (`CONFIG_DIR/compounds/compounds.json`):
+  compuestos con color y varias entradas por condición (T, campo, medio, disolvente), δ respecto al
+  α-Fe o a la fuente; `reference_entries` la une a la base de `phase_id.py`. Exportar/importar = un
+  `.json` que solo añade. Los equipos se exportan/importan en `.zip` (`core/instruments.py`).
 - `spectrum_loading.py` — **de un fichero a datos listos para ajustar**, fuente única de la
   ventana, la serie, la comparación, la vista previa de *Importar…* y `HeadlessSession`:
   `open_spectrum` (lee y elige la calibración del equipo → `OpenedSpectrum`),

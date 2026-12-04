@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+- **Biblioteca de compuestos propia.** Cada componente tiene un botón de
+  biblioteca: *Guardar en la biblioteca…* guarda su tipo, todos sus
+  parámetros (y errores del ajuste) y las condiciones de medida
+  (temperatura, campo aplicado, medio, disolvente, referencia, notas) como
+  una entrada de un compuesto; *Cargar de la biblioteca…* pone el tipo, los
+  parámetros y el color del compuesto en la componente, opcionalmente fijos.
+  Un compuesto admite cualquier número de entradas y un color. δ se guarda
+  respecto al α-Fe si la calibración trae su δ (vale entre equipos); si no,
+  respecto a la fuente, y se avisa. *Identificar fases* y el modo guiado
+  buscan también en la biblioteca (entradas con ★ y sus condiciones).
+  *Modelo › Biblioteca de compuestos…*: renombrar, color, borrar, exportar e
+  importar (`.json`, también arrastrándolo; importar solo añade, sin
+  duplicar) y abrir su carpeta. Núcleo en `core/compound_library.py`. Lo
+  pidió un grupo usuario; quedan para más adelante los compuestos con varios
+  sitios (componentes y razón de áreas juntas) y la búsqueda que pese las
+  condiciones de medida.
+
 - **Equipos: exportar, importar y encontrar su carpeta.** En *Datos ›
   Equipos y calibraciones*, *Exportar equipos…* guarda los equipos marcados
   (perfil, calibraciones y copia de cada espectro de calibración) en un

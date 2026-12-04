@@ -533,12 +533,16 @@ class GuidedPanel(QtWidgets.QWidget):
         try:
             from core.phase_id import suggest_phases
             # La base de fases va respecto al α-Fe; d, respecto a la fuente.
+            db = self._win.phase_database() if hasattr(self._win, "phase_database") else None
             m = suggest_phases(d - self._win.phase_delta_offset(), quad=q, bhf=b,
-                               kind=kind, top_n=1)
+                               kind=kind, top_n=1, db=db)
         except Exception:
             return ""
         if not m or m[0].score_pct < 75:
             return ""
+        if m[0].source == "user":
+            cond = f", {m[0].conditions}" if m[0].conditions else ""
+            return f"★ {m[0].sample} ({m[0].score_pct:.0f} %{cond})"
         t = m[0].temperature_k
         temp = f", {t:g} K" if t is not None and t < 250 else ""
         return f"{m[0].sample} ({m[0].score_pct:.0f} %{temp})"

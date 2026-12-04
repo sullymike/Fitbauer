@@ -5030,3 +5030,55 @@ def test_lcurve_en_el_histograma_2d(win, monkeypatch):
     la = float(np.log10(choice["alpha"]))
     assert d.log_alpha.value() == pytest.approx(la, abs=0.01)
     assert d.log_alpha_q.value() == pytest.approx(la - 1.0, abs=0.01)
+
+
+def test_biblioteca_de_compuestos_guardar_cargar_e_identificar(win, tmp_path, monkeypatch):
+    """Una componente se guarda en la biblioteca (δ respecto al α-Fe con la
+    calibración activa), se carga en otra con tipo, parámetros y color, y la
+    identificación de fases la propone con sus condiciones."""
+    from core.compound_library import CompoundLibrary
+    from gui import compound_library_ui as cl
+    win._compounds = CompoundLibrary(tmp_path)
+    win._load_file(DATA / "siderita_FeCO3.adt")
+    win.calibration_info = {"source": "local", "calibration_sample": "alphaFe",
+                            "velocity_calibrated": 12.0, "isomer_shift": -0.1,
+                            "sextet_pattern": "normos"}
+    iso = win.calibration_iso_ref()
+    cp1, cp2 = win.components_panels[0], win.components_panels[1]
+    cp1.type_combo.setCurrentText("Doblete")
+    cp1.params["delta"].set_value(1.10)
+    cp1.params["quad"].set_value(1.80)
+
+    def _accept_add(self):
+        self.name_combo.setCurrentText("Siderita propia")
+        self.temp_edit.setText("80")
+        self.medium_combo.setCurrentIndex(self.medium_combo.findData("solid"))
+        self.color = "#123456"
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(cl.AddToLibraryDialog, "exec", _accept_add)
+    cp1.libraryRequested.emit("save")
+    comp = win._compounds.find("Siderita propia")
+    entry = comp.entries[0]
+    assert comp.color == "#123456" and entry.kind == "Doblete"
+    assert entry.delta_reference == "alpha_fe"
+    assert entry.params["delta"] == pytest.approx(1.10 - iso)
+    assert entry.temperature_k == 80.0 and entry.medium == "solid"
+
+    def _accept_pick(self):
+        it = self.tree.topLevelItem(0).child(0)
+        self.tree.setCurrentItem(it)
+        self.fix_check.setChecked(True)
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(cl.PickFromLibraryDialog, "exec", _accept_pick)
+    cp2.libraryRequested.emit("load")
+    assert cp2.enabled.isChecked() and cp2.kind == "Doblete"
+    assert cp2.params["delta"].value() == pytest.approx(1.10, abs=1e-3)
+    assert cp2.params["quad"].value() == pytest.approx(1.80, abs=1e-3)
+    assert cp2.params["quad"].is_fixed() and cp2.color == "#123456"
+
+    data = win._gather_suggestions()
+    best = {idx: m[0] for idx, _k, _p, m in data if m}
+    assert best[1].sample == "Siderita propia" and best[1].source == "user"
+    assert "80 K" in best[1].conditions
+    # Está en el menú Modelo.
+    assert "model.compound_library" in win._action_registry

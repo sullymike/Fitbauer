@@ -10,7 +10,7 @@ from __future__ import annotations
 from PySide6 import QtWidgets
 
 from mossbauer_i18n import tr
-from core.phase_id import PhaseMatch, suggest_phases
+from core.phase_id import PhaseMatch, load_reference_db, suggest_phases
 
 
 class PhaseIdMixin:
@@ -26,6 +26,20 @@ class PhaseIdMixin:
         if self.phase_predict_enabled:
             self.statusBar().showMessage(
                 tr("phase.enabled", default="Predicción de fases activada"), 3000)
+
+    def phase_database(self) -> tuple[dict, ...]:
+        """Base del programa + biblioteca de compuestos propia. Las entradas
+        propias guardadas respecto a la fuente se comparan con el δ del panel
+        tal cual (ver ``CompoundLibrary.reference_entries``)."""
+        db = load_reference_db()
+        if hasattr(self, "_compound_library"):
+            from gui.compound_library_ui import medium_label
+            off = self.phase_delta_offset() if hasattr(self, "phase_delta_offset") else 0.0
+            try:
+                db = db + self._compound_library().reference_entries(off, medium_label)
+            except OSError:
+                pass
+        return db
 
     # ── Lectura de parámetros de un panel de componente ──────────────────
     def _component_query(self, cp) -> tuple[float | None, float | None, float | None, str]:
@@ -47,6 +61,7 @@ class PhaseIdMixin:
         """
         out: list[tuple[int, str, tuple, list[PhaseMatch]]] = []
         off = self.phase_delta_offset() if hasattr(self, "phase_delta_offset") else 0.0
+        db = self.phase_database()
         for cp in getattr(self, "components_panels", []):
             if not cp.enabled.isChecked():
                 continue
@@ -54,7 +69,7 @@ class PhaseIdMixin:
             if delta is None:
                 continue
             delta -= off
-            matches = suggest_phases(delta, quad=quad, bhf=bhf, kind=kind, top_n=6)
+            matches = suggest_phases(delta, quad=quad, bhf=bhf, kind=kind, top_n=6, db=db)
             out.append((cp.idx, kind, (delta, quad, bhf), matches))
         return out
 
@@ -114,13 +129,18 @@ class PhaseIdMixin:
                 table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
                 table.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
                 for r, m in enumerate(matches):
-                    table.setItem(r, 0, QtWidgets.QTableWidgetItem(m.sample))
+                    name_item = QtWidgets.QTableWidgetItem(self._match_name(m))
+                    if m.source == "user":
+                        name_item.setToolTip(tr("phase.user_tip",
+                                                default="De tu biblioteca de compuestos"))
+                    table.setItem(r, 0, name_item)
                     table.setItem(r, 1, QtWidgets.QTableWidgetItem(f"{m.score_pct:.0f}%"))
                     table.setItem(r, 2, QtWidgets.QTableWidgetItem(self._fmt_params(m)))
                     table.setItem(r, 3, QtWidgets.QTableWidgetItem(m.oxidation_state or "—"))
                     table.setItem(r, 4, QtWidgets.QTableWidgetItem(
                         "" if m.temperature_k is None else f"{m.temperature_k:g}"))
-                    table.setItem(r, 5, QtWidgets.QTableWidgetItem(m.reference))
+                    table.setItem(r, 5, QtWidgets.QTableWidgetItem(
+                        " · ".join(t for t in (m.conditions, m.reference) if t)))
                 table.resizeColumnsToContents()
                 table.horizontalHeader().setStretchLastSection(True)
                 table.setMinimumHeight(min(38 + 26 * len(matches), 200))
@@ -133,7 +153,7 @@ class PhaseIdMixin:
                     combo = QtWidgets.QComboBox()
                     combo.addItem(tr("phase.apply_none", default="(no aplicar)"), None)
                     for m in matches:
-                        combo.addItem(f"{m.sample} ({m.score_pct:.0f}%)", m)
+                        combo.addItem(f"{self._match_name(m)} ({m.score_pct:.0f}%)", m)
                     row.addWidget(combo, stretch=1)
                     bl.addLayout(row)
                     self._phase_apply_combos[idx] = (combo, kind)
@@ -173,6 +193,14 @@ class PhaseIdMixin:
                    default=f"Valores de referencia aplicados a {applied} componente(s)"), 5000)
 
     def _apply_match_to_panel(self, cp, m: PhaseMatch, kind: str) -> None:
+        if m.source == "user" and hasattr(self, "_compound_library"):
+            # Entrada propia: todos sus parámetros, su tipo y su color.
+            comp = self._compound_library().get(m.compound_id or "")
+            entry = next((e for e in comp.entries if e.id == m.entry_id), None) if comp else None
+            if entry is not None:
+                self.apply_library_entry(cp, comp, entry)
+                self._building = True
+                return
         # δ de la base (respecto al α-Fe) → respecto a la fuente, como el panel.
         off = self.phase_delta_offset() if hasattr(self, "phase_delta_offset") else 0.0
 
@@ -214,6 +242,12 @@ class PhaseIdMixin:
                   idx=idx, kind=tr(f"kind.{kind}", default=kind),
                   params="  ".join(parts),
                   default=f"Componente {idx} ({kind}):  " + "  ".join(parts))
+
+    @staticmethod
+    def _match_name(m: PhaseMatch) -> str:
+        if m.source != "user":
+            return m.sample
+        return "★ " + m.sample
 
     @staticmethod
     def _fmt_params(m: PhaseMatch) -> str:

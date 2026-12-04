@@ -22,6 +22,7 @@ from gui.discrete_fit import DiscreteFitMixin
 from gui.distribution_fit import DistributionFitMixin
 from gui.minima_analysis import MinimaAnalysisMixin
 from gui.phase_id_actions import PhaseIdMixin
+from gui.compound_library_ui import CompoundLibraryMixin
 from gui.fit_history import FitHistoryMixin
 from gui.minima_editor import MinimaEditorMixin
 from gui.file_actions import FileActionsMixin
@@ -51,6 +52,7 @@ class WindowMixins(
     DistributionFitMixin,
     MinimaAnalysisMixin,
     PhaseIdMixin,
+    CompoundLibraryMixin,
     FitHistoryMixin,
     # Editor semi-manual de mínimos (sobre el canvas Matplotlib)
     MinimaEditorMixin,
