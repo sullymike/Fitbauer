@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 from PySide6 import QtWidgets
 
+from gui import file_dialogs
+
 from mossbauer_i18n import tr
 from core.constants import GLOBAL_PARAM_NAMES, SEXTET_PARAM_NAMES
 from core.folding import channel_velocity_axis, detect_fold_center, fold_center_window
@@ -1522,7 +1524,7 @@ class ModelWorkflowMixin:
         return None
 
     def on_open(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("file.open"), str(ROOT),
             f"{tr('filter.mossbauer_spectra')} (*.ws5 *.adt *.WS5 *.ADT *.csv *.txt *.dat *.exp);;"
             "WS5/ADT (*.ws5 *.adt *.WS5 *.ADT);;"
@@ -1627,7 +1629,7 @@ class ModelWorkflowMixin:
         from gui.import_dialog import ImportDialog
 
         if path is None:
-            name, _ = QtWidgets.QFileDialog.getOpenFileName(
+            name, _ = file_dialogs.get_open_file_name(
                 self, tr("file.import", default="Importar…"), str(ROOT),
                 f"{tr('filter.all')} (*)")
             if not name:

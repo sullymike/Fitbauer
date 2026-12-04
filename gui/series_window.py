@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
+
+from gui import file_dialogs
 from PySide6.QtCore import Qt
 
 from mossbauer_i18n import tr
@@ -354,12 +356,12 @@ class SeriesWindow(QtWidgets.QDialog):
         self._refresh_all()
 
     def _add_files(self) -> None:
-        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(
+        paths, _ = file_dialogs.get_open_file_names(
             self, tr("batch.add_files"), self._start_dir(), tr("series.file_filter"))
         self.add_paths(sorted(paths))
 
     def _add_folder(self) -> None:
-        d = QtWidgets.QFileDialog.getExistingDirectory(self, tr("series.add_folder"),
+        d = file_dialogs.get_existing_directory(self, tr("series.add_folder"),
                                                        self._start_dir())
         if d:
             self.add_paths(sorted(p for p in Path(d).iterdir() if p.is_file()))
@@ -1721,7 +1723,7 @@ class SeriesWindow(QtWidgets.QDialog):
             self._draw_evolution()
 
     def _save_figure(self, fig) -> None:
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("series.save_figure"), self._start_dir(),
             "PNG (*.png);;PDF (*.pdf);;SVG (*.svg)")
         if not path:
@@ -1735,7 +1737,7 @@ class SeriesWindow(QtWidgets.QDialog):
 
     def _save_evolution_data(self) -> None:
         import csv
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("series.save_evolution_data"), self._start_dir(),
             "TSV (*.tsv);;CSV (*.csv)")
         if not path:
@@ -1917,7 +1919,7 @@ class SeriesWindow(QtWidgets.QDialog):
         return missing
 
     def _save_series(self) -> bool:
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("series.save_series"), self._start_dir(), tr("series.series_filter"))
         if not path:
             return False
@@ -1933,7 +1935,7 @@ class SeriesWindow(QtWidgets.QDialog):
             return False
 
     def _open_series(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("series.open_series"), self._start_dir(), tr("series.series_filter"))
         if not path:
             return
@@ -1968,7 +1970,7 @@ class SeriesWindow(QtWidgets.QDialog):
         return [k for k in series_columns(rows) if k in keys], rows
 
     def _save_report(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("series.save_report"), self._start_dir(), "PDF (*.pdf)")
         if not path:
             return
@@ -1986,7 +1988,7 @@ class SeriesWindow(QtWidgets.QDialog):
             QtWidgets.QApplication.restoreOverrideCursor()
 
     def _save_table(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("series.save_table"), self._start_dir(), "TSV (*.tsv);;All (*.*)")
         if not path:
             return

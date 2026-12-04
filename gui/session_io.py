@@ -8,6 +8,8 @@ from pathlib import Path
 import numpy as np
 from PySide6 import QtWidgets
 
+from gui import file_dialogs
+
 from mossbauer_i18n import tr
 from core.data_io import CONFIG_DIR
 from core.spectrum_import import ImportHints
@@ -569,7 +571,7 @@ class SessionIOMixin:
         El valor de retorno lo usa el aviso de cierre: si el usuario cancela el
         diálogo de guardar, la ventana no debe cerrarse.
         """
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("file.save_session"), str(ROOT),
             "JSON (*.json);;All (*.*)")
         if not path:
@@ -630,7 +632,7 @@ class SessionIOMixin:
     # formato de trabajo, que es texto y no es propietario.
 
     def on_import_normos_job(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("file.import_normos_job"), str(ROOT),
             "NORMOS JOB (*.JOB *.job);;All (*.*)")
         if not path:
@@ -701,14 +703,14 @@ class SessionIOMixin:
     # al espectro cargado, porque ninguno de los dos guarda el suyo aparte.
 
     def on_import_wmoss_po(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("file.import_wmoss_po"), str(ROOT),
             "WMOSS (*.po *.PO);;All (*.*)")
         if path:
             self.import_wmoss_po_file(Path(path))
 
     def on_import_winnormos_pxp(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("file.import_winnormos_pxp"), str(ROOT),
             "WinNormos / Igor (*.pxp);;All (*.*)")
         if path:
@@ -824,7 +826,7 @@ class SessionIOMixin:
         self._apply_foreign_model(titulo, convertido, mensaje)
 
     def on_export_normos_job(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("file.export_normos_job"), str(ROOT),
             "NORMOS JOB (*.JOB);;All (*.*)")
         if not path:
@@ -849,7 +851,7 @@ class SessionIOMixin:
             + f": {path}", 5000)
 
     def on_load_session(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("file.load_session"), str(ROOT),
             "JSON (*.json);;All (*.*)")
         if not path:

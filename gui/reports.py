@@ -7,6 +7,8 @@ import numpy as np
 
 from PySide6 import QtWidgets
 
+from gui import file_dialogs
+
 from mossbauer_i18n import tr
 from core.constants import APP_NAME, APP_VERSION
 from core.params import USED_BY
@@ -1369,7 +1371,7 @@ class ReportMixin:
         """Exporta un informe Markdown del ajuste actual."""
         if self.file.path is None:
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("file.export_report"), str(ROOT),
             "Markdown (*.md);;All (*.*)")
         if not path:
@@ -2007,7 +2009,7 @@ class ReportMixin:
         """Exporta el informe reducido (.md) y opcionalmente .pdf."""
         if self.file.path is None:
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("file.export_short_report"),
             str(ROOT / (self.file.path.stem + "_" + _r("short_suffix"))),
             "Markdown (*.md);;All (*.*)")

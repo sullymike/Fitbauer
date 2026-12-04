@@ -427,6 +427,10 @@ class LayoutSettingsMixin:
         self.recent_files = self.recent_files[:5]
         self._rebuild_recent_menu()
         self._save_settings()
+        # Arrastrar o abrir desde recientes también fija la carpeta de los
+        # diálogos de fichero.
+        from gui import file_dialogs
+        file_dialogs.remember(path)
 
     def _set_qt_style(self, style_name: str) -> None:
         try:

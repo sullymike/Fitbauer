@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Los diálogos de fichero recuerdan la última carpeta.** Abrir, importar,
+  guardar sesión, exportar informes, figuras, equipos o la biblioteca, la
+  serie…: todos se abren en la carpeta del último fichero abierto o guardado
+  (también al cargar un espectro arrastrándolo o desde recientes), con el
+  nombre propuesto. Se recuerda entre sesiones (`last_dir` en
+  `settings.json`); antes casi todos empezaban en la carpeta del programa.
+  Todos pasan por `gui/file_dialogs.py`.
+
 - **Biblioteca de compuestos propia.** Cada componente tiene un botón de
   biblioteca: *Guardar en la biblioteca…* guarda su tipo, todos sus
   parámetros (y errores del ajuste) y las condiciones de medida

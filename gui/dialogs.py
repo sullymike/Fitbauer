@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from PySide6 import QtWidgets
+
+from gui import file_dialogs
 from PySide6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
@@ -272,7 +274,7 @@ class GlobalNeelFitDialog(QtWidgets.QDialog):
             self.table.setItem(i, 2, QtWidgets.QTableWidgetItem(tr(f"batch.status_{e['status']}")))
 
     def _add_files(self) -> None:
-        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(
+        paths, _ = file_dialogs.get_open_file_names(
             self, tr("batch.add_files"), str(ROOT),
             "WS5/ADT (*.ws5 *.adt *.WS5 *.ADT);;All (*.*)")
         for p in paths:
@@ -427,7 +429,7 @@ class GlobalNeelFitDialog(QtWidgets.QDialog):
     def _save_csv(self) -> None:
         if self._fit_result is None:
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("batch.save_csv"), str(ROOT),
             "TSV (*.tsv);;CSV (*.csv);;All (*.*)")
         if not path:

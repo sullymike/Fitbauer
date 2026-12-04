@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 from PySide6 import QtWidgets
 
+from gui import file_dialogs
+
 from mossbauer_i18n import tr
 from core.spectrum_import import (
     ImportHints, axis_referred_to_alpha_fe, intensity_column_choices, read_spectrum_file,
@@ -51,7 +53,7 @@ class FileActionsMixin:
 
         if self.file.velocity is None or self.file.y_data is None:
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("file.save_fit"), str(ROOT),
             "TSV (*.dat *.tsv);;All (*.*)")
         if not path:
@@ -186,7 +188,7 @@ class FileActionsMixin:
                 self, tr("file.compare_spectrum"),
                 tr("msg.comparison_needs_main", default="Carga primero un espectro principal."))
             return
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("file.compare_spectrum"),
             str(ROOT / "data_sample"),
             f"{tr('filter.spectra')} (*.ws5 *.adt *.csv *.txt *.dat *.exp *.b *.t);;"

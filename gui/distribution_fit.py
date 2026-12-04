@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 from PySide6 import QtCore, QtWidgets
+
+from gui import file_dialogs
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
@@ -424,7 +426,7 @@ class DistributionFitMixin:
 
     def _on_load_fixed_distribution(self) -> None:
         """Carga una distribución P fija desde fichero (dos columnas)."""
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             self, tr("bhf.load_fixed"), str(ROOT),
             f"{tr('filter.text')} (*.txt *.dat *.csv *.tsv);;{tr('filter.all')} (*.*)")
         if not path:
@@ -1390,7 +1392,7 @@ class DistributionFitMixin:
                 tr("msg.no_distribution_result"))
             return None
         stem = self.file.path.stem if self.file.path else "distribution"
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             parent or self, tr("file.export_distribution"),
             str(ROOT / f"{stem}_distribution.dat"),
             "TSV (*.dat *.tsv *.txt);;All (*.*)")
@@ -1722,7 +1724,7 @@ class DistributionFitMixin:
 
         def _save_figure() -> None:
             stem = self.file.path.stem if self.file.path else "map2d"
-            path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            path, _ = file_dialogs.get_save_file_name(
                 dlg,
                 tr("dialog.save_2d_figure", default="Guardar mapa 2D"),
                 str(ROOT / f"{stem}_mapa2D.png"),

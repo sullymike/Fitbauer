@@ -14,6 +14,8 @@ from typing import Callable
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from gui import file_dialogs
+
 from mossbauer_i18n import tr
 from core.instruments import (
     CalibrationRecord, InstrumentLibrary, InstrumentProfile, export_instruments,
@@ -105,7 +107,7 @@ def export_instruments_interactive(parent, library: InstrumentLibrary,
     if not chosen:
         return None
     default = f"fitbauer_{'equipos' if len(chosen) > 1 else chosen[0]}_{dt.date.today():%Y%m%d}.zip"
-    path, _ = QtWidgets.QFileDialog.getSaveFileName(
+    path, _ = file_dialogs.get_save_file_name(
         parent, tr("instr.export", default="Exportar equipos…"),
         str(Path.home() / default.replace(" ", "_")), "ZIP (*.zip)")
     if not path:
@@ -129,7 +131,7 @@ def import_instruments_interactive(parent, library: InstrumentLibrary,
     importarlo si se acepta. Nada se borra: solo se añaden calibraciones."""
     title = tr("instr.import", default="Importar equipos…")
     if path is None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             parent, title, str(Path.home()), "ZIP (*.zip);;All (*.*)")
         if not path:
             return False

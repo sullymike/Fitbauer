@@ -17,6 +17,8 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from gui import file_dialogs
+
 from mossbauer_i18n import tr
 from core.compound_library import (
     MEDIA, Compound, CompoundEntry, CompoundLibrary, export_compounds, read_compounds_file,
@@ -300,7 +302,7 @@ def import_compounds_interactive(parent, library: CompoundLibrary,
     """Leer una biblioteca exportada, enseñar qué trae y fusionarla (sin borrar)."""
     title = tr("compound.import", default="Importar compuestos…")
     if path is None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        path, _ = file_dialogs.get_open_file_name(
             parent, title, str(Path.home()), "JSON (*.json);;All (*.*)")
         if not path:
             return False
@@ -478,7 +480,7 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
                    default="¿Exportar solo «{name}»? (No = toda la biblioteca)"))
             if ans != QtWidgets.QMessageBox.StandardButton.Yes:
                 compounds = self.library.list()
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        path, _ = file_dialogs.get_save_file_name(
             self, tr("compound.export", default="Exportar…"),
             str(Path.home() / "fitbauer_compuestos.json"), "JSON (*.json)")
         if not path:
