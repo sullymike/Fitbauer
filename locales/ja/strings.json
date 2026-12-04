@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "PDF を生成できませんでした：{error}",
   "rep.short_saved": "簡易レポートを保存しました：{path}",
   "rep.short_saved_pdf": "簡易レポート（.md + .pdf）を保存しました：{name}",
-  "rep.short_suffix": "summary",
   "plimit.delta": "δ（異性体シフト、mm/s）",
   "plimit.quad": "ΔEQ（四極子、mm/s）",
   "plimit.bhf": "BHF（超微細場、T）",

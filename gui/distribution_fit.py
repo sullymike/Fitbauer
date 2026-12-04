@@ -9,6 +9,7 @@ import numpy as np
 from PySide6 import QtCore, QtWidgets
 
 from gui import file_dialogs
+from gui.export_all import default_name
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
@@ -1394,7 +1395,7 @@ class DistributionFitMixin:
         stem = self.file.path.stem if self.file.path else "distribution"
         path, _ = file_dialogs.get_save_file_name(
             parent or self, tr("file.export_distribution"),
-            str(ROOT / f"{stem}_distribution.dat"),
+            str(ROOT / default_name(stem, "distribution")),
             "TSV (*.dat *.tsv *.txt);;All (*.*)")
         if not path:
             return None
@@ -1738,7 +1739,7 @@ class DistributionFitMixin:
             path, _ = file_dialogs.get_save_file_name(
                 dlg,
                 tr("dialog.save_2d_figure", default="Guardar mapa 2D"),
-                str(ROOT / f"{stem}_mapa2D.png"),
+                str(ROOT / default_name(stem, "map2d")),
                 "PNG (*.png);;SVG (*.svg);;PDF (*.pdf);;All (*.*)",
             )
             if path:

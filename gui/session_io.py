@@ -571,8 +571,10 @@ class SessionIOMixin:
         El valor de retorno lo usa el aviso de cierre: si el usuario cancela el
         diálogo de guardar, la ventana no debe cerrarse.
         """
+        from gui.export_all import default_name
+        stem = self.file.path.stem if self.file.path is not None else None
         path, _ = file_dialogs.get_save_file_name(
-            self, tr("file.save_session"), str(ROOT),
+            self, tr("file.save_session"), str(ROOT / default_name(stem, "session")),
             "JSON (*.json);;All (*.*)")
         if not path:
             return False

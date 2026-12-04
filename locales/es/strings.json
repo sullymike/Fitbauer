@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "No se pudo generar el PDF: {error}",
   "rep.short_saved": "Informe reducido guardado: {path}",
   "rep.short_saved_pdf": "Informe reducido (.md + .pdf) guardado: {name}",
-  "rep.short_suffix": "resumen",
   "plimit.delta": "δ  (despl. isomérico, mm/s)",
   "plimit.quad": "ΔEQ  (cuadrupolo, mm/s)",
   "plimit.bhf": "BHF  (campo hiperfino, T)",

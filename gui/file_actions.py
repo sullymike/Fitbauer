@@ -31,27 +31,27 @@ class FileActionsMixin:
     # ── Exportar todo… ───────────────────────────────────────────────────
     def _export_items(self):
         """Lo que la ventana principal sabe exportar, con su terminación."""
-        from gui.export_all import ExportItem
+        from gui.export_all import TAILS, ExportItem
         has_data = self.file.velocity is not None and self.file.y_data is not None
         no_data = tr("export_all.need_spectrum", default="Carga antes un espectro")
         dist = getattr(self.runtime_results, "distribution_result", None)
         return [
             ExportItem("session", tr("export_all.item_session", default="Sesión"),
-                       "_session.json", self._write_session, has_data, no_data, True),
+                       TAILS["session"], self._write_session, has_data, no_data, True),
             ExportItem("fit", tr("export_all.item_fit", default="Datos y ajuste (TSV)"),
-                       "_fit.dat", self._write_fit_data, has_data, no_data, True),
+                       TAILS["fit"], self._write_fit_data, has_data, no_data, True),
             ExportItem("figure", tr("export_all.item_figure", default="Figura (PNG)"),
-                       ".png", self._write_figure, has_data, no_data, True),
+                       TAILS["figure"], self._write_figure, has_data, no_data, True),
             ExportItem("short_md", tr("export_all.item_short_md", default="Informe reducido (Markdown)"),
-                       "_short_report.md", self._write_short_report, has_data, no_data, True),
+                       TAILS["short_md"], self._write_short_report, has_data, no_data, True),
             ExportItem("short_pdf", tr("export_all.item_short_pdf", default="Informe reducido (PDF)"),
-                       "_short_report.pdf", self._write_short_report_pdf, has_data, no_data),
+                       TAILS["short_pdf"], self._write_short_report_pdf, has_data, no_data),
             ExportItem("report_md", tr("export_all.item_report_md", default="Informe completo (Markdown)"),
-                       "_report.md", self._write_report, has_data, no_data),
+                       TAILS["report_md"], self._write_report, has_data, no_data),
             ExportItem("report_pdf", tr("export_all.item_report_pdf", default="Informe completo (PDF)"),
-                       "_report.pdf", self._write_report_pdf, has_data, no_data),
+                       TAILS["report_pdf"], self._write_report_pdf, has_data, no_data),
             ExportItem("distribution", tr("export_all.item_distribution", default="Distribución P(x) (TSV)"),
-                       "_distribution.dat", self._write_distribution_data, dist is not None,
+                       TAILS["distribution"], self._write_distribution_data, dist is not None,
                        tr("export_all.need_distribution",
                           default="Solo tras un ajuste de distribución")),
         ]
@@ -93,8 +93,10 @@ class FileActionsMixin:
         """Exporta velocidad / datos / modelo / subespectros / residuo en TSV."""
         if self.file.velocity is None or self.file.y_data is None:
             return
+        from gui.export_all import default_name
+        stem = self.file.path.stem if self.file.path is not None else None
         path, _ = file_dialogs.get_save_file_name(
-            self, tr("file.save_fit"), str(ROOT),
+            self, tr("file.save_fit"), str(ROOT / default_name(stem, "fit")),
             "TSV (*.dat *.tsv);;All (*.*)")
         if not path:
             return

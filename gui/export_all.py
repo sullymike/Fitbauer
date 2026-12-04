@@ -24,6 +24,32 @@ from mossbauer_i18n import tr
 
 _SETTINGS_KEY = "export_all"
 
+#: Terminación de cada tipo de fichero, siempre en inglés (igual en todos los
+#: idiomas, para buscarlos o indicarlos a otra persona sin confusión). Fuente
+#: única para Exportar todo… y para el nombre que proponen los menús sueltos.
+TAILS = {
+    "session": "_session.json",
+    "fit": "_fit.dat",
+    "figure": ".png",
+    "short_md": "_short_report.md",
+    "short_pdf": "_short_report.pdf",
+    "report_md": "_report.md",
+    "report_pdf": "_report.pdf",
+    "distribution": "_distribution.dat",
+    "map2d": "_map2D.png",
+    "series": "_series.json",
+    "table": "_results.tsv",
+    "series_report": "_report.pdf",
+    "spectra_fig": "_spectra.png",
+    "evolution_fig": "_evolution.png",
+    "evolution_data": "_evolution.tsv",
+}
+
+
+def default_name(stem: str | None, key: str) -> str:
+    """Nombre propuesto para un fichero de tipo ``key`` del análisis ``stem``."""
+    return f"{stem or 'fitbauer'}{TAILS[key]}"
+
 
 @dataclass
 class ExportItem:

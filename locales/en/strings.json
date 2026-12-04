@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "Could not generate the PDF: {error}",
   "rep.short_saved": "Short report saved: {path}",
   "rep.short_saved_pdf": "Short report (.md + .pdf) saved: {name}",
-  "rep.short_suffix": "summary",
   "plimit.delta": "δ  (isomer shift, mm/s)",
   "plimit.quad": "ΔEQ  (quadrupole, mm/s)",
   "plimit.bhf": "BHF  (hyperfine field, T)",

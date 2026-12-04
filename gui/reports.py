@@ -1385,8 +1385,10 @@ class ReportMixin:
         """Exporta un informe Markdown del ajuste actual."""
         if self.file.path is None:
             return
+        from gui.export_all import default_name
         path, _ = file_dialogs.get_save_file_name(
-            self, tr("file.export_report"), str(ROOT),
+            self, tr("file.export_report"),
+            str(ROOT / default_name(self.file.path.stem, "report_md")),
             "Markdown (*.md);;All (*.*)")
         if not path:
             return
@@ -2021,11 +2023,12 @@ class ReportMixin:
 
     def on_export_short_report(self) -> None:
         """Exporta el informe reducido (.md) y opcionalmente .pdf."""
+        from gui.export_all import default_name
         if self.file.path is None:
             return
         path, _ = file_dialogs.get_save_file_name(
             self, tr("file.export_short_report"),
-            str(ROOT / (self.file.path.stem + "_" + _r("short_suffix"))),
+            str(ROOT / default_name(self.file.path.stem, "short_md")),
             "Markdown (*.md);;All (*.*)")
         if not path:
             return

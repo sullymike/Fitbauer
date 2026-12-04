@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "Impossible de générer le PDF : {error}",
   "rep.short_saved": "Rapport réduit enregistré : {path}",
   "rep.short_saved_pdf": "Rapport réduit (.md + .pdf) enregistré : {name}",
-  "rep.short_suffix": "resume",
   "plimit.delta": "δ  (déplacement isomérique, mm/s)",
   "plimit.quad": "ΔEQ  (quadrupôle, mm/s)",
   "plimit.bhf": "BHF  (champ hyperfin, T)",

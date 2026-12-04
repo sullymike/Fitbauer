@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "PDF konnte nicht erzeugt werden: {error}",
   "rep.short_saved": "Kurzbericht gespeichert: {path}",
   "rep.short_saved_pdf": "Kurzbericht (.md + .pdf) gespeichert: {name}",
-  "rep.short_suffix": "kurz",
   "plimit.delta": "δ  (Isomerieverschiebung, mm/s)",
   "plimit.quad": "ΔEQ  (Quadrupol, mm/s)",
   "plimit.bhf": "BHF  (Hyperfeinfeld, T)",

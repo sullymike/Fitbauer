@@ -2030,25 +2030,25 @@ class SeriesWindow(QtWidgets.QDialog):
         write_series_pdf(self, Path(path))
 
     def _export_items(self):
-        from gui.export_all import ExportItem
+        from gui.export_all import TAILS, ExportItem
         has = bool(self.entries)
         fitted = any(e.get("result") for e in self.entries)
         need = tr("export_all.need_series", default="Añade espectros a la serie")
         need_fit = tr("export_all.need_series_fit", default="Ajusta antes la serie")
         return [
-            ExportItem("series", tr("series.save_series"), "_series.json",
+            ExportItem("series", tr("series.save_series"), TAILS["series"],
                        self.save_series, has, need, True),
-            ExportItem("table", tr("series.save_table"), "_results.tsv",
+            ExportItem("table", tr("series.save_table"), TAILS["table"],
                        self._write_table, fitted, need_fit, True),
-            ExportItem("report", tr("series.save_report"), "_report.pdf",
+            ExportItem("report", tr("series.save_report"), TAILS["series_report"],
                        self._write_report, fitted, need_fit, True),
             ExportItem("spectra_fig", tr("export_all.item_series_spectra",
                                          default="Figura de los espectros (PNG)"),
-                       "_spectra.png", self._write_spectra_figure, has, need),
+                       TAILS["spectra_fig"], self._write_spectra_figure, has, need),
             ExportItem("evolution_fig", tr("export_all.item_series_evolution",
                                            default="Figura de la evolución (PNG)"),
-                       "_evolution.png", self._write_evolution_figure, fitted, need_fit),
-            ExportItem("evolution_data", tr("series.save_evolution_data"), "_evolution.tsv",
+                       TAILS["evolution_fig"], self._write_evolution_figure, fitted, need_fit),
+            ExportItem("evolution_data", tr("series.save_evolution_data"), TAILS["evolution_data"],
                        self._write_evolution_data, fitted, need_fit),
         ]
 

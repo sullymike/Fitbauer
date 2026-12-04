@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "无法生成 PDF：{error}",
   "rep.short_saved": "简要报告已保存：{path}",
   "rep.short_saved_pdf": "简要报告（.md + .pdf）已保存：{name}",
-  "rep.short_suffix": "summary",
   "plimit.delta": "δ（同质异能位移，mm/s）",
   "plimit.quad": "ΔEQ（四极，mm/s）",
   "plimit.bhf": "BHF（超精细场，T）",

@@ -1310,7 +1310,6 @@
   "rep.pdf_failed": "Не удалось создать PDF: {error}",
   "rep.short_saved": "Краткий отчёт сохранён: {path}",
   "rep.short_saved_pdf": "Краткий отчёт (.md + .pdf) сохранён: {name}",
-  "rep.short_suffix": "kratko",
   "plimit.delta": "δ  (изомерный сдвиг, мм/с)",
   "plimit.quad": "ΔEQ  (квадруполь, мм/с)",
   "plimit.bhf": "BHF  (сверхтонкое поле, Тл)",

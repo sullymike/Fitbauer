@@ -14,6 +14,13 @@
   (serie, tabla, informe PDF, figuras y evolución). Cada exportación se
   separó en «escribir» (`_write_*`) y «preguntar dónde», así que el
   contenido es idéntico al de los menús de siempre (`gui/export_all.py`).
+- **Nombres de fichero propuestos, siempre con terminación en inglés.** Una
+  sola tabla (`gui.export_all.TAILS`) da la terminación de cada tipo, igual
+  en todos los idiomas, para *Exportar todo…* y para los menús sueltos, que
+  ahora proponen también el nombre: `_session.json`, `_fit.dat`,
+  `_report.md`, `_short_report.md` (antes «_resumen», «_kurz»… según el
+  idioma), `_distribution.dat`, `_map2D.png` (antes `_mapa2D`),
+  `fitbauer_compounds.json`, `fitbauer_instruments_….zip`.
 
 - **Los diálogos de fichero recuerdan la última carpeta.** Abrir, importar,
   guardar sesión, exportar informes, figuras, equipos o la biblioteca, la

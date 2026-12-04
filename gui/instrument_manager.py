@@ -106,7 +106,7 @@ def export_instruments_interactive(parent, library: InstrumentLibrary,
               if lst.item(i).checkState() == QtCore.Qt.Checked]
     if not chosen:
         return None
-    default = f"fitbauer_{'equipos' if len(chosen) > 1 else chosen[0]}_{dt.date.today():%Y%m%d}.zip"
+    default = f"fitbauer_{'instruments' if len(chosen) > 1 else chosen[0]}_{dt.date.today():%Y%m%d}.zip"
     path, _ = file_dialogs.get_save_file_name(
         parent, tr("instr.export", default="Exportar equipos…"),
         str(Path.home() / default.replace(" ", "_")), "ZIP (*.zip)")
