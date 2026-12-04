@@ -747,3 +747,33 @@ def test_fixed_calibration_carries_velocity_direction(make_window, tmp_path, mon
     rev.setChecked(False)
     win._open_spectrum(files[2])
     assert not rev.isChecked() and win.file.velocity[0] < 0
+
+
+def test_exportar_importar_equipos_desde_la_ventana(make_window, qapp, tmp_path, monkeypatch):
+    """El gestor exporta equipos a un .zip; soltarlo (o abrirlo) en la ventana
+    principal enseña qué trae y lo importa en la biblioteca local."""
+    from PySide6 import QtWidgets
+    from core.instruments import InstrumentLibrary
+    from gui import instrument_manager as im
+    src = _lab(tmp_path / "a")
+    zip_path = tmp_path / "eq.zip"
+    monkeypatch.setattr(QtWidgets.QDialog, "exec",
+                        lambda self: QtWidgets.QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                        staticmethod(lambda *a, **k: (str(zip_path), "")))
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", staticmethod(lambda *a, **k: None))
+    dlg = im.InstrumentManagerDialog(None, src, "Lab B")
+    assert dlg.btn_export.isEnabled()
+    dlg.btn_export.click()
+    assert zip_path.is_file()
+    dlg.deleteLater()
+
+    win = make_window()
+    win._instruments = InstrumentLibrary(tmp_path / "b")
+    win._import_instrument_bundle(zip_path)
+    assert win._instruments.names() == ["Lab B"]
+    assert len(win._instruments.calibrations("Lab B")) == len(src.calibrations("Lab B"))
+    # La carpeta se puede copiar desde el gestor.
+    btn = im.folder_button(None, tmp_path / "b")
+    btn.menu().actions()[1].trigger()
+    assert QtWidgets.QApplication.clipboard().text() == str(tmp_path / "b")

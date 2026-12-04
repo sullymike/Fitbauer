@@ -144,6 +144,17 @@ con las correcciones, el plegado y el sentido del equipo y con esa misma
 calibración aplicada. Sirve para comprobarla o para volver a ajustar la
 \param{Vmax} y añadir el resultado como calibración nueva.
 
+\textbf{Llevar los equipos a otro ordenador.} \emph{Exportar equipos…}, en el
+gestor, guarda los equipos marcados (perfil, calibraciones y la copia de cada
+espectro de calibración) en un \texttt{.zip}. En el otro ordenador se abre con
+\emph{Importar equipos…}, con \menu{Archivo > Cargar…} o arrastrándolo a la
+ventana. Antes de importar se ve qué trae: qué equipos son nuevos, cuáles ya
+existen y cuántas calibraciones faltan. Solo se \emph{añaden} calibraciones (las
+que ya están, por identificador o por misma fecha, \param{Vmax} y patrón, se
+saltan) y un equipo que ya existe conserva su perfil, salvo que se marque
+sustituirlo. El botón \emph{Carpeta} abre o copia la ruta donde se guardan los
+equipos (una carpeta oculta de configuración).
+
 En el \textbf{ajuste en serie} y en el \textbf{ajuste global Néel (multi-T)}, si
 el espectro activo se abrió con un equipo, cada fichero se dobla con la
 calibración de su propia fecha (sin calibración anterior, con la \param{Vmax}

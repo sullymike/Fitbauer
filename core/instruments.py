@@ -449,3 +449,216 @@ class InstrumentLibrary:
         self.trash_folder.mkdir(parents=True, exist_ok=True)
         shutil.move(str(folder), str(dest))
         return dest
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Exportar e importar equipos (para llevarlos a otro ordenador o compartirlos)
+# ═══════════════════════════════════════════════════════════════════════════
+#: Fichero índice dentro del ZIP; su presencia identifica un paquete de equipos.
+BUNDLE_MANIFEST = "fitbauer_instruments.json"
+BUNDLE_FORMAT = "fitbauer-instruments"
+BUNDLE_VERSION = 1
+#: Tope por fichero al leer un paquete (los espectros ocupan kB; protege de
+#: ZIP malformados o «bombas» de compresión).
+BUNDLE_MAX_MEMBER = 50 * 1024 * 1024
+
+
+@dataclass
+class BundleInstrument:
+    """Un equipo leído de un paquete, comparado con la biblioteca local.
+
+    ``status``: ``"new"`` (no existe), ``"same"`` (existe con el mismo perfil)
+    o ``"different"`` (existe con otro perfil: por defecto se conserva el
+    local). ``new_records`` son las calibraciones que la biblioteca aún no
+    tiene (mismo ``id``, o misma fecha, Vmax y patrón = ya está).
+    """
+    profile: InstrumentProfile
+    records: list[CalibrationRecord]
+    files: dict[str, bytes]
+    status: str = "new"
+    new_records: list[CalibrationRecord] = field(default_factory=list)
+    error: str | None = None
+
+    @property
+    def duplicate_records(self) -> int:
+        return len(self.records) - len(self.new_records)
+
+
+@dataclass
+class BundleImportReport:
+    """Qué hizo :func:`import_instrument_bundle`, para enseñarlo."""
+    created: list[str] = field(default_factory=list)
+    profiles_replaced: list[str] = field(default_factory=list)
+    profiles_kept: list[str] = field(default_factory=list)
+    calibrations_added: dict[str, int] = field(default_factory=dict)
+    calibrations_skipped: dict[str, int] = field(default_factory=dict)
+    errors: dict[str, str] = field(default_factory=dict)
+
+
+def _safe_file_name(name: str | None) -> str | None:
+    """Nombre de fichero de calibración sin rutas (nada de ``../``)."""
+    if not name:
+        return None
+    base = Path(str(name).replace("\\", "/")).name
+    return base if base not in ("", ".", "..") else None
+
+
+def _same_calibration(a: CalibrationRecord, b: CalibrationRecord) -> bool:
+    return a.id == b.id or (a.date == b.date and a.sextet_pattern == b.sextet_pattern
+                            and abs(float(a.vmax) - float(b.vmax)) < 1e-6)
+
+
+def export_instruments(library: InstrumentLibrary, names: list[str],
+                       dest: str | Path) -> Path:
+    """Escribe ``names`` (perfil, calibraciones y sus espectros) en un ZIP.
+
+    El ZIP lleva un índice (:data:`BUNDLE_MANIFEST`) y una carpeta por equipo
+    con la misma estructura que la biblioteca, así que también se puede
+    descomprimir a mano en la carpeta de equipos.
+    """
+    import zipfile
+    from core.constants import APP_VERSION
+    dest = Path(dest)
+    entries = []
+    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name in names:
+            profile = library.get(name)
+            if profile is None:
+                raise KeyError(name)
+            slug = instrument_slug(name)
+            records = library.calibrations(name)
+            zf.writestr(f"{slug}/{PROFILE_FILE}",
+                        json.dumps(profile.to_dict(), ensure_ascii=False, indent=2))
+            zf.writestr(f"{slug}/{CALIBRATIONS_FILE}",
+                        json.dumps([r.to_dict() for r in records], ensure_ascii=False,
+                                   indent=2))
+            for r in records:
+                path = library.calibration_file(name, r)
+                if path is not None:
+                    zf.write(path, f"{slug}/{CALIBRATIONS_DIR}/{path.name}")
+            entries.append({"name": name, "folder": slug, "calibrations": len(records)})
+        zf.writestr(BUNDLE_MANIFEST, json.dumps(
+            {"format": BUNDLE_FORMAT, "version": BUNDLE_VERSION, "app_version": APP_VERSION,
+             "exported": dt.datetime.now().isoformat(timespec="seconds"),
+             "instruments": entries}, ensure_ascii=False, indent=2))
+    return dest
+
+
+def is_instrument_bundle(path: str | Path) -> bool:
+    """Si ``path`` es un ZIP de equipos exportado por Fitbauer."""
+    import zipfile
+    try:
+        if not zipfile.is_zipfile(path):
+            return False
+        with zipfile.ZipFile(path) as zf:
+            data = json.loads(zf.read(BUNDLE_MANIFEST).decode("utf-8"))
+        return data.get("format") == BUNDLE_FORMAT
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+        return False
+
+
+def read_instrument_bundle(path: str | Path,
+                           library: InstrumentLibrary | None = None) -> list[BundleInstrument]:
+    """Lee un paquete de equipos sin tocar nada y lo compara con ``library``.
+
+    Solo se leen los ficheros que el índice y cada ``calibrations.json``
+    nombran (sin rutas), así que un ZIP manipulado no puede escribir fuera
+    de la carpeta de equipos.
+    """
+    import zipfile
+    out: list[BundleInstrument] = []
+    with zipfile.ZipFile(path) as zf:
+        def _read(member: str) -> bytes:
+            info = zf.getinfo(member)
+            if info.file_size > BUNDLE_MAX_MEMBER:
+                raise ValueError(f"{member}: too large")
+            return zf.read(member)
+
+        manifest = json.loads(_read(BUNDLE_MANIFEST).decode("utf-8"))
+        if manifest.get("format") != BUNDLE_FORMAT:
+            raise ValueError("not a Fitbauer instrument bundle")
+        for entry in manifest.get("instruments", []):
+            folder = _safe_file_name(entry.get("folder")) or ""
+            try:
+                profile = InstrumentProfile.from_dict(json.loads(
+                    _read(f"{folder}/{PROFILE_FILE}").decode("utf-8")))
+                try:
+                    raw = json.loads(_read(f"{folder}/{CALIBRATIONS_FILE}").decode("utf-8"))
+                except KeyError:
+                    raw = []
+                records, files = [], {}
+                for item in raw:
+                    rec = CalibrationRecord.from_dict(item)
+                    rec.file_name = _safe_file_name(rec.file_name)
+                    if rec.file_name:
+                        try:
+                            files[rec.file_name] = _read(
+                                f"{folder}/{CALIBRATIONS_DIR}/{rec.file_name}")
+                        except KeyError:
+                            rec.file_name = None    # el índice la nombra pero no viene
+                    records.append(rec)
+                item = BundleInstrument(profile, sorted(records, key=lambda r: r.date), files)
+            except (KeyError, TypeError, ValueError) as exc:
+                bad = InstrumentProfile(name=str(entry.get("name") or folder or "?"))
+                out.append(BundleInstrument(bad, [], {}, status="error", error=str(exc)))
+                continue
+            local = library.get(profile.name) if library is not None else None
+            if local is None:
+                item.status, item.new_records = "new", list(item.records)
+            else:
+                item.status = "same" if local.to_dict() == profile.to_dict() else "different"
+                have = library.calibrations(profile.name)
+                item.new_records = [r for r in item.records
+                                    if not any(_same_calibration(r, h) for h in have)]
+            out.append(item)
+    return out
+
+
+def import_instrument_bundle(library: InstrumentLibrary, items: list[BundleInstrument], *,
+                             replace_profiles: bool = False) -> BundleImportReport:
+    """Añade a ``library`` lo que traen ``items`` (de :func:`read_instrument_bundle`).
+
+    Nunca borra ni sobrescribe calibraciones: añade las que faltan. Un equipo
+    que ya existe conserva su perfil salvo ``replace_profiles``.
+    """
+    report = BundleImportReport()
+    for item in items:
+        name = item.profile.name
+        if item.status == "error":
+            report.errors[name] = item.error or "?"
+            continue
+        try:
+            local = library.get(name)
+            if local is None:
+                library.save(item.profile)
+                report.created.append(name)
+            elif item.status == "different":
+                if replace_profiles:
+                    library.save(item.profile)
+                    report.profiles_replaced.append(name)
+                else:
+                    report.profiles_kept.append(name)
+            have = library.calibrations(name)
+            added = 0
+            for rec in item.records:
+                if any(_same_calibration(rec, h) for h in have):
+                    continue
+                data = item.files.get(rec.file_name or "")
+                if data is not None:
+                    folder = library.calibrations_folder(name)
+                    folder.mkdir(parents=True, exist_ok=True)
+                    dest = folder / rec.file_name
+                    if dest.exists():
+                        dest = folder / f"{rec.id}_{rec.file_name}"
+                        rec.file_name = dest.name
+                    dest.write_bytes(data)
+                else:
+                    rec.file_name = None
+                have.append(rec)
+                added += 1
+            library._write_calibrations(name, have)
+            report.calibrations_added[name] = added
+            report.calibrations_skipped[name] = len(item.records) - added
+        except (OSError, ValueError) as exc:
+            report.errors[name] = str(exc)
+    return report

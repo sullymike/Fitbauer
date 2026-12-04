@@ -12,11 +12,12 @@ import datetime as dt
 from pathlib import Path
 from typing import Callable
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from mossbauer_i18n import tr
 from core.instruments import (
-    CalibrationRecord, InstrumentLibrary, InstrumentProfile, split_patterns,
+    CalibrationRecord, InstrumentLibrary, InstrumentProfile, export_instruments,
+    import_instrument_bundle, read_instrument_bundle, split_patterns,
 )
 
 _PATTERNS = (("normos", "conventions.sextet_normos_opt", "Momentos nucleares (Fitbauer y NORMOS)"),
@@ -43,6 +44,164 @@ def confirm_and_delete_instrument(parent, library: InstrumentLibrary, name: str)
             parent, tr("import.delete_instrument", default="Eliminar equipo"), str(exc))
         return False
     return True
+
+
+def folder_button(parent, folder: Path) -> QtWidgets.QToolButton:
+    """Botón «Carpeta» con menú: abrirla en el explorador o copiar su ruta
+    (la carpeta de configuración está oculta y cuesta encontrarla)."""
+    btn = QtWidgets.QToolButton(parent)
+    btn.setText(tr("instr.folder", default="Carpeta"))
+    btn.setToolTip(tr("instr.folder_tip", path=str(folder),
+                      default="Dónde se guardan los equipos y sus calibraciones: {path}"))
+    btn.setPopupMode(QtWidgets.QToolButton.InstantPopup)
+    menu = QtWidgets.QMenu(btn)
+
+    def _open() -> None:
+        folder.mkdir(parents=True, exist_ok=True)
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(folder)))
+
+    menu.addAction(tr("instr.folder_open", default="Abrir la carpeta"), _open)
+    menu.addAction(tr("instr.folder_copy", default="Copiar la ruta"),
+                   lambda: QtWidgets.QApplication.clipboard().setText(str(folder)))
+    btn.setMenu(menu)
+    return btn
+
+
+def export_instruments_interactive(parent, library: InstrumentLibrary,
+                                   preselect: str | None = None) -> Path | None:
+    """Elegir equipos y guardarlos (con calibraciones y espectros) en un ZIP."""
+    names = library.names()
+    if not names:
+        return None
+    dlg = QtWidgets.QDialog(parent)
+    dlg.setWindowTitle(tr("instr.export", default="Exportar equipos…"))
+    v = QtWidgets.QVBoxLayout(dlg)
+    lab = QtWidgets.QLabel(tr("instr.export_hint",
+                              default="Se guardan el perfil, las calibraciones y la copia de "
+                                      "cada espectro de calibración en un .zip, para llevarlos "
+                                      "a otro ordenador (Importar… en esta misma ventana, o "
+                                      "arrastrándolo a la ventana principal)."))
+    lab.setWordWrap(True)
+    v.addWidget(lab)
+    lst = QtWidgets.QListWidget()
+    for name in names:
+        it = QtWidgets.QListWidgetItem(
+            f"{name}  ({len(library.calibrations(name))})")
+        it.setData(QtCore.Qt.UserRole, name)
+        it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
+        it.setCheckState(QtCore.Qt.Checked if preselect in (None, name)
+                         else QtCore.Qt.Unchecked)
+        lst.addItem(it)
+    v.addWidget(lst)
+    bb = QtWidgets.QDialogButtonBox(
+        QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+    bb.accepted.connect(dlg.accept)
+    bb.rejected.connect(dlg.reject)
+    v.addWidget(bb)
+    if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+        return None
+    chosen = [lst.item(i).data(QtCore.Qt.UserRole) for i in range(lst.count())
+              if lst.item(i).checkState() == QtCore.Qt.Checked]
+    if not chosen:
+        return None
+    default = f"fitbauer_{'equipos' if len(chosen) > 1 else chosen[0]}_{dt.date.today():%Y%m%d}.zip"
+    path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        parent, tr("instr.export", default="Exportar equipos…"),
+        str(Path.home() / default.replace(" ", "_")), "ZIP (*.zip)")
+    if not path:
+        return None
+    try:
+        out = export_instruments(library, chosen, path)
+    except (OSError, KeyError, ValueError) as exc:
+        QtWidgets.QMessageBox.critical(parent, tr("instr.export", default="Exportar equipos…"),
+                                       str(exc))
+        return None
+    QtWidgets.QMessageBox.information(
+        parent, tr("instr.export", default="Exportar equipos…"),
+        tr("instr.export_done", n=len(chosen), path=str(out),
+           default="{n} equipo(s) exportado(s) a {path}"))
+    return out
+
+
+def import_instruments_interactive(parent, library: InstrumentLibrary,
+                                   path: str | Path | None = None) -> bool:
+    """Leer un ZIP de equipos, enseñar qué trae frente a lo que ya hay e
+    importarlo si se acepta. Nada se borra: solo se añaden calibraciones."""
+    title = tr("instr.import", default="Importar equipos…")
+    if path is None:
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            parent, title, str(Path.home()), "ZIP (*.zip);;All (*.*)")
+        if not path:
+            return False
+    try:
+        items = read_instrument_bundle(path, library)
+    except Exception as exc:                            # noqa: BLE001
+        QtWidgets.QMessageBox.critical(parent, title, tr(
+            "instr.import_bad", error=f"{type(exc).__name__}: {exc}",
+            default="No es un paquete de equipos de Fitbauer: {error}"))
+        return False
+    dlg = QtWidgets.QDialog(parent)
+    dlg.setWindowTitle(title)
+    dlg.resize(720, 320)
+    v = QtWidgets.QVBoxLayout(dlg)
+    v.addWidget(QtWidgets.QLabel(Path(path).name))
+    table = QtWidgets.QTableWidget(len(items), 3)
+    table.setHorizontalHeaderLabels([
+        tr("import.instrument", default="Equipo"),
+        tr("instr.import_status", default="En este ordenador"),
+        tr("instr.import_cals", default="Calibraciones")])
+    status_text = {
+        "new": tr("instr.import_new", default="nuevo: se crea"),
+        "same": tr("instr.import_same", default="ya existe (mismo perfil)"),
+        "different": tr("instr.import_different",
+                        default="ya existe con otro perfil: se conserva el local"),
+        "error": tr("instr.import_error", default="no se puede leer"),
+    }
+    for i, it in enumerate(items):
+        cals = (it.error or "") if it.status == "error" else tr(
+            "instr.import_cal_counts", new=len(it.new_records), dup=it.duplicate_records,
+            default="{new} nuevas, {dup} ya estaban")
+        for j, text in enumerate((it.profile.name, status_text[it.status], cals)):
+            table.setItem(i, j, QtWidgets.QTableWidgetItem(text))
+    table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+    table.verticalHeader().setVisible(False)
+    table.horizontalHeader().setStretchLastSection(True)
+    table.resizeColumnsToContents()
+    v.addWidget(table, stretch=1)
+    replace = QtWidgets.QCheckBox(tr(
+        "instr.import_replace",
+        default="Sustituir el perfil local por el del paquete (lectura, plegado, "
+                "reconocimiento) en los que ya existen"))
+    replace.setVisible(any(it.status == "different" for it in items))
+    v.addWidget(replace)
+    note = QtWidgets.QLabel(tr(
+        "instr.import_note", default="Solo se añaden calibraciones: ninguna de las que ya "
+                                     "hay se borra ni se modifica."))
+    note.setWordWrap(True)
+    v.addWidget(note)
+    bb = QtWidgets.QDialogButtonBox(
+        QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+    bb.button(QtWidgets.QDialogButtonBox.Ok).setText(tr("instr.import_do", default="Importar"))
+    bb.accepted.connect(dlg.accept)
+    bb.rejected.connect(dlg.reject)
+    v.addWidget(bb)
+    if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+        return False
+    rep = import_instrument_bundle(library, items, replace_profiles=replace.isChecked())
+    lines = []
+    for name in rep.created:
+        lines.append(tr("instr.import_rep_created", name=name, default="«{name}»: creado"))
+    for name in rep.profiles_replaced:
+        lines.append(tr("instr.import_rep_replaced", name=name,
+                        default="«{name}»: perfil sustituido"))
+    for name, n in rep.calibrations_added.items():
+        lines.append(tr("instr.import_rep_cals", name=name, n=n,
+                        skipped=rep.calibrations_skipped.get(name, 0),
+                        default="«{name}»: {n} calibraciones añadidas, {skipped} ya estaban"))
+    for name, err in rep.errors.items():
+        lines.append(f"«{name}»: {err}")
+    QtWidgets.QMessageBox.information(parent, title, "\n".join(lines) or "—")
+    return bool(rep.created or rep.profiles_replaced or any(rep.calibrations_added.values()))
 
 
 def pattern_label(pattern: str) -> str:
@@ -188,6 +347,15 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             tr("instr.delete", default="Eliminar equipo…"))
         self.btn_delete.setToolTip(tr("instr.delete_tip"))
         top.addWidget(self.btn_delete)
+        self.btn_export = QtWidgets.QPushButton(tr("instr.export", default="Exportar equipos…"))
+        self.btn_export.setToolTip(tr("instr.export_tip", default="Guarda equipos con sus "
+                                      "calibraciones en un .zip para otro ordenador."))
+        self.btn_import = QtWidgets.QPushButton(tr("instr.import", default="Importar equipos…"))
+        self.btn_import.setToolTip(tr("instr.import_tip", default="Añade los equipos y "
+                                      "calibraciones de un .zip exportado por Fitbauer."))
+        top.addWidget(self.btn_export)
+        top.addWidget(self.btn_import)
+        top.addWidget(folder_button(self, library.root))
         top.addWidget(QtWidgets.QLabel(tr("instr.date_order", default="Fechas en sus ficheros")))
         self.date_order_combo = QtWidgets.QComboBox()
         for value, key, default in _DATE_ORDERS:
@@ -268,6 +436,9 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         btn_close.clicked.connect(self.accept)
         self.btn_new.clicked.connect(self._on_new)
         self.btn_delete.clicked.connect(self._on_delete)
+        self.btn_export.clicked.connect(
+            lambda: export_instruments_interactive(self, self.library, self.instrument_name()))
+        self.btn_import.clicked.connect(self._on_import)
         self.btn_add_current.clicked.connect(self._on_add_current)
         self.btn_add_manual.clicked.connect(self._on_add_manual)
         self.btn_remove.clicked.connect(self._on_remove)
@@ -313,6 +484,10 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         name = self.instrument_name()
         if name and confirm_and_delete_instrument(self, self.library, name):
             self._reload(None)
+
+    def _on_import(self) -> None:
+        if import_instruments_interactive(self, self.library):
+            self._reload(self.instrument_name())
 
     def _on_date_order(self) -> None:
         profile = self.library.get(self.instrument_name() or "")
@@ -392,6 +567,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
     def _refresh_buttons(self) -> None:
         has = self.instrument_name() is not None
         self.btn_delete.setEnabled(has)
+        self.btn_export.setEnabled(has)
         self.btn_add_manual.setEnabled(has)
         self.btn_add_current.setEnabled(
             has and self.current_calibration is not None

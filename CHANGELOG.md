@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Equipos: exportar, importar y encontrar su carpeta.** En *Datos ›
+  Equipos y calibraciones*, *Exportar equipos…* guarda los equipos marcados
+  (perfil, calibraciones y copia de cada espectro de calibración) en un
+  `.zip`, e *Importar equipos…* lo añade en otro ordenador; también se abre
+  con *Archivo › Cargar…* o arrastrándolo a la ventana. Antes de importar se
+  ve qué trae (equipos nuevos o existentes, calibraciones nuevas y repetidas);
+  solo se añaden calibraciones y un equipo existente conserva su perfil salvo
+  que se marque sustituirlo. El ZIP se lee sin seguir rutas (un nombre de
+  fichero manipulado no escribe fuera de la carpeta). El botón *Carpeta* abre
+  o copia la ruta de la biblioteca de equipos. Núcleo en `core/instruments.py`
+  (`export_instruments`, `read_instrument_bundle`,
+  `import_instrument_bundle`). Lo pidió un grupo usuario.
+
 - **Distribuciones: α de la máxima entropía con su propia L-curve.** La
   máxima entropía salía peor que Tikhonov (W1 0,25–0,95 en un control
   externo). Banco J (44 casos, 10⁴–10⁷ cuentas): con el α óptimo de cada uno

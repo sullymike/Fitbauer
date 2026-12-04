@@ -265,3 +265,63 @@ def test_recognize_requires_both_criteria_and_reports_ambiguity(tmp_path):
 def test_split_patterns():
     from core.instruments import split_patterns
     assert split_patterns(" FeB-1; *.ws5 ;; ") == ["FeB-1", "*.ws5"]
+
+
+def test_exportar_e_importar_equipos(tmp_path):
+    """Un equipo con sus calibraciones (y sus espectros) viaja en un ZIP; al
+    importarlo en otra biblioteca se crea entero, y al reimportarlo no se
+    duplica nada ni se pisa el perfil local."""
+    import datetime as dt
+    import zipfile
+    from core.instruments import (CalibrationRecord, export_instruments,
+                                  import_instrument_bundle, is_instrument_bundle,
+                                  read_instrument_bundle)
+    src = InstrumentLibrary(tmp_path / "a")
+    src.save(_profile())
+    spec = tmp_path / "alphaFe.ws5"
+    spec.write_bytes(b"1 2 3\n")
+    src.add_calibration("Mössbauer 2 (lab B)", CalibrationRecord(
+        dt.date(2026, 1, 5), 11.93, isomer_shift=0.11, vmax_uncertainty=0.002), spec)
+    src.add_calibration("Mössbauer 2 (lab B)", CalibrationRecord(dt.date(2026, 6, 1), 11.95))
+    z = export_instruments(src, ["Mössbauer 2 (lab B)"], tmp_path / "eq.zip")
+    assert is_instrument_bundle(z) and not is_instrument_bundle(spec)
+
+    dst = InstrumentLibrary(tmp_path / "b")
+    items = read_instrument_bundle(z, dst)
+    assert [i.status for i in items] == ["new"] and len(items[0].new_records) == 2
+    rep = import_instrument_bundle(dst, items)
+    assert rep.created == ["Mössbauer 2 (lab B)"] and rep.calibrations_added == {
+        "Mössbauer 2 (lab B)": 2}
+    assert dst.get("Mössbauer 2 (lab B)") == _profile()
+    recs = dst.calibrations("Mössbauer 2 (lab B)")
+    assert [r.vmax for r in recs] == [11.93, 11.95] and recs[0].vmax_uncertainty == 0.002
+    assert dst.calibration_file("Mössbauer 2 (lab B)", recs[0]).read_bytes() == b"1 2 3\n"
+
+    # Reimportar: nada nuevo; con el perfil local cambiado, se conserva.
+    prof = dst.get("Mössbauer 2 (lab B)")
+    prof.date_order = "mdy"
+    dst.save(prof)
+    items = read_instrument_bundle(z, dst)
+    assert items[0].status == "different" and items[0].new_records == []
+    rep = import_instrument_bundle(dst, items)
+    assert rep.profiles_kept == ["Mössbauer 2 (lab B)"]
+    assert rep.calibrations_skipped == {"Mössbauer 2 (lab B)": 2}
+    assert dst.get("Mössbauer 2 (lab B)").date_order == "mdy"
+    assert len(dst.calibrations("Mössbauer 2 (lab B)")) == 2
+    rep = import_instrument_bundle(dst, read_instrument_bundle(z, dst), replace_profiles=True)
+    assert dst.get("Mössbauer 2 (lab B)").date_order == "dmy"
+
+    # Un nombre de fichero con ruta en un ZIP manipulado no sale de la carpeta.
+    evil = tmp_path / "evil.zip"
+    with zipfile.ZipFile(z) as zin, zipfile.ZipFile(evil, "w") as zout:
+        for info in zin.infolist():
+            data = zin.read(info)
+            if info.filename.endswith("calibrations.json"):
+                raw = json.loads(data)
+                raw[0]["file_name"] = "../../../fuera.txt"
+                data = json.dumps(raw).encode()
+            zout.writestr(info, data)
+    other = InstrumentLibrary(tmp_path / "c")
+    import_instrument_bundle(other, read_instrument_bundle(evil, other))
+    assert not (tmp_path / "fuera.txt").exists()
+    assert all(p.is_relative_to(tmp_path / "c") for p in (tmp_path / "c").rglob("*"))

@@ -147,6 +147,18 @@ instrument's corrections, folding and direction and with that same calibration
 applied. Use it to check the calibration, or to refit the \param{Vmax} and add
 the result as a new calibration.
 
+\textbf{Taking instruments to another computer.} \emph{Export instruments…}, in
+the manager, saves the ticked instruments (profile, calibrations and the copy of
+each calibration spectrum) in a \texttt{.zip}. On the other computer, open it
+with \emph{Import instruments…}, with \menu{File > Open…} or by dragging it onto
+the window. Before importing you see what it brings: which instruments are new,
+which already exist and how many calibrations are missing. Calibrations are only
+\emph{added} (those already present, by identifier or by the same date,
+\param{Vmax} and pattern, are skipped), and an instrument that already exists
+keeps its profile unless you tick replacing it. The \emph{Folder} button opens
+or copies the path where the instruments are stored (a hidden configuration
+folder).
+
 In a \textbf{batch fit} and in the \textbf{global Néel fit (multi-T)}, if the
 active spectrum was opened with an instrument, each file is folded with the
 calibration of its own date (with no earlier calibration, with the panel

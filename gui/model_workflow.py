@@ -10,6 +10,7 @@ from mossbauer_i18n import tr
 from core.constants import GLOBAL_PARAM_NAMES, SEXTET_PARAM_NAMES
 from core.folding import channel_velocity_axis, detect_fold_center, fold_center_window
 from core.spectrum_import import ImportedSpectrum, ImportHints, read_spectrum_file
+from core.instruments import is_instrument_bundle
 from core.spectrum_loading import (
     Acquisition, PreparedSpectrum, initial_fold_center, open_spectrum, prepare_spectrum,
 )
@@ -1486,6 +1487,8 @@ class ModelWorkflowMixin:
                 self.import_wmoss_po_file(ruta)
             elif sufijo == ".pxp":
                 self.import_winnormos_pxp_file(ruta)
+            elif sufijo == ".zip":
+                self._import_instrument_bundle(ruta)
             else:
                 self._restore_conventions_after_job()
                 self._open_spectrum(ruta)
@@ -1509,6 +1512,9 @@ class ModelWorkflowMixin:
             ruta = Path(url.toLocalFile())
             if ruta.is_file() and ruta.suffix.lower() not in self._NOT_SPECTRUM:
                 return ruta
+            # Un .zip de equipos exportado por Fitbauer sí se abre.
+            if ruta.suffix.lower() == ".zip" and is_instrument_bundle(ruta):
+                return ruta
         return None
 
     def on_open(self) -> None:
@@ -1517,16 +1523,25 @@ class ModelWorkflowMixin:
             f"{tr('filter.mossbauer_spectra')} (*.ws5 *.adt *.WS5 *.ADT *.csv *.txt *.dat *.exp);;"
             "WS5/ADT (*.ws5 *.adt *.WS5 *.ADT);;"
             f"{tr('filter.velocity_csv')} (*.csv *.txt *.dat *.exp);;"
+            f"{tr('filter.instrument_bundle')} (*.zip);;"
             f"{tr('filter.all')} (*.*)")
         if not path:
             return
         p = Path(path)
+        if p.suffix.lower() == ".zip" and is_instrument_bundle(p):
+            self._import_instrument_bundle(p)
+            return
         self._restore_conventions_after_job()
         try:
             self._open_spectrum(p)
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("file.open"),
                                            f"{type(exc).__name__}: {exc}")
+
+    def _import_instrument_bundle(self, path: Path) -> None:
+        """Un .zip de equipos (Cargar o arrastrar): vista previa e importación."""
+        from gui.instrument_manager import import_instruments_interactive
+        import_instruments_interactive(self, self._instrument_library(), path)
 
     def on_instruments(self) -> None:
         """Archivo → Equipos y calibraciones…"""

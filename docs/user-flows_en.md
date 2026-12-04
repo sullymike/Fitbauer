@@ -43,6 +43,9 @@ changes made there show up in the guide.
 - Each calibration stores Vmax, δ(α-Fe) and their errors. When a spectrum is
   loaded, the instrument's calibration for its measurement date (or the latest)
   is applied, and the program says which.
+- **Export instruments…** / **Import instruments…** in that window carry
+  instruments and calibrations to another computer as a `.zip` (also opened by
+  dragging it onto the window); **Folder** opens or copies where they are kept.
 - **Data › Use current file as calibration…** turns a fitted α-Fe into a
   calibration; **File › Web › Web calibrations…** downloads the laboratory's.
 - **View › Show δ relative to α-Fe** shows δ in the α-Fe reference, with the

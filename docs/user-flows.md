@@ -44,6 +44,9 @@ lo que se cambia allí aparece en la guía.
 - Cada calibración guarda Vmax, δ(α-Fe) y sus errores. Al cargar un espectro se
   aplica la calibración del equipo para su fecha de medida (o la última), y el
   programa dice cuál.
+- **Exportar equipos…** / **Importar equipos…** en esa ventana llevan equipos y
+  calibraciones a otro ordenador en un `.zip` (también se abre arrastrándolo a la
+  ventana); **Carpeta** abre o copia dónde se guardan.
 - **Datos › Usar fichero actual como calibración…** convierte un α-Fe ajustado
   en calibración; **Archivo › Web › Calibraciones web…** descarga las del
   laboratorio.
