@@ -15,7 +15,8 @@ from gui.themes import COLOR_THEMES
 # acción registrada con ``_reg`` (``self._action_registry[id]``).
 MENU_LAYOUT: list[tuple[str, list[str]]] = [
     ("menu.file", ["file.open", "file.import", "@recent", "-", "@web", "-",
-                   "file.save_session", "file.load_session", "-", "@other_programs", "-",
+                   "file.save_session", "file.load_session", "-",
+                   "file.export_all", "file.export_last", "-", "@other_programs", "-",
                    "file.exit"]),
     ("menu.data", ["file.instruments", "file.use_as_calibration", "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
@@ -48,6 +49,8 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("file.import", "menu.file", "file.import", "Ctrl+I"),
     ("file.save_session", "menu.file", "file.save_session", "Ctrl+S"),
     ("file.load_session", "menu.file", "file.load_session", "Ctrl+L"),
+    ("file.export_all", "menu.file", "file.export_all", "Ctrl+Shift+E"),
+    ("file.export_last", "menu.file", "file.export_last", "Ctrl+Alt+E"),
     ("file.exit", "menu.file", "file.exit", "Ctrl+Q"),
     # ── Datos ──
     ("file.instruments", "menu.data", "file.instruments", ""),
@@ -232,6 +235,16 @@ class MenuBuilderMixin:
         act_load_session.triggered.connect(self.on_load_session)
         file_menu.addAction(act_load_session)
         self._reg("file.load_session", act_load_session)
+        self.act_export_all = QtGui.QAction(tr("file.export_all"), self)
+        self.act_export_all.triggered.connect(self.on_export_all)
+        self.act_export_all.setEnabled(False)
+        file_menu.addAction(self.act_export_all)
+        self._reg("file.export_all", self.act_export_all)
+        self.act_export_last = QtGui.QAction(tr("file.export_last"), self)
+        self.act_export_last.triggered.connect(self.on_export_last)
+        self.act_export_last.setEnabled(False)
+        file_menu.addAction(self.act_export_last)
+        self._reg("file.export_last", self.act_export_last)
         file_menu.addSeparator()
         # Modelos de otros programas (NORMOS, WMOSS, WinNormos), todos juntos:
         # solo se leen o escriben sus ficheros; no se ejecuta nada suyo.

@@ -456,6 +456,19 @@ statistics and, where appropriate, the distribution table. \\[4pt]
 \end{tabular}
 \end{center}
 
+\paragraph{Exporting everything at once.} \menu{File > Export all…}
+(\texttt{Ctrl+Shift+E}) writes whatever is ticked ---session, data and fit,
+figure, short and full reports (Markdown and PDF) and distribution--- with the
+same base name (by default, the spectrum's) and a fixed ending per type:
+\ruta{\_session.json}, \ruta{\_fit.dat}, \ruta{.png},
+\ruta{\_short\_report.md}, \ruta{\_report.pdf}, \ruta{\_distribution.dat}…
+Before exporting you see the exact name of each file and which ones already
+exist; what does not apply is shown disabled with the reason. The selection and
+the folder are remembered: \menu{File > Export like last time}
+(\texttt{Ctrl+Alt+E}) repeats folder and files with the current spectrum's
+name, after confirming the list. The series fit window has the same two buttons
+(series, table, PDF report, figures and evolution).
+
 \begin{truco}
 The \textbf{session} is the recommended route for reproducibility: save it when
 you finish an analysis and you will be able to resume it exactly as it was

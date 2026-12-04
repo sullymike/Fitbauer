@@ -1832,6 +1832,7 @@ class ModelWorkflowMixin:
                     self.act_upload_session,
                     self.act_profile, self.act_save_fit,
                     self.act_export_distribution, self.act_export_report,
+                    self.act_export_all, self.act_export_last,
                     self.act_export_short_report, self.act_bootstrap,
                     self.act_lcurve):
             act.setEnabled(True)

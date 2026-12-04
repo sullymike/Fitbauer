@@ -101,6 +101,9 @@ del código de la GUI.**
     serializables (`ComponentViewState`, `SpectrumState`, `CalibrationState`, `FitOptionsState`,
     `DistributionViewState`, `PlotViewState`, `UiPreferencesState`, `ProjectState`); es el
     inicio de la capa formal de estado para reducir lecturas directas de widgets.
+  - `export_all.py` — *Exportar todo…* / *como la última vez* (ventana y serie): lista de
+    `ExportItem` con terminación fija; cada exportación tiene su `_write_*` sin diálogo.
+    `file_dialogs.py` — todos los diálogos de fichero, abiertos en la última carpeta.
   - `session_io.py`, `reports.py`, `web_api.py`, `updates.py`, `help.py`,
     `calibration_actions.py`, `file_actions.py` — persistencia, informes, API web,
     actualizaciones, ayuda y acciones auxiliares.

@@ -1367,6 +1367,20 @@ class ReportMixin:
             if fig_corr is not None:
                 pdf.savefig(fig_corr, bbox_inches="tight")
 
+    # ── Escritores sin diálogo (Exportar todo…) ─────────────────────────
+    def _write_report(self, path: Path) -> None:
+        """Informe Markdown completo en ``path`` (los errores se propagan)."""
+        Path(path).write_text("\n".join(self._build_report_lines()), encoding="utf-8")
+
+    def _write_report_pdf(self, path: Path) -> None:
+        self._render_pdf_report(Path(path), self._build_report_lines())
+
+    def _write_short_report(self, path: Path) -> None:
+        Path(path).write_text("\n".join(self._build_short_report_lines()), encoding="utf-8")
+
+    def _write_short_report_pdf(self, path: Path) -> None:
+        self._render_short_pdf_report(Path(path))
+
     def on_export_report(self) -> None:
         """Exporta un informe Markdown del ajuste actual."""
         if self.file.path is None:

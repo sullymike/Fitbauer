@@ -577,18 +577,22 @@ class SessionIOMixin:
         if not path:
             return False
         try:
-            data = self._session_payload()
-            Path(path).write_text(
-                json.dumps(data, indent=2, ensure_ascii=False, default=str),
-                encoding="utf-8")
+            self._write_session(Path(path))
             self.statusBar().showMessage(tr("status.session_saved", path=path), 5000)
-            self.mark_saved()
             return True
         except Exception as exc:
             QtWidgets.QMessageBox.critical(
                 self, tr("file.save_session"),
                 f"{type(exc).__name__}: {exc}")
             return False
+
+    def _write_session(self, path: Path) -> None:
+        """Escribe la sesión en ``path`` (sin diálogo; los errores se propagan)."""
+        data = self._session_payload()
+        Path(path).write_text(
+            json.dumps(data, indent=2, ensure_ascii=False, default=str),
+            encoding="utf-8")
+        self.mark_saved()
 
     # ── Trabajo sin guardar ─────────────────────────────────────────────────
     def mark_dirty(self) -> None:

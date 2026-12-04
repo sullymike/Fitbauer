@@ -122,6 +122,11 @@ informa de la serie entera. Ver [Ajuste en serie](ajuste_batch.md).
   restricciones, cotas, opciones de ajuste, distribución y calibración, en
   JSON. Las sesiones antiguas siguen abriéndose.
 - **Resultados › Guardar ajuste…**: velocidad, datos, modelo y residuo en texto.
+- **Archivo › Exportar todo…** (Ctrl+Mayús+E): sesión, datos y ajuste, figura,
+  informes y distribución a la vez, con el mismo nombre base y una terminación
+  por tipo; enseña los nombres y lo que se sobrescribe. **Exportar como la
+  última vez** (Ctrl+Alt+E) lo repite con el espectro actual tras confirmar.
+  La serie tiene los mismos botones.
 - **Resultados › Exportar informe Markdown/PDF…** (y el informe reducido):
   trazabilidad, calibración, parámetros con errores, áreas, métricas,
   correlaciones y el diagnóstico.

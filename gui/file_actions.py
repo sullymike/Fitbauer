@@ -28,6 +28,49 @@ _KIND_EN = {
 }
 
 class FileActionsMixin:
+    # ── Exportar todo… ───────────────────────────────────────────────────
+    def _export_items(self):
+        """Lo que la ventana principal sabe exportar, con su terminación."""
+        from gui.export_all import ExportItem
+        has_data = self.file.velocity is not None and self.file.y_data is not None
+        no_data = tr("export_all.need_spectrum", default="Carga antes un espectro")
+        dist = getattr(self.runtime_results, "distribution_result", None)
+        return [
+            ExportItem("session", tr("export_all.item_session", default="Sesión"),
+                       "_session.json", self._write_session, has_data, no_data, True),
+            ExportItem("fit", tr("export_all.item_fit", default="Datos y ajuste (TSV)"),
+                       "_fit.dat", self._write_fit_data, has_data, no_data, True),
+            ExportItem("figure", tr("export_all.item_figure", default="Figura (PNG)"),
+                       ".png", self._write_figure, has_data, no_data, True),
+            ExportItem("short_md", tr("export_all.item_short_md", default="Informe reducido (Markdown)"),
+                       "_short_report.md", self._write_short_report, has_data, no_data, True),
+            ExportItem("short_pdf", tr("export_all.item_short_pdf", default="Informe reducido (PDF)"),
+                       "_short_report.pdf", self._write_short_report_pdf, has_data, no_data),
+            ExportItem("report_md", tr("export_all.item_report_md", default="Informe completo (Markdown)"),
+                       "_report.md", self._write_report, has_data, no_data),
+            ExportItem("report_pdf", tr("export_all.item_report_pdf", default="Informe completo (PDF)"),
+                       "_report.pdf", self._write_report_pdf, has_data, no_data),
+            ExportItem("distribution", tr("export_all.item_distribution", default="Distribución P(x) (TSV)"),
+                       "_distribution.dat", self._write_distribution_data, dist is not None,
+                       tr("export_all.need_distribution",
+                          default="Solo tras un ajuste de distribución")),
+        ]
+
+    def _export_base(self) -> str:
+        return self.file.path.stem if self.file.path is not None else "fitbauer"
+
+    def on_export_all(self) -> None:
+        """Archivo › Exportar todo…"""
+        from gui.export_all import export_all
+        export_all(self, "main", self._export_items(), self._export_base(),
+                   status=lambda m: self.statusBar().showMessage(m, 10000))
+
+    def on_export_last(self) -> None:
+        """Archivo › Exportar como la última vez (con confirmación)."""
+        from gui.export_all import export_like_last
+        export_like_last(self, "main", self._export_items(), self._export_base(),
+                         status=lambda m: self.statusBar().showMessage(m, 10000))
+
     # ── Acciones rápidas ─────────────────────────────────────────────────
     def on_find_center(self) -> None:
         if self.file.counts is None:
@@ -48,9 +91,6 @@ class FileActionsMixin:
 
     def on_save_fit(self) -> None:
         """Exporta velocidad / datos / modelo / subespectros / residuo en TSV."""
-        from datetime import datetime
-        from core.fit_engine import model_from_values
-
         if self.file.velocity is None or self.file.y_data is None:
             return
         path, _ = file_dialogs.get_save_file_name(
@@ -58,6 +98,18 @@ class FileActionsMixin:
             "TSV (*.dat *.tsv);;All (*.*)")
         if not path:
             return
+        try:
+            self._write_fit_data(Path(path))
+            self.statusBar().showMessage(tr("status.fit_saved", path=path, default=f"Fit saved: {path}"), 5000)
+        except Exception as exc:
+            QtWidgets.QMessageBox.critical(self, tr("file.save_fit"),
+                                            f"{type(exc).__name__}: {exc}")
+
+    def _write_fit_data(self, path: Path) -> None:
+        """Escribe el TSV de datos y ajuste en ``path`` (sin diálogo; los
+        errores se propagan)."""
+        from datetime import datetime
+        from core.fit_engine import model_from_values
 
         v = self.file.velocity
         y = self.file.y_data
@@ -166,19 +218,18 @@ class FileActionsMixin:
             except Exception:
                 dist_block = []
 
-        try:
-            with open(path, "w", encoding="utf-8") as fh:
-                for hl in header:
-                    fh.write(hl + "\n")
-                fh.write("\t".join(cols) + "\n")
-                for i in range(v.size):
-                    fh.write("\t".join(f"{rows[j][i]:.8g}" for j in range(len(rows))) + "\n")
-                for dl in dist_block:
-                    fh.write(dl + "\n")
-            self.statusBar().showMessage(tr("status.fit_saved", path=path, default=f"Fit saved: {path}"), 5000)
-        except Exception as exc:
-            QtWidgets.QMessageBox.critical(self, tr("file.save_fit"),
-                                            f"{type(exc).__name__}: {exc}")
+        with open(path, "w", encoding="utf-8") as fh:
+            for hl in header:
+                fh.write(hl + "\n")
+            fh.write("\t".join(cols) + "\n")
+            for i in range(v.size):
+                fh.write("\t".join(f"{rows[j][i]:.8g}" for j in range(len(rows))) + "\n")
+            for dl in dist_block:
+                fh.write(dl + "\n")
+
+    def _write_figure(self, path: Path) -> None:
+        """Guarda la figura del espectro tal como se ve (formato por la extensión)."""
+        self.canvas.fig.savefig(str(path), dpi=200, bbox_inches="tight")
 
     # ── Comparación de espectros ─────────────────────────────────────────
     def on_open_comparison(self) -> None:

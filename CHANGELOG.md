@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Exportar todo… y Exportar como la última vez** (petición de usuarios).
+  *Archivo › Exportar todo…* (Ctrl+Mayús+E) escribe a la vez lo marcado
+  —sesión, datos y ajuste, figura PNG, informes reducido y completo (MD y
+  PDF) y distribución— con el mismo nombre base y una terminación fija por
+  tipo (`_session.json`, `_fit.dat`, `.png`, `_short_report.md`…). Enseña el
+  nombre de cada fichero y cuáles se sobrescriben; lo que no aplica sale
+  desactivado con el motivo. Recuerda lo marcado y la carpeta: *Exportar
+  como la última vez* (Ctrl+Alt+E) lo repite con el nombre del espectro
+  actual tras confirmar la lista. La ventana de serie usa el mismo sistema
+  (serie, tabla, informe PDF, figuras y evolución). Cada exportación se
+  separó en «escribir» (`_write_*`) y «preguntar dónde», así que el
+  contenido es idéntico al de los menús de siempre (`gui/export_all.py`).
+
 - **Los diálogos de fichero recuerdan la última carpeta.** Abrir, importar,
   guardar sesión, exportar informes, figuras, equipos o la biblioteca, la
   serie…: todos se abren en la carpeta del último fichero abierto o guardado

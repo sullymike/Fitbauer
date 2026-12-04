@@ -5111,3 +5111,87 @@ def test_biblioteca_de_compuestos_entrada_a_mano(win, tmp_path, monkeypatch):
     assert e.reference == "Autor et al. 2020"
     assert dlg.tree.topLevelItemCount() == 1
     dlg.deleteLater()
+
+
+def test_exportar_todo_y_como_la_ultima_vez(make_window, app, tmp_path, monkeypatch):
+    """Exportar todo… escribe lo marcado con el mismo nombre base y una
+    terminación por tipo; lo no disponible (distribución sin ajustarla) no se
+    puede marcar. «Como la última vez» repite carpeta y ficheros con el
+    nombre del espectro actual tras confirmar, avisando de lo que sobrescribe."""
+    from pathlib import Path
+    from PySide6 import QtCore
+    from gui import export_all as ea
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    assert w.act_export_all.isEnabled() and w.act_export_last.isEnabled()
+    out = tmp_path / "salida"; out.mkdir()
+
+    def _accept(dlg):
+        dlg.folder = out
+        dlg.base_edit.setText("muestra 1")
+        keys = {"session", "fit", "figure", "short_md", "distribution"}
+        for i, it in enumerate(dlg.items):
+            item = dlg.table.topLevelItem(i)
+            item.setCheckState(0, QtCore.Qt.CheckState.Checked if it.key in keys
+                               else QtCore.Qt.CheckState.Unchecked)
+        assert dlg.table.topLevelItem(1).text(1) == "muestra 1_fit.dat"
+        assert not [it for it in dlg.items if it.key == "distribution"][0].available
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(ea.ExportAllDialog, "exec", _accept)
+    written = w.on_export_all() or sorted(p.name for p in out.iterdir())
+    assert written == ["muestra 1.png", "muestra 1_fit.dat", "muestra 1_session.json",
+                       "muestra 1_short_report.md"]
+    assert "muestra 1_fit.dat" in w.statusBar().currentMessage()
+
+    asked = []
+    def _question(parent, title, text, *a, **k):
+        asked.append(text)
+        return QtWidgets.QMessageBox.StandardButton.Yes
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question", staticmethod(_question))
+    w.on_export_last()
+    names = sorted(p.name for p in out.iterdir())
+    assert "Fe3O4_session.json" in names and "Fe3O4_fit.dat" in names
+    assert "Fe3O4.png" in names and "Fe3O4_short_report.md" in names
+    assert str(out) in asked[0] and "Fe3O4_fit.dat" in asked[0]
+    # Segunda vez: la confirmación dice qué se sobrescribe; «No» no escribe.
+    from mossbauer_i18n import tr
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question", staticmethod(
+        lambda p, t, text, *a, **k: asked.append(text) or QtWidgets.QMessageBox.StandardButton.No))
+    before = {p.name: p.stat().st_mtime_ns for p in out.iterdir()}
+    w.on_export_last()
+    assert tr("export_all.will_overwrite") in asked[-1]
+    assert {p.name: p.stat().st_mtime_ns for p in out.iterdir()} == before
+    w.mark_saved()
+
+
+def test_serie_exportar_todo(make_window, app, tmp_path, monkeypatch):
+    """La serie usa el mismo Exportar todo…: sin ajustar, solo la serie y la
+    figura de los espectros están disponibles."""
+    import shutil
+    from pathlib import Path
+    from gui import export_all as ea
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    src = tmp_path / "medidas"; src.mkdir()
+    for t in (300, 100):
+        shutil.copy(root / "Fe3O4.adt", src / f"Fe3O4_{t}K.adt")
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_batch_fit()
+    sw = w._series_window
+    sw.add_paths(sorted(src.iterdir()))
+    out = tmp_path / "salida"; out.mkdir()
+    avail = {}
+
+    def _accept(dlg):
+        dlg.folder = out
+        avail.update({it.key: it.available for it in dlg.items})
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(ea.ExportAllDialog, "exec", _accept)
+    sw.on_export_all()
+    assert avail["series"] and avail["spectra_fig"] and not avail["table"]
+    assert sorted(p.name for p in out.iterdir()) == ["medidas_series.json"]
+    w.mark_saved()
+    sw.mark_saved()

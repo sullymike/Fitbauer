@@ -1398,6 +1398,24 @@ class DistributionFitMixin:
             "TSV (*.dat *.tsv *.txt);;All (*.*)")
         if not path:
             return None
+        try:
+            self._write_distribution_data(Path(path), result)
+        except OSError as exc:
+            QtWidgets.QMessageBox.critical(parent or self, tr("file.export_distribution"),
+                                           f"{type(exc).__name__}: {exc}")
+            return None
+        self.statusBar().showMessage(tr("status.distribution_saved", path=path), 5000)
+        return path
+
+    def _write_distribution_data(self, path: Path, result=None) -> None:
+        """Escribe P(x) en ``path`` (sin diálogo; los errores se propagan)."""
+        from datetime import datetime
+        from mossbauer_distribution import write_distribution_data
+
+        result = result if result is not None else getattr(
+            self.runtime_results, "distribution_result", None)
+        if result is None:
+            raise ValueError(tr("msg.no_distribution_result"))
         s = self._distribution_summary(result)
         g = s["goodness"]
         header = [f"Fitbauer v{APP_VERSION} — {self.file.path.name if self.file.path else '—'}"
@@ -1431,14 +1449,7 @@ class DistributionFitMixin:
                 extra[f"{base}_curve_mm_s"] = c["curve"]
                 if c["has_error"]:
                     extra[f"{base}_curve_sigma"] = c["sigma"]
-        try:
-            write_distribution_data(path, result, header=header, extra_columns=extra)
-        except OSError as exc:
-            QtWidgets.QMessageBox.critical(parent or self, tr("file.export_distribution"),
-                                           f"{type(exc).__name__}: {exc}")
-            return None
-        self.statusBar().showMessage(tr("status.distribution_saved", path=path), 5000)
-        return path
+        write_distribution_data(path, result, header=header, extra_columns=extra)
 
     def _show_distribution_dialog(self, result) -> None:
         from core.result_views import DistributionResultView

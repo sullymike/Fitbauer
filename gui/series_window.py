@@ -279,7 +279,15 @@ class SeriesWindow(QtWidgets.QDialog):
         self.btn_pdf = QtWidgets.QPushButton(tr("series.save_report"))
         self.btn_pdf.setToolTip(tr("series.save_report_tip"))
         self.btn_pdf.clicked.connect(self._save_report)
-        for b in (self.btn_load, self.btn_save, self.btn_tsv, self.btn_pdf):
+        self.btn_export_all = QtWidgets.QPushButton(tr("file.export_all"))
+        self.btn_export_all.setToolTip(tr("export_all.series_tip",
+                                          default="Serie, tabla, informe, figuras y evolución "
+                                                  "a la vez, con el mismo nombre base."))
+        self.btn_export_all.clicked.connect(self.on_export_all)
+        self.btn_export_last = QtWidgets.QPushButton(tr("file.export_last"))
+        self.btn_export_last.clicked.connect(self.on_export_last)
+        for b in (self.btn_load, self.btn_save, self.btn_tsv, self.btn_pdf,
+                  self.btn_export_all, self.btn_export_last):
             bottom.addWidget(b)
         bottom.addStretch(1)
         self.btn_close = QtWidgets.QPushButton(tr("button.close"))
@@ -1735,19 +1743,22 @@ class SeriesWindow(QtWidgets.QDialog):
             QtWidgets.QMessageBox.critical(self, tr("series.save_figure"),
                                            f"{type(exc).__name__}: {exc}")
 
-    def _save_evolution_data(self) -> None:
+    def _write_evolution_data(self, path) -> None:
         import csv
+        head, rows = self.evolution_table()
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            wr = csv.writer(fh, delimiter="," if str(path).lower().endswith(".csv") else "\t")
+            wr.writerow(head)
+            wr.writerows(rows)
+
+    def _save_evolution_data(self) -> None:
         path, _ = file_dialogs.get_save_file_name(
             self, tr("series.save_evolution_data"), self._start_dir(),
             "TSV (*.tsv);;CSV (*.csv)")
         if not path:
             return
-        head, rows = self.evolution_table()
         try:
-            with open(path, "w", newline="", encoding="utf-8") as fh:
-                wr = csv.writer(fh, delimiter="," if path.lower().endswith(".csv") else "\t")
-                wr.writerow(head)
-                wr.writerows(rows)
+            self._write_evolution_data(path)
             self.progress.setText(tr("series.saved", path=path))
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("series.save_evolution_data"),
@@ -1999,6 +2010,62 @@ class SeriesWindow(QtWidgets.QDialog):
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("series.save_table"),
                                            f"{type(exc).__name__}: {exc}")
+
+    # ── Exportar todo… (mismo sistema que la ventana principal) ─────────
+    def _write_spectra_figure(self, path: Path) -> None:
+        self._draw_all()
+        self.all_fig.savefig(str(path), dpi=200)
+
+    def _write_evolution_figure(self, path: Path) -> None:
+        self._sync_evo_list()
+        self._draw_evolution()
+        self.evo_fig.savefig(str(path), dpi=200)
+
+    def _write_table(self, path: Path) -> None:
+        keys, rows = self.table_rows()
+        write_results_csv(Path(path), keys, rows)
+
+    def _write_report(self, path: Path) -> None:
+        from gui.series_report import write_series_pdf
+        write_series_pdf(self, Path(path))
+
+    def _export_items(self):
+        from gui.export_all import ExportItem
+        has = bool(self.entries)
+        fitted = any(e.get("result") for e in self.entries)
+        need = tr("export_all.need_series", default="Añade espectros a la serie")
+        need_fit = tr("export_all.need_series_fit", default="Ajusta antes la serie")
+        return [
+            ExportItem("series", tr("series.save_series"), "_series.json",
+                       self.save_series, has, need, True),
+            ExportItem("table", tr("series.save_table"), "_results.tsv",
+                       self._write_table, fitted, need_fit, True),
+            ExportItem("report", tr("series.save_report"), "_report.pdf",
+                       self._write_report, fitted, need_fit, True),
+            ExportItem("spectra_fig", tr("export_all.item_series_spectra",
+                                         default="Figura de los espectros (PNG)"),
+                       "_spectra.png", self._write_spectra_figure, has, need),
+            ExportItem("evolution_fig", tr("export_all.item_series_evolution",
+                                           default="Figura de la evolución (PNG)"),
+                       "_evolution.png", self._write_evolution_figure, fitted, need_fit),
+            ExportItem("evolution_data", tr("series.save_evolution_data"), "_evolution.tsv",
+                       self._write_evolution_data, fitted, need_fit),
+        ]
+
+    def _export_base(self) -> str:
+        if self.entries:
+            return self.entries[0]["path"].parent.name or "series"
+        return "series"
+
+    def on_export_all(self) -> None:
+        from gui.export_all import export_all
+        export_all(self, "series", self._export_items(), self._export_base(),
+                   status=self.progress.setText)
+
+    def on_export_last(self) -> None:
+        from gui.export_all import export_like_last
+        export_like_last(self, "series", self._export_items(), self._export_base(),
+                         status=self.progress.setText)
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API de Qt)
         self._stop = True
