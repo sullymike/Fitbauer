@@ -442,8 +442,10 @@ overlay label says so.
 \textbf{Action} & \textbf{What it saves} \\
 \midrule
 \menu{File > Save session…} & The \textbf{complete} state in \ruta{.json}
-(data, fixed calibration, model, options, distribution). Reopen it with
-\menu{Load session…}. \\[4pt]
+(data, fixed calibration, model, options, distribution) and the
+\textbf{results of the last fit} (errors, $\chi^2$, diagnostics, $P(x)$), which
+come back when reopening with \menu{Load session…} without refitting, provided
+the data are the same. \\[4pt]
 \menu{Results > Save fit…} & The current fit (parameters, curve,
 distribution) in text. \\[4pt]
 \menu{Results > Export distribution…} & The data of the fitted distribution: $P$, its

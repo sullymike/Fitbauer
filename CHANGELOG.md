@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **La sesión guarda los resultados del ajuste** (petición de usuarios: «al
+  recargar la sesión faltan cosas»). Al guardar (y en el autoguardado) va
+  también el último resultado: valores con errores, covarianza, χ²/AIC/BIC,
+  diagnóstico y, en distribución, P(x), la curva y los subespectros. Al
+  cargar la sesión vuelven sin reajustar —informes, ± y gráfico iguales—,
+  solo si los datos son los mismos (huella de los datos doblados); si no, se
+  avisa en la barra de estado. Solo se reconstruyen clases de una lista
+  cerrada (`gui/result_io.py`). Los usos internos del payload (deshacer,
+  historial, plantillas de la serie) no cambian.
+
 - **Exportar todo… y Exportar como la última vez** (petición de usuarios).
   *Archivo › Exportar todo…* (Ctrl+Mayús+E) escribe a la vez lo marcado
   —sesión, datos y ajuste, figura PNG, informes reducido y completo (MD y

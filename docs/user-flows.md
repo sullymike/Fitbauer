@@ -120,7 +120,8 @@ informa de la serie entera. Ver [Ajuste en serie](ajuste_batch.md).
 
 - **Archivo › Guardar sesión…** / **Cargar sesión…**: datos, modelo, fijados,
   restricciones, cotas, opciones de ajuste, distribución y calibración, en
-  JSON. Las sesiones antiguas siguen abriéndose.
+  JSON, y los resultados del último ajuste (errores, χ², diagnóstico, P(x)),
+  que vuelven sin reajustar. Las sesiones antiguas siguen abriéndose.
 - **Resultados › Guardar ajuste…**: velocidad, datos, modelo y residuo en texto.
 - **Archivo › Exportar todo…** (Ctrl+Mayús+E): sesión, datos y ajuste, figura,
   informes y distribución a la vez, con el mismo nombre base y una terminación

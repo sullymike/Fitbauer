@@ -94,7 +94,8 @@ class RuntimeResultState:
 
     Agrupa el último ajuste discreto, el último ajuste de distribución y la
     fuente de incertidumbres mostrada en informes/paneles. No forma parte del
-    JSON de sesión: se recalcula al ajustar.
+    payload interno de sesión (deshacer, historial, serie); el fichero de
+    sesión guardado sí lo lleva aparte (``fit_results``, ``gui/result_io.py``).
     """
 
     fit_result: Any | None = None

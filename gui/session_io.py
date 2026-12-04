@@ -505,6 +505,9 @@ class SessionIOMixin:
         try:
             CONFIG_DIR.mkdir(parents=True, exist_ok=True)
             payload = self._session_payload()
+            results = self._fit_results_payload()
+            if results is not None:
+                payload["fit_results"] = results
             payload["_autosave"] = {
                 "file_name": self.file.path.name if self.file.path else None,
             }
@@ -556,8 +559,10 @@ class SessionIOMixin:
             return False
         try:
             self._apply_session_payload(datos)
+            note = self._restore_fit_results(datos.get("fit_results"))
             self.statusBar().showMessage(
-                tr("session.recovered", default="Trabajo recuperado"), 8000)
+                tr("session.recovered", default="Trabajo recuperado")
+                + (f" · {note}" if note else ""), 8000)
             return True
         except Exception as exc:                       # noqa: BLE001
             QtWidgets.QMessageBox.critical(
@@ -591,10 +596,88 @@ class SessionIOMixin:
     def _write_session(self, path: Path) -> None:
         """Escribe la sesión en ``path`` (sin diálogo; los errores se propagan)."""
         data = self._session_payload()
+        results = self._fit_results_payload()
+        if results is not None:
+            data["fit_results"] = results
         Path(path).write_text(
             json.dumps(data, indent=2, ensure_ascii=False, default=str),
             encoding="utf-8")
         self.mark_saved()
+
+    # ── Resultados del ajuste en el fichero de sesión ───────────────────────
+    def _fit_results_payload(self) -> dict | None:
+        """Último resultado (errores, χ², diagnóstico, curva, P(x)) para el
+        fichero de sesión. Solo va en lo que se escribe a disco (guardar y
+        autoguardado), no en los usos internos del payload (deshacer,
+        historial, plantillas de la serie). Nunca impide guardar."""
+        from gui import result_io
+        rr = self.runtime_results
+        if rr.fit_result is None and rr.distribution_result is None:
+            return None
+        try:
+            import dataclasses
+            lab = getattr(self, "fit_summary_label", None)
+            gui = rr.gui_result
+            # El resultado bruto ya va aparte: no se guarda dos veces.
+            if gui is not None and getattr(gui, "raw_result", None) is not None:
+                gui = dataclasses.replace(gui, raw_result=None)
+            return {
+                "format": result_io.FORMAT_VERSION,
+                "active_mode": rr.active_mode,
+                "error_source": rr.error_source,
+                "fit_result": result_io.encode(rr.fit_result),
+                "distribution_result": result_io.encode(rr.distribution_result),
+                "gui_result": result_io.encode(gui),
+                "checks": result_io.encode(list(getattr(self, "_fit_checks", None) or [])),
+                "checks_note": getattr(self, "_fit_checks_note", "") or "",
+                "summary": lab.text() if lab is not None else "",
+                "data": result_io.data_signature(self.file.y_data),
+            }
+        except Exception:                                   # noqa: BLE001
+            return None
+
+    def _restore_fit_results(self, block) -> str | None:
+        """Restaura el resultado guardado si es de estos mismos datos.
+
+        Devuelve el aviso para la barra de estado (restaurado, o por qué no).
+        """
+        from gui import result_io
+        if not isinstance(block, dict):
+            return None
+        if not result_io.same_data(block.get("data"), self.file.y_data):
+            return tr("session.results_stale",
+                      default="Los resultados guardados eran de otros datos (otro "
+                              "doblado o fichero): vuelve a ajustar para verlos.")
+        try:
+            fit = result_io.decode(block.get("fit_result"))
+            dist = result_io.decode(block.get("distribution_result"))
+            gui = result_io.decode(block.get("gui_result"))
+            checks = result_io.decode(block.get("checks")) or []
+        except Exception:                                   # noqa: BLE001
+            return tr("session.results_unreadable",
+                      default="No se pudieron leer los resultados guardados: "
+                              "vuelve a ajustar para verlos.")
+        rr = self.runtime_results
+        if gui is not None and hasattr(gui, "raw_result"):
+            import dataclasses
+            raw = dist if block.get("active_mode") == "distribution" else fit
+            gui = dataclasses.replace(gui, raw_result=raw)
+        if block.get("active_mode") == "distribution" and dist is not None:
+            rr.set_distribution_fit(dist, gui_result=gui)
+        elif fit is not None:
+            rr.set_discrete_fit(fit, error_source=str(block.get("error_source")
+                                                       or rr.error_source),
+                                gui_result=gui)
+        else:
+            return None
+        self._refresh_plot()
+        if gui is not None and getattr(gui, "render", None) is not None:
+            self._render_fit_result(gui.render)
+        if hasattr(self, "_set_fit_diagnostics"):
+            self._set_fit_diagnostics(list(checks), note=str(block.get("checks_note") or ""),
+                                      summary=str(block.get("summary") or ""))
+        return tr("session.results_restored",
+                  default="Resultados del ajuste restaurados (errores, χ², diagnóstico)")
 
     # ── Trabajo sin guardar ─────────────────────────────────────────────────
     def mark_dirty(self) -> None:
@@ -887,7 +970,10 @@ class SessionIOMixin:
         try:
             self._apply_session_payload(data)
             self._conventions_from_job = False   # la sesión trae los suyos
-            self.statusBar().showMessage(tr("status.session_loaded", path=path), 5000)
+            note = (self._restore_fit_results(data.get("fit_results"))
+                    if isinstance(data, dict) else None)
+            self.statusBar().showMessage(tr("status.session_loaded", path=path)
+                                         + (f" · {note}" if note else ""), 8000)
             return True
         except Exception as exc:
             QtWidgets.QMessageBox.critical(

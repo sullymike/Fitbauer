@@ -114,8 +114,9 @@ See [Batch fitting](batch_fit.md).
 ## 8. Save and export
 
 - **File › Save session…** / **Load session…**: data, model, fixed flags,
-  constraints, bounds, fit options, distribution and calibration, in JSON.
-  Older sessions still open.
+  constraints, bounds, fit options, distribution and calibration, in JSON, and
+  the results of the last fit (errors, χ², diagnostics, P(x)), which come back
+  without refitting. Older sessions still open.
 - **Results › Save fit…**: velocity, data, model and residual as text.
 - **File › Export all…** (Ctrl+Shift+E): session, data and fit, figure,
   reports and distribution at once, with the same base name and one ending per

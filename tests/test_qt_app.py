@@ -5195,3 +5195,58 @@ def test_serie_exportar_todo(make_window, app, tmp_path, monkeypatch):
     assert sorted(p.name for p in out.iterdir()) == ["medidas_series.json"]
     w.mark_saved()
     sw.mark_saved()
+
+
+def test_sesion_guarda_y_restaura_los_resultados_del_ajuste(make_window, tmp_path):
+    """La sesión guardada lleva el último resultado (errores, χ², diagnóstico,
+    P(x)) y al recargarla vuelve sin reajustar; si los datos no son los mismos
+    no se restaura y se avisa."""
+    import json
+    from pathlib import Path
+    import numpy as np
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    w = make_window()
+    w._open_spectrum(root / "Fe3O4.adt")
+    w.load_session_file(root / "Fe3O4_session.json")
+    w.on_fit()
+    r = w.runtime_results.fit_result
+    w._write_session(tmp_path / "d.json")
+    w2 = make_window()
+    w2.load_session_file(tmp_path / "d.json")
+    r2 = w2.runtime_results.fit_result
+    assert r2 is not None and r2.errors == r.errors and r2.stats == r.stats
+    assert np.allclose(r2.cov, r.cov)
+    assert w2.runtime_results.gui_result.raw_result is r2
+    assert len(w2._fit_checks) == len(w._fit_checks)
+    assert w2._build_short_report_lines()[3:] == w._build_short_report_lines()[3:]
+
+    data = json.loads((tmp_path / "d.json").read_text())
+    data["fit_results"]["data"]["sum"] += 1.0
+    (tmp_path / "e.json").write_text(json.dumps(data))
+    w3 = make_window()
+    w3.load_session_file(tmp_path / "e.json")
+    assert w3.runtime_results.fit_result is None
+
+    wd = make_window()
+    wd.load_session_file(root / "sintetico_dist_bhf_nitido_session.json")
+    wd.on_fit()
+    d = wd.runtime_results.distribution_result
+    wd._write_session(tmp_path / "x.json")
+    w4 = make_window()
+    w4.load_session_file(tmp_path / "x.json")
+    d4 = w4.runtime_results.distribution_result
+    assert w4.runtime_results.active_mode == "distribution"
+    assert np.allclose(d4.weights, d.weights) and np.allclose(d4.fitted_curve, d.fitted_curve)
+    assert w4.runtime_results.gui_result.render is not None
+    for x in (w, w2, w3, wd, w4):
+        x.mark_saved()
+
+
+def test_resultados_de_sesion_solo_clases_admitidas():
+    """Una sesión no puede crear objetos de clases fuera de la lista."""
+    import pytest
+    from gui import result_io
+    with pytest.raises(ValueError):
+        result_io.decode({"__class__": "Popen", "fields": {}})
+    arr = result_io.decode(result_io.encode({"a": (1, 2.5), (1, 2): [3]}))
+    assert arr == {"a": (1, 2.5), (1, 2): [3]}
