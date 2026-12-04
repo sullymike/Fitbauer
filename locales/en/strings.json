@@ -247,6 +247,8 @@
   "help.about_thanks_text": "To everyone who tests Fitbauer, reports bugs and suggests improvements: your contributions make the program better.",
   "help.about_web": "Website",
   "help.about_repo": "Source code",
+  "help.news": "Announcements mailing list…",
+  "help.about_news": "Announcements list",
   "app.department": "Department of Physical Chemistry · UAM",
   "help.about_title": "About Fitbauer v{version}",
   "help.about_license": "Fitbauer is distributed under the Apache 2.0 licence.<br>It uses Qt through PySide6 under the LGPLv3 licence.",

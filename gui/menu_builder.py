@@ -112,6 +112,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("help.changelog", "menu.help", "help.changelog", ""),
     ("help.check_updates", "menu.help", "help.check_updates", ""),
     ("help.configure_updates", "menu.help", "help.configure_updates", ""),
+    ("help.news", "menu.help", "help.news", ""),
 ]
 
 
@@ -752,6 +753,10 @@ class MenuBuilderMixin:
         act_configure_updates.triggered.connect(self.on_configure_updates)
         help_menu.addAction(act_configure_updates)
         self._reg("help.configure_updates", act_configure_updates)
+        act_news = QtGui.QAction(tr("help.news"), self)
+        act_news.triggered.connect(lambda _checked=False: self.on_open_news())
+        help_menu.addAction(act_news)
+        self._reg("help.news", act_news)
         self._arrange_menus(help_menu)
 
     def _arrange_menus(self, before: QtWidgets.QMenu) -> None:

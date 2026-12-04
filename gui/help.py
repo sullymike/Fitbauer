@@ -9,7 +9,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from mossbauer_i18n import tr, get_language
 from mossbauer_help import get_help_sections, get_help_groups
 from core.constants import (APP_ACKNOWLEDGMENTS, APP_AUTHORS, APP_DEPARTMENT, APP_NAME,
-                            APP_REPO_URL, APP_VERSION, app_web_url)
+                            APP_NEWS_URL, APP_REPO_URL, APP_VERSION, app_web_url)
 from core.data_io import SETTINGS_PATH
 from gui.branding import _logo_pixmap
 
@@ -751,6 +751,10 @@ class HelpMixin:
             # Fallback: si el visor local falla, intenta el enlace web.
             QtGui.QDesktopServices.openUrl(QtCore.QUrl(MANUAL_EN_URL))
 
+    def on_open_news(self) -> None:
+        """Abre en el navegador la página de alta de la lista de anuncios."""
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(APP_NEWS_URL))
+
     def on_about(self) -> None:
         """Acerca de: versión, autores, agradecimientos, licencia y enlaces a la
         web del programa y al repositorio. Se cierra con «Cerrar» (no al pulsar, por los enlaces)."""
@@ -798,7 +802,8 @@ class HelpMixin:
         web = app_web_url(get_language())
         enlaces = label(
             f"{esc(tr('help.about_web'))}: <a href='{web}'>{esc(web)}</a><br>"
-            f"{esc(tr('help.about_repo'))}: <a href='{APP_REPO_URL}'>{esc(APP_REPO_URL)}</a>")
+            f"{esc(tr('help.about_repo'))}: <a href='{APP_REPO_URL}'>{esc(APP_REPO_URL)}</a><br>"
+            f"{esc(tr('help.about_news'))}: <a href='{APP_NEWS_URL}'>{esc(APP_NEWS_URL)}</a>")
         enlaces.setOpenExternalLinks(True)
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Close)
         bb.rejected.connect(dlg.reject)

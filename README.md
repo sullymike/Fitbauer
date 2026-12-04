@@ -26,7 +26,8 @@ Headless CLI fitting: `mossbauer_fit_cli.py` (discrete) · `fit_bhf_distribution
 
 **Authors:** Jorge Sánchez Marcos · Nieves Menéndez González  
 Department of Physical Chemistry · UAM  
-Website: [matelec.qfa.uam.es/en/fitbauer](https://matelec.qfa.uam.es/en/fitbauer/) — videos and tutorials
+Website: [matelec.qfa.uam.es/en/fitbauer](https://matelec.qfa.uam.es/en/fitbauer/) — videos and tutorials  
+📬 **Stay informed:** [Fitbauer announcements list](https://listas-correo.uam.es/sympa/info/fitbauer) — a few emails a year: new versions, important fixes, new videos
 
 ---
 
@@ -464,6 +465,9 @@ First run, with the bundled sample data:
 - **From source:** `git pull`, then re-run `python install.py` — it reuses `.venv`
   and refreshes the dependencies. With a release ZIP, unzip the new one over the
   folder and re-run `python install.py`.
+- **Get notified:** subscribe to the [announcements list](https://listas-correo.uam.es/sympa/info/fitbauer) (also
+  *Help ▸ Announcements mailing list…*), or on GitHub use *Watch ▸ Custom ▸
+  Releases*.
 
 ### 7. Build a standalone executable (optional)
 

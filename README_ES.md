@@ -26,7 +26,8 @@ Ajuste por línea de comandos (headless): `mossbauer_fit_cli.py` (discreto) · `
 
 **Autores:** Jorge Sánchez Marcos · Nieves Menéndez González  
 Departamento de Química Física · UAM  
-Web: [matelec.qfa.uam.es/es/fitbauer](https://matelec.qfa.uam.es/es/fitbauer/) — vídeos y tutoriales
+Web: [matelec.qfa.uam.es/es/fitbauer](https://matelec.qfa.uam.es/es/fitbauer/) — vídeos y tutoriales  
+📬 **Mantente informado:** [lista de anuncios de Fitbauer](https://listas-correo.uam.es/sympa/info/fitbauer) — unos pocos correos al año: versiones nuevas, correcciones importantes, vídeos nuevos
 
 ---
 
@@ -470,6 +471,9 @@ Primer arranque, con los datos de ejemplo incluidos:
 - **Desde el código:** `git pull` y vuelve a ejecutar `python install.py` —
   reutiliza `.venv` y actualiza las dependencias. Con un ZIP de release,
   descomprime el nuevo sobre la carpeta y vuelve a ejecutar `python install.py`.
+- **Recibir avisos:** suscríbete a la [lista de anuncios](https://listas-correo.uam.es/sympa/info/fitbauer) (también
+  *Ayuda ▸ Lista de anuncios (correo)…*) o, en GitHub, *Watch ▸ Custom ▸
+  Releases*.
 
 ### 7. Construir un ejecutable independiente (opcional)
 

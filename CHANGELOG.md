@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Lista de anuncios por correo** (`fitbauer@uam.es`, servidor Sympa de la
+  UAM): *Ayuda › Lista de anuncios (correo)…* abre la página de alta
+  (`APP_NEWS_URL` en `core/constants.py`); también en *Acerca de*, en la
+  ayuda (capítulo del menú Ayuda, 8 idiomas) y en los README.
+
 - **La sesión guarda los resultados del ajuste** (petición de usuarios: «al
   recargar la sesión faltan cosas»). Al guardar (y en el autoguardado) va
   también el último resultado: valores con errores, covarianza, χ²/AIC/BIC,

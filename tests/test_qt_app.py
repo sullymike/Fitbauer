@@ -86,6 +86,18 @@ def test_window_starts_and_menus_exist(win):
     assert any("Help" in t or "Ayuda" in t for t in titles)
 
 
+def test_ayuda_lista_de_anuncios_abre_su_pagina(win, monkeypatch):
+    """Ayuda → Lista de anuncios abre la página de alta de la lista (Sympa)."""
+    from core.constants import APP_NEWS_URL
+    abiertas = []
+    monkeypatch.setattr(mq.QtGui.QDesktopServices, "openUrl",
+                        lambda url: abiertas.append(url.toString()) or True)
+    act = win._action_registry["help.news"]
+    assert act.text()
+    act.trigger()
+    assert abiertas == [APP_NEWS_URL]
+
+
 def test_help_dialog_is_modeless(win, app, monkeypatch):
     """La ayuda se abre sin bloquear la ventana principal."""
     monkeypatch.setattr(

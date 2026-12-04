@@ -21,6 +21,8 @@ APP_REPO_URL = "https://github.com/sullymike/Fitbauer"
 #: Página del programa en la web del grupo (versión en español e inglés).
 APP_WEB_URL = {"es": "https://matelec.qfa.uam.es/es/fitbauer/",
                "en": "https://matelec.qfa.uam.es/en/fitbauer/"}
+#: Lista de anuncios (Sympa de la UAM): página de alta y baja.
+APP_NEWS_URL = "https://listas-correo.uam.es/sympa/info/fitbauer"
 
 
 def app_web_url(lang: str) -> str:
