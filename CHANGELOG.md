@@ -12,7 +12,9 @@
   respecto al α-Fe si la calibración trae su δ (vale entre equipos); si no,
   respecto a la fuente, y se avisa. *Identificar fases* y el modo guiado
   buscan también en la biblioteca (entradas con ★ y sus condiciones).
-  *Modelo › Biblioteca de compuestos…*: renombrar, color, borrar, exportar e
+  *Modelo › Biblioteca de compuestos…*: añadir entradas a mano (tipo, δ,
+  ΔEQ, B, Γ y referencia de δ; p. ej. valores de la bibliografía),
+  renombrar, color, borrar, exportar e
   importar (`.json`, también arrastrándolo; importar solo añade, sin
   duplicar) y abrir su carpeta. Núcleo en `core/compound_library.py`. Lo
   pidió un grupo usuario; quedan para más adelante los compuestos con varios

@@ -64,7 +64,8 @@ lo que se cambia allí aparece en la guía.
    cada componente la guarda en **tu biblioteca de compuestos** (con
    temperatura, campo, medio, disolvente y un color) o carga una entrada
    guardada; la identificación de fases también busca ahí (**Modelo ›
-   Biblioteca de compuestos…** para gestionarla, exportarla e importarla).
+   Biblioteca de compuestos…** para gestionarla, añadir valores de la
+   bibliografía a mano, exportarla e importarla).
 3. Fijar parámetros con sus candados (uno por componente y uno global), añadir
    restricciones (**Modelo › Restricciones entre parámetros…**) y cotas por
    componente (**Modelo › Cotas por componente…**).

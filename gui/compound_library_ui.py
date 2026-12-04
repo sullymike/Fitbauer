@@ -102,14 +102,29 @@ class CompoundTree(QtWidgets.QTreeWidget):
         return items[0].data(0, QtCore.Qt.UserRole)
 
 
+#: Tipos y parámetros que se pueden escribir a mano (los de la bibliografía).
+MANUAL_KINDS = ("Singlete", "Doblete", "Sextete")
+MANUAL_PARAMS = (("delta", "δ (mm/s)", -5.0, 5.0, 0.30),
+                 ("quad", "ΔEQ / 2ε (mm/s)", -10.0, 10.0, 0.0),
+                 ("bhf", "B (T)", 0.0, 80.0, 33.0),
+                 ("gamma1", "Γ (mm/s)", 0.05, 5.0, 0.30))
+
+
 class AddToLibraryDialog(QtWidgets.QDialog):
-    """Guardar una componente como entrada de un compuesto."""
+    """Guardar una componente como entrada de un compuesto.
+
+    Con ``manual=True`` (gestor → «Añadir a mano…») el tipo, δ, ΔEQ, B, Γ y
+    la referencia de δ se escriben en el diálogo (valores de la bibliografía).
+    """
 
     def __init__(self, parent, library: CompoundLibrary, kind: str, params: dict,
                  *, delta_reference: str, color: str | None = None,
-                 calibration: str = ""):
+                 calibration: str = "", manual: bool = False):
         super().__init__(parent)
-        self.setWindowTitle(tr("compound.add_title", default="Guardar en la biblioteca"))
+        self.manual = manual
+        self.setWindowTitle(tr("compound.manual_title", default="Añadir a mano")
+                            if manual else
+                            tr("compound.add_title", default="Guardar en la biblioteca"))
         self.library = library
         form = QtWidgets.QFormLayout(self)
         self.name_combo = QtWidgets.QComboBox()
@@ -119,9 +134,31 @@ class AddToLibraryDialog(QtWidgets.QDialog):
         self.name_combo.lineEdit().setPlaceholderText(
             tr("compound.name_ph", default="nombre del compuesto (nuevo o existente)"))
         form.addRow(tr("compound.col_name", default="Compuesto"), self.name_combo)
-        summary = entry_summary(CompoundEntry(kind=kind, params=params))
-        form.addRow(tr("compound.col_kind", default="Tipo"),
-                    QtWidgets.QLabel(f"{tr(f'kind.{kind}', default=kind)}: {summary}"))
+        if manual:
+            self.kind_combo = QtWidgets.QComboBox()
+            for k in MANUAL_KINDS:
+                self.kind_combo.addItem(tr(f"kind.{k}", default=k), k)
+            self.kind_combo.setCurrentIndex(max(0, self.kind_combo.findData(kind)))
+            form.addRow(tr("compound.col_kind", default="Tipo"), self.kind_combo)
+            self.param_spins: dict[str, QtWidgets.QDoubleSpinBox] = {}
+            for name, label, lo, hi, default in MANUAL_PARAMS:
+                sp = QtWidgets.QDoubleSpinBox()
+                sp.setRange(lo, hi)
+                sp.setDecimals(1 if name == "bhf" else 3)
+                sp.setSingleStep(0.1 if name == "bhf" else 0.01)
+                sp.setValue(float(params.get(name, default)))
+                self.param_spins[name] = sp
+                form.addRow(label, sp)
+            self.ref_combo = QtWidgets.QComboBox()
+            self.ref_combo.addItem(tr("compound.ref_alpha", default="α-Fe"), "alpha_fe")
+            self.ref_combo.addItem(tr("compound.ref_source", default="fuente"), "source")
+            form.addRow(tr("compound.col_delta_ref", default="δ respecto a"), self.ref_combo)
+            self.kind_combo.currentIndexChanged.connect(self._sync_manual)
+            self._sync_manual()
+        else:
+            summary = entry_summary(CompoundEntry(kind=kind, params=params))
+            form.addRow(tr("compound.col_kind", default="Tipo"),
+                        QtWidgets.QLabel(f"{tr(f'kind.{kind}', default=kind)}: {summary}"))
         self.color = color
         self.color_btn = QtWidgets.QPushButton()
         self.color_btn.clicked.connect(self._pick_color)
@@ -142,7 +179,12 @@ class AddToLibraryDialog(QtWidgets.QDialog):
         form.addRow(tr("compound.reference", default="Referencia"), self.reference_edit)
         self.notes_edit = QtWidgets.QLineEdit()
         form.addRow(tr("instr.notes", default="Notas"), self.notes_edit)
-        if delta_reference == "alpha_fe":
+        if manual:
+            note = tr("compound.manual_note",
+                      default="Para valores de la bibliografía: δ suele darse respecto al "
+                              "α-Fe a temperatura ambiente. Γ es la anchura (FWHM) de las "
+                              "líneas; en un sextete, ΔEQ es el desplazamiento cuadrupolar.")
+        elif delta_reference == "alpha_fe":
             note = tr("compound.delta_alpha_note", calibration=calibration or "—",
                       default="δ se guarda respecto al α-Fe (calibración: {calibration}): "
                               "vale también con otros equipos.")
@@ -161,6 +203,18 @@ class AddToLibraryDialog(QtWidgets.QDialog):
         form.addRow(self.bb)
         self.name_combo.currentTextChanged.connect(self._on_name)
         self._on_name(self.name_combo.currentText())
+
+    def _sync_manual(self) -> None:
+        kind = self.kind_combo.currentData()
+        self.param_spins["quad"].setEnabled(kind != "Singlete")
+        self.param_spins["bhf"].setEnabled(kind == "Sextete")
+
+    def manual_entry(self) -> CompoundEntry:
+        """La entrada escrita a mano (solo los parámetros de su tipo)."""
+        kind = self.kind_combo.currentData()
+        params = {n: float(sp.value()) for n, sp in self.param_spins.items() if sp.isEnabled()}
+        return CompoundEntry(kind=kind, params=params,
+                             delta_reference=self.ref_combo.currentData())
 
     @staticmethod
     def _number_edit(placeholder: str) -> QtWidgets.QLineEdit:
@@ -303,12 +357,16 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self.tree = CompoundTree(self)
         v.addWidget(self.tree, stretch=1)
         row = QtWidgets.QHBoxLayout()
+        self.btn_manual = QtWidgets.QPushButton(tr("compound.manual", default="Añadir a mano…"))
+        self.btn_manual.setToolTip(tr("compound.manual_tip",
+                                      default="Escribir una entrada (p. ej. de la bibliografía) "
+                                              "sin pasar por una componente."))
         self.btn_rename = QtWidgets.QPushButton(tr("compound.rename", default="Renombrar…"))
         self.btn_color = QtWidgets.QPushButton(tr("compound.color_btn", default="Color…"))
         self.btn_delete = QtWidgets.QPushButton(tr("compound.delete", default="Eliminar"))
         self.btn_export = QtWidgets.QPushButton(tr("compound.export", default="Exportar…"))
         self.btn_import = QtWidgets.QPushButton(tr("compound.import", default="Importar compuestos…"))
-        for b in (self.btn_rename, self.btn_color, self.btn_delete):
+        for b in (self.btn_manual, self.btn_rename, self.btn_color, self.btn_delete):
             row.addWidget(b)
         row.addStretch(1)
         row.addWidget(self.btn_export)
@@ -318,6 +376,7 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         close.clicked.connect(self.accept)
         row.addWidget(close)
         v.addLayout(row)
+        self.btn_manual.clicked.connect(self._on_manual)
         self.btn_rename.clicked.connect(self._on_rename)
         self.btn_color.clicked.connect(self._on_color)
         self.btn_delete.clicked.connect(self._on_delete)
@@ -339,6 +398,25 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
     def _compound(self) -> Compound | None:
         cid, _ = self.tree.selected_ids()
         return self.library.get(cid) if cid else None
+
+    def _on_manual(self) -> None:
+        comp = self._compound()
+        dlg = AddToLibraryDialog(self, self.library, "Doblete", {}, delta_reference="alpha_fe",
+                                 color=comp.color if comp else None, manual=True)
+        if comp is not None:
+            dlg.name_combo.setCurrentText(comp.name)
+        if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        vals = dlg.values()
+        entry = dlg.manual_entry()
+        for key in ("temperature_k", "field_t", "medium", "solvent", "reference", "notes"):
+            setattr(entry, key, vals[key])
+        try:
+            self.library.add_entry(vals["name"], entry, color=vals["color"])
+        except (OSError, ValueError) as exc:
+            QtWidgets.QMessageBox.critical(self, dlg.windowTitle(), str(exc))
+            return
+        self._reload()
 
     def _on_rename(self) -> None:
         comp = self._compound()

@@ -5082,3 +5082,32 @@ def test_biblioteca_de_compuestos_guardar_cargar_e_identificar(win, tmp_path, mo
     assert "80 K" in best[1].conditions
     # Está en el menú Modelo.
     assert "model.compound_library" in win._action_registry
+
+
+def test_biblioteca_de_compuestos_entrada_a_mano(win, tmp_path, monkeypatch):
+    """«Añadir a mano…» en el gestor: tipo, δ, ΔEQ, Γ y referencia de δ
+    escritos (bibliografía); solo se guardan los parámetros del tipo."""
+    from core.compound_library import CompoundLibrary
+    from gui import compound_library_ui as cl
+    lib = CompoundLibrary(tmp_path)
+
+    def _fill(self):
+        self.name_combo.setCurrentText("Lit. complejo")
+        self.kind_combo.setCurrentIndex(self.kind_combo.findData("Doblete"))
+        self.param_spins["delta"].setValue(0.52)
+        self.param_spins["quad"].setValue(2.10)
+        self.param_spins["gamma1"].setValue(0.35)
+        self.ref_combo.setCurrentIndex(self.ref_combo.findData("alpha_fe"))
+        self.temp_edit.setText("80")
+        self.reference_edit.setText("Autor et al. 2020")
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(cl.AddToLibraryDialog, "exec", _fill)
+    dlg = cl.CompoundLibraryDialog(win, lib)
+    dlg.btn_manual.click()
+    e = lib.find("Lit. complejo").entries[0]
+    assert e.kind == "Doblete" and e.params == pytest.approx(
+        {"delta": 0.52, "quad": 2.10, "gamma1": 0.35})
+    assert e.delta_reference == "alpha_fe" and e.temperature_k == 80.0
+    assert e.reference == "Autor et al. 2020"
+    assert dlg.tree.topLevelItemCount() == 1
+    dlg.deleteLater()

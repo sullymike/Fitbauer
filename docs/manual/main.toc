@@ -59,8 +59,8 @@
 \contentsline {section}{\numberline {4.7}Herramientas de ayuda al ajuste}{32}{section.4.7}%
 \contentsline {section}{\numberline {4.8}Diagnóstico del ajuste}{33}{section.4.8}%
 \contentsline {section}{\numberline {4.9}Modo guiado}{33}{section.4.9}%
-\contentsline {section}{\numberline {4.10}Ajuste en serie}{36}{section.4.10}%
-\contentsline {section}{\numberline {4.11}Componentes de relajación magnética}{37}{section.4.11}%
+\contentsline {section}{\numberline {4.10}Ajuste en serie}{35}{section.4.10}%
+\contentsline {section}{\numberline {4.11}Componentes de relajación magnética}{35}{section.4.11}%
 \contentsline {chapter}{\numberline {5}Distribuciones de campo hiperfino}{38}{chapter.5}%
 \contentsline {section}{\numberline {5.1}La física: por qué aparecen las distribuciones}{38}{section.5.1}%
 \contentsline {subsection}{\numberline {5.1.1}Del cristal perfecto al material real}{38}{subsection.5.1.1}%

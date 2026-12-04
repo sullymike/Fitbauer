@@ -61,7 +61,8 @@ changes made there show up in the guide.
    you add or toggle minima with the mouse. Each component's library button
    saves it to **your compound library** (with temperature, field, medium,
    solvent and a colour) or loads a saved entry; phase identification searches
-   it too (**Model › Compound library…** to manage, export and import it).
+   it too (**Model › Compound library…** to manage it, add literature values by hand,
+   export and import it).
 3. Fix parameters with their padlocks (one per component, plus a global one),
    add constraints (**Model › Parameter constraints…**) and per-component
    bounds (**Model › Bounds per component…**).
