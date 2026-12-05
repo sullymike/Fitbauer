@@ -5262,3 +5262,60 @@ def test_resultados_de_sesion_solo_clases_admitidas():
         result_io.decode({"__class__": "Popen", "fields": {}})
     arr = result_io.decode(result_io.encode({"a": (1, 2.5), (1, 2): [3]}))
     assert arr == {"a": (1, 2.5), (1, 2): [3]}
+
+
+def test_borrar_componente_renumera_las_siguientes(win, monkeypatch):
+    """«×» en la componente 2: la 3 pasa a 2 con valores, tipo, fijos, cotas
+    y ligaduras; la ligadura que usaba la 2 se quita; el resultado se descarta."""
+    win.n_components_spin.setValue(3)
+    c1, c2, c3 = win.components_panels[:3]
+    c2.type_combo.setCurrentText("Doblete")
+    c2.params["delta"].set_value(0.9)
+    c3.type_combo.setCurrentText("Singlete")
+    c3.params["delta"].set_value(-0.25)
+    c3.params["delta"].set_fixed(True)
+    c3.params["gamma1"].set_fit_limits(0.15, 0.35)
+    c3.set_color("#123456", emit=False)
+    win.constraints = [
+        {"target": "s3_gamma1", "source": "s1_gamma1", "factor": 1.0, "offset": 0.0},
+        {"target": "s2_depth", "source": "s1_depth", "factor": 2.0, "offset": 0.0},
+    ]
+    win.runtime_results.fit_result = object()
+    textos = []
+
+    def _confirmar(self_, idx, n, removal, has_result):
+        textos.append((idx, n, removal.dropped_constraints, has_result))
+        return True
+
+    monkeypatch.setattr(type(win), "_confirm_component_removal", _confirmar)
+    assert c2.remove_btn.isEnabled()
+    c2.remove_btn.click()
+
+    assert textos and textos[0][0] == 2 and textos[0][3] is True
+    assert win.n_components_spin.value() == 2
+    assert c2.kind == "Singlete"
+    assert abs(c2.params["delta"].value() + 0.25) < 1e-9
+    assert c2.params["delta"].is_fixed()
+    assert c2.params["gamma1"].fit_limits() == (0.15, 0.35)
+    assert c2.color == "#123456"
+    assert win.constraints == [
+        {"target": "s2_gamma1", "source": "s1_gamma1", "factor": 1.0, "offset": 0.0}]
+    assert win.runtime_results.fit_result is None
+    # El hueco del final vuelve a ser una componente por defecto.
+    assert c3.kind == "Sextete" and c3.color is None
+    assert not c3.params["gamma1"].has_fit_limits()
+
+
+def test_borrar_componente_cancelar_y_una_sola(win, monkeypatch):
+    """Cancelar no cambia nada; con una sola componente el «×» está apagado."""
+    win.n_components_spin.setValue(2)
+    c2 = win.components_panels[1]
+    c2.params["delta"].set_value(0.7)
+    monkeypatch.setattr(type(win), "_confirm_component_removal",
+                        lambda *a, **k: False)
+    assert win.on_remove_component(1) is False
+    assert win.n_components_spin.value() == 2
+    assert abs(c2.params["delta"].value() - 0.7) < 1e-9
+    win.n_components_spin.setValue(1)
+    assert not win.components_panels[0].remove_btn.isEnabled()
+    assert win.on_remove_component(1) is False

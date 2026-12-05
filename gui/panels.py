@@ -479,6 +479,8 @@ class ComponentPanel(QtWidgets.QWidget):
     colorChanged = QtCore.Signal()
     #: Botón de biblioteca de compuestos: ``"save"`` o ``"load"``.
     libraryRequested = QtCore.Signal(str)
+    #: Botón «×»: borrar esta componente (la ventana renumera las siguientes).
+    removeRequested = QtCore.Signal()
 
     # Qué parámetros usa cada tipo (los demás se agrisan).
     # 'int3' es la intensidad de referencia (=1, oculta y siempre fija, igual
@@ -500,6 +502,16 @@ class ComponentPanel(QtWidgets.QWidget):
         self.type_combo = CodeComboBox(
             [(k, tr(f"kind.{k}", default=k)) for k in COMPONENT_KINDS])
         row.addWidget(self.enabled)
+        self.remove_btn = QtWidgets.QToolButton()
+        self.remove_btn.setText("×")
+        self.remove_btn.setAutoRaise(True)
+        _f = self.remove_btn.font()
+        _f.setBold(True)
+        _f.setPointSizeF(_f.pointSizeF() * 1.3)
+        self.remove_btn.setFont(_f)
+        self.remove_btn.setToolTip(tr("component.remove_tip"))
+        self.remove_btn.clicked.connect(lambda _c=False: self.removeRequested.emit())
+        row.addWidget(self.remove_btn)
         # Color de la componente en el gráfico: la muestra enseña el que se
         # usa (el de la paleta o el elegido); clic → elegir o volver al automático.
         self.color: str | None = None

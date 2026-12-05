@@ -55,6 +55,9 @@ del código de la GUI.**
   fichero en el ajuste en serie (`gui/instrument_manager.py` = gestor).
   Reconocimiento: `match_text`/`match_name` del perfil e `InstrumentLibrary.recognize`; *Cargar*,
   arrastrar y recientes (`_open_spectrum`) aplican el único equipo que reconoce el fichero.
+- `component_edit.py` — borrar una componente del `model_state` y renumerar las siguientes
+  (valores, fijos, cotas, mapas por componente, ligaduras; devuelve las ligaduras que se pierden).
+  La GUI (`gui/component_removal.py`, botón «×» del panel) pregunta y lo vuelca en los paneles.
 - `compound_library.py` — biblioteca de compuestos del usuario (`CONFIG_DIR/compounds/compounds.json`):
   compuestos con color y varias entradas por condición (T, campo, medio, disolvente), δ respecto al
   α-Fe o a la fuente; `reference_entries` la une a la base de `phase_id.py`. Exportar/importar = un

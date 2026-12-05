@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Borrar una componente** (petición de usuarios; era el pendiente
+  prioritario). Botón «×» junto a *Usar componente N*: la borra y sube las
+  siguientes un puesto (la 3 pasa a 2) con valores, fijos, cotas propias,
+  tipo, modo de intensidades, tratamiento del cuadrupolo y color; las
+  ligaduras se renumeran. Antes pregunta enseñando qué cambia: qué
+  componentes se renumeran, qué ligaduras se quitan por usar la borrada y
+  que el resultado del último ajuste se descarta. El hueco del final queda
+  como una componente nueva. La renumeración vive en
+  `core/component_edit.py` (sobre el `model_state`); el volcado de una
+  componente en su panel se sacó de la carga de sesión
+  (`_apply_component_panel_state`) para usarlo en ambos sitios.
+
 - **Lista de anuncios por correo** (`fitbauer@uam.es`, servidor Sympa de la
   UAM): *Ayuda › Lista de anuncios (correo)…* abre la página de alta
   (`APP_NEWS_URL` en `core/constants.py`); también en *Acerca de*, en la

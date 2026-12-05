@@ -235,32 +235,8 @@ class SessionIOMixin:
                 if _var_lbl in _var_map and hasattr(self.dist_panel, "set_distribution_variable"):
                     self.dist_panel.set_distribution_variable(_var_map[_var_lbl])
             for cp in self.components_panels:
-                # Orden: primero tipo y modos (cambiar el tipo resetea valores
-                # vía _on_type_changed, y los setters de modo re-layoutan el
-                # grid); después los valores y las casillas «Fijo» guardados.
-                # Con el orden antiguo (valores→tipo) un kind distinto al actual
-                # machacaba int1/int2 recién restaurados, y la asignación
-                # directa de los modos dejaba el grid agrisado obsoleto.
-                ki = kind_map.get(str(cp.idx))
-                if ki in COMPONENT_KINDS:
-                    cp.type_combo.setCurrentText(ki)
-                im = imode_map.get(str(cp.idx))
-                if im in INTENSITY_MODES:
-                    cp._set_intensity_mode(im)
-                qt_v = qtreat_map.get(str(cp.idx))
-                if qt_v in QUAD_TREATMENTS:
-                    cp._set_quad_treatment(qt_v)
-                cp.apply_values(vmap)
-                cp.set_color(color_map.get(str(cp.idx)), emit=False)
-                en = enabled_map.get(str(cp.idx))
-                if en is not None:
-                    cp.enabled.setChecked(bool(en))
-                for name, ctl in cp.params.items():
-                    f = state.get("fixed", {}).get(f"s{cp.idx}_{name}")
-                    if f is not None:
-                        ctl.set_fixed(bool(f))
-                # Cotas de ajuste propias (sin ellas en la sesión: las generales).
-                cp.apply_limits(state.get("bounds_user") or {})
+                self._apply_component_panel_state(
+                    cp, state, kind_map, imode_map, qtreat_map, color_map, enabled_map)
             # Casillas «Fijo» de calibración (antes solo se restauraban las de
             # los componentes y la de σ; baseline/slope/sat_scale se perdían).
             fixed_map_calib = state.get("fixed", {})
@@ -473,6 +449,41 @@ class SessionIOMixin:
             self._refold_current_data(saved_center)
         self._simulate_enabled = True
         self._refresh_plot()
+
+    def _apply_component_panel_state(self, cp, state: dict, kind_map: dict,
+                                     imode_map: dict, qtreat_map: dict,
+                                     color_map: dict, enabled_map: dict) -> None:
+        """Vuelca en el panel ``cp`` su componente del ``model_state``.
+
+        Lo usan la carga de sesión y el borrado de componentes
+        (gui/component_removal.py)."""
+        vmap = state.get("vars", {})
+        # Orden: primero tipo y modos (cambiar el tipo resetea valores
+        # vía _on_type_changed, y los setters de modo re-layoutan el
+        # grid); después los valores y las casillas «Fijo» guardados.
+        # Con el orden antiguo (valores→tipo) un kind distinto al actual
+        # machacaba int1/int2 recién restaurados, y la asignación
+        # directa de los modos dejaba el grid agrisado obsoleto.
+        ki = kind_map.get(str(cp.idx))
+        if ki in COMPONENT_KINDS:
+            cp.type_combo.setCurrentText(ki)
+        im = imode_map.get(str(cp.idx))
+        if im in INTENSITY_MODES:
+            cp._set_intensity_mode(im)
+        qt_v = qtreat_map.get(str(cp.idx))
+        if qt_v in QUAD_TREATMENTS:
+            cp._set_quad_treatment(qt_v)
+        cp.apply_values(vmap)
+        cp.set_color(color_map.get(str(cp.idx)), emit=False)
+        en = enabled_map.get(str(cp.idx))
+        if en is not None:
+            cp.enabled.setChecked(bool(en))
+        for name, ctl in cp.params.items():
+            f = state.get("fixed", {}).get(f"s{cp.idx}_{name}")
+            if f is not None:
+                ctl.set_fixed(bool(f))
+        # Cotas de ajuste propias (sin ellas en la sesión: las generales).
+        cp.apply_limits(state.get("bounds_user") or {})
 
     # ── Autoguardado y recuperación ──────────────────────────────────────
     #: Cada cuánto se vuelca el trabajo en curso, en milisegundos.

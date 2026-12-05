@@ -363,6 +363,14 @@ slope, saturation and active components); its label says what the click will do
 and its arrow offers \menu{Fix all} and \menu{Free all}. It is useful for fitting
 in parts: for example, fixing sextet A of magnetite and fitting B.
 
+\paragraph{Deleting a component.} The \boton{×} button next to \emph{Use
+component N} deletes it and moves the following ones up one place (3 becomes 2)
+with their values, fixed flags, own limits, kind, modes and colour; constraints
+are renumbered. Before deleting, the program shows what changes: constraints that
+use the deleted component are removed (they are listed) and the last fit result is
+discarded, because it included that component. Unchecking \emph{Use component}
+only leaves it out of the fit, without renumbering.
+
 \paragraph{Compact parameters.} \menu{View > Compact parameters} removes the
 slider from every parameter, so each takes a single row instead of two. A sextet
 drops from 262 to 177 pixels tall and three stacked sextets from 786 to 531,

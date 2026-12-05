@@ -342,6 +342,8 @@ class MainLayoutMixin:
             cp.colorChanged.connect(self._on_component_color_changed)
             cp.libraryRequested.connect(
                 lambda action, _cp=cp, self=self: self._on_component_library(_cp, action))
+            cp.removeRequested.connect(
+                lambda _cp=cp, self=self: self.on_remove_component(_cp.idx))
             # Al cambiar el tipo, el panel puede crecer (p.ej. NeelSize tiene
             # más parámetros que Sextete): revisar si sigue cabiendo apilado.
             cp.type_combo.codeChanged.connect(
