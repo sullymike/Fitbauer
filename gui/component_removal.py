@@ -70,17 +70,32 @@ class ComponentRemovalMixin:
         self._remove_component_box = box
         return box.exec() == QtWidgets.QMessageBox.Yes
 
-    def _apply_component_removal(self, removal) -> None:
+    def _fresh_component_view_state(self, idx: int):
+        """Cómo es la componente ``idx`` recién creada (valores y fijos por
+        defecto): se construye un panel suelto y se lee."""
         from gui.panels import ComponentPanel
+        blank = ComponentPanel(idx)
+        try:
+            return blank.to_view_state()
+        finally:
+            blank.deleteLater()
+
+    def _reset_component_panel(self, cp) -> None:
+        """Deja el panel ``cp`` como una componente nueva (sin color ni cotas)."""
+        fresh = self._fresh_component_view_state(cp.idx)
+        key = str(cp.idx)
+        state = {"vars": fresh.prefixed_values(), "fixed": fresh.prefixed_fixed(),
+                 "bounds_user": {}}
+        self._apply_component_panel_state(
+            cp, state, {key: fresh.kind}, {key: fresh.intensity_mode},
+            {key: fresh.quad_treatment}, {}, {})
+
+    def _apply_component_removal(self, removal) -> None:
         from gui.session_io import _per_component_map
         state = dict(removal.state)
         # El último hueco: una componente nueva, con lo que trae por defecto.
         last = len(self.components_panels)
-        blank = ComponentPanel(last)
-        try:
-            fresh = blank.to_view_state()
-        finally:
-            blank.deleteLater()
+        fresh = self._fresh_component_view_state(last)
         state["vars"] = {**state.get("vars", {}), **fresh.prefixed_values()}
         state["fixed"] = {**state.get("fixed", {}), **fresh.prefixed_fixed()}
         maps = {name: _per_component_map(state.get(name, {}))

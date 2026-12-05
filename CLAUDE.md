@@ -58,6 +58,9 @@ del código de la GUI.**
 - `component_edit.py` — borrar una componente del `model_state` y renumerar las siguientes
   (valores, fijos, cotas, mapas por componente, ligaduras; devuelve las ligaduras que se pierden).
   La GUI (`gui/component_removal.py`, botón «×» del panel) pregunta y lo vuelca en los paneles.
+- `component_drawing.py` — del gesto con el ratón a δ/ΔEQ/BHF (patrón activo, convenio
+  `LINE_QUAD_PATTERN`) y la profundidad por la altura del clic (`solve_depth`). La GUI
+  (`gui/component_drawing_ui.py`, en el editor de mínimos) recoge el gesto y pinta la vista previa.
 - `compound_library.py` — biblioteca de compuestos del usuario (`CONFIG_DIR/compounds/compounds.json`):
   compuestos con color y varias entradas por condición (T, campo, medio, disolvente), δ respecto al
   α-Fe o a la fuente; `reference_entries` la une a la base de `phase_id.py`. Exportar/importar = un

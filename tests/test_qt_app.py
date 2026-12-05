@@ -5319,3 +5319,80 @@ def test_borrar_componente_cancelar_y_una_sola(win, monkeypatch):
     win.n_components_spin.setValue(1)
     assert not win.components_panels[0].remove_btn.isEnabled()
     assert win.on_remove_component(1) is False
+
+
+def test_dibujar_componentes_sextete_con_cuadrupolo_y_doblete(win):
+    """Editor de mínimos › Dibujar: el gesto crea la componente con δ, ΔEQ,
+    BHF y la profundidad que marca la altura del clic."""
+    from types import SimpleNamespace
+    from core.physics import sextet_line_positions
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    win.on_edit_minima(redetect=True)
+    def ev(x, y, button=1):
+        # Los ejes se rehacen al redibujar: siempre los de ahora.
+        return SimpleNamespace(inaxes=win.canvas.ax, xdata=x, ydata=y, button=button)
+
+    baseline = win.calib.to_view_state().baseline
+    y0 = baseline * 0.97
+    win.draw_kind_combo.setCurrentText("Sextete")
+    win.btn_draw.setChecked(True)
+    lines = sextet_line_positions(0.0, 0.0, 33.0)
+    win._on_draw_press(ev(lines[0], y0))
+    win._on_draw_motion(ev(lines[5], y0))
+    assert win._draw_artists                      # vista previa en pantalla
+    win._on_draw_release(ev(lines[5], y0))
+    assert win._draw_phase == "quad"
+    win._on_draw_motion(ev(lines[2] - 0.1, y0))
+    win._on_draw_press(ev(lines[2] - 0.1, y0))
+    assert win._draw_phase is None and not win._draw_artists
+
+    cp = win.components_panels[0]                 # sustituye a la 1 sin tocar
+    assert win.n_components_spin.value() == 1
+    assert cp.kind == "Sextete"
+    assert abs(cp.params["bhf"].value() - 33.0) < 0.01
+    assert abs(cp.params["quad"].value() - 0.1) < 1e-3
+    assert abs(cp.params["delta"].value() + 0.05) < 1e-3
+    assert not cp.params["quad"].is_fixed()
+    # La componente sola pasa por la altura del clic en la línea 1.
+    depth = cp.params["depth"].value()
+    assert depth > 0
+    dip = baseline - win._model_of_drawn([lines[0]], {"delta": -0.05, "quad": 0.1,
+                                                      "bhf": 33.0}, depth)[0]
+    assert abs(dip - (baseline - y0)) < 2e-3 * baseline
+
+    # Doblete: ya no sustituye; va a la 2.
+    win.draw_kind_combo.setCurrentText("Doblete")
+    win._on_draw_press(ev(-0.5, y0))
+    win._on_draw_motion(ev(1.3, y0))
+    win._on_draw_release(ev(1.3, y0))
+    c2 = win.components_panels[1]
+    assert win.n_components_spin.value() == 2
+    assert c2.kind == "Doblete"
+    assert abs(c2.params["delta"].value() - 0.4) < 1e-3
+    assert abs(c2.params["quad"].value() - 1.8) < 1e-3
+
+    # Un clic sin arrastrar no crea nada; Esc cancela a medio gesto.
+    win._on_draw_press(ev(0.2, y0))
+    win._on_draw_release(ev(0.2, y0))
+    win._on_draw_press(ev(0.2, y0))
+    win._cancel_drawing()
+    assert win.n_components_spin.value() == 2
+    assert not win._draw_artists
+
+
+def test_dibujar_singlete_y_no_interfiere_con_los_minimos(win):
+    from types import SimpleNamespace
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    win.on_edit_minima(redetect=True)
+    n_min = len(win._minima_entries)
+    win.draw_kind_combo.setCurrentText("Singlete")
+    win.btn_draw.setChecked(True)
+    e = SimpleNamespace(inaxes=win.canvas.ax, xdata=0.33, ydata=0.98, button=1)
+    win._on_minima_canvas_click(e)                # dibujando: no añade mínimos
+    win._on_draw_press(e)
+    win._on_draw_release(e)
+    assert len(win._minima_entries) == n_min
+    cp = win.components_panels[0]
+    assert cp.kind == "Singlete" and abs(cp.params["delta"].value() - 0.33) < 1e-6
+    win._exit_minima_edit()
+    assert not win.btn_draw.isChecked()

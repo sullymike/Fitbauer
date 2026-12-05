@@ -291,6 +291,7 @@ class MainLayoutMixin:
         plot_lay.addWidget(self.plot_split, stretch=1)
         # Clic sobre el canvas para añadir/alternar mínimos en modo edición.
         self.canvas.mpl_connect("button_press_event", self._on_minima_canvas_click)
+        self._connect_component_drawing()
 
         cv.addWidget(self._center_top_widget)
         cv.addWidget(plot_container, stretch=1)

@@ -49,6 +49,8 @@ class MinimaEditorMixin:
         self.btn_minima_add.setToolTip(tr("minima.add_tip"))
         self.btn_minima_add.clicked.connect(lambda _=False: self.on_add_minimum())
         lay.addWidget(self.btn_minima_add)
+        # Dibujar una componente con el ratón (gui/component_drawing_ui.py).
+        self._build_component_drawing_controls(lay)
 
         self._minima_list_container = QtWidgets.QWidget()
         self._minima_list_layout = QtWidgets.QVBoxLayout(self._minima_list_container)
@@ -108,6 +110,8 @@ class MinimaEditorMixin:
             self.canvas.setCursor(QtCore.Qt.CursorShape.CrossCursor)
 
     def _exit_minima_edit(self) -> None:
+        if getattr(self, "btn_draw", None) is not None:
+            self.btn_draw.setChecked(False)
         self._minima_edit_mode = False
         if getattr(self, "canvas", None) is not None:
             self.canvas.unsetCursor()
@@ -174,6 +178,8 @@ class MinimaEditorMixin:
         """Clic sobre el canvas en modo edición → añade/alterna un mínimo."""
         if not getattr(self, "_minima_edit_mode", False):
             return
+        if getattr(self, "drawing_active", False):
+            return          # el clic es para dibujar una componente
         if getattr(event, "inaxes", None) is not getattr(self.canvas, "ax", None):
             return
         if getattr(event, "xdata", None) is None:

@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Dibujar una componente sobre el espectro** (editor de mínimos: tipo +
+  *Dibujar*). Singlete: clic en el mínimo. Doblete: arrastrar de una línea
+  a la otra (δ = punto medio, ΔEQ = separación). Sextete: arrastrar de la
+  línea 1 a la 6 (δ y BHF con el patrón activo), soltar y llevar el puntero
+  a una línea interior para el cuadrupolo; clic (derecho: sin cuadrupolo).
+  La profundidad sale de la altura del clic (la componente sola pasa por
+  ese punto). Mientras se dibuja se ven las líneas, la curva y los valores
+  (vista previa con *blitting*); Esc cancela; un ΔEQ dibujado queda libre.
+  Va a la siguiente casilla libre, o sustituye a la 1 si es la de por
+  defecto sin tocar, y la barra de estado dice lo creado. La cuenta vive en
+  `core/component_drawing.py`.
+
 - **Borrar una componente** (petición de usuarios; era el pendiente
   prioritario). Botón «×» junto a *Usar componente N*: la borra y sube las
   siguientes un puesto (la 3 pasa a 2) con valores, fijos, cotas propias,
