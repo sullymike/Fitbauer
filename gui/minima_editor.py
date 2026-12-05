@@ -110,8 +110,9 @@ class MinimaEditorMixin:
             self.canvas.setCursor(QtCore.Qt.CursorShape.CrossCursor)
 
     def _exit_minima_edit(self) -> None:
-        if getattr(self, "btn_draw", None) is not None:
-            self.btn_draw.setChecked(False)
+        for btn in (getattr(self, "btn_draw", None), getattr(self, "btn_move", None)):
+            if btn is not None:
+                btn.setChecked(False)
         self._minima_edit_mode = False
         if getattr(self, "canvas", None) is not None:
             self.canvas.unsetCursor()
@@ -178,8 +179,8 @@ class MinimaEditorMixin:
         """Clic sobre el canvas en modo edición → añade/alterna un mínimo."""
         if not getattr(self, "_minima_edit_mode", False):
             return
-        if getattr(self, "drawing_active", False):
-            return          # el clic es para dibujar una componente
+        if getattr(self, "drawing_active", False) or getattr(self, "moving_active", False):
+            return          # el clic es para dibujar o mover una componente
         if getattr(event, "inaxes", None) is not getattr(self.canvas, "ax", None):
             return
         if getattr(event, "xdata", None) is None:
@@ -293,6 +294,8 @@ class MinimaEditorMixin:
         ax = getattr(canvas, "ax", None) if canvas is not None else None
         if ax is None:
             return
+        if hasattr(self, "_draw_component_handles"):
+            self._draw_component_handles()      # tiradores de «Mover»
         for art in getattr(self, "_minima_artists", []):
             try:
                 art.remove()

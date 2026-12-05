@@ -498,6 +498,13 @@ you are going to publish, especially if the panel warns of high correlations.
         the depth. Before you release you see the lines, the curve and the
         values; \emph{Esc} cancels. The component goes to the next free slot
         (or replaces component 1 if it is the untouched default).
+  \item \textbf{Moving a component} (\boton{Move}, in the same place): each
+        active component shows a triangle on each line and a diamond at
+        $\delta$ at the top of the plot, in its colour. The diamond moves
+        $\delta$; a doublet line changes $\dEQ$ with the other one still; an
+        outer sextet line changes $\BHF$ with the opposite one still, and an
+        inner one, $\dEQ$. Fixed or constrained parameters cannot be grabbed
+        (the status bar says why).
   \item \menu{Model > Auto-fit the residual}: adds components for what the current
         model does not explain, without touching the existing ones: it looks for
         minima in the residual, places the new ones and fits with the previous

@@ -60,9 +60,9 @@
 \contentsline {subsection}{\numberline {4.6.3}Estimating uncertainties}{32}{subsection.4.6.3}%
 \contentsline {section}{\numberline {4.7}Fitting-aid tools}{32}{section.4.7}%
 \contentsline {section}{\numberline {4.8}Fit diagnostics}{33}{section.4.8}%
-\contentsline {section}{\numberline {4.9}Guided mode}{33}{section.4.9}%
+\contentsline {section}{\numberline {4.9}Guided mode}{35}{section.4.9}%
 \contentsline {section}{\numberline {4.10}Batch fit (series)}{35}{section.4.10}%
-\contentsline {section}{\numberline {4.11}Magnetic relaxation components}{35}{section.4.11}%
+\contentsline {section}{\numberline {4.11}Magnetic relaxation components}{37}{section.4.11}%
 \contentsline {chapter}{\numberline {5}Hyperfine field distributions}{38}{chapter.5}%
 \contentsline {section}{\numberline {5.1}The physics: why distributions appear}{38}{section.5.1}%
 \contentsline {subsection}{\numberline {5.1.1}From the perfect crystal to the real material}{38}{subsection.5.1.1}%

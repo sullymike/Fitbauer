@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **Mover componentes con tiradores** (editor de mínimos › *Mover*). Cada
+  componente activa enseña ▼ en sus líneas y ◆ en δ, de su color. El rombo
+  traslada δ; una línea del doblete cambia ΔEQ con la otra quieta; una
+  exterior del sextete cambia BHF con la opuesta quieta; una interior,
+  ΔEQ. Lo fijo o destino de una ligadura no se coge y se dice por qué; con
+  líneas solapadas se coge la más cercana. Vista previa con blitting, Esc
+  cancela, y la barra de estado dice qué cambió («ΔEQ 1.000 → 1.500»).
+  Solo singlete, doblete y sextete de 1er orden. Cuenta en
+  `core.component_drawing.drag_handle`.
+
 - **Dibujar una componente sobre el espectro** (editor de mínimos: tipo +
   *Dibujar*). Singlete: clic en el mínimo. Doblete: arrastrar de una línea
   a la otra (δ = punto medio, ΔEQ = separación). Sextete: arrastrar de la

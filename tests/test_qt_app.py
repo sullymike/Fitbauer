@@ -5396,3 +5396,61 @@ def test_dibujar_singlete_y_no_interfiere_con_los_minimos(win):
     assert cp.kind == "Singlete" and abs(cp.params["delta"].value() - 0.33) < 1e-6
     win._exit_minima_edit()
     assert not win.btn_draw.isChecked()
+
+
+def test_mover_componentes_con_tiradores(win):
+    """Editor de mínimos › Mover: arrastrar una línea del doblete cambia δ y
+    ΔEQ con la otra quieta; el rombo mueve δ; lo fijo o ligado no se coge."""
+    from types import SimpleNamespace
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    win.on_edit_minima(redetect=True)
+    cp = win.components_panels[0]
+    cp.type_combo.setCurrentText("Doblete")
+    cp.params["delta"].set_value(0.4)
+    cp.params["quad"].set_value(1.0)
+    cp.params["quad"].set_fixed(False)
+    win.btn_move.setChecked(True)
+    assert win._handle_artists                     # tiradores pintados
+
+    def ev(x, button=1):
+        ax = win.canvas.ax
+        px, py = ax.transData.transform((x, 1.0))
+        return SimpleNamespace(inaxes=ax, xdata=x, ydata=1.0, x=px, y=py, button=button)
+
+    # Línea derecha (0.9) → 1.4: la izquierda (-0.1) no se mueve.
+    win._on_draw_press(ev(0.9))
+    assert win._grab is not None
+    win._on_draw_motion(ev(1.4))
+    assert win._grab_artists                       # vista previa
+    win._on_draw_release(ev(1.4))
+    assert abs(cp.params["quad"].value() - 1.5) < 1e-3
+    assert abs(cp.params["delta"].value() - 0.65) < 1e-3
+    assert "ΔEQ" in win.statusBar().currentMessage()
+
+    # Rombo (δ = 0.65) → 0.2.
+    win._on_draw_press(ev(0.65))
+    win._on_draw_release(ev(0.2))
+    assert abs(cp.params["delta"].value() - 0.2) < 1e-3
+    assert abs(cp.params["quad"].value() - 1.5) < 1e-3
+
+    # Fijo: no se coge y se dice por qué.
+    cp.params["quad"].set_fixed(True)
+    win._on_draw_press(ev(0.95))
+    from mossbauer_i18n import tr
+    assert win._grab is None
+    assert win.statusBar().currentMessage() == tr("handles.blocked_fixed", idx=1, param="ΔEQ")
+    # Ligado (destino de una ligadura): tampoco.
+    cp.params["quad"].set_fixed(False)
+    win.constraints = [{"target": "s1_delta", "source": "s1_quad", "factor": 0.1,
+                        "offset": 0.0}]
+    win._on_draw_press(ev(0.2))
+    assert win._grab is None
+    assert win.statusBar().currentMessage() == tr("handles.blocked_constraint", idx=1, param="δ")
+    win.constraints = []
+    # Esc a medio arrastre deja todo como estaba; «Dibujar» apaga «Mover».
+    win._on_draw_press(ev(0.95))
+    win._on_draw_motion(ev(2.0))
+    win._cancel_grab()
+    assert abs(cp.params["quad"].value() - 1.5) < 1e-3
+    win.btn_draw.setChecked(True)
+    assert not win.btn_move.isChecked() and not win._handle_artists

@@ -61,6 +61,7 @@ del código de la GUI.**
 - `component_drawing.py` — del gesto con el ratón a δ/ΔEQ/BHF (patrón activo, convenio
   `LINE_QUAD_PATTERN`) y la profundidad por la altura del clic (`solve_depth`). La GUI
   (`gui/component_drawing_ui.py`, en el editor de mínimos) recoge el gesto y pinta la vista previa.
+  `drag_handle` = tiradores de «Mover» sobre componentes existentes (`gui/component_handles_ui.py`).
 - `compound_library.py` — biblioteca de compuestos del usuario (`CONFIG_DIR/compounds/compounds.json`):
   compuestos con color y varias entradas por condición (T, campo, medio, disolvente), δ respecto al
   α-Fe o a la fuente; `reference_entries` la une a la base de `phase_id.py`. Exportar/importar = un

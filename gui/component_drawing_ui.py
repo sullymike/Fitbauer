@@ -42,6 +42,8 @@ class ComponentDrawingMixin:
         self.btn_draw.toggled.connect(self._on_draw_toggled)
         row.addWidget(self.draw_kind_combo, 1)
         row.addWidget(self.btn_draw)
+        # «Mover»: tiradores sobre las componentes ya creadas.
+        self._build_component_handles_button(row)
         v.addLayout(row)
         self.draw_kind_combo.codeChanged.connect(lambda *_: self._on_draw_kind_changed())
         self._update_draw_hint()
@@ -56,7 +58,7 @@ class ComponentDrawingMixin:
         c.mpl_connect("button_release_event", self._on_draw_release)
         esc = QtGui.QShortcut(QtGui.QKeySequence(QtCore.Qt.Key_Escape), c)
         esc.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
-        esc.activated.connect(self._cancel_drawing)
+        esc.activated.connect(lambda: (self._cancel_drawing(), self._cancel_grab()))
 
     @property
     def drawing_active(self) -> bool:
@@ -65,6 +67,8 @@ class ComponentDrawingMixin:
                     and getattr(self, "_minima_edit_mode", False))
 
     def _on_draw_toggled(self, on: bool) -> None:
+        if on and getattr(self, "btn_move", None) is not None:
+            self.btn_move.setChecked(False)
         self._cancel_drawing()
         self._update_draw_hint()
         if on:
@@ -95,6 +99,8 @@ class ComponentDrawingMixin:
         return event.inaxes is self.canvas.ax and event.xdata is not None
 
     def _on_draw_press(self, event) -> None:
+        if self._handles_press(event):
+            return
         if not self._draw_event_ok(event):
             return
         kind = self.draw_kind_combo.currentText()
@@ -119,6 +125,8 @@ class ComponentDrawingMixin:
         self._update_preview()
 
     def _on_draw_motion(self, event) -> None:
+        if self._handles_motion(event):
+            return
         if getattr(self, "_draw_phase", None) is None or not self._draw_event_ok(event):
             return
         if self._draw_phase == "drag":
@@ -130,6 +138,8 @@ class ComponentDrawingMixin:
         self._update_preview()
 
     def _on_draw_release(self, event) -> None:
+        if self._handles_release(event):
+            return
         if getattr(self, "_draw_phase", None) != "drag" or event.button != 1:
             return
         x1 = float(event.xdata) if event.xdata is not None else self._draw_x1

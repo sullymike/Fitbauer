@@ -104,3 +104,62 @@ def solve_depth(dip_at: Callable[[float], float], target: float,
             return new
         depth = new
     return depth
+
+
+# ── Tiradores sobre componentes existentes (mover lo ya creado) ──────────
+#: Índice especial del tirador central (δ).
+CENTER = -1
+
+
+def handle_positions(kind: str, values: dict[str, float]) -> list[tuple[int, float]]:
+    """Tiradores de una componente: ``(línea, x)`` por línea y el central
+    (:data:`CENTER`) en δ. El singlete solo tiene el central."""
+    delta = float(values.get("delta", 0.0))
+    if kind == "Singlete":
+        return [(CENTER, delta)]
+    lines = line_positions(kind, values)
+    return [(i, float(x)) for i, x in enumerate(lines)] + [(CENTER, delta)]
+
+
+def handle_params(kind: str, line: int) -> tuple[str, ...]:
+    """Parámetros que cambia arrastrar ese tirador."""
+    if line == CENTER or kind == "Singlete":
+        return ("delta",)
+    if kind == "Doblete":
+        return ("delta", "quad")
+    return ("delta", "bhf") if line in (0, 5) else ("delta", "quad")
+
+
+def drag_handle(kind: str, values: dict[str, float], line: int,
+                x: float) -> dict[str, float]:
+    """Valores nuevos al llevar el tirador ``line`` a ``x``.
+
+    Como al dibujar, el otro extremo se queda quieto: en el doblete, la otra
+    línea; en el sextete, la línea exterior opuesta (cambia BHF) o las dos
+    exteriores (una interior cambia el cuadrupolo). El central traslada δ.
+    """
+    out = {k: float(v) for k, v in values.items()}
+    x = float(x)
+    if line == CENTER or kind == "Singlete":
+        out["delta"] = x
+        return out
+    if kind == "Doblete":
+        other = line_positions(kind, values)[1 - line]
+        out.update(doublet_from_drag(other, x))
+        return out
+    quad = float(values.get("quad", 0.0))
+    lines = line_positions(kind, values)
+    mid16 = 0.5 * (lines[0] + lines[5])
+    if line in (0, 5):
+        other = lines[5 - line]
+        outer = sextet_from_drag(other, x)
+        out["bhf"] = outer["bhf"]
+        out["delta"] = outer["delta"] - LINE_QUAD_PATTERN[0] * quad
+        return out
+    # Línea interior: x = mid16 + P_i·B/33 − ΔEQ.
+    bhf = float(values.get("bhf", 0.0))
+    base_i = mid16 + active_sextet_pattern()[line] * (bhf / BHF_DEFAULT_T)
+    new_quad = float(np.clip(base_i - x, -MAX_DRAWN_QUAD, MAX_DRAWN_QUAD))
+    out["quad"] = new_quad
+    out["delta"] = mid16 - LINE_QUAD_PATTERN[0] * new_quad
+    return out
