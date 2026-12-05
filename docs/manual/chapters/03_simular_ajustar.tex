@@ -516,6 +516,12 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         $\delta(\alpha\text{-Fe})$ se resta antes de comparar. Es una sugerencia,
         no una identificación. También busca en la biblioteca propia (abajo);
         sus entradas salen marcadas con una estrella ($\star$) y con sus condiciones de medida.
+        Arriba se pueden dar las \emph{condiciones de la medida}: con la
+        temperatura, el $\delta$ de cada referencia se lleva a la de la medida
+        (Doppler de 2.º orden, modelo de Debye con $\theta = 450$~K; de 80 a
+        295~K son $-0.11$~mm/s) y la tabla dice cuánto; con el medio, las
+        entradas de otro medio bajan en la lista y se marcan (\emph{otro medio}).
+        Los compuestos con varios sitios salen sitio a sitio.
   \item \textbf{Biblioteca de compuestos propia}. El botón de biblioteca de cada
         componente (junto a su color) la \emph{guarda en la biblioteca} con su
         tipo, todos sus parámetros y las condiciones de medida (temperatura,
@@ -529,9 +535,21 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         Biblioteca de compuestos…} permite \emph{añadir a mano} una entrada
         (tipo, $\delta$, $\dEQ$, $\BHF$, $\Gamma$ y la referencia de $\delta$,
         p.~ej. valores de la bibliografía), renombrar, cambiar el color, borrar,
-        exportar e importar (un \texttt{.json}; importar solo añade compuestos y
-        entradas, sin borrar ni repetir; también se puede arrastrar a la
-        ventana). El botón \emph{Carpeta} abre o copia dónde se guarda.
+        exportar e importar (un \texttt{.json}; también se puede arrastrar a la
+        ventana). Al exportar se puede poner quién la comparte; al importar se
+        ve antes qué trae (compuestos y entradas nuevas, repetidas) y los
+        \emph{choques} ---la misma medida con otros valores---, con lo que
+        difiere y qué hacer con cada uno: guardar las dos (por defecto),
+        quedarse con la propia o usar la importada. Las entradas importadas
+        guardan su procedencia y fecha. El botón \emph{Carpeta} abre o copia
+        dónde se guarda.
+  \item \textbf{Compuestos con varios sitios} (p.~ej. la magnetita, A y B).
+        \emph{Guardar varias componentes como un compuesto…} (en el botón de
+        biblioteca) pide qué componentes son sitios y su nombre, y guarda una
+        sola entrada con el \% de área de cada sitio en el modelo. Al cargarla
+        se elige un sitio o todos: el primero va a la componente del botón y
+        los demás a las siguientes libres, con el color del compuesto en tonos
+        más oscuros; la barra de estado dice dónde fue cada uno.
   \item \menu{Datos > Buscar centro}: refina el centro de folding.
   \item \menu{Modelo > Fijar todos} / \menu{Liberar todos} y los candados
         (§\ref{sec:params-visibles}): fijan o liberan de una vez.

@@ -6,6 +6,13 @@ después—, compara contra la base de datos de referencia
 (``data_sample/reference/mossbauer_reference.json``) y devuelve las fases más
 compatibles, ordenadas por una distancia normalizada.
 
+**Condiciones de medida.** Si se conoce la temperatura de la medida y la de la
+referencia, su δ se lleva a la temperatura de la medida con el desplazamiento
+Doppler de segundo orden (modelo de Debye, :func:`second_order_doppler`); si se
+conoce el medio y el de la entrada (solo la biblioteca propia lo guarda) y no
+coinciden, se penaliza. Ambas cosas quedan en el resultado (``delta_shift``,
+``medium_mismatch``) para enseñarlas: nada se corrige a escondidas.
+
 Convenciones (idénticas a las de Fitbauer):
 - δ (isomer shift) referido a α-Fe a temperatura ambiente.
 - Para sextetes se compara δ, |ΔEQ| (desplazamiento cuadrupolar, signo ambiguo)
@@ -31,6 +38,40 @@ TOL_DELTA = 0.10   # mm/s
 TOL_QUAD = 0.20    # mm/s
 TOL_BHF = 2.0      # T
 TOL_TEMP = 150.0   # K (sólo desempate suave)
+#: Temperatura de Debye (Mössbauer) por defecto para el Doppler de 2º orden:
+#: típica de compuestos de Fe (400–500 K); el resultado depende poco de ella.
+DEBYE_THETA_K = 450.0
+#: Penalización (en unidades de distancia) cuando el medio no coincide.
+MEDIUM_PENALTY = 0.5
+
+# k_B/(M c) del ⁵⁷Fe en mm/s por K.
+_KB_OVER_MC = 1.380649e-23 / (56.935 * 1.66053907e-27 * 2.99792458e8) * 1e3
+
+
+def second_order_doppler(temperature_k: float, theta_k: float = DEBYE_THETA_K) -> float:
+    """Desplazamiento Doppler de 2º orden δ_SOD(T) (mm/s), modelo de Debye.
+
+    δ_SOD = −(9/16)·k θ/(Mc) − (9/2)·k T/(Mc)·(T/θ)³·∫₀^{θ/T} x³/(eˣ−1) dx.
+    A alta temperatura tiende a −(3/2)·k T/(Mc) ≈ −7.3·10⁻⁴ mm/s por K.
+    """
+    import numpy as np
+    t = max(float(temperature_k), 1e-6)
+    th = float(theta_k)
+    y = th / t
+    x = np.linspace(1e-9, y, 2001)
+    integrand = x ** 3 / np.expm1(x)
+    integral = float(np.trapezoid(integrand, x)) if hasattr(np, "trapezoid") \
+        else float(np.trapz(integrand, x))
+    return -_KB_OVER_MC * (9.0 / 16.0 * th + 4.5 * t * (t / th) ** 3 * integral)
+
+
+def temperature_shift(t_ref: float | None, t_meas: float | None,
+                      theta_k: float = DEBYE_THETA_K) -> float:
+    """Cuánto cambia δ de ``t_ref`` a ``t_meas`` por el Doppler de 2º orden
+    (0 si falta alguna temperatura)."""
+    if t_ref is None or t_meas is None:
+        return 0.0
+    return second_order_doppler(t_meas, theta_k) - second_order_doppler(t_ref, theta_k)
 
 
 @dataclass(frozen=True)
@@ -57,6 +98,11 @@ class PhaseMatch:
     entry_id: str | None = None
     color: str | None = None
     conditions: str = ""
+    #: δ sumado a la referencia por el Doppler de 2º orden (T ref → T medida).
+    delta_shift: float = 0.0
+    #: El medio de la entrada no es el de la medida (penalizado).
+    medium_mismatch: bool = False
+    site_label: str = ""
 
     @property
     def score_pct(self) -> float:
@@ -94,6 +140,8 @@ def suggest_phases(
     *,
     kind: str | None = None,
     temperature: float | None = None,
+    medium: str = "",
+    theta_k: float = DEBYE_THETA_K,
     tol_delta: float = TOL_DELTA,
     tol_quad: float = TOL_QUAD,
     tol_bhf: float = TOL_BHF,
@@ -109,7 +157,13 @@ def suggest_phases(
     kind:
         ``"Sextete"`` / ``"Doblete"`` / ``"Singlete"``. Si es ``None`` se infiere.
     temperature:
-        Temperatura de medida (K), usada como desempate suave si se conoce.
+        Temperatura de medida (K). Si se conoce (y la de la referencia), el δ
+        de la referencia se corrige por el Doppler de 2º orden y la diferencia
+        de temperaturas desempata suavemente.
+    medium:
+        Medio de la medida (códigos de :mod:`core.compound_library`); una
+        entrada con otro medio se penaliza (:data:`MEDIUM_PENALTY`). Las de la
+        base del programa son sólidos.
     tol_*:
         Escala de normalización por dimensión (mm/s y T).
     """
@@ -129,8 +183,10 @@ def suggest_phases(
 
         terms: list[float] = []
         rd = e.get("IS_mm_s")
+        rt = e.get("T_K")
+        shift = temperature_shift(None if rt is None else float(rt), temperature, theta_k)
         if rd is not None and delta is not None:
-            terms.append(((delta - float(rd)) / tol_delta) ** 2)
+            terms.append(((delta - (float(rd) + shift)) / tol_delta) ** 2)
         else:
             continue  # sin δ no hay comparación útil
 
@@ -151,10 +207,13 @@ def suggest_phases(
             continue
         distance = (sum(terms) / len(terms)) ** 0.5
 
-        # Desempate suave por temperatura.
-        rt = e.get("T_K")
+        # Desempate suave por temperatura (ΔEQ y B también cambian con T).
         if temperature is not None and rt is not None:
             distance += 0.15 * abs(temperature - float(rt)) / TOL_TEMP
+        ref_medium = str(e.get("medium") or ("solid" if e.get("source") != "user" else ""))
+        mismatch = bool(medium and ref_medium and medium != ref_medium)
+        if mismatch:
+            distance += MEDIUM_PENALTY
 
         matches.append(PhaseMatch(
             sample=e.get("sample", "?"),
@@ -175,6 +234,9 @@ def suggest_phases(
             entry_id=e.get("entry_id"),
             color=e.get("color"),
             conditions=str(e.get("conditions") or ""),
+            delta_shift=shift,
+            medium_mismatch=mismatch,
+            site_label=str(e.get("site_label") or ""),
         ))
 
     matches.sort(key=lambda m: m.distance)

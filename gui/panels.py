@@ -533,6 +533,8 @@ class ComponentPanel(QtWidgets.QWidget):
         lib_menu = QtWidgets.QMenu(self.library_btn)
         lib_menu.addAction(tr("compound.save_action"),
                            lambda: self.libraryRequested.emit("save"))
+        lib_menu.addAction(tr("compound.save_sites"),
+                           lambda: self.libraryRequested.emit("save_sites"))
         lib_menu.addAction(tr("compound.load_action"),
                            lambda: self.libraryRequested.emit("load"))
         self.library_btn.setMenu(lib_menu)

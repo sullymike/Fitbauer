@@ -65,3 +65,100 @@ def test_la_identificacion_de_fases_busca_en_la_biblioteca(tmp_path):
     m = suggest_phases(0.56 - off, quad=1.01, kind="Doblete", db=db, top_n=2)
     assert {x.sample for x in m} == {"Complejo A", "Complejo B"}
     assert all(x.score_pct > 99 for x in m)
+
+
+# ── Segunda parte: varios sitios, condiciones y fusión ───────────────────
+from core.compound_library import CompoundSite, read_library_origin  # noqa: E402
+from core.phase_id import second_order_doppler, temperature_shift  # noqa: E402
+
+
+def _magnetite_entry(**kw):
+    return CompoundEntry.from_sites([
+        CompoundSite("Sextete", {"delta": 0.28, "quad": 0.0, "bhf": 49.0}, label="A",
+                     area_pct=34.0),
+        CompoundSite("Sextete", {"delta": 0.67, "quad": 0.0, "bhf": 46.0}, label="B",
+                     area_pct=66.0)], temperature_k=295.0, medium="solid", **kw)
+
+
+def test_entrada_con_varios_sitios_se_guarda_y_se_identifica(tmp_path):
+    lib = CompoundLibrary(tmp_path)
+    lib.add_entry("Magnetita propia", _magnetite_entry())
+    e = lib.find("Magnetita propia").entries[0]
+    assert e.n_sites == 2 and [x.label for x in e.sites()] == ["A", "B"]
+    assert [x.area_pct for x in e.sites()] == [34.0, 66.0]
+    assert e.kind == "Sextete" and e.params["bhf"] == 49.0   # sitio 1 compatible
+    refs = lib.reference_entries()
+    assert [(r["site"], r["site_total"], r["site_label"]) for r in refs] == [
+        (1, 2, "A"), (2, 2, "B")]
+    m = suggest_phases(0.67, quad=0.0, bhf=46.0, kind="Sextete", db=refs, top_n=1)[0]
+    assert m.site == 2 and m.site_label == "B"
+
+
+def test_entradas_antiguas_siguen_leyendose():
+    old = {"id": "x", "kind": "Doblete", "params": {"delta": 0.4, "quad": 1.0}}
+    e = CompoundEntry.from_dict(old)
+    assert e.n_sites == 1 and e.extra_sites == [] and e.origin == ""
+    assert "extra_sites" not in e.to_dict() and "origin" not in e.to_dict()
+
+
+def test_doppler_de_segundo_orden():
+    # Alta T: −(3/2)·k/(Mc) ≈ −7.3e-4 mm/s/K; de 80 a 295 K, δ baja ~0.11.
+    slope = (second_order_doppler(800) - second_order_doppler(700)) / 100
+    assert slope == pytest.approx(-7.3e-4, rel=0.03)
+    assert temperature_shift(80, 295) == pytest.approx(-0.111, abs=0.005)
+    assert temperature_shift(None, 295) == 0.0
+
+
+def test_identificacion_corrige_temperatura_y_penaliza_medio():
+    db = ({"sample": "X", "T_K": 80.0, "IS_mm_s": 0.50, "QS_mm_s": 1.0, "Bhf_T": None,
+           "source": "user", "medium": "frozen_solution"},)
+    # Medido a 295 K: el δ esperado es 0.50 − 0.111.
+    near = suggest_phases(0.389, quad=1.0, kind="Doblete", temperature=295.0, db=db)[0]
+    far = suggest_phases(0.389, quad=1.0, kind="Doblete", db=db)[0]
+    assert near.delta_shift == pytest.approx(-0.111, abs=0.005)
+    assert near.distance < far.distance - 0.5
+    same = suggest_phases(0.5, quad=1.0, kind="Doblete", medium="frozen_solution", db=db)[0]
+    other = suggest_phases(0.5, quad=1.0, kind="Doblete", medium="solid", db=db)[0]
+    assert not same.medium_mismatch and other.medium_mismatch
+    assert other.distance > same.distance
+
+
+def test_fusion_con_choques_y_procedencia(tmp_path):
+    mine = CompoundLibrary(tmp_path / "mine")
+    mine.add_entry("FeL", _entry(delta=0.45), color="#aa0000")
+    mine.add_entry("FeL", _entry(delta=0.40, T=5.0))
+    theirs = [c for c in CompoundLibrary(tmp_path / "x").list()]
+    other = CompoundLibrary(tmp_path / "theirs")
+    other.add_entry("fel", _entry(delta=0.47), color="#00aa00")     # choca (80 K)
+    other.add_entry("fel", _entry(delta=0.40, T=5.0))              # repetida
+    other.add_entry("fel", _entry(delta=0.44, T=150.0))            # nueva
+    other.add_entry("Otro", _entry())
+    dest = export_compounds(other.list(), tmp_path / "grupo.json", origin="Grupo B")
+    assert read_library_origin(dest) == "Grupo B" and theirs == []
+
+    plan = mine.plan_merge(read_compounds_file(dest), origin="Grupo B")
+    assert plan.new_compounds == ["Otro"]
+    assert plan.new_entries["FeL"] == 1 and plan.duplicates["FeL"] == 1
+    assert len(plan.conflicts) == 1 and plan.color_kept == ["FeL"]
+    c = plan.conflicts[0]
+    assert c.differences == [(1, "delta", 0.45, 0.47)]
+
+    rep = mine.apply_merge(plan, {c.id: "theirs"})
+    fel = mine.find("FeL")
+    deltas = sorted(e.params["delta"] for e in fel.entries)
+    assert deltas == [0.40, 0.44, 0.47] and rep.replaced == 1
+    assert fel.color == "#aa0000"                               # se queda el propio
+    imported = [e for e in fel.entries if e.origin]
+    assert len(imported) == 2 and all(e.origin.startswith("Grupo B · ") for e in imported)
+
+    # «mine»: no cambia nada de lo propio; «both» (por defecto): guarda las dos.
+    mine2 = CompoundLibrary(tmp_path / "mine2")
+    mine2.add_entry("FeL", _entry(delta=0.45))
+    p2 = mine2.plan_merge(read_compounds_file(dest))
+    mine2.apply_merge(p2, {p2.conflicts[0].id: "mine"})
+    assert [e.params["delta"] for e in mine2.find("FeL").entries if e.temperature_k == 80] == [0.45]
+    mine3 = CompoundLibrary(tmp_path / "mine3")
+    mine3.add_entry("FeL", _entry(delta=0.45))
+    mine3.merge(read_compounds_file(dest))
+    assert sorted(e.params["delta"] for e in mine3.find("FeL").entries
+                  if e.temperature_k == 80) == [0.45, 0.47]

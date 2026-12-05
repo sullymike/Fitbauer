@@ -59,7 +59,7 @@
 \contentsline {subsection}{\numberline {4.6.2}El $\chi ^2$ de otros programas}{32}{subsection.4.6.2}%
 \contentsline {subsection}{\numberline {4.6.3}Estimación de incertidumbres}{33}{subsection.4.6.3}%
 \contentsline {section}{\numberline {4.7}Herramientas de ayuda al ajuste}{33}{section.4.7}%
-\contentsline {section}{\numberline {4.8}Diagnóstico del ajuste}{34}{section.4.8}%
+\contentsline {section}{\numberline {4.8}Diagnóstico del ajuste}{36}{section.4.8}%
 \contentsline {section}{\numberline {4.9}Modo guiado}{36}{section.4.9}%
 \contentsline {section}{\numberline {4.10}Ajuste en serie}{36}{section.4.10}%
 \contentsline {section}{\numberline {4.11}Componentes de relajación magnética}{38}{section.4.11}%

@@ -59,7 +59,7 @@
 \contentsline {subsection}{\numberline {4.6.2}The $\chi ^2$ of other programs}{31}{subsection.4.6.2}%
 \contentsline {subsection}{\numberline {4.6.3}Estimating uncertainties}{32}{subsection.4.6.3}%
 \contentsline {section}{\numberline {4.7}Fitting-aid tools}{32}{section.4.7}%
-\contentsline {section}{\numberline {4.8}Fit diagnostics}{33}{section.4.8}%
+\contentsline {section}{\numberline {4.8}Fit diagnostics}{35}{section.4.8}%
 \contentsline {section}{\numberline {4.9}Guided mode}{35}{section.4.9}%
 \contentsline {section}{\numberline {4.10}Batch fit (series)}{35}{section.4.10}%
 \contentsline {section}{\numberline {4.11}Magnetic relaxation components}{37}{section.4.11}%

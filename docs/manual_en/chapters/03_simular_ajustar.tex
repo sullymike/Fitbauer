@@ -517,6 +517,12 @@ you are going to publish, especially if the panel warns of high correlations.
         comparing. It is a suggestion, not an identification. It also searches
         your own library (below); its entries are marked with a star ($\star$) and their
         measurement conditions.
+        The \emph{measurement conditions} can be given at the top: with the
+        temperature, each reference's $\delta$ is brought to the measurement
+        temperature (second-order Doppler, Debye model with $\theta = 450$~K;
+        from 80 to 295~K it is $-0.11$~mm/s) and the table shows the shift;
+        with the medium, entries from another medium move down and are marked
+        (\emph{different medium}). Multi-site compounds are listed site by site.
   \item \textbf{Your own compound library}. Each component's library button
         (next to its colour) \emph{saves it to the library} with its type, all
         its parameters and the measurement conditions (temperature, applied
@@ -530,9 +536,20 @@ you are going to publish, especially if the panel warns of high correlations.
         library…} lets you \emph{add} an entry \emph{manually} (type, $\delta$, $\dEQ$,
         $\BHF$, $\Gamma$ and the reference of $\delta$, e.g. literature values),
         rename, recolour, delete, export and import (a
-        \texttt{.json}; importing only adds compounds and entries, without
-        deleting or duplicating; it can also be dragged onto the window). The
+        \texttt{.json}; it can also be dragged onto the window). When exporting
+        you can say who is sharing it; when importing you first see what it
+        brings (new and repeated compounds and entries) and the \emph{clashes}
+        ---the same measurement with different values---, with what differs and
+        what to do with each one: keep both (default), keep yours or use the
+        imported one. Imported entries keep their origin and date. The
         \emph{Folder} button opens or copies where it is stored.
+  \item \textbf{Multi-site compounds} (e.g. magnetite, A and B). \emph{Save
+        several components as one compound…} (in the library button) asks which
+        components are sites and their names, and saves a single entry with the
+        area \% of each site in the model. When loading it you choose one site or
+        all: the first goes into the button's component and the rest into the
+        next free ones, in darker shades of the compound's colour; the status
+        bar says where each one went.
   \item \menu{Data > Find centre}: refines the folding centre.
   \item \menu{Model > Fix all} / \menu{Free all} and the locks
         (§\ref{sec:params-visibles}): fix or free everything at once.

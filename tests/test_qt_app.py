@@ -5454,3 +5454,99 @@ def test_mover_componentes_con_tiradores(win):
     assert abs(cp.params["quad"].value() - 1.5) < 1e-3
     win.btn_draw.setChecked(True)
     assert not win.btn_move.isChecked() and not win._handle_artists
+
+
+def test_biblioteca_varios_sitios_guardar_y_cargar(win, tmp_path, monkeypatch):
+    """Guardar dos componentes como sitios de un compuesto y cargarlo entero:
+    el sitio 1 en la componente elegida y el 2 en la siguiente libre."""
+    from core.compound_library import CompoundLibrary
+    from gui import compound_library_ui as clu
+    win._compounds = CompoundLibrary(tmp_path / "lib")
+    win._load_file(DATA / "magnetita_Fe3O4.adt")
+    win.n_components_spin.setValue(2)
+    c1, c2 = win.components_panels[:2]
+    c1.params["delta"].set_value(0.28)
+    c1.params["bhf"].set_value(49.0)
+    c2.params["delta"].set_value(0.67)
+    c2.params["bhf"].set_value(46.0)
+
+    def sites_ok(self):
+        self.rows[0][2].setText("A")
+        self.rows[1][2].setText("B")
+        return QtWidgets.QDialog.DialogCode.Accepted
+
+    def add_ok(self):
+        self.name_combo.setCurrentText("Magnetita propia")
+        self.temp_edit.setText("295")
+        return QtWidgets.QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(clu.SitesDialog, "exec", sites_ok)
+    monkeypatch.setattr(clu.AddToLibraryDialog, "exec", add_ok)
+    entry = win.save_components_to_library(c1)
+    assert entry is not None and entry.n_sites == 2
+    saved = win._compounds.find("Magnetita propia").entries[0]
+    assert [s.label for s in saved.sites()] == ["A", "B"]
+    areas = [s.area_pct for s in saved.sites()]
+    assert all(a is not None for a in areas) and abs(sum(areas) - 100.0) < 1e-6
+
+    # Cargar todo en la componente 1 con solo una activa: B va a la 2.
+    win.n_components_spin.setValue(1)
+    comp = win._compounds.find("Magnetita propia")
+    c1.params["delta"].set_value(0.0)
+    assert win.apply_library_sites(c1, comp, comp.entries[0])
+    assert win.n_components_spin.value() == 2
+    assert abs(c1.params["bhf"].value() - 49.0) < 1e-6
+    assert abs(c2.params["bhf"].value() - 46.0) < 1e-6
+    assert "A → 1" in win.statusBar().currentMessage()
+    assert "B → 2" in win.statusBar().currentMessage()
+
+
+def test_biblioteca_importar_con_choques(win, tmp_path, monkeypatch):
+    from core.compound_library import CompoundEntry, CompoundLibrary, export_compounds
+    from gui import compound_library_ui as clu
+    mine = win._compounds = CompoundLibrary(tmp_path / "mine")
+    mine.add_entry("FeL", CompoundEntry(kind="Doblete", params={"delta": 0.45, "quad": 1.0},
+                                        temperature_k=80.0))
+    other = CompoundLibrary(tmp_path / "other")
+    other.add_entry("FeL", CompoundEntry(kind="Doblete", params={"delta": 0.47, "quad": 1.0},
+                                         temperature_k=80.0))
+    path = export_compounds(other.list(), tmp_path / "x.json", origin="Grupo B")
+
+    seen = {}
+
+    def run(self):
+        seen["origin"] = self.origin_edit.text()
+        seen["rows"] = len(self.combos)
+        combo = next(iter(self.combos.values()))
+        combo.setCurrentIndex(combo.findData("theirs"))
+        return QtWidgets.QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(clu.ImportPlanDialog, "exec", run)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda *a, **k: None)
+    assert clu.import_compounds_interactive(win, mine, path)
+    assert seen == {"origin": "Grupo B", "rows": 1}
+    e = mine.find("FeL").entries
+    assert [x.params["delta"] for x in e] == [0.47] and e[0].origin.startswith("Grupo B")
+
+
+def test_identificar_fases_con_condiciones(win, tmp_path, monkeypatch):
+    """La T de la medida corrige δ de la referencia y se dice en la tabla."""
+    from core.compound_library import CompoundEntry, CompoundLibrary
+    win._compounds = CompoundLibrary(tmp_path / "lib")
+    win._compounds.add_entry("FeL", CompoundEntry(
+        kind="Doblete", params={"delta": 0.50, "quad": 1.0}, temperature_k=80.0,
+        medium="frozen_solution", delta_reference="source"))
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    cp = win.components_panels[0]
+    cp.type_combo.setCurrentText("Doblete")
+    cp.params["delta"].set_value(0.389)
+    cp.params["quad"].set_value(1.0)
+    monkeypatch.setattr(win, "phase_delta_offset", lambda: 0.0, raising=False)
+    win.phase_conditions().update(temperature=295.0, medium="frozen_solution")
+    data = win._gather_suggestions()
+    best = next(m for m in data[0][3] if m.source == "user")
+    assert abs(best.delta_shift + 0.111) < 0.005 and not best.medium_mismatch
+    # Sin la T de la medida no se corrige y casa peor.
+    win.phase_conditions().update(temperature=None)
+    plain = next(m for m in win._gather_suggestions()[0][3] if m.source == "user")
+    assert plain.delta_shift == 0.0 and plain.score < best.score

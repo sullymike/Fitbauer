@@ -64,8 +64,11 @@ del código de la GUI.**
   `drag_handle` = tiradores de «Mover» sobre componentes existentes (`gui/component_handles_ui.py`).
 - `compound_library.py` — biblioteca de compuestos del usuario (`CONFIG_DIR/compounds/compounds.json`):
   compuestos con color y varias entradas por condición (T, campo, medio, disolvente), δ respecto al
-  α-Fe o a la fuente; `reference_entries` la une a la base de `phase_id.py`. Exportar/importar = un
-  `.json` que solo añade. Los equipos se exportan/importan en `.zip` (`core/instruments.py`).
+  α-Fe o a la fuente; `reference_entries` la une a la base de `phase_id.py` (un dict por sitio).
+  Entradas de varios sitios (`CompoundSite`, `extra_sites`, % de área). Importar = `plan_merge` →
+  `apply_merge` (choques = misma medida con otros valores: `both`/`mine`/`theirs`; procedencia en
+  `origin`). `phase_id.suggest_phases(temperature=, medium=)` corrige δ por Doppler de 2º orden
+  (Debye) y penaliza otro medio. Los equipos se exportan/importan en `.zip` (`core/instruments.py`).
 - `spectrum_loading.py` — **de un fichero a datos listos para ajustar**, fuente única de la
   ventana, la serie, la comparación, la vista previa de *Importar…* y `HeadlessSession`:
   `open_spectrum` (lee y elige la calibración del equipo → `OpenedSpectrum`),

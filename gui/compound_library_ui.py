@@ -20,7 +20,8 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from gui import file_dialogs
 
 from mossbauer_i18n import tr
-from core.compound_library import (
+from core.compound_library import (  # noqa: I001
+    CONFLICT_CHOICES, CompoundSite, read_library_origin,
     MEDIA, Compound, CompoundEntry, CompoundLibrary, export_compounds, read_compounds_file,
 )
 
@@ -35,17 +36,38 @@ def _fmt(v: float | None, nd: int = 3) -> str:
     return "—" if v is None else f"{v:.{nd}f}"
 
 
-def entry_summary(entry: CompoundEntry) -> str:
+def site_summary(kind: str, p: dict) -> str:
     """«δ 0.452 · ΔEQ 1.010 · B —» con lo que tenga el tipo."""
-    p = entry.params
     parts = [f"δ {_fmt(p.get('delta'))}"]
-    if entry.kind != "Singlete" and "quad" in p:
+    if kind != "Singlete" and "quad" in p:
         parts.append(f"ΔEQ {_fmt(p.get('quad'))}")
-    if entry.kind == "Sextete" and "bhf" in p:
+    if kind == "Sextete" and "bhf" in p:
         parts.append(f"B {_fmt(p.get('bhf'), 1)} T")
     if "gamma1" in p:
         parts.append(f"Γ {_fmt(p.get('gamma1'))}")
     return " · ".join(parts)
+
+
+def site_name(site: CompoundSite, n: int) -> str:
+    return site.label or tr("compound.site_n", n=n, default="sitio {n}")
+
+
+def entry_summary(entry: CompoundEntry) -> str:
+    """Resumen de los parámetros; con varios sitios, uno tras otro con su área."""
+    sites = entry.sites()
+    if len(sites) == 1:
+        return site_summary(entry.kind, entry.params)
+    out = []
+    for n, site in enumerate(sites, start=1):
+        area = f" ({site.area_pct:.0f} %)" if site.area_pct is not None else ""
+        out.append(f"{site_name(site, n)}{area}: {site_summary(site.kind, site.params)}")
+    return "  |  ".join(out)
+
+
+def entry_kind_text(entry: CompoundEntry) -> str:
+    if entry.n_sites == 1:
+        return tr(f"kind.{entry.kind}", default=entry.kind)
+    return tr("compound.n_sites", n=entry.n_sites, default="{n} sitios")
 
 
 def _swatch(color: str | None) -> QtGui.QIcon:
@@ -85,10 +107,14 @@ class CompoundTree(QtWidgets.QTreeWidget):
                 ref = (tr("compound.ref_alpha", default="α-Fe")
                        if e.delta_reference == "alpha_fe"
                        else tr("compound.ref_source", default="fuente"))
+                origin = (tr("compound.origin_short", origin=e.origin,
+                             default="importada: {origin}") if e.origin else "")
                 child = QtWidgets.QTreeWidgetItem([
-                    e.created, tr(f"kind.{e.kind}", default=e.kind), entry_summary(e),
+                    e.created, entry_kind_text(e), entry_summary(e),
                     e.conditions_text(medium_label), ref,
-                    "; ".join(t for t in (e.reference, e.notes) if t)])
+                    "; ".join(t for t in (e.reference, e.notes, origin) if t)])
+                if e.n_sites > 1:
+                    child.setToolTip(2, entry_summary(e).replace("  |  ", "\n"))
                 child.setData(0, QtCore.Qt.UserRole, (comp.id, e.id))
                 top.addChild(child)
             if entries or self.kind_filter is None:
@@ -121,7 +147,8 @@ class AddToLibraryDialog(QtWidgets.QDialog):
 
     def __init__(self, parent, library: CompoundLibrary, kind: str, params: dict,
                  *, delta_reference: str, color: str | None = None,
-                 calibration: str = "", manual: bool = False):
+                 calibration: str = "", manual: bool = False,
+                 sites: list | None = None):
         super().__init__(parent)
         self.manual = manual
         self.setWindowTitle(tr("compound.manual_title", default="Añadir a mano")
@@ -157,6 +184,13 @@ class AddToLibraryDialog(QtWidgets.QDialog):
             form.addRow(tr("compound.col_delta_ref", default="δ respecto a"), self.ref_combo)
             self.kind_combo.currentIndexChanged.connect(self._sync_manual)
             self._sync_manual()
+        elif sites and len(sites) > 1:
+            text = "\n".join(
+                f"{site_name(x, n)}"
+                + (f" ({x.area_pct:.0f} %)" if x.area_pct is not None else "")
+                + f" — {tr(f'kind.{x.kind}', default=x.kind)}: {site_summary(x.kind, x.params)}"
+                for n, x in enumerate(sites, start=1))
+            form.addRow(tr("compound.sites", default="Sitios"), QtWidgets.QLabel(text))
         else:
             summary = entry_summary(CompoundEntry(kind=kind, params=params))
             form.addRow(tr("compound.col_kind", default="Tipo"),
@@ -272,6 +306,12 @@ class PickFromLibraryDialog(QtWidgets.QDialog):
         self.tree = CompoundTree(self)
         self.tree.fill(library.list())
         v.addWidget(self.tree, stretch=1)
+        site_row = QtWidgets.QHBoxLayout()
+        self.site_label = QtWidgets.QLabel(tr("compound.load_sites", default="Sitios:"))
+        self.site_combo = QtWidgets.QComboBox()
+        site_row.addWidget(self.site_label)
+        site_row.addWidget(self.site_combo, 1)
+        v.addLayout(site_row)
         self.fix_check = QtWidgets.QCheckBox(tr(
             "compound.fix_loaded", default="Fijar los parámetros cargados (p. ej. para "
                                            "ajustar solo su área)"))
@@ -287,8 +327,23 @@ class PickFromLibraryDialog(QtWidgets.QDialog):
         self._refresh()
 
     def _refresh(self) -> None:
-        self.bb.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(
-            self.selection()[1] is not None)
+        _comp, entry = self.selection()
+        self.bb.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(entry is not None)
+        self.site_combo.clear()
+        multi = entry is not None and entry.n_sites > 1
+        if multi:
+            self.site_combo.addItem(tr("compound.load_all_sites", n=entry.n_sites,
+                                       default="todos ({n}): en esta componente y las "
+                                               "siguientes libres"), None)
+            for n, site in enumerate(entry.sites(), start=1):
+                self.site_combo.addItem(tr("compound.load_one_site", site=site_name(site, n),
+                                           default="solo {site}"), n)
+        self.site_label.setVisible(multi)
+        self.site_combo.setVisible(multi)
+
+    def chosen_site(self) -> int | None:
+        """Sitio elegido (1…n) o ``None`` = todos."""
+        return self.site_combo.currentData() if self.site_combo.isVisible() else 1
 
     def selection(self) -> tuple[Compound | None, CompoundEntry | None]:
         cid, eid = self.tree.selected_ids()
@@ -297,9 +352,98 @@ class PickFromLibraryDialog(QtWidgets.QDialog):
         return comp, entry
 
 
+PARAM_SYMBOL = {"delta": "δ", "quad": "ΔEQ", "bhf": "B", "gamma1": "Γ"}
+
+
+class ImportPlanDialog(QtWidgets.QDialog):
+    """Qué trae una biblioteca ajena y qué hacer con cada choque.
+
+    Arriba, el resumen (compuestos nuevos, entradas nuevas y repetidas, colores
+    que se conservan); debajo, una fila por choque —misma medida (tipo de
+    sitios y condiciones) con otros valores— con lo que difiere y la decisión:
+    guardar las dos (por defecto, no se pierde nada), quedarse con la propia o
+    usar la importada. La procedencia se apunta en cada entrada importada.
+    """
+
+    def __init__(self, parent, plan, path: str | Path):
+        super().__init__(parent)
+        self.plan = plan
+        self.setWindowTitle(tr("compound.import", default="Importar compuestos…"))
+        self.resize(820, 460)
+        v = QtWidgets.QVBoxLayout(self)
+        lines = [Path(path).name]
+        for name in plan.new_compounds:
+            lines.append(tr("compound.import_new", name=name, n=plan.new_entries.get(name, 0),
+                            default="«{name}»: nuevo, {n} entradas"))
+        for name, n in plan.new_entries.items():
+            if name in plan.new_compounds:
+                continue
+            lines.append(tr("compound.import_existing", name=name, n=n,
+                            dup=plan.duplicates.get(name, 0),
+                            default="«{name}»: ya existe; {n} entradas nuevas, {dup} ya estaban"))
+        for name in plan.color_kept:
+            lines.append(tr("compound.import_color_kept", name=name,
+                            default="«{name}»: se conserva tu color"))
+        summary = QtWidgets.QLabel("\n".join(lines))
+        summary.setWordWrap(True)
+        v.addWidget(summary)
+        form = QtWidgets.QFormLayout()
+        self.origin_edit = QtWidgets.QLineEdit(plan.origin)
+        self.origin_edit.setPlaceholderText(tr("compound.origin_ph",
+                                               default="persona o grupo (opcional)"))
+        form.addRow(tr("compound.origin", default="Procedencia"), self.origin_edit)
+        v.addLayout(form)
+        self.combos: dict[str, QtWidgets.QComboBox] = {}
+        if plan.conflicts:
+            v.addWidget(QtWidgets.QLabel(tr(
+                "compound.conflicts_intro", n=len(plan.conflicts),
+                default="{n} entradas chocan con las tuyas: misma medida, otros valores. "
+                        "Elige qué hacer con cada una.")))
+            table = QtWidgets.QTableWidget(len(plan.conflicts), 4)
+            table.setHorizontalHeaderLabels([
+                tr("compound.col_name", default="Compuesto"),
+                tr("compound.col_conditions", default="Condiciones"),
+                tr("compound.conflict_diff", default="Tuyo → importado"),
+                tr("compound.conflict_choice", default="Qué hacer")])
+            table.verticalHeader().setVisible(False)
+            table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+            for r, c in enumerate(plan.conflicts):
+                table.setItem(r, 0, QtWidgets.QTableWidgetItem(c.compound))
+                table.setItem(r, 1, QtWidgets.QTableWidgetItem(
+                    c.local.conditions_text(medium_label) or "—"))
+                diff = "; ".join(
+                    (f"{site_name(c.local.sites()[i - 1], i)} " if c.local.n_sites > 1 else "")
+                    + f"{PARAM_SYMBOL.get(k, k)} {_fmt(a)} → {_fmt(b)}"
+                    for i, k, a, b in c.differences)
+                table.setItem(r, 2, QtWidgets.QTableWidgetItem(diff))
+                combo = QtWidgets.QComboBox()
+                for choice in CONFLICT_CHOICES:
+                    combo.addItem(tr(f"compound.conflict_{choice}"), choice)
+                table.setCellWidget(r, 3, combo)
+                self.combos[c.id] = combo
+            table.resizeColumnsToContents()
+            table.horizontalHeader().setStretchLastSection(True)
+            v.addWidget(table, stretch=1)
+        note = QtWidgets.QLabel(tr(
+            "compound.import_note2", default="Nada de lo tuyo se borra salvo las entradas "
+            "que decidas sustituir por la importada."))
+        note.setWordWrap(True)
+        v.addWidget(note)
+        bb = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        bb.button(QtWidgets.QDialogButtonBox.Ok).setText(
+            tr("compound.import_do", default="Importar"))
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+
+    def resolutions(self) -> dict[str, str]:
+        return {cid: combo.currentData() for cid, combo in self.combos.items()}
+
+
 def import_compounds_interactive(parent, library: CompoundLibrary,
                                  path: str | Path | None = None) -> bool:
-    """Leer una biblioteca exportada, enseñar qué trae y fusionarla (sin borrar)."""
+    """Leer una biblioteca exportada, enseñar qué trae y fusionarla."""
     title = tr("compound.import", default="Importar compuestos…")
     if path is None:
         path, _ = file_dialogs.get_open_file_name(
@@ -313,30 +457,20 @@ def import_compounds_interactive(parent, library: CompoundLibrary,
             "compound.import_bad", error=f"{type(exc).__name__}: {exc}",
             default="No es una biblioteca de compuestos de Fitbauer: {error}"))
         return False
-    local = {c.name.strip().casefold(): c for c in library.list()}
-    lines = []
-    for inc in incoming:
-        have = local.get(inc.name.strip().casefold())
-        if have is None:
-            lines.append(tr("compound.import_new", name=inc.name, n=len(inc.entries),
-                            default="«{name}»: nuevo, {n} entradas"))
-        else:
-            new = sum(not any(e.same_measurement(h) for h in have.entries)
-                      for e in inc.entries)
-            lines.append(tr("compound.import_existing", name=inc.name, n=new,
-                            dup=len(inc.entries) - new,
-                            default="«{name}»: ya existe; {n} entradas nuevas, {dup} ya estaban"))
-    msg = (Path(path).name + "\n\n" + "\n".join(lines) + "\n\n"
-           + tr("compound.import_note", default="Solo se añaden compuestos y entradas: "
-                                                "nada de lo que ya hay se borra ni cambia."))
-    ans = QtWidgets.QMessageBox.question(parent, title, msg)
-    if ans != QtWidgets.QMessageBox.StandardButton.Yes:
+    plan = library.plan_merge(incoming, read_library_origin(path) or Path(path).stem)
+    dlg = ImportPlanDialog(parent, plan, path)
+    if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
         return False
-    rep = library.merge(incoming)
+    plan.origin = dlg.origin_edit.text().strip()
+    rep = library.apply_merge(plan, dlg.resolutions())
     added = sum(rep.entries_added.values())
-    QtWidgets.QMessageBox.information(parent, title, tr(
-        "compound.import_done", created=len(rep.created), n=added,
-        default="{created} compuestos nuevos, {n} entradas añadidas."))
+    msg = tr("compound.import_done", created=len(rep.created), n=added,
+             default="{created} compuestos nuevos, {n} entradas añadidas.")
+    if rep.replaced or rep.kept_mine:
+        msg += " " + tr("compound.import_done_conflicts", replaced=rep.replaced,
+                        kept=rep.kept_mine,
+                        default="{replaced} sustituidas por la importada, {kept} con la tuya.")
+    QtWidgets.QMessageBox.information(parent, title, msg)
     return True
 
 
@@ -485,7 +619,17 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
             str(Path.home() / "fitbauer_compounds.json"), "JSON (*.json)")
         if not path:
             return
-        export_compounds(compounds, path)
+        from core.data_io import load_settings, update_settings
+        origin, ok = QtWidgets.QInputDialog.getText(
+            self, tr("compound.export", default="Exportar…"),
+            tr("compound.export_origin", default="Quién la comparte (persona o grupo; "
+                                                 "opcional, se verá al importarla):"),
+            text=str(load_settings().get("compound_origin") or ""))
+        if not ok:
+            return
+        origin = origin.strip()
+        update_settings(compound_origin=origin)
+        export_compounds(compounds, path, origin=origin)
         QtWidgets.QMessageBox.information(
             self, tr("compound.export", default="Exportar…"),
             tr("compound.export_done", n=len(compounds), path=path,
@@ -494,6 +638,47 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
     def _on_import(self) -> None:
         if import_compounds_interactive(self, self.library):
             self._reload()
+
+
+class SitesDialog(QtWidgets.QDialog):
+    """Qué componentes forman el compuesto y cómo se llama cada sitio."""
+
+    def __init__(self, parent, panels: list, area_of: dict):
+        super().__init__(parent)
+        self.setWindowTitle(tr("compound.save_sites", default="Guardar varias componentes…"))
+        v = QtWidgets.QVBoxLayout(self)
+        intro = QtWidgets.QLabel(tr(
+            "compound.save_sites_intro",
+            default="Marca las componentes que son sitios del mismo compuesto y ponles "
+                    "nombre (p. ej. A y B). Se guarda su % de área en el modelo actual."))
+        intro.setWordWrap(True)
+        v.addWidget(intro)
+        grid = QtWidgets.QGridLayout()
+        self.rows = []
+        for r, cp in enumerate(panels):
+            chk = QtWidgets.QCheckBox(tr("handles.component", idx=cp.idx))
+            chk.setChecked(True)
+            label = QtWidgets.QLineEdit()
+            label.setPlaceholderText(tr("compound.site_n", n=r + 1, default="sitio {n}"))
+            state = cp.to_view_state()
+            area = area_of.get(cp.idx)
+            info = QtWidgets.QLabel(
+                f"{tr(f'kind.{cp.kind}', default=cp.kind)}: "
+                f"{site_summary(cp.kind, state.values)}"
+                + (f" · {area:.0f} %" if area is not None else ""))
+            grid.addWidget(chk, r, 0)
+            grid.addWidget(label, r, 1)
+            grid.addWidget(info, r, 2)
+            self.rows.append((cp, chk, label))
+        v.addLayout(grid)
+        bb = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+
+    def chosen(self) -> list[tuple]:
+        return [(cp, label.text().strip()) for cp, chk, label in self.rows if chk.isChecked()]
 
 
 class CompoundLibraryMixin:
@@ -513,6 +698,8 @@ class CompoundLibraryMixin:
     def _on_component_library(self, cp, action: str) -> None:
         if action == "save":
             self.save_component_to_library(cp)
+        elif action == "save_sites":
+            self.save_components_to_library(cp)
         elif action == "load":
             self.load_component_from_library(cp)
 
@@ -574,23 +761,106 @@ class CompoundLibraryMixin:
         comp, entry = dlg.selection()
         if entry is None:
             return False
-        self.apply_library_entry(cp, comp, entry, fix=dlg.fix_check.isChecked())
+        site = dlg.chosen_site()
+        if site is None:
+            return self.apply_library_sites(cp, comp, entry, fix=dlg.fix_check.isChecked())
+        self.apply_library_entry(cp, comp, entry, fix=dlg.fix_check.isChecked(), site=site)
         return True
 
+    def apply_library_sites(self, cp, comp: Compound, entry: CompoundEntry, *,
+                            fix: bool = False) -> bool:
+        """Todos los sitios de una entrada: el 1 en ``cp`` y el resto en las
+        siguientes casillas libres. La barra de estado dice dónde fue cada uno."""
+        n = self._ui_action_state().n_components
+        free = [c for c in self.components_panels[n:] if c is not cp]
+        sites = entry.sites()
+        if len(free) < len(sites) - 1:
+            QtWidgets.QMessageBox.warning(
+                self, tr("compound.pick_title", default="Cargar de la biblioteca"),
+                tr("compound.no_room", n=len(sites), free=len(free) + 1,
+                   default="El compuesto tiene {n} sitios y solo caben {free}: borra "
+                           "alguna componente con «×»."))
+            return False
+        targets = [cp] + free[:len(sites) - 1]
+        self._sync_component_count(max(n, max(c.idx for c in targets)))
+        placed = []
+        for k, (target, site) in enumerate(zip(targets, sites), start=1):
+            self.apply_library_entry(target, comp, entry, fix=fix, site=k, quiet=True)
+            placed.append(f"{site_name(site, k)} → {target.idx}")
+        self.statusBar().showMessage(tr(
+            "compound.loaded_sites", name=comp.name, placed=", ".join(placed),
+            conditions=entry.conditions_text(medium_label) or "—",
+            default="«{name}» ({conditions}): {placed}."), 12000)
+        return True
+
+    def save_components_to_library(self, cp=None) -> CompoundEntry | None:
+        """Varias componentes activas como una entrada con varios sitios (con
+        su % de área en el modelo actual)."""
+        n = self._ui_action_state().n_components
+        active = [c for c in self.components_panels[:n] if c.enabled.isChecked()]
+        if len(active) < 2:
+            QtWidgets.QMessageBox.information(
+                self, tr("compound.save_sites", default="Guardar varias componentes…"),
+                tr("compound.save_sites_need2",
+                   default="Hacen falta al menos dos componentes activas."))
+            return None
+        try:
+            ids, _areas, pct = self.component_area_percentages()
+            area_of = dict(zip(ids, pct))
+        except Exception:                                # noqa: BLE001
+            area_of = {}
+        pick = SitesDialog(self, active, area_of)
+        if pick.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return None
+        chosen = pick.chosen()
+        if len(chosen) < 2:
+            return None
+        sites, cal, ref = [], "", "alpha_fe"
+        for c, label in chosen:
+            e, cal = self._component_entry(c)
+            ref = e.delta_reference
+            sites.append(CompoundSite(kind=e.kind, params=e.params, errors=e.errors,
+                                      label=label, area_pct=area_of.get(c.idx)))
+        total = sum(x.area_pct for x in sites if x.area_pct is not None)
+        if total > 0 and all(x.area_pct is not None for x in sites):
+            for x in sites:                 # % entre los sitios elegidos
+                x.area_pct = 100.0 * x.area_pct / total
+        lib = self._compound_library()
+        dlg = AddToLibraryDialog(self, lib, sites[0].kind, sites[0].params,
+                                 delta_reference=ref, color=getattr(chosen[0][0], "color", None),
+                                 calibration=cal, sites=sites)
+        if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return None
+        vals = dlg.values()
+        entry = CompoundEntry.from_sites(sites, delta_reference=ref, calibration=cal)
+        for key in ("temperature_k", "field_t", "medium", "solvent", "reference", "notes"):
+            setattr(entry, key, vals[key])
+        try:
+            lib.add_entry(vals["name"], entry, color=vals["color"])
+        except (OSError, ValueError) as exc:
+            QtWidgets.QMessageBox.critical(self, dlg.windowTitle(), str(exc))
+            return None
+        self.statusBar().showMessage(tr(
+            "compound.saved_sites", n=len(sites), name=vals["name"],
+            default="{n} componentes guardadas como sitios de «{name}»."), 8000)
+        return entry
+
     def apply_library_entry(self, cp, comp: Compound, entry: CompoundEntry, *,
-                            fix: bool = False) -> None:
+                            fix: bool = False, site: int = 1, quiet: bool = False) -> None:
         """Carga en ``cp`` el tipo, los parámetros y el color de una entrada.
 
         δ guardado respecto al α-Fe se pasa a la fuente con la calibración
         activa; si no la hay, se carga tal cual y se avisa.
         """
         iso = self.calibration_iso_ref() if hasattr(self, "calibration_iso_ref") else None
+        sites = entry.sites()
+        chosen = sites[max(1, min(site, len(sites))) - 1]
         self._building = True
         try:
             cp.enabled.setChecked(True)
-            if cp.kind != entry.kind:
-                cp.type_combo.setCurrentText(entry.kind)
-            for name, value in entry.params.items():
+            if cp.kind != chosen.kind:
+                cp.type_combo.setCurrentText(chosen.kind)
+            for name, value in chosen.params.items():
                 ctl = cp.params.get(name)
                 if ctl is None:
                     continue
@@ -600,12 +870,19 @@ class CompoundLibraryMixin:
                 if fix:
                     ctl.set_fixed(True)
             if comp.color:
-                cp.set_color(comp.color)
+                # Varios sitios: el mismo tono, más oscuro en cada sitio, para
+                # distinguirlos en el gráfico sin perder de qué compuesto son.
+                col = QtGui.QColor(comp.color)
+                cp.set_color(col.darker(100 + 30 * (site - 1)).name() if site > 1
+                             else comp.color)
         finally:
             self._building = False
         self._simulate_enabled = True
         self._refresh_plot()
-        msg = tr("compound.loaded", idx=cp.idx, name=comp.name,
+        if quiet:
+            return
+        name = comp.name if len(sites) == 1 else f"{comp.name} · {site_name(chosen, site)}"
+        msg = tr("compound.loaded", idx=cp.idx, name=name,
                  conditions=entry.conditions_text(medium_label) or "—",
                  default="Componente {idx}: cargado «{name}» ({conditions}).")
         if entry.delta_reference == "alpha_fe" and iso is None:

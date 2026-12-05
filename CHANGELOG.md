@@ -2,6 +2,28 @@
 
 ## Sin publicar
 
+- **Biblioteca de compuestos, 2ª parte.**
+  - *Varios sitios*: «Guardar varias componentes como un compuesto…» (botón
+    de biblioteca) guarda una entrada con un sitio por componente (nombre y
+    % de área en el modelo). Al cargarla se elige un sitio o todos: el 1 en
+    la componente del botón y el resto en las siguientes libres, en tonos
+    del color del compuesto; la barra de estado dice dónde fue cada uno. El
+    JSON sigue leyendo y escribiendo el formato anterior (`extra_sites` solo
+    si hay más de un sitio).
+  - *Compartir*: al exportar se apunta quién comparte (`origin`); al
+    importar, un diálogo enseña lo nuevo, lo repetido y los choques (misma
+    medida —tipos de sitio y condiciones— con otros valores), con lo que
+    difiere y la decisión por choque: guardar las dos (por defecto),
+    quedarse con la propia o usar la importada. Las entradas importadas
+    guardan «procedencia · fecha». `CompoundLibrary.plan_merge` /
+    `apply_merge`.
+  - *Identificar fases con condiciones*: T y medio de la medida en el
+    diálogo. δ de cada referencia se lleva a la T de la medida con el
+    Doppler de 2º orden (Debye, θ = 450 K; 80 → 295 K: −0.111 mm/s) y la
+    tabla lo dice; las de otro medio se penalizan y se marcan. Los
+    compuestos con varios sitios se comparan sitio a sitio.
+    `core.phase_id.second_order_doppler` / `temperature_shift`.
+
 - **Mover componentes con tiradores** (editor de mínimos › *Mover*). Cada
   componente activa enseña ▼ en sus líneas y ◆ en δ, de su color. El rombo
   traslada δ; una línea del doblete cambia ΔEQ con la otra quieta; una

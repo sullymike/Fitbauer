@@ -52,6 +52,14 @@ class PhaseIdMixin:
 
         return _val("delta"), _val("quad"), _val("bhf"), kind
 
+    def phase_conditions(self) -> dict:
+        """Condiciones de la medida para la identificación (T en K y medio),
+        las que se pusieron en el diálogo de fases; vacías = no se usan."""
+        cond = getattr(self, "_phase_conditions", None)
+        if cond is None:
+            cond = self._phase_conditions = {"temperature": None, "medium": ""}
+        return cond
+
     def _gather_suggestions(self) -> list[tuple[int, str, tuple, list[PhaseMatch]]]:
         """Para cada componente activo: (idx, kind, (δ,ΔEQ,B), matches).
 
@@ -62,6 +70,7 @@ class PhaseIdMixin:
         out: list[tuple[int, str, tuple, list[PhaseMatch]]] = []
         off = self.phase_delta_offset() if hasattr(self, "phase_delta_offset") else 0.0
         db = self.phase_database()
+        cond = self.phase_conditions()
         for cp in getattr(self, "components_panels", []):
             if not cp.enabled.isChecked():
                 continue
@@ -69,7 +78,8 @@ class PhaseIdMixin:
             if delta is None:
                 continue
             delta -= off
-            matches = suggest_phases(delta, quad=quad, bhf=bhf, kind=kind, top_n=6, db=db)
+            matches = suggest_phases(delta, quad=quad, bhf=bhf, kind=kind, top_n=6, db=db,
+                                     temperature=cond["temperature"], medium=cond["medium"])
             out.append((cp.idx, kind, (delta, quad, bhf), matches))
         return out
 
@@ -86,9 +96,11 @@ class PhaseIdMixin:
 
     # ── Diálogo de sugerencias ───────────────────────────────────────────
     def _show_phase_dialog(self, data, allow_apply: bool) -> None:
+        from gui.compound_library_ui import medium_label
+        from core.compound_library import MEDIA
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(tr("phase.dialog_title", default="Fases compatibles"))
-        dlg.resize(820, 560)
+        dlg.resize(860, 580)
         outer = QtWidgets.QVBoxLayout(dlg)
 
         intro = QtWidgets.QLabel(tr(
@@ -99,13 +111,71 @@ class PhaseIdMixin:
         intro.setWordWrap(True)
         outer.addWidget(intro)
 
+        # Condiciones de la medida: corrigen δ por temperatura y penalizan
+        # otro medio. Vacías = como antes.
+        cond = self.phase_conditions()
+        crow = QtWidgets.QHBoxLayout()
+        crow.addWidget(QtWidgets.QLabel(tr("phase.cond_label", default="Medida:")))
+        t_edit = QtWidgets.QLineEdit("" if cond["temperature"] is None
+                                     else f"{cond['temperature']:g}")
+        t_edit.setPlaceholderText(tr("phase.cond_t_ph", default="T (K), p. ej. 80"))
+        t_edit.setMaximumWidth(140)
+        crow.addWidget(t_edit)
+        m_combo = QtWidgets.QComboBox()
+        for code in MEDIA:
+            m_combo.addItem(medium_label(code) if code
+                            else tr("phase.cond_medium_any", default="medio: sin indicar"), code)
+        m_combo.setCurrentIndex(max(0, m_combo.findData(cond["medium"])))
+        crow.addWidget(m_combo)
+        btn_recalc = QtWidgets.QPushButton(tr("phase.cond_apply", default="Recalcular"))
+        crow.addWidget(btn_recalc)
+        crow.addStretch(1)
+        outer.addLayout(crow)
+        cond_note = QtWidgets.QLabel(tr(
+            "phase.cond_note",
+            default="Con la temperatura, δ de cada referencia se lleva a la de la medida "
+                    "(Doppler de 2º orden, Debye θ = 450 K) y se dice cuánto; con el medio, "
+                    "las entradas de otro medio bajan en la lista."))
+        cond_note.setWordWrap(True)
+        cond_note.setStyleSheet("color:#64748b;font-size:11px;")
+        outer.addWidget(cond_note)
+
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
-        inner = QtWidgets.QWidget()
-        vbox = QtWidgets.QVBoxLayout(inner)
-        scroll.setWidget(inner)
         outer.addWidget(scroll, stretch=1)
 
+        def fill(rows) -> None:
+            inner = QtWidgets.QWidget()
+            vbox = QtWidgets.QVBoxLayout(inner)
+            self._fill_phase_tables(vbox, rows, allow_apply)
+            vbox.addStretch(1)
+            scroll.setWidget(inner)
+
+        def recalc() -> None:
+            text = t_edit.text().strip().replace(",", ".")
+            try:
+                cond["temperature"] = float(text) if text else None
+            except ValueError:
+                cond["temperature"] = None
+            cond["medium"] = m_combo.currentData() or ""
+            fill(self._gather_suggestions())
+
+        btn_recalc.clicked.connect(recalc)
+        t_edit.returnPressed.connect(recalc)
+        m_combo.currentIndexChanged.connect(lambda *_: recalc())
+        fill(data)
+        self._phase_dialog = dlg
+
+        bb = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        outer.addWidget(bb)
+
+        if dlg.exec() == QtWidgets.QDialog.Accepted and allow_apply:
+            self._apply_phase_selections()
+
+    def _fill_phase_tables(self, vbox, data, allow_apply: bool) -> None:
         # combos[idx] = (QComboBox, kind) para aplicar al aceptar.
         self._phase_apply_combos: dict[int, tuple[QtWidgets.QComboBox, str]] = {}
 
@@ -139,8 +209,14 @@ class PhaseIdMixin:
                     table.setItem(r, 3, QtWidgets.QTableWidgetItem(m.oxidation_state or "—"))
                     table.setItem(r, 4, QtWidgets.QTableWidgetItem(
                         "" if m.temperature_k is None else f"{m.temperature_k:g}"))
-                    table.setItem(r, 5, QtWidgets.QTableWidgetItem(
-                        " · ".join(t for t in (m.conditions, m.reference) if t)))
+                    notes = [t for t in (m.conditions, m.reference) if t]
+                    if abs(m.delta_shift) >= 5e-4:
+                        notes.insert(0, tr("phase.delta_shift", shift=f"{m.delta_shift:+.3f}",
+                                           default="δ {shift} por T (Doppler 2º orden)"))
+                    if m.medium_mismatch:
+                        notes.insert(0, tr("phase.medium_mismatch",
+                                           default="⚠ otro medio"))
+                    table.setItem(r, 5, QtWidgets.QTableWidgetItem(" · ".join(notes)))
                 table.resizeColumnsToContents()
                 table.horizontalHeader().setStretchLastSection(True)
                 table.setMinimumHeight(min(38 + 26 * len(matches), 200))
@@ -158,16 +234,6 @@ class PhaseIdMixin:
                     bl.addLayout(row)
                     self._phase_apply_combos[idx] = (combo, kind)
             vbox.addWidget(box)
-
-        vbox.addStretch(1)
-        bb = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-        bb.accepted.connect(dlg.accept)
-        bb.rejected.connect(dlg.reject)
-        outer.addWidget(bb)
-
-        if dlg.exec() == QtWidgets.QDialog.Accepted and allow_apply:
-            self._apply_phase_selections()
 
     def _apply_phase_selections(self) -> None:
         """Aplica los valores de referencia elegidos a cada componente."""
@@ -198,7 +264,7 @@ class PhaseIdMixin:
             comp = self._compound_library().get(m.compound_id or "")
             entry = next((e for e in comp.entries if e.id == m.entry_id), None) if comp else None
             if entry is not None:
-                self.apply_library_entry(cp, comp, entry)
+                self.apply_library_entry(cp, comp, entry, site=m.site or 1)
                 self._building = True
                 return
         # δ de la base (respecto al α-Fe) → respecto a la fuente, como el panel.
@@ -245,9 +311,11 @@ class PhaseIdMixin:
 
     @staticmethod
     def _match_name(m: PhaseMatch) -> str:
-        if m.source != "user":
-            return m.sample
-        return "★ " + m.sample
+        name = m.sample if m.source != "user" else "★ " + m.sample
+        if m.site_total and m.site_total > 1:
+            name += (f" ({m.site_label}, {m.site}/{m.site_total})" if m.site_label
+                     else f" ({m.site}/{m.site_total})")
+        return name
 
     @staticmethod
     def _fmt_params(m: PhaseMatch) -> str:

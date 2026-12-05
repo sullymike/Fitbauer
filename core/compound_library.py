@@ -14,9 +14,17 @@ guardada con una calibración que trae el δ(α-Fe) se guarda también respecto 
 calibración se guarda respecto a la fuente (``"source"``) y se avisa: solo es
 comparable con espectros de la misma fuente.
 
+**Varios sitios.** Una entrada puede tener más de un sitio (la magnetita: A y
+B; un complejo con dos centros de Fe): el primero va en ``kind``/``params``
+—así la leen también versiones anteriores— y el resto en ``extra_sites``,
+cada uno con su tipo, parámetros y % de área (:meth:`CompoundEntry.sites`).
+
 Se guarda en un único JSON (``<CONFIG_DIR>/compounds/compounds.json``) que se
-puede exportar e importar (:func:`export_compounds`, :func:`read_compounds_file`,
-:meth:`CompoundLibrary.merge`) para compartirla.
+puede exportar e importar (:func:`export_compounds`, :func:`read_compounds_file`)
+para compartirla. Al importar, :meth:`CompoundLibrary.plan_merge` dice qué es
+nuevo, qué ya estaba y qué **choca** (mismas condiciones, otros valores) y
+:meth:`CompoundLibrary.apply_merge` aplica lo que el usuario decide en cada
+choque; cada entrada importada recuerda de dónde vino (``origin``).
 """
 from __future__ import annotations
 
@@ -51,6 +59,31 @@ def _opt_float(value) -> float | None:
 
 
 @dataclass
+class CompoundSite:
+    """Un sitio de una entrada con varios (el primero vive en la entrada)."""
+    kind: str
+    params: dict[str, float]
+    errors: dict[str, float] = field(default_factory=dict)
+    label: str = ""
+    area_pct: float | None = None
+
+    def to_dict(self) -> dict:
+        return {"kind": self.kind, "params": {k: float(v) for k, v in self.params.items()},
+                "errors": {k: float(v) for k, v in self.errors.items()},
+                "label": self.label, "area_pct": self.area_pct}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "CompoundSite":
+        return cls(kind=str(data["kind"]),
+                   params={str(k): float(v) for k, v in dict(data.get("params") or {}).items()
+                           if _opt_float(v) is not None},
+                   errors={str(k): float(v) for k, v in dict(data.get("errors") or {}).items()
+                           if _opt_float(v) is not None},
+                   label=str(data.get("label") or ""),
+                   area_pct=_opt_float(data.get("area_pct")))
+
+
+@dataclass
 class CompoundEntry:
     """Una medida de un compuesto en unas condiciones concretas."""
     kind: str
@@ -66,10 +99,36 @@ class CompoundEntry:
     notes: str = ""
     created: str = field(default_factory=lambda: dt.date.today().isoformat())
     id: str = field(default_factory=_new_id)
+    #: Sitio 1 (el de ``kind``/``params``): nombre y % de área si hay varios.
+    site_label: str = ""
+    area_pct: float | None = None
+    #: Sitios 2…n.
+    extra_sites: list[CompoundSite] = field(default_factory=list)
+    #: De dónde vino al importarla («biblioteca de X · fecha»); vacío = propia.
+    origin: str = ""
 
     @property
     def delta(self) -> float | None:
         return _opt_float(self.params.get("delta"))
+
+    def sites(self) -> list[CompoundSite]:
+        """Todos los sitios, el 1 incluido."""
+        first = CompoundSite(kind=self.kind, params=self.params, errors=self.errors,
+                             label=self.site_label, area_pct=self.area_pct)
+        return [first, *self.extra_sites]
+
+    @classmethod
+    def from_sites(cls, sites: list[CompoundSite], **kw) -> "CompoundEntry":
+        """Entrada con varios sitios (el primero pasa a ``kind``/``params``)."""
+        if not sites:
+            raise ValueError("an entry needs at least one site")
+        first, rest = sites[0], list(sites[1:])
+        return cls(kind=first.kind, params=dict(first.params), errors=dict(first.errors),
+                   site_label=first.label, area_pct=first.area_pct, extra_sites=rest, **kw)
+
+    @property
+    def n_sites(self) -> int:
+        return 1 + len(self.extra_sites)
 
     def conditions_text(self, medium_label=lambda m: m) -> str:
         """«80 K · 0.05 T · disolución congelada (THF)», lo que conste."""
@@ -93,7 +152,12 @@ class CompoundEntry:
                 "temperature_k": self.temperature_k, "field_t": self.field_t,
                 "medium": self.medium, "solvent": self.solvent,
                 "calibration": self.calibration, "reference": self.reference,
-                "notes": self.notes, "created": self.created}
+                "notes": self.notes, "created": self.created,
+                **({"site_label": self.site_label} if self.site_label else {}),
+                **({"area_pct": self.area_pct} if self.area_pct is not None else {}),
+                **({"extra_sites": [x.to_dict() for x in self.extra_sites]}
+                   if self.extra_sites else {}),
+                **({"origin": self.origin} if self.origin else {})}
 
     @classmethod
     def from_dict(cls, data: dict) -> "CompoundEntry":
@@ -114,21 +178,36 @@ class CompoundEntry:
             reference=str(data.get("reference") or ""),
             notes=str(data.get("notes") or ""),
             created=str(data.get("created") or dt.date.today().isoformat()),
-            id=str(data.get("id") or _new_id()))
+            id=str(data.get("id") or _new_id()),
+            site_label=str(data.get("site_label") or ""),
+            area_pct=_opt_float(data.get("area_pct")),
+            extra_sites=[CompoundSite.from_dict(x) for x in data.get("extra_sites") or []
+                         if isinstance(x, dict) and x.get("kind")],
+            origin=str(data.get("origin") or ""))
+
+    def same_conditions(self, other: "CompoundEntry") -> bool:
+        """Mismo tipo de sitios y mismas condiciones de medida."""
+        return ((tuple(x.kind for x in self.sites()), self.delta_reference,
+                 self.temperature_k, self.field_t, self.medium, self.solvent)
+                == (tuple(x.kind for x in other.sites()), other.delta_reference,
+                    other.temperature_k, other.field_t, other.medium, other.solvent))
+
+    def param_differences(self, other: "CompoundEntry", tol: float = 1e-9) -> list[tuple]:
+        """``(sitio, parámetro, mío, suyo)`` de lo que difiere (mismos sitios)."""
+        out = []
+        for i, (a, b) in enumerate(zip(self.sites(), other.sites()), start=1):
+            for k in sorted(set(a.params) | set(b.params)):
+                va, vb = a.params.get(k), b.params.get(k)
+                if va is None or vb is None or abs(va - vb) > tol:
+                    out.append((i, k, va, vb))
+        return out
 
     def same_measurement(self, other: "CompoundEntry") -> bool:
         """Misma entrada (por id) o la misma medida repetida (tipo, condiciones
         y parámetros iguales): al importar no se duplica."""
         if self.id == other.id:
             return True
-        if (self.kind, self.delta_reference, self.temperature_k, self.field_t,
-                self.medium, self.solvent) != (other.kind, other.delta_reference,
-                                               other.temperature_k, other.field_t,
-                                               other.medium, other.solvent):
-            return False
-        keys = set(self.params) | set(other.params)
-        return all(abs(self.params.get(k, float("nan")) - other.params.get(k, float("nan")))
-                   < 1e-9 for k in keys)
+        return self.same_conditions(other) and not self.param_differences(other)
 
 
 @dataclass
@@ -157,10 +236,22 @@ class Compound:
                    notes=str(data.get("notes") or ""), id=str(data.get("id") or _new_id()))
 
 
-def _document(compounds: list[Compound]) -> dict:
+def _document(compounds: list[Compound], origin: str = "") -> dict:
     from core.constants import APP_VERSION
-    return {"format": LIBRARY_FORMAT, "version": LIBRARY_VERSION, "app_version": APP_VERSION,
-            "compounds": [c.to_dict() for c in compounds]}
+    doc = {"format": LIBRARY_FORMAT, "version": LIBRARY_VERSION, "app_version": APP_VERSION,
+           "compounds": [c.to_dict() for c in compounds]}
+    if origin:
+        doc["origin"] = origin
+    return doc
+
+
+def read_library_origin(path: str | Path) -> str:
+    """Quién exportó la biblioteca (``origin`` del documento), si lo dijo."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return str(data.get("origin") or "") if isinstance(data, dict) else ""
 
 
 def _parse_document(data) -> list[Compound]:
@@ -192,11 +283,42 @@ def read_compounds_file(path: str | Path) -> list[Compound]:
     return _parse_document(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
-def export_compounds(compounds: list[Compound], dest: str | Path) -> Path:
+def export_compounds(compounds: list[Compound], dest: str | Path, origin: str = "") -> Path:
+    """Escribe ``compounds`` en ``dest``; ``origin`` (persona o grupo) viaja
+    con el fichero y marca de dónde vienen sus entradas al importarlo."""
     dest = Path(dest)
-    dest.write_text(json.dumps(_document(compounds), ensure_ascii=False, indent=2),
+    dest.write_text(json.dumps(_document(compounds, origin), ensure_ascii=False, indent=2),
                     encoding="utf-8")
     return dest
+
+
+#: Qué hacer con un choque al importar.
+CONFLICT_CHOICES = ("both", "mine", "theirs")
+
+
+@dataclass
+class MergeConflict:
+    """Entrada importada con las mismas condiciones que una propia pero otros
+    valores. Se resuelve con ``both`` (guardar las dos), ``mine`` (quedarse con
+    la propia) o ``theirs`` (sustituirla por la importada)."""
+    compound: str
+    local: CompoundEntry
+    incoming: CompoundEntry
+    differences: list[tuple]
+    id: str = field(default_factory=_new_id)
+
+
+@dataclass
+class MergePlan:
+    """Qué haría la importación, antes de hacerla (para enseñarlo)."""
+    incoming: list[Compound]
+    origin: str
+    new_compounds: list[str] = field(default_factory=list)
+    new_entries: dict[str, int] = field(default_factory=dict)
+    duplicates: dict[str, int] = field(default_factory=dict)
+    conflicts: list[MergeConflict] = field(default_factory=list)
+    #: Compuestos que ya existen con otro color (se queda el propio).
+    color_kept: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -205,6 +327,8 @@ class MergeReport:
     created: list[str] = field(default_factory=list)
     entries_added: dict[str, int] = field(default_factory=dict)
     entries_skipped: dict[str, int] = field(default_factory=dict)
+    replaced: int = 0
+    kept_mine: int = 0
 
 
 class CompoundLibrary:
@@ -289,36 +413,93 @@ class CompoundLibrary:
         self._write(keep)
         return True
 
-    def merge(self, incoming: list[Compound]) -> MergeReport:
-        """Añade compuestos y entradas de otra biblioteca sin borrar nada.
+    def plan_merge(self, incoming: list[Compound], origin: str = "") -> MergePlan:
+        """Clasifica lo que trae ``incoming`` sin tocar nada: compuestos nuevos,
+        entradas nuevas, repetidas y choques (mismas condiciones, otros valores)."""
+        plan = MergePlan(incoming=incoming, origin=origin)
+        local = {c.name.strip().casefold(): c for c in self.list()}
+        for inc in incoming:
+            have = local.get(inc.name.strip().casefold())
+            if have is None:
+                plan.new_compounds.append(inc.name)
+                plan.new_entries[inc.name] = len(inc.entries)
+                continue
+            if inc.color and have.color and inc.color.lower() != have.color.lower():
+                plan.color_kept.append(have.name)
+            new = dup = 0
+            for e in inc.entries:
+                if any(e.same_measurement(h) for h in have.entries):
+                    dup += 1
+                    continue
+                rival = next((h for h in have.entries if h.same_conditions(e)), None)
+                if rival is not None:
+                    plan.conflicts.append(MergeConflict(
+                        compound=have.name, local=rival, incoming=e,
+                        differences=rival.param_differences(e)))
+                    continue
+                new += 1
+            plan.new_entries[have.name] = new
+            plan.duplicates[have.name] = dup
+        return plan
 
-        Los compuestos se emparejan por nombre (sin distinguir mayúsculas); en
-        uno que ya existe solo se añaden las entradas que faltan y se conservan
-        su color y sus notas (si no tenía color, toma el del importado).
-        """
+    def apply_merge(self, plan: MergePlan,
+                    resolutions: dict[str, str] | None = None) -> MergeReport:
+        """Aplica ``plan``. ``resolutions`` = ``{id del choque: both|mine|theirs}``;
+        sin decisión, ``both`` (no se pierde nada). Las entradas importadas
+        guardan su procedencia (``origin``) si no traían una."""
+        resolutions = resolutions or {}
         report = MergeReport()
         compounds = self.list()
-        for inc in incoming:
+        stamp = (plan.origin or "").strip()
+        today = dt.date.today().isoformat()
+
+        def imported(e: CompoundEntry) -> CompoundEntry:
+            copy = CompoundEntry.from_dict(e.to_dict())
+            if not copy.origin:
+                copy.origin = f"{stamp} · {today}" if stamp else today
+            return copy
+
+        conflict_of = {id(c.incoming): c for c in plan.conflicts}
+        for inc in plan.incoming:
             key = inc.name.strip().casefold()
             local = next((c for c in compounds if c.name.strip().casefold() == key), None)
             if local is None:
-                compounds.append(Compound.from_dict(inc.to_dict()))
+                comp = Compound.from_dict(inc.to_dict())
+                comp.entries = [imported(e) for e in inc.entries]
+                compounds.append(comp)
                 report.created.append(inc.name)
                 report.entries_added[inc.name] = len(inc.entries)
                 report.entries_skipped[inc.name] = 0
                 continue
-            added = 0
+            added = skipped = 0
             for e in inc.entries:
                 if any(e.same_measurement(h) for h in local.entries):
+                    skipped += 1
                     continue
-                local.entries.append(CompoundEntry.from_dict(e.to_dict()))
+                conflict = conflict_of.get(id(e))
+                choice = resolutions.get(conflict.id, "both") if conflict else "both"
+                if choice == "mine":
+                    report.kept_mine += 1
+                    skipped += 1
+                    continue
+                if choice == "theirs" and conflict is not None:
+                    local.entries = [imported(e) if h.id == conflict.local.id else h
+                                     for h in local.entries]
+                    report.replaced += 1
+                    continue
+                local.entries.append(imported(e))
                 added += 1
             if not local.color and inc.color:
                 local.color = inc.color
             report.entries_added[local.name] = added
-            report.entries_skipped[local.name] = len(inc.entries) - added
+            report.entries_skipped[local.name] = skipped
         self._write(compounds)
         return report
+
+    def merge(self, incoming: list[Compound], origin: str = "") -> MergeReport:
+        """Añade compuestos y entradas de otra biblioteca sin borrar nada (los
+        choques se guardan las dos)."""
+        return self.apply_merge(self.plan_merge(incoming, origin))
 
     # ── Para la identificación de fases ───────────────────────────────────
     def reference_entries(self, delta_offset: float = 0.0,
@@ -334,20 +515,26 @@ class CompoundLibrary:
         out = []
         for comp in self.list():
             for e in comp.entries:
-                delta = e.delta
-                if delta is None:
-                    continue
-                is_alpha = delta - (delta_offset if e.delta_reference == "source" else 0.0)
-                out.append({
-                    "sample": comp.name, "class": "", "oxidation_state": "",
-                    "T_K": e.temperature_k, "IS_mm_s": is_alpha,
-                    "QS_mm_s": e.params.get("quad") if e.kind != "Singlete" else None,
-                    "Bhf_T": e.params.get("bhf") if e.kind == "Sextete" else None,
-                    "site": None, "site_total": None,
-                    "reference": e.reference, "reference_url": "",
-                    "source": "user", "kind": e.kind, "compound_id": comp.id,
-                    "entry_id": e.id, "color": comp.color,
-                    "conditions": e.conditions_text(medium_label),
-                    "delta_reference": e.delta_reference,
-                })
+                sites = e.sites()
+                for n, site in enumerate(sites, start=1):
+                    delta = _opt_float(site.params.get("delta"))
+                    if delta is None:
+                        continue
+                    is_alpha = delta - (delta_offset if e.delta_reference == "source" else 0.0)
+                    multi = len(sites) > 1
+                    out.append({
+                        "sample": comp.name, "class": "", "oxidation_state": "",
+                        "T_K": e.temperature_k, "IS_mm_s": is_alpha,
+                        "QS_mm_s": site.params.get("quad") if site.kind != "Singlete" else None,
+                        "Bhf_T": site.params.get("bhf") if site.kind == "Sextete" else None,
+                        "site": n if multi else None,
+                        "site_total": len(sites) if multi else None,
+                        "site_label": site.label,
+                        "reference": e.reference, "reference_url": "",
+                        "source": "user", "kind": site.kind, "compound_id": comp.id,
+                        "entry_id": e.id, "color": comp.color,
+                        "conditions": e.conditions_text(medium_label),
+                        "delta_reference": e.delta_reference,
+                        "medium": e.medium,
+                    })
         return tuple(out)
