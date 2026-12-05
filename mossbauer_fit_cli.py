@@ -327,6 +327,16 @@ def _build_parser() -> argparse.ArgumentParser:
                         "cotas duras (profundidad hasta 1, en vez de trabajar en "
                         "0–0.30 y soltarla si se queda pegada). Igual que "
                         "\"soft_bounds\": false en la plantilla.")
+    p.add_argument("--mask", dest="fit_mask", action="append", type=_mask_range,
+                   default=None, metavar="LO:HI",
+                   help="Rango de velocidad (mm/s) que el ajuste no usa; se puede "
+                        "repetir. Con números negativos, con «=»: --mask=-7:-4. "
+                        "Sustituye a la máscara de la plantilla (fit_mask). Los "
+                        "canales se fijan al empezar; la salida da cuántos quedan "
+                        "fuera y χ²ᵣ con todos.")
+    p.add_argument("--no-mask", action="store_true",
+                   help="Ajusta con todos los canales aunque la plantilla traiga "
+                        "máscara (fit_mask).")
     p.add_argument("--export-job", type=Path, default=None, metavar="FICHERO",
                    help="Escribe el modelo ajustado como fichero .JOB de "
                         "NORMOS-SITE (para comparar en NORMOS o compartir la "
@@ -373,6 +383,8 @@ def _print_single_summary(args, session: dict) -> None:
     chi2_txt = f"{chi2:.6g}" if isinstance(chi2, (int, float)) else "?"
     red_txt = f"{red:.6g}" if isinstance(red, (int, float)) else "?"
     print(f"OK  {args.spectrum[0].name}  χ²={chi2_txt}  red_χ²={red_txt}")
+    if _mask_text(stats):
+        print(f"  {_mask_text(stats)}")
     cal = session.get("calibration") or {}
     if cal.get("source") == "instrument":
         if cal.get("calibration_rule") == "latest":
@@ -434,8 +446,33 @@ def main(argv: list[str] | None = None) -> int:
         return _run(args)
 
 
+def _mask_range(text: str) -> tuple[float, float]:
+    """«LO:HI» (mm/s) → (lo, hi)."""
+    try:
+        lo, hi = (float(x) for x in str(text).replace(",", ".").split(":"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"rango no válido {text!r}: se espera LO:HI, p. ej. --mask=-7:-4")
+    if lo == hi:
+        raise argparse.ArgumentTypeError(f"rango vacío {text!r}")
+    return (min(lo, hi), max(lo, hi))
+
+
+def _mask_text(stats: dict) -> str:
+    """«máscara: 43 de 256 canales fuera; red_χ² con todos = 1.28» o vacío."""
+    n = stats.get("n_masked")
+    if not n:
+        return ""
+    txt = f"máscara: {int(n)} de {int(stats.get('n_channels', 0))} canales fuera"
+    red_all = stats.get("red_chi2_all")
+    if isinstance(red_all, (int, float)):
+        txt += f"; red_χ² con todos = {red_all:.6g}"
+    return txt
+
+
 def _overrides_from_args(args) -> dict:
-    return {"intensity_convention": args.intensity_convention,
+    return {"fit_mask": ([] if args.no_mask else args.fit_mask),
+            "intensity_convention": args.intensity_convention,
             "relax_convention": args.relax_convention,
             "sextet_pattern": args.sextet_pattern,
             "fold_mode": args.fold_mode,
@@ -544,6 +581,8 @@ def _run(args) -> int:
                                if cal.get("date") else "")
                     mark = {"ok": "✓", "warn": "⚠", "fail": "✗"}.get(r.get("verdict"), "")
                     print(f"OK    {r['file']}  red_χ²={red_txt}  {mark}{cal_txt}")
+                    if _mask_text(r.get("stats", {})):
+                        print(f"      {_mask_text(r.get('stats', {}))}")
                     if r.get("warning"):
                         print(f"      AVISO {r['warning']}")
                     for d in r.get("diagnostics") or []:

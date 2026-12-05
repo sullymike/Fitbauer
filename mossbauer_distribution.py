@@ -37,6 +37,57 @@ from core.physics import (
 )
 
 
+
+def _sigma_1d(values: np.ndarray) -> np.ndarray:
+    """σ por canal: finita, salvo +∞ en los canales de la máscara de ajuste."""
+    arr = np.asarray(values, dtype=float).reshape(-1)
+    if arr.size == 0 or np.any(np.isnan(arr)) or np.any(np.isneginf(arr)):
+        raise ValueError("sigma debe ser un array 1D finito y no vacio")
+    return arr
+
+
+def masked_channels(sigma) -> np.ndarray | None:
+    """Canales que usa el ajuste (σ finita), o ``None`` si no hay máscara."""
+    if sigma is None:
+        return None
+    keep = np.isfinite(np.asarray(sigma, dtype=float).ravel())
+    return None if bool(keep.all()) else keep
+
+
+def apply_fit_mask(sigma, fit_mask, n: int):
+    """σ con +∞ en los canales que la máscara deja fuera.
+
+    Con σ = ∞ esas filas pesan exactamente 0 en todos los ajustes (X/σ,
+    y/σ, r/σ, 1/σ²): equivale a quitarlas, pero el kernel y la curva se
+    siguen calculando en todos los canales (gráfico y subespectros
+    completos). ``fit_mask`` = canales que SÍ se usan (bool). La máscara
+    necesita la σ de los datos (sin ella no hay pesos que anular).
+    """
+    if fit_mask is None:
+        return sigma
+    keep = np.asarray(fit_mask, dtype=bool).ravel()
+    if keep.size != int(n):
+        raise ValueError("fit_mask debe tener la misma longitud que y")
+    if bool(keep.all()):
+        return sigma
+    if sigma is None:
+        raise ValueError(tr("mask.needs_sigma"))
+    out = np.array(sigma, dtype=float).ravel().copy()
+    out[~keep] = np.inf
+    return out
+
+
+def accepts_fit_mask(fn):
+    """Añade ``fit_mask=`` (canales usados) a una función de ajuste
+    ``fn(v, y, …, sigma=…)``: lo convierte en σ = ∞ en los excluidos."""
+    @functools.wraps(fn)
+    def wrapper(v, y, *args, fit_mask=None, **kwargs):
+        if fit_mask is not None:
+            kwargs["sigma"] = apply_fit_mask(kwargs.get("sigma"), fit_mask, np.size(y))
+        return fn(v, y, *args, **kwargs)
+    return wrapper
+
+
 def _rel_weights_gammas(
     gamma: float, gamma2_rel: float, gamma3_rel: float,
     int1: float, int2_rel: float, int3_rel: float,
@@ -874,6 +925,7 @@ def bhf_quad_distribution_diagnostics(
             "corr_bhf_quad": float(corr)}
 
 
+@accepts_fit_mask
 def fit_bhf_quad_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -939,7 +991,7 @@ def fit_bhf_quad_distribution(
         raise ValueError("alpha_bhf y alpha_quad deben ser finitos y >= 0")
     sigma_arr = None
     if sigma is not None:
-        sigma_arr = _finite_1d("sigma", sigma)
+        sigma_arr = _sigma_1d(sigma)
         if sigma_arr.size != y.size:
             raise ValueError("sigma debe tener la misma longitud que y")
         sigma_arr = np.maximum(sigma_arr, 1e-12)
@@ -1161,6 +1213,7 @@ def bivariate_gaussian_weights(
     return w / total
 
 
+@accepts_fit_mask
 def fit_vbf_2d_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -1246,7 +1299,7 @@ def fit_vbf_2d_distribution(
         shape = "Gaussiana 2D" if N == 1 else "VBF 2D"
     inv_sigma = None
     if sigma is not None:
-        sigma_arr = _finite_1d("sigma", sigma)
+        sigma_arr = _sigma_1d(sigma)
         if sigma_arr.size != y.size:
             raise ValueError("sigma debe tener la misma longitud que y")
         inv_sigma = 1.0 / np.maximum(sigma_arr, 1e-12)
@@ -1711,6 +1764,7 @@ def distribution_weight_sigma(
     n_data = X.shape[0]
     if sigma is not None:
         sigma = np.maximum(np.asarray(sigma, dtype=float), 1e-12)
+        n_data = int(np.isfinite(sigma).sum())     # sin la máscara de ajuste
         W = 1.0 / sigma ** 2
         chi2 = float(np.sum((residuals / sigma) ** 2))
     else:
@@ -1779,6 +1833,13 @@ def distribution_goodness(
     ≫ 1 indica sobre-suavizado y ≪ 1 que P sigue el ruido.
     """
     r = np.asarray(residuals, dtype=float).ravel()
+    keep = masked_channels(sigma) if sigma is not None and np.size(sigma) == r.size else None
+    n_masked = 0
+    if keep is not None:
+        # Máscara de ajuste: solo cuentan los canales usados.
+        n_masked = int(r.size - keep.sum())
+        r = r[keep]
+        sigma = np.asarray(sigma, dtype=float).ravel()[keep]
     n = int(r.size)
     out: dict[str, float] = {
         "n_points": float(n),
@@ -1786,6 +1847,9 @@ def distribution_goodness(
         "resid_lag1": residual_lag1(r),
         "resid_runs_z": residual_runs_z(r),
     }
+    if n_masked:
+        out["n_masked"] = float(n_masked)
+        out["n_channels"] = float(n + n_masked)
     if sigma is None or n == 0:
         return out
     s = np.maximum(np.asarray(sigma, dtype=float).ravel(), 1e-300)
@@ -1839,7 +1903,8 @@ def data_weights(sigma: np.ndarray | None, n: int) -> np.ndarray | None:
     if sigma is None:
         return None
     s = np.asarray(sigma, dtype=float).ravel()
-    if s.size != n or not np.all(np.isfinite(s)):
+    # +∞ = canal de la máscara de ajuste: peso 0.
+    if s.size != n or np.any(np.isnan(s)) or np.any(s < 0):
         return None
     return 1.0 / np.maximum(s, 1e-12)
 
@@ -2037,6 +2102,7 @@ def _finite_1d(name: str, values: np.ndarray) -> np.ndarray:
     if arr.size == 0 or not np.all(np.isfinite(arr)):
         raise ValueError(f"{name} debe ser un array 1D finito y no vacio")
     return arr
+
 
 
 def _component_value(component: dict[str, float], name: str, default: float) -> float:
@@ -2279,6 +2345,7 @@ def merge_sharp_weights(
 #    que liberarlo (una P ancha imita el aplanamiento de las líneas intensas).
 #  - Documentación: anexo apx_espesor (sección «Modo distribución») y el aviso
 #    «thin-absorber» de la ayuda, que habrá que retirar.
+@accepts_fit_mask
 def fit_hyperfine_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -2355,7 +2422,7 @@ def fit_hyperfine_distribution(
         raise ValueError("v e y deben tener la misma longitud")
     sigma_arr = None
     if sigma is not None:
-        sigma_arr = _finite_1d("sigma", sigma)
+        sigma_arr = _sigma_1d(sigma)
         if sigma_arr.size != y.size:
             raise ValueError("sigma debe tener la misma longitud que y")
         sigma_arr = np.maximum(sigma_arr, 1e-12)
@@ -2636,7 +2703,8 @@ def fit_hyperfine_distribution(
         # blanqueado del solve) más ruido de la σ de los datos escalada por el
         # χ²_ν efectivo, como la covarianza lineal y el ajuste discreto.
         sig_w = sigma_arr if sigma_arr is not None else np.full(v.size, max(rms, 1e-12))
-        chi2_nu = float(np.sum((residuals / sig_w) ** 2)) / max(v.size - float(eff_dof), 1.0)
+        n_used = int(np.isfinite(sig_w).sum())    # sin la máscara de ajuste
+        chi2_nu = float(np.sum((residuals / sig_w) ** 2)) / max(n_used - float(eff_dof), 1.0)
         noise = np.sqrt(max(chi2_nu, 0.0))
         model_fit = (X @ params) / (sigma_arr if sigma_arr is not None else 1.0)
         rng = np.random.default_rng(int(band_seed))
@@ -2678,6 +2746,7 @@ def fit_hyperfine_distribution(
     )
 
 
+@accepts_fit_mask
 def fit_vbf_hyperfine_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -2955,6 +3024,7 @@ def lecaer_weights(centers: np.ndarray, sigma: float) -> np.ndarray:
     return w / max(float(area), 1e-12)
 
 
+@accepts_fit_mask
 def fit_czjzek_hyperfine_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -3215,6 +3285,7 @@ BINOMIAL_BOUNDS = {
 }
 
 
+@accepts_fit_mask
 def fit_binomial_hyperfine_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -3390,6 +3461,7 @@ def fit_binomial_hyperfine_distribution(
     )
 
 
+@accepts_fit_mask
 def fit_fixed_hyperfine_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -3499,6 +3571,7 @@ def fit_fixed_hyperfine_distribution(
     )
 
 
+@accepts_fit_mask
 def fit_bhf_distribution(
     v: np.ndarray,
     y: np.ndarray,
@@ -3705,7 +3778,8 @@ OUTER_DIFF_STEP_PARAMETRIC = 1e-3
 def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = False,
                                 progress=None, max_evals: int | None = None,
                                 run_fit_outer=None,
-                                diff_step: float | None = None) -> OuterRefinement:
+                                diff_step: float | None = None,
+                                fit_mask=None) -> OuterRefinement:
     """Refina los parámetros de ``specs`` alrededor del ajuste de la distribución.
 
     ``run_fit(values, final)`` ajusta P con los valores físicos ``values``
@@ -3734,13 +3808,27 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     ``diff_step``: paso relativo de la jacobiana de ``least_squares``
     (``OUTER_DIFF_STEP_PARAMETRIC`` con formas paramétricas); ``None``, el
     suyo por defecto.
+
+    ``fit_mask`` (canales usados, bool): con máscara de ajuste, el bucle y
+    su jacobiana solo miran esos canales; el ajuste final conserva los
+    residuos de todos (para el gráfico).
     """
+    import dataclasses
     import time
     from scipy.optimize import least_squares
 
     notify = progress if progress is not None else (lambda _info: None)
     specs = list(specs)
     fit_outer = run_fit if run_fit_outer is None else run_fit_outer
+    keep = None if fit_mask is None else np.asarray(fit_mask, dtype=bool).ravel()
+    if keep is not None and not bool(keep.all()):
+        _fit_outer_all = fit_outer
+
+        def fit_outer(values, final):
+            fit = _fit_outer_all(values, final)
+            return dataclasses.replace(fit, residuals=np.asarray(fit.residuals)[keep])
+    else:
+        keep = None
     if not specs:
         notify({"phase": "final"})
         vals = outer_values([], np.zeros(0), base)
@@ -3804,7 +3892,8 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
 
         jac, dm = outer_derivatives(fit_deriv, xb, lo, hi)
         if jac is not None:
-            opt_out.update(jac=jac, fun=np.asarray(result.residuals), x=xb)
+            fun = np.asarray(result.residuals)
+            opt_out.update(jac=jac, fun=fun if keep is None else fun[keep], x=xb)
         if not is_2d and getattr(result, "moment_cov", None) is not None:
             opt_out["dm_dx"] = dm
     if run_fit_outer is not None:
@@ -3884,10 +3973,13 @@ def lcurve_metrics(fits, sigma=None, reg_mode: str = "tikhonov",
     resid, rough, chi2r = [], [], []
     for f in fits:
         r = np.asarray(f.residuals, dtype=float)
+        n_used = r.size
         if sigma is not None and np.asarray(sigma).size == r.size:
-            r = r / np.asarray(sigma, dtype=float)
+            s_arr = np.asarray(sigma, dtype=float)
+            n_used = int(np.isfinite(s_arr).sum())   # sin la máscara de ajuste
+            r = r / s_arr
         resid.append(float(np.linalg.norm(r)))
-        chi2r.append(float(np.dot(r, r)) / max(r.size, 1))
+        chi2r.append(float(np.dot(r, r)) / max(n_used, 1))
         w = np.asarray(f.weights, dtype=float)
         if reg_mode == "maxent":
             rough.append(entropy_distance(w))

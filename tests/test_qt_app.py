@@ -5602,3 +5602,30 @@ def test_mascara_de_ajuste(win):
     assert win.fit_mask == []
     win.act_mask_edit.setChecked(False)
     assert win.fit_mask_status() == tr("mask.cleared")
+
+
+def test_mascara_en_distribucion_y_serie(win):
+    """La distribución usa la máscara (canales fuera en el mensaje y en la
+    bondad) y la serie la lleva en la plantilla, dicha y sombreada."""
+    from mossbauer_i18n import tr
+    win._show_distribution_dialog = lambda r: None
+    win._load_file(DATA / "sintetico_dist_bhf_gaussiana.adt")
+    win.mode_combo.setCurrentIndex(1)
+    win.dist_panel.nbins.set_value(16)
+    win.set_fit_mask([(-1.0, 1.0)], announce=False)
+    win.on_fit()
+    msg = win.runtime_results.gui_result.message
+    assert tr("mask.fit_note", n=0, total=0, all="").split("0")[0] in msg
+    res = win.runtime_results.distribution_result
+    assert res.fitted_curve.size == win.file.y_data.size
+    g = win._distribution_summary(res)["goodness"]
+    keep = win._dist_mask_keep()
+    assert g["n_masked"] == (~keep).sum() and g["n_points"] == keep.sum()
+
+    # Serie (discreta): la plantilla lleva la máscara y lo dice.
+    from gui.series_window import SeriesWindow
+    win.mode_combo.setCurrentIndex(0)
+    sw = SeriesWindow(win)
+    sw._take_template_from_window(quiet=True)
+    assert sw.series_fit_mask() == [(-1.0, 1.0)]
+    assert tr("mask.series_note", ranges="").split("{")[0][:6] in sw.template_label.text()

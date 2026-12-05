@@ -463,14 +463,19 @@ class SeriesWindow(QtWidgets.QDialog):
 
     # ── Plantilla ────────────────────────────────────────────────────────
     def _series_model_state(self):
-        """El modelo de la ventana para la serie, SIN la máscara de ajuste:
-        la máscara es de un espectro y la serie aún no la usa. Si la ventana
-        tiene una, se dice en la barra de estado de la ventana."""
-        model = copy.deepcopy(self.win._model_state())
-        if getattr(model, "fit_mask", None):
-            model.fit_mask = []
-            self.win.statusBar().showMessage(tr("mask.not_in_series"), 15000)
-        return model
+        """El modelo de la ventana para la serie, con su máscara de ajuste:
+        la misma para todos los ficheros (se dice en la plantilla y se ve
+        sombreada en cada espectro)."""
+        return copy.deepcopy(self.win._model_state())
+
+    def series_fit_mask(self) -> list:
+        """Máscara de la serie: la de la plantilla (discreta) o la de su
+        sesión (distribución)."""
+        if self.mode == "distribution":
+            ms = (self.template_payload or {}).get("model_state") or {}
+            from core.fit_mask import normalize_ranges
+            return normalize_ranges(ms.get("fit_mask"))
+        return list(getattr(self.template, "fit_mask", None) or [])
 
     def _take_template_from_window(self, quiet: bool = False) -> None:
         """La plantilla pasa a ser el modelo que hay ahora en la ventana."""
@@ -585,7 +590,16 @@ class SeriesWindow(QtWidgets.QDialog):
                       f"{html.escape(self._components_text(e['new_template']))}"
                       for k, e in enumerate(self.entries) if e.get("new_template") is not None)
             + (f"<br><span style='color:#64748b'>{self.reading_text()}</span>"
-               if self.reading is not None else ""))
+               if self.reading is not None else "")
+            + self._mask_template_text())
+
+    def _mask_template_text(self) -> str:
+        from core.fit_mask import describe_ranges
+        mask = self.series_fit_mask()
+        if not mask:
+            return ""
+        return ("<br><b>" + html.escape(tr("mask.series_note",
+                                           ranges=describe_ranges(mask))) + "</b>")
 
     def _open_first(self) -> None:
         if not self.entries:
@@ -842,7 +856,8 @@ class SeriesWindow(QtWidgets.QDialog):
         return {
             "values": values, "errors": errors,
             "stats": {k: float(x) for k, x in resumen["goodness"].items()
-                      if k in ("chi2", "red_chi2", "dof", "aic", "bic", "n_params")},
+                      if k in ("chi2", "red_chi2", "dof", "aic", "bic", "n_params",
+                               "n_masked", "n_channels")},
             "free_keys": list(values), "verdict": verdict(checks),
             "diagnostics": [
                 {"check": c.key, "status": c.status, "title": c.title, "value": c.value,
@@ -1114,6 +1129,11 @@ class SeriesWindow(QtWidgets.QDialog):
                       model_v=rec.model_v, residual=rec.residual,
                       style_name=getattr(self.win, "plot_style_name", None),
                       component_colors=self._component_colors())
+        mask = self.series_fit_mask()
+        if mask:
+            from gui.fit_mask_ui import draw_mask_spans
+            draw_mask_spans(canvas, mask)
+            canvas.draw_idle()
 
     def delta_offset(self) -> float:
         """Lo que se resta a δ para mostrarlo como en los paneles: el δ(α-Fe)
@@ -1144,6 +1164,10 @@ class SeriesWindow(QtWidgets.QDialog):
         out = [f"<p><b>χ²ᵣ = {_fmt(stats.get('red_chi2'))}</b> · "
                f"<span style='color:{_VERDICT_COLOR.get(v, '#000')}'><b>"
                f"{_VERDICT_MARK.get(v, '')} {tr(f'series.verdict_{v}')}</b></span></p>"]
+        from gui.fit_mask_ui import mask_result_note
+        nota = mask_result_note(stats)
+        if nota:
+            out.append(f"<p style='color:#64748b'>{html.escape(nota)}</p>")
         bad = [d for d in res.get("diagnostics") or [] if d.get("status") in ("warn", "fail")]
         if bad:
             out.append("<ul style='margin-top:0'>")

@@ -29,6 +29,37 @@ MIN_MASK_WIDTH = 0.05
 _MASK_FACE = "#94a3b8"
 
 
+def mask_result_note(stats: dict) -> str:
+    """«máscara: 43 de 256 canales fuera; χ²red con todos = 1.28» (vacío sin
+    máscara; sin χ²red con todos, solo los canales)."""
+    if not stats or not stats.get("n_masked"):
+        return ""
+    n, total = int(stats["n_masked"]), int(stats.get("n_channels", 0))
+    red_all = stats.get("red_chi2_all")
+    if red_all is None or not np.isfinite(float(red_all)):
+        return tr("mask.channels", n=n, total=total)
+    return tr("mask.fit_note", n=n, total=total, all=f"{float(red_all):.4g}")
+
+
+def draw_mask_spans(canvas, ranges) -> list:
+    """Sombrea ``ranges`` en el espectro y atenúa el residuo en ellos.
+    Devuelve los artistas (para quitarlos al redibujar)."""
+    ax = getattr(canvas, "ax", None)
+    if ax is None:
+        return []
+    ax_res = getattr(canvas, "ax_res", None)
+    arts = []
+    for lo, hi in normalize_ranges(ranges):
+        arts.append(ax.axvspan(lo, hi, facecolor=_MASK_FACE, alpha=0.22, hatch="//",
+                               edgecolor="#64748b", lw=0.0, zorder=0.5))
+        if ax_res is not None:
+            arts.append(ax_res.axvspan(lo, hi, facecolor=ax_res.get_facecolor(),
+                                       alpha=0.75, lw=0.0, zorder=5))
+            arts.append(ax_res.axvspan(lo, hi, facecolor=_MASK_FACE, alpha=0.18,
+                                       lw=0.0, zorder=5.1))
+    return arts
+
+
 class FitMaskMixin:
     # ── Menú ─────────────────────────────────────────────────────────────
     def _build_fit_mask_actions(self, fit_menu: QtWidgets.QMenu) -> None:
@@ -117,11 +148,7 @@ class FitMaskMixin:
 
     def fit_mask_result_note(self, stats: dict) -> str:
         """Lo que añade la máscara al mensaje del ajuste (vacío sin máscara)."""
-        if not stats or not stats.get("n_masked"):
-            return ""
-        return tr("mask.fit_note", n=int(stats["n_masked"]),
-                  total=int(stats.get("n_channels", 0)),
-                  all=f"{float(stats.get('red_chi2_all', float('nan'))):.4g}")
+        return mask_result_note(stats)
 
     # ── Ratón ────────────────────────────────────────────────────────────
     def _connect_fit_mask(self) -> None:
@@ -207,18 +234,7 @@ class FitMaskMixin:
                 pass
         self._mask_artists = []
         canvas = getattr(self, "canvas", None)
-        ax = getattr(canvas, "ax", None)
-        if ax is None:
+        if getattr(canvas, "ax", None) is None:
             return
-        ax_res = getattr(canvas, "ax_res", None)
-        for lo, hi in self.fit_mask:
-            self._mask_artists.append(ax.axvspan(
-                lo, hi, facecolor=_MASK_FACE, alpha=0.22, hatch="//",
-                edgecolor="#64748b", lw=0.0, zorder=0.5))
-            if ax_res is not None:
-                bg = ax_res.get_facecolor()
-                self._mask_artists.append(ax_res.axvspan(
-                    lo, hi, facecolor=bg, alpha=0.75, lw=0.0, zorder=5))
-                self._mask_artists.append(ax_res.axvspan(
-                    lo, hi, facecolor=_MASK_FACE, alpha=0.18, lw=0.0, zorder=5.1))
+        self._mask_artists = draw_mask_spans(canvas, self.fit_mask)
         canvas.draw_idle()

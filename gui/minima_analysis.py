@@ -25,7 +25,10 @@ class MinimaAnalysisMixin:
         """Mínimos del espectro cargado (o de ``y_override`` sobre su eje);
         ver :func:`core.component_detection.detect_minima`."""
         y = self.file.y_data if y_override is None else y_override
-        return _cd.detect_minima(self.file.velocity, y)
+        peaks, baseline, slope = _cd.detect_minima(self.file.velocity, y)
+        # Máscara de ajuste: los mínimos de esas zonas no se proponen.
+        return (_cd.drop_masked_peaks(peaks, getattr(self, "fit_mask", None)),
+                baseline, slope)
 
     def _components_from_peaks(self, peaks: list[dict], baseline: float, slope: float,
                                multiplicities: dict[int, int] | None = None):

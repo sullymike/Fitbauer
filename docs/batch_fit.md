@@ -169,6 +169,13 @@ and their number in `stats`). `--no-soft-bounds` (or `"soft_bounds": false` in t
 template) turns the soft bounds off: the hard bound from the start; `--strategy explore`, the multistart. Without the flag the template
 decides (`fit_strategy`), and `explore` if it does not say.
 
+`--mask=LO:HI` (repeatable; with "=" for negative numbers: `--mask=-7:-4`)
+excludes that velocity range (mm/s) from the fit of every file, like *Fit › Mark
+mask* in the window; it replaces the template's `fit_mask`, and `--no-mask`
+cancels it. The channels are fixed at the start of each fit; the console says
+how many are left out and χ²ᵣ with all of them (`n_masked`, `red_chi2_all` in
+`stats`).
+
 ---
 
 ## Utilities

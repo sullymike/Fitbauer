@@ -169,6 +169,13 @@ lista de parámetros, y su número en `stats`). `--no-soft-bounds` (o
 principio; `--strategy explore`, el multiarranque. Sin la bandera manda
 la plantilla (`fit_strategy`) y, si no lo dice, `explore`.
 
+`--mask=LO:HI` (se puede repetir; con «=» si hay negativos: `--mask=-7:-4`)
+excluye ese rango de velocidad (mm/s) del ajuste de todos los ficheros, como
+*Ajuste › Marcar máscara* en la ventana; sustituye a la `fit_mask` de la
+plantilla y `--no-mask` la anula. Los canales se fijan al empezar cada ajuste;
+la consola dice cuántos quedan fuera y χ²ᵣ con todos (`n_masked`,
+`red_chi2_all` en `stats`).
+
 ---
 
 ## Utilidades

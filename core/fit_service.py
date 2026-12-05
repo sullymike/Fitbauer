@@ -69,6 +69,11 @@ def apply_model_overrides(session_engine, overrides: dict | None) -> None:
         if overrides.get(key) is not None:
             model.vars[key] = float(overrides[key])
             model.fixed[key] = True
+    if overrides.get("fit_mask") is not None:
+        # Máscara de la línea de órdenes: sustituye a la de la plantilla
+        # ([] = --no-mask, todos los canales).
+        from core.fit_mask import normalize_ranges
+        model.fit_mask = normalize_ranges(overrides["fit_mask"])
     if overrides.get("no_soft_bounds"):
         model.soft_bounds = False
     if overrides.get("soft_bounds") is not None:

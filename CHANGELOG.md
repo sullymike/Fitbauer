@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+- **Máscaras de ajuste, fase B.** La máscara llega a todo:
+  - *Distribución*: cada ajuste (Histograma, TV, MaxEnt, 2D, Gaussiana/VBF,
+    Binomial, Czjzek, Fija) recibe `fit_mask` (`@accepts_fit_mask`): σ = ∞
+    en los canales excluidos, que pesan exactamente 0; el kernel y la curva
+    siguen en todos los canales (gráfico y nítidos completos). Probado: da
+    lo mismo que ajustar solo los canales usados. El bucle de globales
+    (`refine_distribution_globals(fit_mask=)`), la L-curve, la banda MC y la
+    bondad (`distribution_goodness`: N y ν sin los excluidos, `n_masked`)
+    también. Sin σ de los datos no se puede enmascarar y se dice.
+  - *Serie*: la misma máscara para todos los ficheros (la de la plantilla,
+    o la de su sesión en distribución), dicha en la plantilla, sombreada en
+    cada espectro y con los canales fuera en el resumen de cada fichero.
+  - *CLI*: `--mask=LO:HI` (repetible) y `--no-mask`; la salida da canales
+    fuera y χ²ᵣ con todos.
+  - *Detección de mínimos*: no propone mínimos dentro de la máscara y no la
+    cuenta al puntuar propuestas.
+
 - **Máscaras de ajuste** (fase A; petición de usuarios externos).
   *Ajuste › Marcar máscara*: arrastrar sobre el gráfico añade un rango de
   velocidad que el ajuste discreto no usa; clic derecho lo quita; *Quitar

@@ -789,6 +789,27 @@ def _basis(v: np.ndarray, kind: str, params: dict, idx: int) -> np.ndarray:
     return col
 
 
+def drop_masked_peaks(peaks: list[dict], fit_mask) -> list[dict]:
+    """Los mínimos sin los que caen dentro de la máscara de ajuste."""
+    from core.fit_mask import normalize_ranges
+    rangos = normalize_ranges(fit_mask)
+    if not rangos:
+        return list(peaks)
+    return [p for p in peaks
+            if not any(lo <= float(p["pos"]) <= hi for lo, hi in rangos)]
+
+
+def masked_sigma(base, sigma: np.ndarray) -> np.ndarray:
+    """σ con +∞ en los canales de la máscara (peso 0 en las puntuaciones)."""
+    from core.fit_mask import excluded_channels
+    mask = getattr(base, "fit_mask", None)
+    if not mask:
+        return sigma
+    out = np.array(sigma, dtype=float, copy=True)
+    out[excluded_channels(base.velocity, mask)] = np.inf
+    return out
+
+
 def _nnls_fit(v, absorption, sigma, cols: list[np.ndarray]) -> tuple[float, np.ndarray]:
     """χ² y amplitudes (≥ 0) del ajuste lineal de la absorción con las
     columnas dadas y un desplazamiento constante libre de signo."""
@@ -916,7 +937,7 @@ def generate_proposals(v, y, sigma, peaks, baseline, slope) -> list[Proposal]:
     """
     v = np.asarray(v, dtype=float)
     absorption = (baseline + slope * v) - np.asarray(y, dtype=float)
-    n = v.size
+    n = int(np.isfinite(np.asarray(sigma, dtype=float)).sum()) or v.size   # sin máscara
     comps, params = components_from_peaks(peaks, baseline, slope)
     rules = Proposal(origin=("detect.origin_rules", {}), components=comps, params=params)
     out = [rules]
@@ -1083,6 +1104,7 @@ def _residual_candidates(base, prop: Proposal, peaks: list[dict]) -> list[Propos
         return []
     y_res = y - model + fondo
     res_peaks, b, s = detect_minima(v, y_res)
+    res_peaks = drop_masked_peaks(res_peaks, getattr(base, "fit_mask", None))
     ruido = float(np.std(np.diff(y))) / np.sqrt(2.0)
     hondo = max((float(p.get("smooth_depth", p["depth"])) for p in res_peaks), default=0.0)
     umbral = max(2.0 * ruido, 0.25 * hondo)
@@ -1120,12 +1142,12 @@ def _residual_candidates(base, prop: Proposal, peaks: list[dict]) -> list[Propos
                             params=p2, full_shape=set(prop.full_shape)))
     # Preselección NNLS sobre el residuo: las 4 que más lo explican.
     absorption = fondo - y
-    sigma = (np.asarray(base.sigma_data, dtype=float) if base.sigma_data is not None
-             else np.full_like(v, max(ruido, 1e-6)))
+    sigma = masked_sigma(base, np.asarray(base.sigma_data, dtype=float)
+                         if base.sigma_data is not None else np.full_like(v, max(ruido, 1e-6)))
     for q in out:
         cols = [_basis(v, k, q.params, i) for i, k, _g in q.components]
         chi2, _a = _nnls_fit(v, absorption, sigma, cols)
-        q.nnls_score = _nnls_score(chi2, q.kinds, v.size)
+        q.nnls_score = _nnls_score(chi2, q.kinds, int(np.isfinite(sigma).sum()) or v.size)
     uniq: dict[tuple, Proposal] = {}
     for q in sorted(out, key=lambda q: q.nnls_score):
         uniq.setdefault(q.signature(), q)
@@ -1209,11 +1231,13 @@ def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | 
         peaks, baseline, slope = detect_minima(v, y)
     elif baseline is None or slope is None:
         _p, baseline, slope = detect_minima(v, y)
+    # Máscara de ajuste: ni mínimos ni puntuación en los canales excluidos.
+    peaks = drop_masked_peaks(peaks, getattr(base, "fit_mask", None))
     if not peaks:
         return None
     ruido = float(np.std(np.diff(y))) / np.sqrt(2.0)
-    sigma = (np.asarray(base.sigma_data, dtype=float) if base.sigma_data is not None
-             else np.full_like(v, max(ruido, 1e-6)))
+    sigma = masked_sigma(base, np.asarray(base.sigma_data, dtype=float)
+                         if base.sigma_data is not None else np.full_like(v, max(ruido, 1e-6)))
     props = generate_proposals(v, y, sigma, peaks, baseline, slope)
     rules = next(p for p in props if p.origin[0] == "detect.origin_rules")
     to_fit = props[:max_fits]

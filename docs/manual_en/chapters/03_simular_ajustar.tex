@@ -562,7 +562,7 @@ you are going to publish, especially if the panel warns of high correlations.
         shows what changed with respect to its parent (components, type, fixed or
         freed parameters, constraints, bounds, options) and $\Delta\chi^2_r$. It
         accepts a note per entry; it lives in the settings, not in the session.
-  \item \menu{Fit > Mark mask}: velocity ranges that the discrete fit does
+  \item \menu{Fit > Mark mask}: velocity ranges that the fit does
         \emph{not use} (e.g. a broad impurity or a spurious peak). They are
         marked by dragging on the plot; right-clicking a range removes it and
         \menu{Fit > Remove the mask} removes them all. They are shaded, with the
@@ -573,8 +573,12 @@ you are going to publish, especially if the panel warns of high correlations.
         So that it does not hide a bad model, the result (status bar, panel and
         report) gives the excluded channels and $\chi^2_r$ \emph{with all of
         them}, and warns if more than 25\,\% of the channels are removed or a
-        model line is hidden. The bootstrap and the profile likelihood respect
-        it; the distribution fit and the series do not use it yet, and say so.
+        model line is hidden. It is also used by the distribution fit (with
+        its loop over the globals, the L-curve and the goodness of fit), the
+        bootstrap, the profile likelihood, the minima detection (no minima are
+        proposed inside it) and the series, with the same mask for every file
+        (stated in the template and shown on each spectrum). In the CLI,
+        \texttt{--mask=LO:HI}.
   \item \menu{Results > Copy results} (\texttt{Ctrl+Shift+C}): the parameter
         table of the active components with errors, $\chi^2$, AIC and BIC, as
         tab-separated text that Excel and Origin paste into columns.

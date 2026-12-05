@@ -223,12 +223,15 @@ class DistributionFitMixin:
         calib_state = self.calib.to_view_state()
         fit_baseline = not calib_state.is_fixed("baseline")
         fit_slope = not calib_state.is_fixed("slope")
+        dist_sigma = self._dist_sigma_or_warn(tr("bhf.lcurve_alpha"))
+        if dist_sigma is False:
+            return
         try:
             common = dict(
                 delta=dist_state.delta, gamma=dist_state.gamma,
                 fit_baseline=fit_baseline, fit_slope=fit_slope,
                 baseline=calib_state.baseline, slope=calib_state.slope,
-                pmin=bmin, pmax=bmax, nbins=nbins, sigma=self.file.sigma,
+                pmin=bmin, pmax=bmax, nbins=nbins, sigma=dist_sigma,
                 sharp_components=sharp_components,
                 profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
                 delta_slope=dist_state.delta_slope, quad_slope=dist_state.quad_slope,
@@ -264,7 +267,7 @@ class DistributionFitMixin:
                     int2_rel=0.5 * (dist_state.d23 if d.uses_d23() else 2.0),
                     fit_baseline=fit_baseline, fit_slope=fit_slope,
                     baseline=calib_state.baseline, slope=calib_state.slope,
-                    sharp_components=sharp_components, sigma=self.file.sigma,
+                    sharp_components=sharp_components, sigma=dist_sigma,
                     profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
                     compute_effective_dof=False)
                 with channel_integration(getattr(self, "channel_sub", 1)):
@@ -282,9 +285,9 @@ class DistributionFitMixin:
             return
         # Diálogo: residuo (ponderado con σ) vs rugosidad
         reg_lc = "tikhonov" if is_2d_hist else dist_state.reg_mode
-        resid_norm, rough, chi2r = lcurve_metrics(fits, self.file.sigma, reg_lc)
+        resid_norm, rough, chi2r = lcurve_metrics(fits, dist_sigma, reg_lc)
         rms = np.array([f.rms for f in fits])
-        choice = (choose_alpha(alphas, resid_norm, rough, chi2r, len(self.file.y_data),
+        choice = (choose_alpha(alphas, resid_norm, rough, chi2r, self._dist_n_used(),
                                reg_mode=reg_lc)
                   if alphas.size else None)
         dlg = QtWidgets.QDialog(self)
@@ -478,6 +481,34 @@ class DistributionFitMixin:
             self._dist_live_refit = False
 
     # ── Ajuste distribución P(BHF) / P(ΔEQ) / P(IS) / 2D ───────────────────
+    # ── Máscara de ajuste (core.fit_mask) ────────────────────────────────
+    def _dist_mask_keep(self):
+        """Canales que usa el ajuste de distribución, o ``None`` sin máscara."""
+        mask = getattr(self, "fit_mask", None)
+        v = getattr(self.file, "velocity", None)
+        if not mask or v is None:
+            return None
+        from core.fit_mask import kept_channels
+        keep = kept_channels(v, mask)
+        return None if bool(keep.all()) else keep
+
+    def _dist_n_used(self) -> int:
+        keep = self._dist_mask_keep()
+        return int(np.size(self.file.y_data) if keep is None else keep.sum())
+
+    def _dist_sigma_or_warn(self, title: str):
+        """σ para el ajuste: con +∞ en los canales de la máscara. ``False``
+        (tras avisar) si la máscara no se puede aplicar (sin σ)."""
+        keep = self._dist_mask_keep()
+        if keep is None:
+            return self.file.sigma
+        from mossbauer_distribution import apply_fit_mask
+        try:
+            return apply_fit_mask(self.file.sigma, keep, keep.size)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, title, str(exc))
+            return False
+
     def on_fit_distribution(self) -> None:
         self._simulate_enabled = True
         if self.file.velocity is None or self.file.y_data is None:
@@ -495,6 +526,10 @@ class DistributionFitMixin:
             )
             return
 
+        dist_sigma = self._dist_sigma_or_warn(tr("msg.fit_title", default="Ajuste"))
+        if dist_sigma is False:
+            return
+        mask_keep = self._dist_mask_keep()
         bmin = float(dist_state.bmin)
         bmax = max(bmin + 0.5, float(dist_state.bmax))
         nbins = max(5, int(dist_state.nbins))
@@ -567,7 +602,7 @@ class DistributionFitMixin:
                     fit_baseline=fit_baseline, fit_slope=fit_slope,
                     baseline=calib_state.baseline, slope=calib_state.slope,
                     sharp_components=sharp_for_fit,
-                    sigma=self.file.sigma,
+                    sigma=dist_sigma,
                     profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
                     shape=shape,
                     initial_components=vbf2d_seed.get("comps"),
@@ -601,7 +636,7 @@ class DistributionFitMixin:
                     fit_baseline=fit_baseline, fit_slope=fit_slope,
                     baseline=calib_state.baseline, slope=calib_state.slope,
                     sharp_components=sharp_for_fit,
-                    sigma=self.file.sigma,
+                    sigma=dist_sigma,
                     profile=calib_state.line_profile, voigt_sigma=calib_state.voigt_sigma,
                     # Diagnóstico caro: solo en el ajuste que se muestra.
                     compute_effective_dof=final,
@@ -617,7 +652,7 @@ class DistributionFitMixin:
                 sharp_components=sharp_for_fit,
                 # σ de los datos: TODAS las formas ponderan los residuos con
                 # ella (antes Gaussiana, VBF, Binomial y Fija no lo hacían).
-                sigma=self.file.sigma,
+                sigma=dist_sigma,
             )
             if shape == "Histograma":
                 return fit_hyperfine_distribution(
@@ -818,7 +853,7 @@ class DistributionFitMixin:
             with channel_integration(getattr(self, "channel_sub", 1)):
                 ref = refine_distribution_globals(
                     fit_values, outer_specs, base_values, is_2d=is_2d, progress=notify,
-                    run_fit_outer=fit_outer,
+                    run_fit_outer=fit_outer, fit_mask=mask_keep,
                     # Ajuste interno no lineal: paso de la jacobiana mayor que
                     # su tolerancia (ver OUTER_DIFF_STEP_PARAMETRIC).
                     diff_step=(None if shape in ("Histograma", "2D", "Fija")
@@ -1008,9 +1043,20 @@ class DistributionFitMixin:
             if outer_tikhonov:
                 msg += "  · " + tr("status.maxent_outer_tikhonov")
 
-        if getattr(self, "fit_mask", None):
-            # La distribución aún no usa la máscara: decirlo, no ignorarla.
-            msg += "  ·  ⚠ " + tr("mask.not_in_distribution")
+        if mask_keep is not None:
+            # Como en el discreto: canales fuera y χ²ᵣ con todos.
+            from mossbauer_distribution import distribution_goodness as _dg
+            _gv = getattr(result, "global_values", None) or {}
+            _all = _dg(np.asarray(result.residuals, dtype=float), self.file.sigma,
+                       getattr(result, "effective_dof", None),
+                       n_outer=int(_gv.get("n_outer", 0)))
+            nota = self.fit_mask_result_note({
+                "n_masked": float((~mask_keep).sum()), "n_channels": float(mask_keep.size),
+                "red_chi2_all": _all.get("red_chi2", float("nan"))})
+            msg += "  ·  " + nota
+            avisos_m = self.fit_mask_warnings()
+            if avisos_m:
+                msg += "  ·  ⚠ " + " · ".join(avisos_m)
         gui_result = GuiFitResult(
             mode="distribution",
             raw_result=result,
@@ -1309,6 +1355,10 @@ class DistributionFitMixin:
         cov = getattr(result, "global_cov", None) or {}
         free = set(gv.get("free") or ())
         sigma = getattr(self.file, "sigma", None)
+        keep = self._dist_mask_keep()
+        if sigma is not None and keep is not None and np.asarray(sigma).size == keep.size:
+            from mossbauer_distribution import apply_fit_mask
+            sigma = apply_fit_mask(sigma, keep, keep.size)   # solo canales usados
         res = np.asarray(result.residuals, dtype=float)
         if sigma is not None and np.asarray(sigma).size != res.size:
             sigma = None

@@ -122,3 +122,24 @@ def test_sin_bandera_manda_el_convenio_de_intensidad_de_la_plantilla(tmp_path):
                      "--out", str(out), "--quiet", "--strategy", "local", *flag]) == 0
         res = json.loads(out.read_text(encoding="utf-8"))
         assert res["model_state"]["intensity_convention"] == esperado
+
+
+def test_mascara_desde_la_linea_de_comandos(tmp_path, capsys):
+    """--mask LO:HI quita esos canales; la salida lo dice; --no-mask anula
+    la máscara de la plantilla."""
+    template = _make_alpha_fe_template(tmp_path)
+    spec = DATA / "hierro_metalico_alphaFe.adt"
+    out = tmp_path / "m.json"
+    assert main(["--template", str(template), "--spectrum", str(spec), "--out", str(out),
+                 "--mask=-7:-4", "--mask=1.5:2.5", "--strategy", "local"]) == 0
+    texto = capsys.readouterr().out
+    assert "máscara:" in texto and "con todos" in texto
+    sesion = json.loads(out.read_text(encoding="utf-8"))
+    assert sesion["model_state"]["fit_mask"] == [[-7.0, -4.0], [1.5, 2.5]]
+    # Plantilla con máscara + --no-mask: todos los canales.
+    tpl = json.loads(template.read_text(encoding="utf-8"))
+    tpl["model_state"]["fit_mask"] = [[-7, -4]]
+    template.write_text(json.dumps(tpl), encoding="utf-8")
+    assert main(["--template", str(template), "--spectrum", str(spec), "--out", str(out),
+                 "--no-mask", "--strategy", "local"]) == 0
+    assert "máscara:" not in capsys.readouterr().out
