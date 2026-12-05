@@ -58,7 +58,8 @@ class ComponentDrawingMixin:
         c.mpl_connect("button_release_event", self._on_draw_release)
         esc = QtGui.QShortcut(QtGui.QKeySequence(QtCore.Qt.Key_Escape), c)
         esc.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
-        esc.activated.connect(lambda: (self._cancel_drawing(), self._cancel_grab()))
+        esc.activated.connect(lambda: (self._cancel_drawing(), self._cancel_grab(),
+                                       self._cancel_mask_drag()))
 
     @property
     def drawing_active(self) -> bool:

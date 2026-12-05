@@ -9,6 +9,7 @@ from PySide6 import QtWidgets
 
 from gui import file_dialogs
 
+from core.fit_mask import describe_ranges
 from mossbauer_i18n import tr
 from core.constants import APP_NAME, APP_VERSION
 from core.params import USED_BY
@@ -758,6 +759,14 @@ class ReportMixin:
                 lines.append(f"| AIC | {stats['aic']:.6g} |")
             if stats.get("bic") is not None:
                 lines.append(f"| BIC | {stats['bic']:.6g} |")
+            raw = getattr(getattr(self.runtime_results, "fit_result", None), "stats", None) or {}
+            if raw.get("n_masked"):
+                lines.append(f"| {tr('mask.report_ranges')} | "
+                             f"{describe_ranges(getattr(self, 'fit_mask', [])) or '—'} |")
+                lines.append(f"| {tr('mask.report_channels')} | "
+                             f"{int(raw['n_masked'])} / {int(raw.get('n_channels', 0))} |")
+                lines.append(f"| {tr('mask.report_chi2_all')} | "
+                             f"{float(raw.get('red_chi2_all', float('nan'))):.6g} |")
             if stats.get("n_params") is not None:
                 lines.append(f"| {_r('n_params')} | {int(stats['n_params'])} |")
             if rms == rms:  # not NaN

@@ -76,6 +76,11 @@ del código de la GUI.**
   sentido) y la **prioridad entre calibraciones** al cargar (`calibration_after_load`:
   eje propio del fichero > equipo > la fijada), con `calibration_vmax` para el patrón activo.
 - `fit_engine.py` — motor de ajuste discreto (singlete/doblete/sextete).
+- `fit_mask.py` — máscaras: rangos de velocidad fuera del ajuste (`FitState.fit_mask`,
+  `model_state.fit_mask`). Los canales se fijan al empezar y se quitan del residuo; el resultado
+  da `n_masked` y `red_chi2_all`. GUI en `gui/fit_mask_ui.py` (*Ajuste › Marcar máscara*). Solo
+  el ajuste discreto de la ventana, con bootstrap y perfil (fase A); distribución/serie/CLI,
+  pendientes (la serie quita la máscara de la plantilla y lo avisa).
 - `component_detection.py` — detección de mínimos y propuesta de componentes (reglas y
   propuestas evaluadas por BIC); la GUI (`gui/minima_analysis.py`) solo aplica el resultado.
 - `profile_likelihood.py` — intervalos de confianza por verosimilitud perfilada.

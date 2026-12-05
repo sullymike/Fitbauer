@@ -324,6 +324,9 @@ class SessionIOMixin:
             # dist_refine_global era un campo legacy (v4.5); se ignora silenciosamente
             if "constraints" in state:
                 self.constraints = list(state.get("constraints") or [])
+            # Máscara de ajuste: sin dato (sesiones anteriores), ninguna.
+            if hasattr(self, "set_fit_mask"):
+                self.set_fit_mask(state.get("fit_mask") or [], announce=False, dirty=False)
             shape_saved = state.get("dist_shape")
             reg_saved = state.get("dist_reg_mode")
             if reg_saved in ("tikhonov", "tv", "maxent") and hasattr(self, "dist_panel"):

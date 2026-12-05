@@ -179,7 +179,8 @@ class MinimaEditorMixin:
         """Clic sobre el canvas en modo edición → añade/alterna un mínimo."""
         if not getattr(self, "_minima_edit_mode", False):
             return
-        if getattr(self, "drawing_active", False) or getattr(self, "moving_active", False):
+        if (getattr(self, "drawing_active", False) or getattr(self, "moving_active", False)
+                or getattr(self, "masking_active", False)):
             return          # el clic es para dibujar o mover una componente
         if getattr(event, "inaxes", None) is not getattr(self.canvas, "ax", None):
             return

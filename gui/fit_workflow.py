@@ -264,6 +264,8 @@ class FitWorkflowMixin:
         overlay = getattr(self, "_draw_guided_overlay", None)
         if overlay is not None:
             overlay()
+        if hasattr(self, "_draw_fit_mask_overlay"):
+            self._draw_fit_mask_overlay()
 
     def _finish_gui_fit_result(self, result: GuiFitResult) -> None:
         """Aplica las salidas GUI comunes: render y mensaje de estado."""

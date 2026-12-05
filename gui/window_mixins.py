@@ -26,6 +26,7 @@ from gui.compound_library_ui import CompoundLibraryMixin
 from gui.component_removal import ComponentRemovalMixin
 from gui.component_drawing_ui import ComponentDrawingMixin
 from gui.component_handles_ui import ComponentHandlesMixin
+from gui.fit_mask_ui import FitMaskMixin
 from gui.fit_history import FitHistoryMixin
 from gui.minima_editor import MinimaEditorMixin
 from gui.file_actions import FileActionsMixin
@@ -58,6 +59,7 @@ class WindowMixins(
     CompoundLibraryMixin,
     ComponentRemovalMixin,
     ComponentDrawingMixin,
+    FitMaskMixin,
     ComponentHandlesMixin,
     FitHistoryMixin,
     # Editor semi-manual de mínimos (sobre el canvas Matplotlib)

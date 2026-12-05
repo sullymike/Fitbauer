@@ -100,6 +100,8 @@ class ModelState:
     #: Color elegido a mano por componente (``{idx: "#rrggbb"}``); solo se
     #: guardan los elegidos, el resto usa la paleta del estilo de gráfico.
     component_color: dict = field(default_factory=dict)
+    #: Rangos de velocidad (mm/s) que el ajuste no usa (core.fit_mask).
+    fit_mask: list = field(default_factory=list)
     line_profile: str = "Lorentziana"
     likelihood: str = "gauss"
     robust_loss: str = "linear"
@@ -249,6 +251,9 @@ class ModelState:
             self.reverse_velocity = bool(state["reverse_velocity"])
         if "constraints" in state:
             self.constraints = list(state["constraints"])
+        if "fit_mask" in state:
+            from core.fit_mask import normalize_ranges
+            self.fit_mask = normalize_ranges(state.get("fit_mask"))
         if "n_components" in state:
             self.n_components = int(state["n_components"])
         if "bounds_user" in state:
@@ -363,7 +368,8 @@ class ModelState:
             auto_global=bool(self.auto_global),
             fit_strategy=self.fit_strategy,
             max_step_frac=float(self.max_step_frac),
-            counts=counts, norm_factor=norm_factor)
+            counts=counts, norm_factor=norm_factor,
+            fit_mask=list(self.fit_mask))
 
     def active_param_keys(self) -> list[str]:
         """Claves de modelo de los componentes activos (más baseline/slope)."""
@@ -419,6 +425,9 @@ class ModelState:
             "constraints": list(self.constraints),
             "bounds_user": {k: [lo, hi] for k, (lo, hi)
                             in clean_user_bounds(self.user_bounds).items()},
+            # Solo si hay: las sesiones sin máscara no cambian.
+            **({"fit_mask": [[lo, hi] for lo, hi in self.fit_mask]}
+               if self.fit_mask else {}),
         }
 
 

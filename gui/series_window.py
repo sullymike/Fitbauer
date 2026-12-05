@@ -462,10 +462,20 @@ class SeriesWindow(QtWidgets.QDialog):
         return when.strftime("%Y-%m-%d %H:%M") if hasattr(when, "hour") else str(when)
 
     # ── Plantilla ────────────────────────────────────────────────────────
+    def _series_model_state(self):
+        """El modelo de la ventana para la serie, SIN la máscara de ajuste:
+        la máscara es de un espectro y la serie aún no la usa. Si la ventana
+        tiene una, se dice en la barra de estado de la ventana."""
+        model = copy.deepcopy(self.win._model_state())
+        if getattr(model, "fit_mask", None):
+            model.fit_mask = []
+            self.win.statusBar().showMessage(tr("mask.not_in_series"), 15000)
+        return model
+
     def _take_template_from_window(self, quiet: bool = False) -> None:
         """La plantilla pasa a ser el modelo que hay ahora en la ventana."""
         try:
-            self.template = copy.deepcopy(self.win._model_state())
+            self.template = self._series_model_state()
         except Exception:
             self.template = None
         path = getattr(self.win.file, "path", None)
@@ -941,7 +951,7 @@ class SeriesWindow(QtWidgets.QDialog):
                 tr("series.window_other_file", name=self.entries[i]["path"].name
                    if i is not None and i < len(self.entries) else "—"))
             return
-        start = copy.deepcopy(self.win._model_state())
+        start = self._series_model_state()
         was_running = self._running
         self._running = True
         self._refresh_buttons()
@@ -1799,7 +1809,7 @@ class SeriesWindow(QtWidgets.QDialog):
         vuelve a ajustar desde él, paso a paso."""
         self.mark_dirty()
         try:
-            model = copy.deepcopy(self.win._model_state())
+            model = self._series_model_state()
         except Exception as exc:
             QtWidgets.QMessageBox.warning(self, tr("msg.batch_title"),
                                           f"{type(exc).__name__}: {exc}")

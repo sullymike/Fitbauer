@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+- **Máscaras de ajuste** (fase A; petición de usuarios externos).
+  *Ajuste › Marcar máscara*: arrastrar sobre el gráfico añade un rango de
+  velocidad que el ajuste discreto no usa; clic derecho lo quita; *Quitar
+  la máscara* las quita todas. Sombreado en el espectro y residuo atenuado;
+  se guarda en la sesión (`model_state.fit_mask`, solo si hay) y se quita
+  al abrir otro espectro, avisando. Los canales se QUITAN del residuo
+  (χ², ν, χ²ᵣ, AIC y BIC cuentan solo los usados) y se deciden al empezar
+  el ajuste aunque Vmax o el centro sean libres. Para que no esconda un mal
+  modelo: canales excluidos y χ²ᵣ con todos (`red_chi2_all`) en el mensaje,
+  el panel y el informe; avisos si quita > 25 % de canales o tapa una línea
+  del modelo; no ajusta si deja menos canales que parámetros. El
+  bootstrap y el perfil de verosimilitud la respetan (las réplicas llevan
+  la misma máscara). La distribución, la serie y el CLI todavía no la usan
+  (fase B), y la distribución y la serie lo dicen. `core/fit_mask.py`.
+
 - **Biblioteca de compuestos, 2ª parte.**
   - *Varios sitios*: «Guardar varias componentes como un compuesto…» (botón
     de biblioteca) guarda una entrada con un sitio por componente (nombre y

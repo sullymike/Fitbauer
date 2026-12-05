@@ -1008,6 +1008,9 @@ class DistributionFitMixin:
             if outer_tikhonov:
                 msg += "  · " + tr("status.maxent_outer_tikhonov")
 
+        if getattr(self, "fit_mask", None):
+            # La distribución aún no usa la máscara: decirlo, no ignorarla.
+            msg += "  ·  ⚠ " + tr("mask.not_in_distribution")
         gui_result = GuiFitResult(
             mode="distribution",
             raw_result=result,

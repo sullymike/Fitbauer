@@ -1134,6 +1134,12 @@ class ModelWorkflowMixin:
             if (abs(stats.get("resid_lag1", 0.0)) > 0.35
                     or abs(stats.get("resid_runs_z", 0.0)) > 2.0):
                 lines.extend([tr("info.residual_warning_1"), tr("info.residual_warning_2")])
+        if getattr(self, "fit_mask", None):
+            lines.append(self.fit_mask_status())
+            raw = result.stats if result is not None else {}
+            note = self.fit_mask_result_note(raw)
+            if note:
+                lines.append(note)
         cal_unc = self.calibration_uncertainty_text()
         if cal_unc:
             lines.append(cal_unc)
@@ -1385,6 +1391,7 @@ class ModelWorkflowMixin:
         ms.general_bounds = {**component_fit_bound_overrides(),
                              **global_fit_bound_overrides()}
         ms.constraints = list(self.constraints)
+        ms.fit_mask = list(getattr(self, "fit_mask", []))
         return ms
 
     def _calibration_sigma_vmax(self) -> float | None:
@@ -1766,6 +1773,10 @@ class ModelWorkflowMixin:
         # Avisos de antes de abrir (p. ej. el sentido de la calibración).
         self._load_notes = list(getattr(self, "_pre_load_notes", None) or [])
         self._pre_load_notes = None
+        # Una máscara es de un espectro: con otro se quita, y se dice.
+        if getattr(self, "fit_mask", None):
+            self.set_fit_mask([], announce=False, dirty=False)
+            self._load_notes.append(tr("mask.cleared_on_load"))
         if opened.has_velocity_axis:
             self._load_velocity_data(opened)
         else:

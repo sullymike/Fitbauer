@@ -5550,3 +5550,55 @@ def test_identificar_fases_con_condiciones(win, tmp_path, monkeypatch):
     win.phase_conditions().update(temperature=None)
     plain = next(m for m in win._gather_suggestions()[0][3] if m.source == "user")
     assert plain.delta_shift == 0.0 and plain.score < best.score
+
+
+def test_mascara_de_ajuste(win):
+    """Ajuste › Marcar máscara: arrastrar añade un rango, se dibuja, va al
+    FitState y a la sesión; el ajuste dice cuántos canales quedan fuera y χ²ᵣ
+    con todos; clic derecho lo quita y otro espectro la borra."""
+    from types import SimpleNamespace
+    from mossbauer_i18n import tr
+    win._load_file(DATA / "hierro_metalico_alphaFe.adt")
+    win.act_mask_edit.setChecked(True)
+
+    def ev(x, button=1):
+        ax = win.canvas.ax
+        px, py = ax.transData.transform((x, 1.0))
+        return SimpleNamespace(inaxes=ax, xdata=x, ydata=1.0, x=px, y=py, button=button)
+
+    win._on_mask_press(ev(-1.0))
+    win._on_mask_motion(ev(-0.4))
+    assert win._mask_preview is not None
+    win._on_mask_release(ev(-0.5))
+    assert win.fit_mask == [(-1.0, -0.5)]
+    assert win._mask_artists and win.act_mask_clear.isEnabled()
+    assert "mm/s" in win.statusBar().currentMessage()
+    # Un clic sin arrastre no crea nada.
+    win._on_mask_press(ev(2.0))
+    win._on_mask_release(ev(2.01))
+    assert win.fit_mask == [(-1.0, -0.5)]
+
+    state = win._build_state()
+    assert state.fit_mask == [(-1.0, -0.5)]
+    win.on_fit()
+    stats = win.runtime_results.fit_result.stats
+    assert stats["n_masked"] > 0 and "red_chi2_all" in stats
+    assert win.fit_mask_result_note(stats) in win.runtime_results.gui_result.message
+
+    # Sesión: se guarda y se restaura.
+    payload = win._session_payload()
+    assert payload["model_state"]["fit_mask"] == [[-1.0, -0.5]]
+    win.set_fit_mask([], announce=False)
+    win._apply_session_payload(payload)
+    assert win.fit_mask == [(-1.0, -0.5)]
+
+    # Clic derecho dentro: se quita.
+    win._on_mask_press(ev(-0.7, button=3))
+    assert win.fit_mask == [] and not win.act_mask_clear.isEnabled()
+
+    # Otro espectro: la máscara de antes se quita.
+    win.set_fit_mask([(1.0, 2.0)], announce=False)
+    win._load_file(DATA / "magnetita_Fe3O4.adt")
+    assert win.fit_mask == []
+    win.act_mask_edit.setChecked(False)
+    assert win.fit_mask_status() == tr("mask.cleared")

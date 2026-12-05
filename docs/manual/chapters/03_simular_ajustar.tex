@@ -562,6 +562,19 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         ve qué cambió respecto a su padre (componentes, tipo, parámetros fijados o
         liberados, restricciones, cotas, opciones) y $\Delta\chi^2_r$. Admite una
         nota por entrada; vive en la configuración, no en la sesión.
+  \item \menu{Ajuste > Marcar máscara}: rangos de velocidad que el ajuste
+        discreto \emph{no usa} (p.~ej. una impureza ancha o un pico espurio).
+        Se marcan arrastrando sobre el gráfico; clic derecho sobre un rango lo
+        quita y \menu{Ajuste > Quitar la máscara} los quita todos. Se ven
+        sombreados, con el residuo atenuado, y se guardan en la sesión; al
+        abrir otro espectro se quitan. Esos canales salen del ajuste:
+        $\chi^2$, $\nu$, $\chi^2_r$, AIC y BIC cuentan solo los usados, y los
+        canales se fijan al empezar aunque se ajuste Vmax o el centro. Para que
+        no esconda un mal modelo, el resultado (barra de estado, panel e
+        informe) da los canales excluidos y $\chi^2_r$ \emph{con todos}, y avisa
+        si se quita más de un 25\,\% de los canales o se tapa una línea del
+        modelo. El bootstrap y el perfil de verosimilitud la respetan; el ajuste
+        de distribución y la serie todavía no la usan, y lo dicen.
   \item \menu{Resultados > Copiar resultados} (\texttt{Ctrl+Shift+C}): la tabla
         de parámetros de las componentes activas con errores, $\chi^2$, AIC y
         BIC, en texto tabulado que Excel y Origin pegan en columnas.

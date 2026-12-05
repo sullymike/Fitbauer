@@ -143,7 +143,12 @@ class DiscreteFitMixin:
             raw_result=result,
             message=f"χ²={chi2:.4g}  χ²red={red:.4g}  ·  " + tr("fit.n_starts", n=result.n_starts),
         )
+        nota_mascara = self.fit_mask_result_note(result.stats)
+        if nota_mascara:
+            gui_result = dataclasses.replace(
+                gui_result, message=gui_result.message + "  ·  " + nota_mascara)
         avisos = self._bound_warnings(result)
+        avisos.extend(self.fit_mask_warnings())
         if fuera:
             avisos.insert(0, tr("limits.start_clipped", params=", ".join(fuera),
                                 default="Valor de partida fuera de sus cotas, llevado a la cota: {params}"))

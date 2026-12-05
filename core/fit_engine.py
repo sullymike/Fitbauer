@@ -135,6 +135,18 @@ class FitState:
     # no afecta al modelo (datos ya doblados).
     counts: np.ndarray | None = None
     norm_factor: float | None = None
+    # Máscara: rangos de velocidad (mm/s) que el ajuste no usa. Los canales
+    # se deciden al empezar, con el eje de partida (ver core.fit_mask).
+    fit_mask: list = field(default_factory=list)
+
+
+def fit_kept_channels(state: "FitState") -> np.ndarray | None:
+    """Canales que usa el ajuste, o ``None`` si no hay máscara."""
+    from core.fit_mask import kept_channels, normalize_ranges
+    if not normalize_ranges(getattr(state, "fit_mask", None)):
+        return None
+    keep = kept_channels(state.velocity, state.fit_mask)
+    return None if bool(keep.all()) else keep
 
 
 @dataclass
@@ -428,7 +440,8 @@ def model_from_values(
 # ── Construcción del residual ─────────────────────────────────────────────
 
 
-def _make_residual(state: FitState, free_keys: list[str]) -> Callable[[np.ndarray], np.ndarray]:
+def _make_residual(state: FitState, free_keys: list[str], *,
+                   apply_mask: bool = True) -> Callable[[np.ndarray], np.ndarray]:
     """Crea la función residuo a minimizar.
 
     El vector ``x`` contiene primero los valores de ``free_keys``, después
@@ -544,7 +557,11 @@ def _make_residual(state: FitState, free_keys: list[str]) -> Callable[[np.ndarra
             dT_dv = np.gradient(m, v)
             dT_dvmax = dT_dv * (v / vmax)
             sig_use = np.sqrt(sig_use ** 2 + (dT_dvmax * sigma_vmax) ** 2)
-        return (m - y_use) / np.maximum(sig_use, 1e-12)
+        r = (m - y_use) / np.maximum(sig_use, 1e-12)
+        return r if keep is None else r[keep]
+
+    # Canales de la máscara: se deciden aquí, una vez, con el eje de partida.
+    keep = fit_kept_channels(state) if apply_mask else None
 
     # Si fit_velocity está activo, la velocidad se reescala con x[pos_vmax].
     if fit_velocity:
@@ -696,6 +713,12 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
                          cov=None, stats={}, correlations={}, n_starts=0, success=False)
 
     raw_residual = _make_residual(state, free_keys)
+    keep = fit_kept_channels(state)
+    n_used = int(np.asarray(state.y_data).size if keep is None else keep.sum())
+    if n_used <= len(free_keys):
+        raise ValueError(tr("mask.too_few_to_fit", kept=n_used, n=len(free_keys),
+                            default="La máscara deja {kept} canales para {n} "
+                                    "parámetros libres: no se puede ajustar."))
 
     progress_keys = list(free_keys)
     if state.fit_velocity and "vmax" in state.values:
@@ -903,7 +926,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         # El corte por estancamiento solo procede si el mejor ajuste ya es
         # razonable: abandonar candidatos con χ²red aún malo era una de las
         # causas de la fragilidad multisitio detectada por el banco NORMOS.
-        _dof = max(1, int(np.asarray(state.y_data).size) - len(free_keys))
+        _dof = max(1, n_used - len(free_keys))
         _best_red = 2.0 * float(result.cost) / _dof if result is not None else float("inf")
         if (_stagnation >= _stagnation_patience and n_starts >= 2
                 and _best_red < 2.0):
@@ -913,7 +936,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     # local terminó claramente mal, una pasada DE + refinado local. No corre
     # si global_opt ya hizo la pre-pasada, ni cuando el ajuste es aceptable.
     if state.auto_global and not state.global_opt and not local and result is not None:
-        _dof = max(1, int(np.asarray(state.y_data).size) - len(free_keys))
+        _dof = max(1, n_used - len(free_keys))
         if 2.0 * float(result.cost) / _dof > float(state.auto_global_chi2):
             progress_state["render"] = False
             progress_state.update({"phase": tr("progress.auto_global"),
@@ -956,7 +979,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     cov = None
     errors: dict[str, float] = {}
     correlations: dict[str, object] = {}
-    n_obs = state.y_data.size
+    n_obs = n_used
     n_par = len(result.x)
     if n_obs > n_par and result.jac.size:
         try:
@@ -1026,6 +1049,14 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     # orden de velocidad: en modo seno el orden de canal no es el de v.
     data_resid = np.asarray(final_residual[:n_obs], dtype=float)
     v_axis = np.asarray(state.velocity, dtype=float)
+    if keep is not None:
+        v_axis = v_axis[keep]
+        # Para que la máscara no esconda un mal modelo: χ²ᵣ con todos los canales.
+        full = _make_residual(state, free_keys, apply_mask=False)(result.x)
+        n_all = int(full.size)
+        stats["n_masked"] = float(n_all - n_obs)
+        stats["n_channels"] = float(n_all)
+        stats["red_chi2_all"] = float(np.sum(full ** 2)) / max(1, n_all - n_par)
     if v_axis.size == data_resid.size:
         data_resid = data_resid[np.argsort(v_axis, kind="stable")]
     stats.update(residual_diagnostics(data_resid))
@@ -1170,6 +1201,8 @@ def _replica_state(
         intensity_convention=state.intensity_convention,
         relax_convention=getattr(state, "relax_convention", "blume"),
         sextet_pattern=getattr(state, "sextet_pattern", None),
+        # Misma máscara que el ajuste base (mismo eje → mismos canales).
+        fit_mask=list(getattr(state, "fit_mask", []) or []),
     )
 
 

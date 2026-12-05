@@ -25,7 +25,8 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                     "model.phase_predict", "fit.identify_phases", "model.compound_library", "-",
                     "fit.free_all", "fit.fix_all", "fit.constraints", "fit.physical_presets", "-",
                     "model.param_limits", "fit.component_limits"]),
-    ("menu.fit", ["fit.run", "fit.undo_fit", "fit.history", "-", "@mode", "-", "fit.advanced_options"]),
+    ("menu.fit", ["fit.run", "fit.undo_fit", "fit.history", "-", "fit.mask_edit", "fit.mask_clear",
+                  "-", "@mode", "-", "fit.advanced_options"]),
     ("menu.results", ["results.diagnostics", "results.show_distribution", "-",
                       "fit.bootstrap", "fit.profile_likelihood", "fit.lcurve", "-",
                       "file.copy_results", "file.save_fit", "file.export_distribution",
@@ -76,6 +77,8 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.run", "menu.fit", "fit.run", "Ctrl+R"),
     ("fit.undo_fit", "menu.fit", "fit.undo_fit", "Ctrl+Z"),
     ("fit.history", "menu.fit", "history.title", ""),
+    ("fit.mask_edit", "menu.fit", "mask.edit", ""),
+    ("fit.mask_clear", "menu.fit", "mask.clear", ""),
     ("fit.advanced_options", "menu.fit", "options.advanced_fit", ""),
     # ── Resultados ──
     ("results.diagnostics", "menu.results", "results.diagnostics", ""),
@@ -292,6 +295,8 @@ class MenuBuilderMixin:
         self.act_fit_history.setEnabled(bool(getattr(self, "fit_history", None)))
         fit_menu.addAction(self.act_fit_history)
         self._reg("fit.history", self.act_fit_history)
+        fit_menu.addSeparator()
+        self._build_fit_mask_actions(fit_menu)
         # Modo de ajuste: radios para TODOS los modos del combo lateral
         # (sincronizados en ambos sentidos vía _on_mode_changed).
         mode_menu = fit_menu.addMenu(tr("fit.mode_menu", default="Modo de ajuste"))
