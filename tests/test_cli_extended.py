@@ -414,3 +414,45 @@ def test_dist_cli_free_nitido_por_parametro(tmp_path):
     a = argparse.Namespace(free=["sharp"], dist_2d=False, pair="bhf-quad", variable="bhf")
     assert [k for k, *_ in outer_specs_for(a, [{}])] == [
         "sharp:0:delta", "sharp:0:quad", "sharp:0:bhf", "sharp:0:gamma1"]
+
+
+def test_dist_cli_resumen_con_malla_convenio_y_estadistica(tmp_path):
+    """Para recalcular la estadística sin suponer nada (OMBD 0.8): la malla
+    explícita, el convenio de canal y σ, y χ²/ν/AIC/BIC como el discreto."""
+    import numpy as np
+    from core.folding import fold_noise_factor
+    proc = _run_dist_cli(tmp_path, "--variable", "quad", "--nbins", "25",
+                         "--delta", "0.2408", "--gamma", "0.18", "--channel-sub", "3")
+    assert proc.returncode == 0, proc.stderr
+    s = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+    g = s["grid"]
+    assert g["rule"] == "equal_bins_node_at_center" and g["n_bins"] == 25
+    assert len(g["nodes"]) == 25
+    assert abs(g["bin_width"] - (g["hi"] - g["lo"]) / 25) < 1e-12
+    assert abs(g["nodes"][0] - (g["lo"] + g["bin_width"] / 2)) < 1e-9
+    c = s["data_convention"]
+    assert c["channel_model"] == "average_over_channel_width"
+    assert c["channel_subdivisions"] == 3 and c["channel_quadrature"] == "gauss_legendre"
+    assert c["data"] == "folded_pair_average" and c["sigma"] == "poisson_folded"
+    st = s["stats"]
+    for k in ("chi2", "red_chi2", "dof", "n_params", "aic", "bic"):
+        assert np.isfinite(st[k]), k
+    assert abs(st["dof"] + st["n_params"] - st["n_points"]) < 1e-9
+    # χ² recalculado solo con los ficheros y el convenio declarado.
+    v, y, fit, _r, counts = np.loadtxt(s["spectrum_file"]).T
+    assert np.allclose(y * s["norm_factor"], counts)
+    sig = np.sqrt(np.maximum(fold_noise_factor(s["center_internal"]) * counts / 2, 1.0))
+    sig /= s["norm_factor"]
+    assert abs(np.sum(((y - fit) / sig) ** 2) / st["chi2"] - 1) < 1e-5
+
+
+def test_dist_cli_2d_resumen_con_mallas_y_estadistica(tmp_path):
+    proc = _run_dist_cli(tmp_path, "--dist-2d", "--shape", "gaussiana",
+                         "--bmin", "20", "--bmax", "40", "--nbins", "21",
+                         "--qmin", "-0.5", "--qmax", "0.5", "--nbins-quad", "9")
+    assert proc.returncode == 0, proc.stderr
+    s = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+    assert s["grid"]["x"]["n_bins"] == 21 and s["grid"]["y"]["n_bins"] == 9
+    assert abs(s["grid"]["y"]["bin_width"] - 1.0 / 9) < 1e-12
+    assert s["stats"]["chi2"] > 0 and "bic" in s["stats"]
+    assert s["data_convention"]["channel_model"] == "value_at_channel_center"

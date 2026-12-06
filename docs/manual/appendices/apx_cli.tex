@@ -491,7 +491,25 @@ además si el ajuste se ponderó (\code{weighted}), los globales refinados con s
 $\sigma$ (\code{refined\_globals}), la elección de $\alpha$
 (\code{alpha\_selection}), las razones \code{d13}/\code{d23}, el
 \code{channel\_sub} usado y el reparto de áreas en mm/s de la distribución y de
-cada nítido (\code{area\_split}). Con
+cada nítido (\code{area\_split}). Para recalcular la estadística con otro
+programa sin suponer nada, el resumen trae también:
+\begin{itemize}
+  \item \code{stats}: $\chi^2$, $\nu$, $\chi^2_r$, AIC y BIC con la misma
+        definición que el ajuste discreto (\code{batch\_fit\_result.stats}); $k$
+        son los grados de libertad efectivos del ajuste interno (la traza del
+        operador regularizado en el histograma, el número de parámetros en las
+        formas paramétricas) más los globales refinados. Así se pueden comparar
+        modelos de distribución con el BIC.
+  \item \code{grid}: la malla explícita (regla, límites, número y anchura de
+        bin, nodos); en 2D, una por eje. La binomial da solo sus nodos.
+  \item \code{data\_convention}: qué columnas de \file{*\_spectrum.dat} son qué
+        (las cuentas dobladas son la media de los dos canales, no su suma; el
+        modelo en cuentas es \code{ajuste\_norm} $\times$ \code{norm\_factor}),
+        la $\sigma$ usada con su fórmula y si el modelo se evalúa en el centro
+        del canal o promediado sobre su anchura (\code{-{}-channel-sub}, con el
+        número de nodos y la anchura del canal).
+\end{itemize}
+Con
 \code{-{}-plot} se añade un PNG con el espectro y la distribución.
 
 En modo 2D la distribución se escribe como matriz en

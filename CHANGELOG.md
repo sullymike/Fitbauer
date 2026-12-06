@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **La CLI de distribuciones declara su estadística, su malla y su convenio
+  de canal** (propuestas de OMBD para la 0.8). El `*_summary.json` añade
+  `stats` (χ², ν, χ²ᵣ, AIC y BIC como `batch_fit_result.stats` del discreto,
+  con k = grados de libertad efectivos + globales refinados), `grid` (regla,
+  límites, número y anchura de bin y nodos; en 2D, uno por eje) y
+  `data_convention` (qué es cada columna de `*_spectrum.dat`, la σ con su
+  fórmula y si el modelo va en el centro del canal o promediado). Con eso el
+  χ² se recalcula desde los ficheros sin suponer nada (test).
+
 - **Borrar la última componente ya no anuncia renumeraciones falsas.** La
   confirmación decía «la componente 3 pasa a ser la 2» y la barra de estado
   listaba 4→3 … 10→9 (casillas vacías) al borrar la última en uso. Ahora solo

@@ -70,6 +70,8 @@ from mossbauer_distribution import (
     fit_vbf_hyperfine_distribution,
     ALPHA_SCAN_LOG10,
     ALPHA_SCAN_POINTS,
+    distribution_goodness,
+    parameter_grid,
     area_shares,
     channel_integration,
     choose_alpha,
@@ -832,6 +834,7 @@ def _run(args) -> None:
             args, v, y, delta=delta, quad=quad, gamma=gamma,
             bmin=bmin, bmax=bmax, sharp_components=sharp_components, sigma=sigma)
         args.alpha_scan_rows, args.alpha_scan_choice = scan_rows, alpha_choice
+        args.fit_sigma = sigma
         write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm,
                          delta, quad, gamma, bmin, bmax, result2d)
         return
@@ -884,6 +887,9 @@ def _run(args) -> None:
             "bmin": bmin,
             "bmax": bmax,
             "nbins": args.nbins,
+            "grid": grid_info(bmin, bmax, args.nbins, result.bhf_centers),
+            "data_convention": data_convention(args, v, center),
+            "stats": fit_stats(result, sigma, args),
             "peak_position": float(result.bhf_centers[int(np.argmax(result.weights))]),
             "area_weights_trapz": float(np.trapezoid(result.weights, result.bhf_centers)),
             "sharp_components": [
@@ -959,6 +965,10 @@ def load_spectrum(in_path: Path, args):
         else:
             yy, sg = (np.asarray(a, dtype=float).ravel() for a in imp.transmission())
             norm = 1.0
+        args.data_source = {
+            "kind": "velocity_axis_counts" if imp.is_counts else "velocity_axis_transmission",
+            "sigma": ("file" if imp.sigma is not None else "sqrt_counts")
+            if imp.is_counts else "file_transmission"}
         order = np.argsort(v, kind="stable")
         v, yy, sg = v[order], yy[order], sg[order]
         return v, yy / norm, yy, 0.0, float(np.max(np.abs(v))), norm, sg / norm
@@ -966,17 +976,94 @@ def load_spectrum(in_path: Path, args):
         v, y, folded, center, vmax, norm = folded_velocity_data(
             in_path, center=args.center, vmax=args.vmax,
             norm_percentile=args.norm_percentile)
+        args.data_source = {"kind": "folded_pair_average", "sigma": "poisson_folded"}
         return v, y, folded, center, vmax, norm, poisson_sigma(folded, center, norm)
     vmax = args.vmax
     if vmax is None:
         vmax = read_normos_sidecar_params(in_path).get("vmax")
     if vmax is None or not np.isfinite(vmax) or vmax <= 0:
         vmax = 12.0
+    from core.folding import is_pair_averaged
+    args.data_source = {
+        "kind": ("folded_pair_average" if is_pair_averaged(args.fold)
+                 else f"channels_{args.fold}"),
+        "sigma": "poisson_folded" if is_pair_averaged(args.fold) else "sqrt_counts"}
     prep = prepare_spectrum(np.asarray(imp.y, dtype=float),
                             Acquisition("triangular", args.fold, bool(args.reverse_velocity)),
                             abs(float(vmax)), center=args.center, path=in_path)
     return (prep.velocity, prep.y, prep.folded, prep.center, abs(float(vmax)),
             prep.norm, prep.sigma)
+
+
+def grid_info(lo: float, hi: float, n: int, centers) -> dict:
+    """Malla de la distribución, explícita: bins de igual anchura entre
+    ``lo`` y ``hi`` (bordes ``linspace(lo, hi, n + 1)``) con el nodo en el
+    centro de cada bin. Las formas paramétricas (Gaussiana, VBF…) también se
+    evalúan en estos nodos."""
+    c = np.asarray(centers, dtype=float).ravel()
+    try:
+        regular = c.size == int(n) and np.allclose(c, parameter_grid(lo, hi, n),
+                                                   rtol=0, atol=1e-9)
+    except ValueError:
+        regular = False
+    if regular:
+        return {"rule": "equal_bins_node_at_center", "lo": float(lo), "hi": float(hi),
+                "n_bins": int(n), "bin_width": (float(hi) - float(lo)) / int(n),
+                "nodes": c.tolist()}
+    # Otra malla (p. ej. las posiciones de la binomial): solo los nodos.
+    return {"rule": "explicit_nodes", "lo": float(lo), "hi": float(hi),
+            "n_bins": int(c.size), "bin_width": None, "nodes": c.tolist()}
+
+
+def data_convention(args, v, center=None) -> dict:
+    """Cómo se compara el modelo con los datos, para que otro programa pueda
+    recalcular la estadística (p. ej. la devianza de Poisson) sin suponerlo."""
+    src = dict(getattr(args, "data_source", None) or {})
+    vel = np.asarray(v, dtype=float)
+    dv = float(np.median(np.abs(np.diff(vel)))) if vel.size > 1 else 0.0
+    n_sub = int(args.channel_sub)
+    conv = {
+        "data": src.get("kind"),
+        "spectrum_columns": {
+            "datos_norm": "datos / norm_factor",
+            "ajuste_norm": "modelo en las mismas unidades que datos_norm",
+            "cuentas_dobladas": ("media de los dos canales que se doblan (no su suma)"
+                                 if src.get("kind") == "folded_pair_average"
+                                 else "cuentas por canal (o transmisión) tal como se ajustan"),
+            "modelo_en_cuentas": "ajuste_norm * norm_factor",
+        },
+        "sigma": "none (unweighted)" if args.unweighted else src.get("sigma"),
+        "channel_model": ("value_at_channel_center" if n_sub <= 1
+                          else "average_over_channel_width"),
+        "channel_subdivisions": n_sub,
+        "channel_quadrature": None if n_sub <= 1 else "gauss_legendre",
+        "channel_width_mm_s": dv,
+    }
+    if src.get("sigma") == "poisson_folded" and not args.unweighted:
+        from core.folding import fold_noise_factor
+        conv["sigma_formula"] = ("sqrt(max(fold_noise_factor * cuentas_dobladas / 2, 1)) "
+                                 "/ norm_factor")
+        conv["fold_noise_factor"] = (float(fold_noise_factor(center))
+                                     if center is not None else None)
+    return conv
+
+
+def fit_stats(result, sigma, args) -> dict:
+    """χ², ν, χ²ᵣ, AIC y BIC con la misma definición que ``batch_fit_result.stats``
+    del ajuste discreto (``distribution_goodness``): k = grados de libertad
+    efectivos del ajuste interno + globales refinados por el bucle externo."""
+    refined = getattr(args, "refined_globals", None) or {}
+    n_outer = len(refined.get("parameters") or {})
+    g = distribution_goodness(np.asarray(result.residuals, dtype=float), sigma,
+                              getattr(result, "effective_dof", None), n_outer=n_outer)
+    out = {k: float(g[k]) for k in ("chi2", "red_chi2", "dof", "n_params", "aic", "bic",
+                                    "n_points", "rms", "n_masked") if k in g}
+    out["n_params_effective_inner"] = getattr(result, "effective_dof", None)
+    out["n_params_outer"] = n_outer
+    out["n_params_rule"] = ("traza del operador regularizado (histograma) o nº de "
+                            "parámetros (formas paramétricas) + globales del bucle externo")
+    out["weighted"] = sigma is not None
+    return out
 
 
 def poisson_sigma(folded, center, norm):
@@ -1039,6 +1126,11 @@ def write_outputs_2d(args, in_path, out_prefix, v, y, folded, center, vmax, norm
             "gamma": gamma,
             "bmin": bmin, "bmax": bmax, "nbins_bhf": args.nbins,
             "qmin": args.qmin, "qmax": args.qmax, "nbins_quad": args.nbins_quad,
+            "grid": {"x": grid_info(bmin, bmax, args.nbins, result.bhf_centers),
+                     "y": grid_info(args.qmin, args.qmax, args.nbins_quad,
+                                    result.quad_centers)},
+            "data_convention": data_convention(args, v, center),
+            "stats": fit_stats(result, getattr(args, "fit_sigma", None), args),
         }
     )
     write_alpha_scan(args, out_prefix, summary, getattr(args, "alpha_scan_rows", None),

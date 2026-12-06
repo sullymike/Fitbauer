@@ -481,7 +481,25 @@ the fit was weighted (\code{weighted}), the refined globals with their $\sigma$
 (\code{refined\_globals}), the choice of $\alpha$ (\code{alpha\_selection}), the
 \code{d13}/\code{d23} ratios, the \code{channel\_sub} used and the split of the
 areas in mm/s between the distribution and each sharp component
-(\code{area\_split}). With
+(\code{area\_split}). So that another program can recompute the statistics
+without assuming anything, the summary also carries:
+\begin{itemize}
+  \item \code{stats}: $\chi^2$, $\nu$, $\chi^2_r$, AIC and BIC with the same
+        definition as the discrete fit (\code{batch\_fit\_result.stats}); $k$ is
+        the effective number of degrees of freedom of the inner fit (the trace
+        of the regularized operator for the histogram, the number of parameters
+        for parametric shapes) plus the refined globals. Distribution models can
+        thus be compared by BIC.
+  \item \code{grid}: the explicit grid (rule, limits, number and width of the
+        bins, nodes); in 2D, one per axis. The binomial gives only its nodes.
+  \item \code{data\_convention}: which columns of \file{*\_spectrum.dat} are
+        what (the folded counts are the mean of the two channels, not their sum;
+        the model in counts is \code{ajuste\_norm} $\times$ \code{norm\_factor}),
+        the $\sigma$ used with its formula, and whether the model is evaluated at
+        the channel centre or averaged over its width (\code{-{}-channel-sub},
+        with the number of nodes and the channel width).
+\end{itemize}
+With
 \code{-{}-plot} a PNG with the spectrum and the distribution is added.
 
 In 2D mode the distribution is written as a matrix in
