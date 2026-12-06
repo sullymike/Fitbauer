@@ -136,6 +136,17 @@ def check_convergence(success: bool) -> Check:
                  tr("diag.conv_meaning"), tr("diag.conv_action"))
 
 
+def check_stall(stats: dict) -> Check | None:
+    """El optimizador paró porque el χ² ya no mejoraba (ver
+    ``core.fit_engine.STALL_ITERATIONS``/``STALL_DCHI2``): aviso, no fallo."""
+    if not (stats or {}).get("stalled"):
+        return None
+    from core.fit_engine import STALL_DCHI2, STALL_ITERATIONS
+    return Check("stall", "warn", tr("diag.stall_title"), tr("diag.stall_value"),
+                 tr("diag.stall_thr", d=STALL_DCHI2, n=STALL_ITERATIONS),
+                 tr("diag.stall_meaning"), tr("diag.stall_action"))
+
+
 def check_errors(result) -> Check:
     title = tr("diag.err_title")
     thr = tr("diag.err_thr")
@@ -282,7 +293,8 @@ def diagnose_discrete(result, *, start_values: dict | None = None,
         check_bounds(parameters_at_bounds(result), label),
         check_correlations(result.correlations, label),
     ]
-    for extra in (check_dependent(dependent_outside or [], label),
+    for extra in (check_stall(result.stats),
+                  check_dependent(dependent_outside or [], label),
                   check_start(result), check_multiple_minima(result, label)):
         if extra is not None:
             checks.append(extra)

@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **El ajuste para cuando el χ² deja de mejorar.** Si en 50 iteraciones el χ²
+  baja menos de 0,01 en total, el optimizador para (`STALL_ITERATIONS`,
+  `STALL_DCHI2` en `core/fit_engine.py`). Pasaba con modelos degenerados (una
+  componente sin profundidad): miles de iteraciones a pasos minúsculos. Lo
+  dice: `stats.stalled` y un aviso propio en el diagnóstico (no un fallo de
+  convergencia). En OMBD 0.7, candidatos de 32–99 s pasan a 3–12 s con
+  Δχ² ≤ 0,24; los parámetros bien determinados no cambian.
+
 - **La salida del ajuste da el área con su error.** `batch_fit_result.areas`
   (CLI y `--serve`): por componente, área en mm/s y en %, con los errores
   propagados con la covarianza (como el panel de la ventana); la consola lo

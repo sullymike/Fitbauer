@@ -376,6 +376,46 @@ def _build_components_list(values: dict[str, float], components: list[Component]
     return out
 
 
+#: Parada por estancamiento: si en las últimas ``STALL_ITERATIONS`` iteraciones
+#: el χ² ha bajado menos de ``STALL_DCHI2`` en total, el optimizador para. Pasa
+#: en modelos degenerados (una componente que se queda sin profundidad y deja
+#: sus demás parámetros sin determinar): el optimizador avanzaba a pasos
+#: minúsculos miles de iteraciones (OMBD 0.7, estrato U). Un Δχ² de 0,01 no
+#: tiene sentido estadístico (1 es una desviación estándar en un parámetro).
+#: El ajuste lo dice: ``stats["stalled"]`` y un aviso del diagnóstico.
+STALL_ITERATIONS = 50
+STALL_DCHI2 = 0.01
+
+
+@functools.lru_cache(maxsize=1)
+def _lsq_has_callback() -> bool:
+    import inspect
+    return "callback" in inspect.signature(least_squares).parameters
+
+
+def _least_squares(fun, x0, **kwargs):
+    """``scipy.optimize.least_squares`` con la parada por estancamiento.
+
+    Con un SciPy sin ``callback`` (anterior a 1.16) se ajusta como siempre.
+    El resultado lleva ``stalled`` (True si paró por estancamiento) y, en ese
+    caso, ``success`` = True: el χ² ya no mejoraba."""
+    hist: list[float] = []
+
+    def _stall(intermediate_result):
+        hist.append(2.0 * float(intermediate_result.cost))
+        if (len(hist) > STALL_ITERATIONS
+                and hist[-STALL_ITERATIONS - 1] - hist[-1] < STALL_DCHI2):
+            raise StopIteration
+
+    if _lsq_has_callback() and "callback" not in kwargs:
+        kwargs["callback"] = _stall
+    res = least_squares(fun, x0, **kwargs)
+    res.stalled = bool(getattr(res, "status", None) == -2)
+    if res.stalled:
+        res.success = True
+    return res
+
+
 @functools.lru_cache(maxsize=16)
 def _gauss_legendre(n: int) -> tuple[np.ndarray, np.ndarray]:
     """Nodos y pesos de Gauss-Legendre (se calculan una vez por orden)."""
@@ -629,7 +669,7 @@ def _step_limited_least_squares(residual, x0, lo, hi, frac, ls_kwargs, progress_
         box_hi = np.where(box_hi <= box_lo, box_lo + 1e-12, box_hi)
         progress_state["detail"] = tr("progress.fit_step", k=k + 1,
                                       default="Paso {k}")
-        res = least_squares(residual, np.clip(x, box_lo, box_hi),
+        res = _least_squares(residual, np.clip(x, box_lo, box_hi),
                             bounds=(box_lo, box_hi), max_nfev=2000, **ls_kwargs)
         tol = 1e-6 * step
         en_borde = (((res.x <= box_lo + tol) & (box_lo > lo))
@@ -875,7 +915,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         lo_r = np.where(stuck, hard_lo, lo_arr)
         hi_r = np.where(stuck, hard_hi, hi_arr)
         try:
-            res_rel = least_squares(residual, res.x, bounds=(lo_r, hi_r),
+            res_rel = _least_squares(residual, res.x, bounds=(lo_r, hi_r),
                                     max_nfev=7000, **ls_kwargs)
         except Exception:
             if progress_state.get("aborted"):
@@ -921,7 +961,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
                     residual, cand, lo_arr, hi_arr, step_frac, ls_kwargs,
                     progress_state)
             else:
-                res_i = least_squares(residual, cand, bounds=(lo_arr, hi_arr),
+                res_i = _least_squares(residual, cand, bounds=(lo_arr, hi_arr),
                                        max_nfev=7000, **ls_kwargs)
         except Exception:
             if progress_state.get("aborted"):
@@ -976,7 +1016,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
                     bounds=list(zip(lo_arr.tolist(), hi_arr.tolist())),
                     seed=12345, maxiter=60, tol=1e-4, polish=False,
                     init="sobol", updating="deferred")
-                res_de = least_squares(residual, np.clip(de.x, lo_arr, hi_arr),
+                res_de = _least_squares(residual, np.clip(de.x, lo_arr, hi_arr),
                                        bounds=(lo_arr, hi_arr), max_nfev=7000,
                                        **ls_kwargs)
                 res_de, released_de = _release_soft(res_de)
@@ -1069,6 +1109,8 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         "bic": float(bic),
         "rss": rss,
     }
+    if getattr(result, "stalled", False):
+        stats["stalled"] = 1.0
     # Diagnóstico del residuo (lag-1, rachas) sobre los canales de datos en
     # orden de velocidad: en modo seno el orden de canal no es el de v.
     data_resid = np.asarray(final_residual[:n_obs], dtype=float)

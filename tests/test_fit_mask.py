@@ -186,3 +186,20 @@ def test_promedio_por_canal_vectorizado_igual_que_el_bucle():
                   for xk, wk in zip(x, w))
         got = model_from_values(v, vals, comps, absorber_model=absm, channel_sub=8)
         assert np.allclose(got, ref, rtol=0, atol=1e-14)
+
+
+def test_parada_por_estancamiento_es_aviso_y_no_fallo(monkeypatch):
+    """Si el χ² deja de mejorar, el optimizador para, lo dice en stats y el
+    diagnóstico da un aviso propio; la convergencia cuenta como lograda."""
+    import core.fit_engine as fe
+    from core.fit_diagnostics import check_stall
+    if not fe._lsq_has_callback():
+        pytest.skip("SciPy sin callback en least_squares")
+    import numpy as np
+    monkeypatch.setattr(fe, "STALL_ITERATIONS", 1)
+    monkeypatch.setattr(fe, "STALL_DCHI2", 1e30)        # para siempre en la 2.ª iteración
+    rosen = lambda x: np.array([10.0 * (x[1] - x[0] ** 2), 1.0 - x[0]])
+    res = fe._least_squares(rosen, np.array([-1.9, 2.0]), max_nfev=500)
+    assert res.stalled and res.success
+    assert check_stall({"stalled": 1.0}).status == "warn"
+    assert check_stall({}) is None
