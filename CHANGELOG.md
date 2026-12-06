@@ -15,7 +15,10 @@
   en el histograma, `--moment-replicas`; covarianza en las formas
   paramétricas; más el efecto de los globales refinados). La combinación con
   los globales pasa de la GUI al núcleo
-  (`distribution_global_covariance`), que comparten las dos.
+  (`distribution_global_covariance`), que comparten las dos. Cada bloque
+  adicional trae también la σ de su media y su desviación (réplicas por
+  bloque, covarianza de sus gaussianas y sus filas de `dm_dx`) y su P en
+  `*_distribution_block<i>.dat`.
 
 - **La CLI de distribuciones declara su estadística, su malla y su convenio
   de canal** (propuestas de OMBD para la 0.8). El `*_summary.json` añade

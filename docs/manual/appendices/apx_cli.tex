@@ -534,8 +534,12 @@ programa sin suponer nada, el resumen trae también:
         (\code{includes\_globals}).
   \item \code{blocks}: uno por bloque (el principal es el 0) con su
         $\delta$, $\Gamma$, rango, nodos \code{[x, masa]} (masa = peso
-        $\times$ anchura de bin), media, desviación y, en vbf/gaussiana, sus
-        $(A,\mu,\sigma)$. Su área está en \code{area\_split}, junto a la de
+        $\times$ anchura de bin), media y desviación con sus $\sigma$
+        (calculadas como en \code{moments}) y, en vbf/gaussiana, sus
+        $(A,\mu,\sigma)$. La $P$ de cada bloque adicional se escribe también
+        en \file{*\_distribution\_block1.dat}, \ldots\
+        (\code{block\_distribution\_files}), con las columnas de
+        \file{*\_distribution.dat}. Su área está en \code{area\_split}, junto a la de
         cada nítido (con su tipo).
 \end{itemize}
 Con

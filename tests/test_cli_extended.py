@@ -508,6 +508,9 @@ def test_dist_cli_dos_bloques_q2(tmp_path):
     assert abs(b0["mean"] - 0.80) < 0.03 and abs(b1["mean"] - 2.10) < 0.03
     assert abs(b0["std"] - 0.25) < 0.03 and abs(b1["std"] - 0.30) < 0.03
     assert len(b0["nodes"]) == 35 and len(b1["vbf_components"]) == 1
+    for b in (b0, b1):
+        assert b["method"] == "parametric_covariance" and b["includes_globals"]
+        assert 0 < b["mean_err"] < 0.05 and 0 < b["std_err"] < 0.05
     pct = [r["percent"] for r in s["area_split"]]
     assert abs(pct[0] - 40) < 3 and abs(pct[1] - 60) < 3
     assert s["stats"]["red_chi2"] < 1.3
@@ -524,6 +527,14 @@ def test_dist_cli_histograma_dos_bloques_con_sigma_de_momentos(tmp_path):
     assert 0 < m["mean_err"] < 0.1 and 0 < m["std_err"] < 0.2
     assert abs(s["blocks"][1]["mean"] - 2.1) < 0.1
     assert [r["name"] for r in s["area_split"]] == ["P", "P block 1"]
+    # σ también en el bloque adicional, y su P en un .dat propio.
+    b1 = s["blocks"][1]
+    assert b1["method"] == "monte_carlo_replicas" and 0 < b1["mean_err"] < 0.1
+    assert s["blocks"][0]["mean_err"] == m["mean_err"]
+    import numpy as np
+    (f,) = s["block_distribution_files"]
+    x, w, _p = np.loadtxt(f).T
+    assert x.size == 35 and np.allclose(w * (x[1] - x[0]), [n[1] for n in b1["nodes"]])
 
 
 def test_dist_cli_doblete_nitido_md(tmp_path):

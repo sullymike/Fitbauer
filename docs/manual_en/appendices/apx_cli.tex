@@ -524,8 +524,12 @@ without assuming anything, the summary also carries:
         (\code{includes\_globals}).
   \item \code{blocks}: one per block (the main one is 0) with its $\delta$,
         $\Gamma$, range, nodes \code{[x, mass]} (mass = weight $\times$ bin
-        width), mean, standard deviation and, in vbf/gaussian, its
-        $(A,\mu,\sigma)$. Its area is in \code{area\_split}, next to that
+        width), mean and standard deviation with their $\sigma$ (computed as
+        in \code{moments}) and, in vbf/gaussian, its $(A,\mu,\sigma)$. The
+        $P$ of each extra block is also written to
+        \file{*\_distribution\_block1.dat}, \ldots\
+        (\code{block\_distribution\_files}), with the columns of
+        \file{*\_distribution.dat}. Its area is in \code{area\_split}, next to that
         of each sharp component (with its kind).
 \end{itemize}
 With

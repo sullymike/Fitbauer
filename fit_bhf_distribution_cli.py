@@ -73,6 +73,7 @@ from mossbauer_distribution import (
     distribution_blocks_spec,
     distribution_goodness,
     distribution_moments,
+    block_moments_with_errors,
     moments_with_errors,
     parameter_grid,
     area_shares,
@@ -537,8 +538,10 @@ def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
 def blocks_summary(args, result, delta, quad, gamma) -> list[dict]:
     """Un registro por bloque de distribución (el principal es el 0): globales
     de su kernel, nodos ``[x, masa]`` (masa = peso × ancho de bin, como el
-    área de P), momentos y, en el principal, sus σ."""
+    área de P) y momentos con sus σ (las del principal son las de ``moments``)."""
     out = []
+    specs, opt = getattr(args, "outer_specs", None), getattr(args, "outer_opt", None)
+    errs = [moments_with_errors(result, specs, opt)] + block_moments_with_errors(result, specs, opt)
     main = {"block": 0, "delta": delta, "quad": quad, "gamma": gamma,
             "centers": np.asarray(result.bhf_centers), "weights": np.asarray(result.weights)}
     rows = [main] + [{"block": i + 1, **b} for i, b in enumerate(getattr(result, "blocks", None) or [])]
@@ -548,9 +551,13 @@ def blocks_summary(args, result, delta, quad, gamma) -> list[dict]:
         mom = distribution_moments(c, w)
         rec = {"block": b["block"], "delta": float(b["delta"]), "gamma": float(b["gamma"]),
                "quad": (None if args.variable == "quad" else float(b.get("quad", 0.0) or 0.0)),
-               "pmin": float(c[0] - step / 2), "pmax": float(c[-1] + step / 2), "nbins": int(c.size),
+               "pmin": float(c[0] - step / 2) + 0.0, "pmax": float(c[-1] + step / 2), "nbins": int(c.size),
                "nodes": [[float(x), float(m)] for x, m in zip(c, w * step)],
                "mean": mom.get("mean"), "std": mom.get("std")}
+        e = errs[b["block"]] if b["block"] < len(errs) else {}
+        for k in ("mean_err", "std_err", "corr_mean_std", "method", "includes_globals"):
+            if k in e:
+                rec[k] = e[k]
         if b.get("vbf_components") is not None:
             rec["vbf_components"] = [list(t) for t in b["vbf_components"]]
         out.append(rec)
@@ -990,6 +997,15 @@ def _run(args) -> None:
         np.column_stack([result.bhf_centers, result.weights, result.probability]),
     )
 
+    # Un fichero por bloque adicional, con las mismas columnas.
+    block_paths = []
+    for i, b in enumerate(getattr(result, "blocks", None) or []):
+        bp = out_prefix.with_name(f"{out_prefix.name}_distribution_block{i + 1}.dat")
+        save_dat(bp, f"{var_label} P_amplitud P_normalizada (bloque {i + 1}: "
+                     f"delta={float(b['delta']):.6g} gamma={float(b['gamma']):.6g})",
+                 np.column_stack([b["centers"], b["weights"], b["probability"]]))
+        block_paths.append(str(bp))
+
     summary = result.as_dict()
     # No duplicar arrays grandes en el resumen JSON.
     for key in ("BHF_centers", "P", "probability", "fitted_curve", "residuals"):
@@ -999,6 +1015,7 @@ def _run(args) -> None:
             "input": str(in_path),
             "spectrum_file": str(spectrum_path),
             "distribution_file": str(distribution_path),
+            "block_distribution_files": block_paths,
             "center_internal": center,
             "center_normos_equiv": 2.0 * center,
             "vmax": vmax,
@@ -1055,6 +1072,8 @@ def _run(args) -> None:
           f"peak={summary['peak_position']:.3g} {var_unit}, alpha={args.alpha:g}")
     print(f"  espectro:     {spectrum_path}")
     print(f"  distribución: {distribution_path}")
+    for bp in block_paths:
+        print(f"  bloque:       {bp}")
     print(f"  resumen:      {summary_path}")
 
 

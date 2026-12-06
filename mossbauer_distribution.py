@@ -1993,7 +1993,7 @@ def distribution_global_covariance(outer_specs, outer_opt, result) -> dict:
     claves_m = ("dist_P_mean", "dist_P_std")
     D = outer_opt.get("dm_dx") if cov is not None else None
     if D is not None:
-        D = np.asarray(D, dtype=float)
+        D = np.asarray(D, dtype=float)[:2]
         c_mg = D @ cov
         mom = mom + c_mg @ D.T
         for a, ka in enumerate(claves_m):
@@ -2006,6 +2006,41 @@ def distribution_global_covariance(outer_specs, outer_opt, result) -> dict:
     for a, ka in enumerate(claves_m):
         for b, kb in enumerate(claves_m):
             out[(ka, kb)] = float(mom[a, b])
+    return out
+
+
+def block_moments_with_errors(result, outer_specs=None, outer_opt=None) -> list[dict]:
+    """Como :func:`moments_with_errors` para cada bloque ADICIONAL: la
+    covarianza interna del bloque (``moment_cov`` del bloque) más, con bucle
+    externo, D_b·C·D_bᵀ con sus filas de ``dm_dx``."""
+    out = []
+    specs = list(outer_specs or [])
+    opt = dict(outer_opt or {})
+    C = None
+    if specs and "jac" in opt:
+        C = global_parameter_covariance(opt["jac"], opt["fun"],
+                                        float(getattr(result, "effective_dof", None) or 0.0))
+    D_all = opt.get("dm_dx")
+    for i, b in enumerate(getattr(result, "blocks", None) or []):
+        rec = {"mean": b.get("mean"), "std": b.get("std"), "method": None}
+        mc = b.get("moment_cov")
+        if mc is None:
+            out.append(rec); continue
+        mc = np.asarray(mc, dtype=float)
+        inc = False
+        if C is not None:
+            if D_all is None:
+                out.append(rec); continue   # globales libres sin su efecto: no mezclar
+            D = np.asarray(D_all, dtype=float)[2 + 2 * i:4 + 2 * i]
+            if D.shape[0] == 2:
+                mc = mc + D @ C @ D.T; inc = True
+        vm, vs, c = float(mc[0, 0]), float(mc[1, 1]), float(mc[0, 1])
+        rec.update(mean_err=float(np.sqrt(max(vm, 0.0))), std_err=float(np.sqrt(max(vs, 0.0))),
+                   corr_mean_std=(c / np.sqrt(vm * vs) if vm > 0 and vs > 0 else None),
+                   method=("monte_carlo_replicas" if getattr(result, "shape", "") == "Histograma"
+                           else "parametric_covariance"),
+                   includes_globals=inc)
+        out.append(rec)
     return out
 
 
@@ -2856,6 +2891,7 @@ def fit_hyperfine_distribution(
 
     prob_sigma = None
     moment_cov = None
+    blk_moment_cov = None
     if band_replicas and int(band_replicas) > 1 and not use_maxent:
         # Réplicas del espectro: modelo ajustado (en el espacio de trabajo
         # blanqueado del solve) más ruido de la σ de los datos escalada por el
@@ -2867,6 +2903,7 @@ def fit_hyperfine_distribution(
         model_fit = (X @ params) / (sigma_arr if sigma_arr is not None else 1.0)
         rng = np.random.default_rng(int(band_seed))
         reps = []
+        blk_reps = [[] for _ in blk_centers]
         for _ in range(int(band_replicas)):
             y_rep = model_fit + noise * rng.standard_normal(v.size) * (
                 1.0 if sigma_arr is not None else sig_w)
@@ -2875,8 +2912,13 @@ def fit_hyperfine_distribution(
             p_rep = _solve_tv(y_rep)[1] if use_tv else _solve(L_scaled, y_rep)[1]
             reps.append(normalize_probability(
                 np.maximum(p_rep[dist_start:dist_start + centers.size], 0.0), centers))
+            pos = dist_start + centers.size
+            for k, cb in enumerate(blk_centers):
+                blk_reps[k].append((cb, np.maximum(p_rep[pos:pos + cb.size], 0.0)))
+                pos += cb.size
         prob_sigma = np.std(np.asarray(reps), axis=0, ddof=1)
         moment_cov = moment_samples_cov([(centers, r) for r in reps])
+        blk_moment_cov = [moment_samples_cov(r) for r in blk_reps]
 
     return BhfDistributionFit(
         bhf_centers=centers,
@@ -2903,15 +2945,16 @@ def fit_hyperfine_distribution(
         quad_slope=float(quad_slope),
         slope_ref=float(np.mean(centers)) if h_ref is None else float(h_ref),
         blocks=_split_blocks(blk_specs, blk_centers, weights_all, centers.size,
-                             weight_sigma_all) or None,
+                             weight_sigma_all, blk_moment_cov) or None,
     )
 
 
-def _split_blocks(specs, centers_list, weights_all, n0, weight_sigma_all=None) -> list[dict]:
+def _split_blocks(specs, centers_list, weights_all, n0, weight_sigma_all=None,
+                  moment_covs=None) -> list[dict]:
     out, pos = [], int(n0)
-    for spec, cb in zip(specs, centers_list):
+    for k, (spec, cb) in enumerate(zip(specs, centers_list)):
         w = np.asarray(weights_all)[pos:pos + cb.size]
-        extra = {}
+        extra = {"moment_cov": moment_covs[k] if moment_covs else None}
         if weight_sigma_all is not None:
             extra["weight_sigma"] = np.asarray(weight_sigma_all)[pos:pos + cb.size]
         out.append(_block_result(spec, cb, w, **extra))
@@ -3132,7 +3175,15 @@ def fit_vbf_hyperfine_distribution(
         wb = np.zeros(cb.size)
         for A, mu, sg in comps_b:
             wb = wb + A * gauss_on(cb, mu, sg)
-        blocks_out.append(_block_result(b, cb, wb, vbf_components=comps_b))
+        def blk_w(x, k=len(blocks_out), cb=cb):
+            wk = np.zeros(cb.size)
+            for A, mu, ls in blk_views(x)[k]:
+                wk = wk + max(float(A), 0.0) * gauss_on(cb, float(mu), float(np.exp(ls)))
+            return cb, wk
+        blocks_out.append(_block_result(
+            b, cb, wb, vbf_components=comps_b,
+            moment_cov=parametric_moment_cov(blk_w, res.x, res.jac, float(res.cost), y.size,
+                                             weighted=pesos is not None)))
     if K_sharp is not None and sharp_weights_free is not None:
         fitted = fitted - K_sharp @ sharp_weights_free
     residuals = y - fitted
@@ -3988,13 +4039,17 @@ def outer_derivatives(fit_at, x: np.ndarray, lo: np.ndarray, hi: np.ndarray):
     Diferencias centradas reajustando la distribución en x ± h (2n ajustes
     internos); h es una milésima del intervalo permitido de cada parámetro.
     La jacobiana es N × n; las derivadas de (media, desviación) de P,
-    2 × n. Cualquiera de las dos es None si no se pudo calcular.
+    2 × n, o (2 + 2B) × n con B bloques adicionales (filas 2+2i y 3+2i: los
+    del bloque i). Cualquiera de las dos es None si no se pudo calcular.
     """
     def evalua(xi: np.ndarray):
         r = fit_at(xi)
-        m = distribution_moments(r.bhf_centers, r.probability)
-        mom = np.array([m.get("mean", np.nan), m.get("std", np.nan)], dtype=float)
-        return np.asarray(r.residuals, dtype=float), mom
+        mom = []
+        for c, p in [(r.bhf_centers, r.probability)] + [
+                (b["centers"], b["weights"]) for b in (getattr(r, "blocks", None) or [])]:
+            m = distribution_moments(np.asarray(c), np.asarray(p))
+            mom += [m.get("mean", np.nan), m.get("std", np.nan)]
+        return np.asarray(r.residuals, dtype=float), np.array(mom, dtype=float)
 
     try:
         J = D = None
@@ -4006,7 +4061,7 @@ def outer_derivatives(fit_at, x: np.ndarray, lo: np.ndarray, hi: np.ndarray):
             xa[i], xb[i] = a, b
             (ra, ma), (rb, mb) = evalua(xa), evalua(xb)
             if J is None:
-                J = np.empty((ra.size, x.size)); D = np.empty((2, x.size))
+                J = np.empty((ra.size, x.size)); D = np.empty((ma.size, x.size))
             J[:, i] = (rb - ra) / (b - a)
             D[:, i] = (mb - ma) / (b - a)
         if J is None or not np.all(np.isfinite(J)):
@@ -4147,7 +4202,8 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
         if jac is not None:
             fun = np.asarray(result.residuals)
             opt_out.update(jac=jac, fun=fun if keep is None else fun[keep], x=xb)
-        if not is_2d and getattr(result, "moment_cov", None) is not None:
+        if not is_2d and (getattr(result, "moment_cov", None) is not None or any(
+                b.get("moment_cov") is not None for b in (getattr(result, "blocks", None) or []))):
             opt_out["dm_dx"] = dm
     if run_fit_outer is not None:
         opt_out["outer_differs"] = True
