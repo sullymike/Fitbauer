@@ -51,6 +51,7 @@ Hay **dos tipos** de imágenes:
    pendiente»** que indica el nombre de fichero esperado. Basta con guardar la
    captura con ese nombre en `img/` para que aparezca.
 
-   Capturas pendientes actuales: `gui_overview`, `gui_use_as_calibration`,
-   `gui_calib_label_fixed`, `gui_plot_area`, `gui_component_panel`,
-   `gui_distribution_panel`.
+   No hay capturas pendientes. `gui_overview`, `gui_component_panel`,
+   `gui_minima_editor` y `gui_distribution_panel` se rehicieron el 2026-12-06
+   (interfaz posterior a la 6.0) con la ventana real fuera de pantalla, a 1920×1080
+   y en el idioma del manual; el resto se conserva porque apenas ha cambiado.
