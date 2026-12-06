@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-BHF_DEFAULT_T = 33.0
+from core.isotopes import FE57
+
+BHF_DEFAULT_T = FE57.calibration_field_t
 # Máximo de componentes discretos en la GUI. El motor headless no tiene límite
 # propio; el banco de validación NORMOS ajustó 10 sitios (D1_n10) sin
 # problemas, así que la GUI ofrece hasta 10 (los paneles no activos se
@@ -230,7 +232,7 @@ CALIBRATION_PARAM_SPECS: dict[str, ParamSpec] = {
     # Curvatura de base (término v², mejora banco NORMOS §6.8) y anchura de
     # la fuente para la integral de transmisión (§6.3). Fijos por defecto.
     "curv":        ParamSpec(0.0,   -0.02,  0.02,   1e-5,  6),
-    "src_fwhm":    ParamSpec(0.097,   0.0,   1.0,   0.001, 4),
+    "src_fwhm":    ParamSpec(FE57.natural_width, 0.0, 1.0, 0.001, 4),
     # Fracción resonante de la fuente (FSO de NORMOS-SITE). Fija a 1.
     "src_frac":    ParamSpec(1.0,     0.05,  1.0,   0.001, 4),
     # Fondo cúbico/cuártico (BKG(4)/BKG(5) de NORMOS, banco-2 §K2).

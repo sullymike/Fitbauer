@@ -40,6 +40,11 @@ verosimilitud, diagnóstico y espesor (integral de transmisión).
    posiciones tabuladas. Fe-57 registrado con los valores actuales: el golden
    (`tests/test_headless_golden.py`) debe quedar idéntico. Isótopo en la
    sesión, la plantilla y la CLI.
+   **Hecho (2026-12-06):** `core/isotopes.py` con `Isotope`, `FE57` y la
+   fórmula Zeeman 1/2 → 3/2 (`zeeman_lines_half_to_three_halves`);
+   `core/constants.py` y `core/params.py` toman de ahí energía, factores g,
+   anchura natural, campo de calibración y el patrón «normos», bit a bit
+   iguales. **Falta:** el isótopo activo en la sesión, la plantilla y la CLI.
 2. **¹¹⁹Sn como primer caso real.** Referencias de δ (BaSnO₃/CaSnO₃),
    biblioteca de fases propia, validación con sintéticos y, si los hay,
    espectros medidos.

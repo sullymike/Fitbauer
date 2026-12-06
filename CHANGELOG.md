@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Primer paso hacia otros isótopos.** `core/isotopes.py`: objeto `Isotope`
+  con los datos nucleares (energía del γ, espines, momentos, anchura natural,
+  campo de calibración, referencia de δ) y el ⁵⁷Fe como primer isótopo
+  registrado. `core/constants.py` y `core/params.py` toman de ahí sus
+  constantes, idénticas bit a bit: los resultados no cambian. El patrón
+  «normos» sale de la fórmula Zeeman 1/2 → 3/2 del módulo. Plan completo en
+  `docs/otros_isotopos.md`.
+
 - **El ajuste para cuando el χ² deja de mejorar.** Si en 50 iteraciones el χ²
   baja menos de 0,01 en total, el optimizador para (`STALL_ITERATIONS`,
   `STALL_DCHI2` en `core/fit_engine.py`). Pasaba con modelos degenerados (una

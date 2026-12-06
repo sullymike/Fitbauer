@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
+from core.constants import NATURAL_WIDTH
 from core.fit_engine import Component, FitState, fit_discrete
 from core.folding import (
     EDGE_TRIM_DEFAULT,
@@ -162,7 +163,7 @@ class ModelState:
             "voigt_sigma": 0.05, "sat_scale": 1.0,
             # curv/src_fwhm: fijos a su valor neutro (curvatura nula; anchura
             # de fuente natural de 57Fe) salvo que el usuario los libere.
-            "curv": 0.0, "src_fwhm": 0.097,
+            "curv": 0.0, "src_fwhm": NATURAL_WIDTH,
             # Fracción resonante de la fuente (FSO de NORMOS): neutra y fija.
             "src_frac": 1.0,
             # Fondo cúbico/cuártico (BKG(4)/BKG(5) de NORMOS): neutro y fijo.

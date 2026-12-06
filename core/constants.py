@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
+from core.isotopes import FE57, FE57_NORMOS_SITE, zeeman_lines_half_to_three_halves
+
 # ── Metadatos de la aplicación ────────────────────────────────────────────────
 APP_NAME = "Fitbauer"
 APP_VERSION = "6.0.0"
@@ -44,17 +46,22 @@ APP_ICON_PNG = APP_ROOT / "assets" / "fitbauer_icon.png"
 APP_ICON_ICO = APP_ROOT / "assets" / "fitbauer_icon.ico"
 
 # ── Constantes físicas Fe-57 ───────────────────────────────────────────────────
-BHF_DEFAULT_T = 33.0
+# Los datos nucleares viven en core.isotopes (objeto Isotope, FE57); aquí se
+# conservan los nombres de siempre, que usa el resto del núcleo.
+BHF_DEFAULT_T = FE57.calibration_field_t
 DIST_BHF_RANGE = (0.0, 60.0)
 DIST_QUAD_RANGE = (0.0, 7.0)
 DIST_RANGE_RESOLUTION = 0.1
 # Datos nucleares del Fe-57 (valores de referencia/documentación). La calibración
 # NO se hace desde ellos, sino contra el patrón de velocidad de α-Fe (ver abajo).
 MU_N = 5.0507837461e-27          # J/T
-E_GAMMA = 14.4125e3 * 1.602176634e-19  # J
+E_GAMMA = FE57.e_gamma_j         # J
 C_MM_S = 299_792_458_000.0       # mm/s
-G_GROUND = 0.09044 / 0.5         # mu/I, estado fundamental I=1/2
-G_EXCITED = -0.1549 / 1.5        # mu/I, estado excitado I=3/2
+G_GROUND = FE57.g_ground         # mu/I, estado fundamental I=1/2
+G_EXCITED = FE57.g_excited       # mu/I, estado excitado I=3/2
+#: Anchura natural de la línea del ⁵⁷Fe (FWHM, mm/s); defecto de la anchura
+#: de la fuente.
+NATURAL_WIDTH = FE57.natural_width
 
 # ── Posiciones del sextete magnético de Fe-57 ─────────────────────────────────
 # Patrón HISTÓRICO de Fitbauer (v4.0.3 – v5.2.4), en mm/s a 33 T. NO es una tabla
@@ -76,26 +83,14 @@ def _normos_site_positions() -> np.ndarray:
     porque el objetivo es coincidir con SITE, no ser más exacto que él:
 
         BF  = μN·c/Eγ                   (mm/s por magnetón nuclear y Tesla)
-        g₁₂ = g_f,  g₃₂ = g₁₂·(μ_e/μ_g)·I_e/I_g
+        g₁₂ = μ_g,  g₃₂ = g₁₂·(g_e/g_g)·I_e/I_g = μ_e
         AL  = (±g₃₂ ∓ g₁₂)·BF, (±g₃₂/3 ∓ g₁₂)·BF
 
     Verificado contra el binario demo 27.01.1994 ajustando un sexteto
-    sintético del banco de validación: coincide a 6·10⁻⁶ mm/s.
+    sintético del banco de validación: coincide a 6·10⁻⁶ mm/s. La fórmula
+    vive en :func:`core.isotopes.zeeman_lines_half_to_three_halves`.
     """
-    clight = 2.99792458e11   # mm/s
-    rmun = 3.152452e-11      # keV/T         magnetón nuclear
-    egamma = 14.4            # keV
-    gfact = 0.090604         # g del fundamental
-    gfr = -0.5714            # razón de momentos dipolares μ_e/μ_g
-    sex, sg = 1.5, 0.5       # espines excitado y fundamental
-    bf = rmun * clight / egamma
-    g12 = gfact
-    g32 = g12 * gfr * sex / sg
-    al = np.array([
-        (g32 - g12), (g32 / 3.0 - g12), (-g32 / 3.0 - g12),
-        (g32 / 3.0 + g12), (-g32 / 3.0 + g12), (-g32 + g12),
-    ]) * bf
-    return al * BHF_DEFAULT_T
+    return zeeman_lines_half_to_three_halves(**FE57_NORMOS_SITE, bhf_t=BHF_DEFAULT_T)
 
 
 #: Patrones de posiciones del sexteto a 33 T (mm/s), líneas 1..6 ordenadas por

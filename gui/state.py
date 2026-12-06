@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from core.constants import NATURAL_WIDTH
 from core.folding import canonical_fold_mode
 from core.param_overrides import effective_distribution_specs as _eff_dist_specs, effective_fit_init_specs as _eff_fi_specs
 _DSPEC = _eff_dist_specs()
@@ -169,7 +170,7 @@ class CalibrationViewState:
     curv: float = 0.0
     curv3: float = 0.0
     curv4: float = 0.0
-    src_fwhm: float = 0.097
+    src_fwhm: float = NATURAL_WIDTH
     line_profile: str = "Lorentziana"
     absorber_model: str = "thin"
     drive_form: str = "triangular"

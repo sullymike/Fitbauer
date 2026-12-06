@@ -36,6 +36,8 @@ del código de la GUI.**
 
 ### `core/` — núcleo puro (sin Tk/Qt)
 - `constants.py` — constantes físicas + metadatos (`APP_VERSION` está aquí).
+- `isotopes.py` — isótopos Mössbauer (`Isotope`, `FE57`): datos nucleares en un solo sitio;
+  `constants.py` los toma de aquí. Primer paso de `docs/otros_isotopos.md` (aparcado).
 - `physics.py` — funciones puras de física Mössbauer (forma de línea, absorción de componentes).
 - `hamiltonian.py` — tratamiento Kündig del Hamiltoniano magnético+cuadrupolar.
 - `params.py` — registro único de parámetros del modelo (nombres canónicos, p.ej. `SEXTET_PARAM_NAMES`).
