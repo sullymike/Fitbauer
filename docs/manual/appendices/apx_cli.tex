@@ -401,6 +401,13 @@ Opción & Valores & Significado \\
   \code{pmax}, \code{nbins} y, en vbf/gaussiana, \code{n} (gaussianas del
   bloque; una por defecto); lo que falta, del bloque principal. Histograma
   (regularización por bloques, $\alpha$ común), vbf y gaussiana 1D. \\
+\code{-{}-delta-scan} & LO,HI,N & Antes de elegir $\alpha$ y de refinar,
+  ajusta $P$ con N valores del $\delta$ de la distribución entre LO y HI (el
+  resto de globales, en su arranque) y sigue desde el de menor $\chi^2$. Para
+  cuando el $\delta$ de arranque puede estar lejos: el refinado es local y
+  puede quedarse en otro mínimo (p.~ej.\ con \code{d23} pegado a su cota).
+  La tabla completa va al resumen (\code{delta\_scan}). Solo 1D; en bloques,
+  solo el $\delta$ del principal. \\
 \code{-{}-moment-replicas} & N & Réplicas Monte Carlo del histograma para la
   $\sigma$ de $\langle x\rangle$ y de la anchura (100 por defecto, como la
   banda de la GUI; 0 = sin ellas). \\

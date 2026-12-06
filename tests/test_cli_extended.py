@@ -561,3 +561,20 @@ def test_dist_cli_block_y_nitidos_validacion(tmp_path):
                        (("--free", "block_delta"), "requiere --block")):
         proc = _run_dist_cli(tmp_path, *extra)
         assert proc.returncode != 0 and msg in proc.stderr, (extra, proc.stderr)
+
+
+def test_dist_cli_delta_scan_elige_el_arranque(tmp_path):
+    """--delta-scan: ajusta P en una rejilla de δ de arranque y sigue desde
+    el de menor χ²; la tabla queda en el resumen (caso OMBD8-000201: un δ de
+    arranque lejano dejaba el refinado en un mínimo local)."""
+    proc = _run_dist_cli(tmp_path, "--variable", "quad", "--nbins", "25",
+                         "--delta", "1.2", "--gamma", "0.18",
+                         "--delta-scan=-0.2,1.2,15", "--free", "delta")
+    assert proc.returncode == 0, proc.stderr
+    s = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+    ds = s["delta_scan"]
+    assert ds["start_given"] == 1.2 and len(ds["rows"]) == 15
+    assert ds["chosen"] == min(ds["rows"], key=lambda r: r["chi2"])["delta"]
+    assert abs(s["refined_globals"]["parameters"]["dist_delta"]["value"] - 0.2408) < 0.05
+    bad = _run_dist_cli(tmp_path, "--delta-scan", "1,0,5")
+    assert bad.returncode != 0 and "LO < HI" in bad.stderr

@@ -281,6 +281,12 @@ def parse_args() -> argparse.Namespace:
                         help="Réplicas Monte Carlo del histograma para la σ de ⟨x⟩ y de la "
                              f"anchura (como la banda de la GUI; por defecto {MOMENT_REPLICAS}; "
                              "0 = sin σ). Las formas paramétricas la sacan de la covarianza.")
+    parser.add_argument("--delta-scan", default=None, metavar="LO,HI,N",
+                        help="Antes de elegir α y de refinar, ajusta P con N valores de δ de la "
+                             "distribución entre LO y HI (resto de globales en su arranque) y "
+                             "sigue desde el de menor χ². Evita quedarse en un mínimo local "
+                             "cuando el δ de arranque está lejos. El barrido completo queda en "
+                             "el resumen (delta_scan). Solo 1D.")
     parser.add_argument("--sharp-doublet", action="append", default=[], metavar="δ,ΔEQ[,Γ]",
                         help="Añade un doblete nítido no regularizado (p. ej. el doblete "
                              "paramagnético junto a una P(BHF)). Repetible. Sin Γ usa --gamma.")
@@ -400,6 +406,16 @@ def parse_args() -> argparse.Namespace:
         args.block = [_block_spec(t) for t in args.block]
     except ValueError as exc:
         parser.error(str(exc))
+    if args.delta_scan is not None:
+        try:
+            lo_s, hi_s, n_s = _floats(args.delta_scan, 3, 3, "--delta-scan")
+        except ValueError as exc:
+            parser.error(str(exc))
+        if int(n_s) < 2 or hi_s <= lo_s:
+            parser.error("--delta-scan: hace falta LO < HI y N ≥ 2.")
+        if args.dist_2d:
+            parser.error("--delta-scan solo aplica en 1D.")
+        args.delta_scan = (lo_s, hi_s, int(n_s))
     if args.block and (args.dist_2d or args.shape not in ("histograma", "vbf", "gaussiana")):
         parser.error("--block solo aplica a --shape histograma, vbf o gaussiana 1D.")
     if any(t.startswith("block") for t in args.free) and not args.block:
@@ -609,6 +625,35 @@ def _alpha_arg(text: str):
 #: α cuando «auto» no barre (formas paramétricas, que no lo usan, o un barrido de
 #: menos de 3 puntos): el de la GUI por defecto.
 ALPHA_AUTO_FALLBACK = 1e3
+
+
+def delta_start_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
+                     sigma, blocks=None) -> float:
+    """δ de arranque de la distribución con menor χ² en la rejilla de
+    ``--delta-scan`` (α = el pedido, o ALPHA_AUTO_FALLBACK si es «auto»).
+    Guarda la tabla en ``args.delta_scan_result`` para el resumen."""
+    lo, hi, n = args.delta_scan
+    a = argparse.Namespace(**{**vars(args), "band_replicas": 0,
+                              "alpha": (ALPHA_AUTO_FALLBACK if args.alpha == "auto"
+                                        else args.alpha)})
+    rows = []
+    for d0 in np.linspace(lo, hi, n):
+        r = run_fit_1d(a, v, y, delta=float(d0), quad=quad, gamma=gamma, bmin=bmin,
+                       bmax=bmax, sharp_components=sharp_components, sigma=sigma,
+                       blocks=blocks)
+        res = np.asarray(r.residuals, dtype=float)
+        if sigma is not None:
+            sg = np.asarray(sigma, dtype=float)
+            ok = np.isfinite(sg) & (sg > 0)
+            chi2 = float(np.sum((res[ok] / sg[ok]) ** 2))
+        else:
+            chi2 = float(np.sum(res ** 2))
+        rows.append((float(d0), chi2))
+    best = min(rows, key=lambda t: t[1])
+    args.delta_scan_result = {"start_given": float(delta), "alpha_used": float(a.alpha),
+                              "chosen": best[0],
+                              "rows": [{"delta": d, "chi2": c} for d, c in rows]}
+    return best[0]
 
 
 def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, sigma,
@@ -920,6 +965,12 @@ def _run(args) -> None:
     refined_info = None
 
     # α automático: barrido con los valores de arranque, antes del refinado.
+    if args.delta_scan is not None:
+        delta = delta_start_scan(args, v, y, delta=delta, quad=quad, gamma=gamma,
+                                 bmin=bmin, bmax=bmax, sharp_components=sharp_components,
+                                 sigma=sigma, blocks=blocks)
+        base["delta"] = delta
+
     scan_rows, alpha_choice = None, None
     if args.shape == "histograma" and (args.alpha == "auto" or args.scan_alpha):
         a_req = args.alpha
@@ -1025,6 +1076,7 @@ def _run(args) -> None:
             "refined_globals": getattr(args, "refined_globals", None),
             "d13": args.d13, "d23": args.d23,
             "alpha_selection": getattr(args, "alpha_selection", None),
+            "delta_scan": getattr(args, "delta_scan_result", None),
             "area_split": area_split_summary(args, result, gamma, sharp_components),
             "variable": args.variable,
             "delta": delta,

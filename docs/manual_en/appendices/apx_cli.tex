@@ -393,6 +393,13 @@ Option & Values & Meaning \\
   \code{pmax}, \code{nbins} and, in vbf/gaussian, \code{n} (Gaussians of the
   block; one by default); anything missing comes from the main block.
   Histogram (block-wise regularization, common $\alpha$), vbf and gaussian 1D. \\
+\code{-{}-delta-scan} & LO,HI,N & Before choosing $\alpha$ and refining, fits
+  $P$ with N values of the distribution $\delta$ between LO and HI (the other
+  globals at their start) and continues from the one with the lowest $\chi^2$.
+  For when the starting $\delta$ may be far off: the refinement is local and
+  can stop in another minimum (e.g.\ with \code{d23} stuck at its bound). The
+  full table goes to the summary (\code{delta\_scan}). 1D only; with blocks,
+  only the main block's $\delta$. \\
 \code{-{}-moment-replicas} & N & Monte Carlo replicas of the histogram for the
   $\sigma$ of $\langle x\rangle$ and of the width (100 by default, as the GUI
   band; 0 = none). \\
