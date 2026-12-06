@@ -1,61 +1,146 @@
 # Otros isótopos Mössbauer (aparcado)
 
-Estado: **aparcado** (decidido 2026-12-06). Estudio previo para ampliar
-Fitbauer más allá del ⁵⁷Fe. Nada de esto está implementado.
+Estado: **aparcado** (decidido 2026-12-06). Proyecto para ampliar Fitbauer más
+allá del ⁵⁷Fe; solo está hecho el primer paso (objeto `Isotope`, ver §5). Lo
+demás es diseño: nada está implementado.
 
-## Qué ya vale para cualquier isótopo
+## 1. Qué ya vale para cualquier isótopo
 
-Lectura e importación, plegado y eje de velocidad, equipos y calibraciones
-(la velocidad se sigue calibrando con α-Fe aunque se mida otro isótopo),
-máscaras, serie, CLI y `--serve`, χ²/verosimilitud, bootstrap, perfil de
-verosimilitud, diagnóstico y espesor (integral de transmisión).
+Lectura e importación, plegado y eje de velocidad, máscaras, serie, CLI y
+`--serve`, χ²/verosimilitud, bootstrap, perfil de verosimilitud, diagnóstico,
+espesor (integral de transmisión), comparación de espectros, exportaciones.
 
-## Qué es propio del ⁵⁷Fe
+La **calibración de velocidad** también: la Vmax es una propiedad del
+transductor, no del isótopo, y se sigue midiendo con α-Fe y una fuente de
+⁵⁷Co aunque luego se mida ¹¹⁹Sn con su fuente. Esto obliga a que el patrón de
+la calibración (⁵⁷Fe, siempre) y el de la muestra (el isótopo de la medida)
+sean independientes; hoy son uno solo (`active_sextet_pattern`).
 
-1. **Constantes** (`core/constants.py`): energía del γ (14,4125 keV), factores
-   g de los dos estados (`G_GROUND`, `G_EXCITED`), anchura natural, patrón del
-   sextete (`active_sextet_pattern`, `LINE_POS_33T`; 8 ficheros lo usan).
-2. **Estructura de espines 1/2 → 3/2** (`core/hamiltonian.py`): matrices 4×4
-   del excitado, fundamental Zeeman puro, Clebsch-Gordan de transición M1
-   pura. También la relajación (Blume-Tjon, `core/relaxation.py`) y el kernel
-   de distribución (`mossbauer_distribution.py`).
-3. **Parámetros por pares de líneas**: `int1–3` (20 ficheros), `gamma1–3`
-   (16) y el tipo «Sextete» (28), con la detección de mínimos
-   (`core/component_detection.py`), el dibujo de componentes
-   (`core/component_drawing.py`), la biblioteca de fases (`core/phase_id.py`)
-   y la interfaz.
+## 2. Qué depende del isótopo (inventario)
 
-## Por familias
+| Qué | Dónde | Cómo depende |
+|---|---|---|
+| Energía del γ | `core/constants.E_GAMMA` → `core/physics._RELAX_RATE_PER_MM_S` | conversión mm/s ↔ frecuencia en la relajación |
+| Patrón del sextete | `active_sextet_pattern` (constants), `core/hamiltonian._omegas_33t`, kernel de distribución, Blume-Tjon | posiciones a 33 T y ω_e/ω_g |
+| Signo de los momentos | `core/hamiltonian._assign_me_labels` (supone ω_e > 0) | en ¹¹⁹Sn μ_g < 0: el orden de las líneas se invierte |
+| Masa del núcleo | `core/phase_id._KB_OVER_MC` (56,935 u) | Doppler de 2.º orden (corrección de δ por T) |
+| Anchura natural | `NATURAL_WIDTH` (fuente), defectos de Γ en `core/params.py` | 0,097 mm/s en Fe; 0,323 en Sn |
+| Rangos y defectos | `core/params.py` (BHF 0–60 T, Γ 0,3, δ y ΔEQ), `DIST_BHF_RANGE` | rangos típicos muy distintos |
+| Heurísticas | `core/component_detection.py` (23 usos de `LINE_POS_33T`), `core/component_drawing.py` | separaciones de líneas del Fe |
+| Referencia de δ | etiquetas, `core/compound_library.py` (α-Fe o fuente), `core/phase_id.py` | α-Fe ↔ CaSnO₃/BaSnO₃ |
+| Fases de referencia | `core/phase_id.py`, biblioteca de compuestos | base solo de Fe |
+| Textos | locales, ayuda, manuales, informes | «⁵⁷Fe», «α-Fe», «33 T» |
+
+Además, para espines distintos de 1/2 → 3/2 (no es el caso del Sn):
+matrices de espín y Clebsch-Gordan de `core/hamiltonian.py`, los parámetros por
+pares de líneas (`int1–3`, `gamma1–3`) y el tipo «Sextete».
+
+## 3. Diseño
+
+### 3.1 Núcleo
+
+- **Isótopo activo** con el mismo mecanismo que el patrón del sextete:
+  `with isotope("Sn119"):` fija energía, masa, patrón y factores g para todo el
+  núcleo, y `fit_discrete` lo impone desde el `FitState` (como hoy
+  `sextet_pattern`). El patrón pasa a ser `(isótopo, convenio)`: el ⁵⁷Fe
+  conserva `normos`/`legacy`; los demás, uno derivado de sus datos nucleares
+  con `zeeman_lines_half_to_three_halves`, ordenado por velocidad.
+- **La calibración fija el ⁵⁷Fe** siempre (`with isotope("Fe57")` alrededor
+  del ajuste de α-Fe), sea cual sea el isótopo de la sesión.
+- `Isotope` añade: `mass_u`, `quadrupole_excited_b`, rangos y defectos
+  (`ParamSpec` por isótopo: BHF máximo, Γ inicial, ventana de δ y ΔEQ, rango
+  de velocidad típico), referencia de δ y su nombre corto para etiquetas.
+- `core/hamiltonian.py`: etiquetado de autoestados válido para ambos signos
+  de ω_e (hoy el respaldo supone ω_e > 0).
+- `core/phase_id.py`: masa del isótopo en el Doppler de 2.º orden y base de
+  fases por isótopo.
+
+### 3.2 Dónde vive el isótopo
+
+- **Equipo** (`InstrumentProfile.isotope`): la fuente es del equipo; un
+  espectro reconocido por un equipo de ¹¹⁹Sn abre con ¹¹⁹Sn. Sus
+  calibraciones siguen siendo de α-Fe.
+- **Sesión y plantilla**: clave `"isotope"`; si falta, `"Fe57"` (todas las
+  sesiones existentes siguen igual).
+- **CLI y `--serve`**: `--isotope` / `"isotope"`, con la prioridad de siempre
+  (bandera > equipo > plantilla).
+- **Serie**: un solo isótopo para toda la serie (lo fija la plantilla).
+- **Biblioteca de compuestos**: cada entrada lleva su isótopo; la sugerencia
+  de fases solo compara con las del isótopo activo.
+
+### 3.3 Interfaz
+
+- Selector de isótopo en el panel de calibración/modelo (o lo pone el equipo),
+  visible en la barra de estado y en los informes.
+- Etiquetas: «δ (vs CaSnO₃)», rango de BHF, unidades iguales (mm/s, T).
+- Se ocultan, para isótopos distintos del Fe, las opciones que solo tienen
+  sentido en Fe (patrón `legacy`, importar `.JOB` de NORMOS si no aplica).
+- Textos en los 8 idiomas.
+
+### 3.4 Validación
+
+- Los tests actuales (golden incluido) intactos: el ⁵⁷Fe no cambia.
+- Patrón del ¹¹⁹Sn comprobado contra un cálculo independiente (Hamiltoniano
+  completo con BHF y ΔEQ, que ya existe) y contra valores publicados de Sn en
+  matrices magnéticas (campos transferidos de pocos T).
+- Banco sintético de ¹¹⁹Sn (singletes, dobletes de SnO/SnO₂, sextetes de campo
+  bajo) con recuperación de parámetros, como el de ⁵⁷Fe.
+- Espectros medidos si hay alguno disponible (no es imprescindible).
+
+## 4. ¹¹⁹Sn: datos y estimación
+
+Datos nucleares (**a verificar** con una tabla de referencia, p. ej. Stone,
+*At. Data Nucl. Data Tables* 2016, y el MEDC):
+
+| Dato | Valor |
+|---|---|
+| E_γ | 23,871 keV |
+| Espines | fundamental 1/2, excitado 3/2 (M1) |
+| μ_g | −1,0473 μN |
+| μ_e | ≈ +0,67 μN |
+| Q_e | ≈ −0,13 b |
+| Γ natural | 0,323 mm/s (mínima observada 2Γ ≈ 0,65) |
+| Masa | 118,903 u |
+| Referencia de δ | CaSnO₃ o BaSnO₃ (fuente Ca¹¹⁹ᵐSnO₃) |
+
+Con μ_g negativo la razón g_e/g_g ≈ −0,21: el sextete es mucho más estrecho
+que el del Fe para el mismo campo (≈ 6,8 mm/s de anchura total a 10 T) y el
+orden de los subniveles se invierte.
+
+Estimación, en días de trabajo con revisión:
+
+| Bloque | Días |
+|---|---|
+| Isótopo activo en el núcleo, patrón por isótopo, calibración siempre en Fe, signo de ω_e, masa y energía | 3–4 |
+| Sesión, plantilla, equipo, CLI, `--serve`, serie; compatibilidad con lo guardado; tests | 2–3 |
+| Rangos y defectos por isótopo; detección de mínimos, dibujo, distribución | 3–4 |
+| Interfaz: selector, etiquetas, 8 idiomas | 2–3 |
+| Fases de referencia del Sn y biblioteca de compuestos con isótopo | 2 |
+| Validación (banco sintético de Sn, comprobaciones independientes) | 3–5 |
+| Documentación: manuales ES/EN, ayuda, vídeo si procede | 2 |
+| **Total** | **≈ 17–23 días (3–4 semanas)** |
+
+La primera estimación (1–2 semanas) contaba solo el núcleo; la separación entre
+el isótopo de la calibración y el de la muestra, los rangos por isótopo y la
+validación son lo que la amplía.
+
+## 5. Hecho
+
+- **2026-12-06:** `core/isotopes.py` con `Isotope`, `FE57` y la fórmula Zeeman
+  1/2 → 3/2 (`zeeman_lines_half_to_three_halves`); `core/constants.py` y
+  `core/params.py` toman de ahí energía, factores g, anchura natural, campo de
+  calibración y el patrón «normos», idénticos bit a bit.
+
+## 6. Más adelante (solo con demanda)
 
 | Isótopos | Espines | Qué supone | Esfuerzo |
 |---|---|---|---|
-| ¹¹⁹Sn, ¹²⁵Te | 1/2 → 3/2 (como el Fe) | Solo constantes: ¹¹⁹Sn E = 23,88 keV, Γ ≈ 0,65 mm/s, otra razón g. Singlete/doblete/sextete tal cual | Bajo (1–2 semanas con tests y validación) |
-| ¹⁹⁷Au, ¹⁹³Ir | fundamental 3/2, excitado 1/2 | Cuadrupolo en el fundamental; ¹⁹³Ir con mezcla M1/E2 | Medio (Hamiltoniano generalizado) |
-| ¹⁵¹Eu, ¹²¹Sb, ¹²⁹I, ⁶¹Ni, ¹⁶¹Dy | 5/2 ↔ 7/2, etc. | Cuadrupolo en los dos estados (8 líneas cuadrupolares, hasta 18 magnéticas), razón Q_e/Q_g, η ≠ 0 frecuente | Alto (meses) |
+| ¹²⁵Te | 1/2 → 3/2 | como el Sn, con sus datos | días, una vez hecho el Sn |
+| ¹⁹⁷Au, ¹⁹³Ir | fundamental 3/2, excitado 1/2 | cuadrupolo en el fundamental; ¹⁹³Ir con mezcla M1/E2 | medio (Hamiltoniano generalizado) |
+| ¹⁵¹Eu, ¹²¹Sb, ¹²⁹I, ⁶¹Ni, ¹⁶¹Dy | 5/2 ↔ 7/2, etc. | cuadrupolo en los dos estados (8 líneas cuadrupolares, hasta 18 magnéticas), Q_e/Q_g, η ≠ 0 | alto (meses): Hamiltoniano general de espín I, CG por multipolaridad, parámetros por componente en vez de por línea |
 
-## Plan propuesto
-
-1. **Abstraer el isótopo.** Un objeto `Isotope` (constantes, espines, razón
-   g, Γ natural, referencias de δ) del que se derive el patrón, en vez de
-   posiciones tabuladas. Fe-57 registrado con los valores actuales: el golden
-   (`tests/test_headless_golden.py`) debe quedar idéntico. Isótopo en la
-   sesión, la plantilla y la CLI.
-   **Hecho (2026-12-06):** `core/isotopes.py` con `Isotope`, `FE57` y la
-   fórmula Zeeman 1/2 → 3/2 (`zeeman_lines_half_to_three_halves`);
-   `core/constants.py` y `core/params.py` toman de ahí energía, factores g,
-   anchura natural, campo de calibración y el patrón «normos», bit a bit
-   iguales. **Falta:** el isótopo activo en la sesión, la plantilla y la CLI.
-2. **¹¹⁹Sn como primer caso real.** Referencias de δ (BaSnO₃/CaSnO₃),
-   biblioteca de fases propia, validación con sintéticos y, si los hay,
-   espectros medidos.
-3. **Hamiltoniano general de espín arbitrario** solo con demanda real (Eu,
-   Sb, Au): CG por multipolaridad, cuadrupolo en ambos estados y parámetros
-   por componente en lugar de por línea. Toca relajación, distribución,
-   detección, dibujo y la interfaz.
-
-## Fuera de alcance
+## 7. Fuera de alcance
 
 - OMBD es solo de ⁵⁷Fe; ampliarlo a otros isótopos sería otro proyecto.
 - Otras matrices de fuente de ⁵⁷Co (Rh, Pd, Cr) no son otro isótopo: solo
   cambian la referencia de δ.
-
