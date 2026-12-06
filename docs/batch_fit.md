@@ -167,7 +167,10 @@ refitted from that solution with the hard bound: that is not another start, so i
 does not count in `n_starts`; it is listed in `bound_releases` (the parameters,
 and their number in `stats`). `--no-soft-bounds` (or `"soft_bounds": false` in the
 template) turns the soft bounds off: the hard bound from the start; `--strategy explore`, the multistart. Without the flag the template
-decides (`fit_strategy`), and `explore` if it does not say.
+decides (`fit_strategy`), and `explore` if it does not say. If `explore` is
+requested and the template does not allow exploring (`multistart_n: 0` or
+`auto_global: false`), the program's starts and global pass are used and a
+`NOTA` says so (also in `notes` of the output).
 
 `--mask=LO:HI` (repeatable; with "=" for negative numbers: `--mask=-7:-4`)
 excludes that velocity range (mm/s) from the fit of every file, like *Fit › Mark

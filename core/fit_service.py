@@ -78,6 +78,26 @@ def apply_model_overrides(session_engine, overrides: dict | None) -> None:
         model.soft_bounds = False
     if overrides.get("soft_bounds") is not None:
         model.soft_bounds = bool(overrides["soft_bounds"])
+    session_engine.override_notes = _explore_notes(model, overrides)
+
+
+def _explore_notes(model, overrides: dict) -> list[str]:
+    """``explore`` pedido de forma explícita sobre una plantilla que no deja
+    explorar (sin arranques ni pasada global): se ponen los del programa y se
+    dice. Sin esto, ``--strategy explore`` hacía en silencio un ajuste local."""
+    if overrides.get("fit_strategy") != "explore":
+        return []
+    from core.session import ModelState
+    notes = []
+    if int(model.multistart_n) <= 0:
+        model.multistart_n = ModelState.multistart_n
+        notes.append(f"explore: la plantilla no tenía arranques (multistart_n = 0); "
+                     f"se usan {model.multistart_n}")
+    if not model.auto_global:
+        model.auto_global = True
+        notes.append("explore: la plantilla tenía la pasada global apagada (auto_global); "
+                     "se activa")
+    return notes
 
 
 def overrides_from_request(req: dict) -> dict:
@@ -123,6 +143,8 @@ def result_block(session_engine, fit_result: dict) -> dict:
     }
     if session_engine.calibration_warning:
         block["warning"] = session_engine.calibration_warning
+    if getattr(session_engine, "override_notes", None):
+        block["notes"] = list(session_engine.override_notes)
     return block
 
 

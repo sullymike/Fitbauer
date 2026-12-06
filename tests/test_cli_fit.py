@@ -143,3 +143,22 @@ def test_mascara_desde_la_linea_de_comandos(tmp_path, capsys):
     assert main(["--template", str(template), "--spectrum", str(spec), "--out", str(out),
                  "--no-mask", "--strategy", "local"]) == 0
     assert "máscara:" not in capsys.readouterr().out
+
+
+def test_strategy_explore_explora_aunque_la_plantilla_no_tenga_arranques():
+    """--strategy explore (o 'strategy' en --serve) sobre una plantilla con
+    multistart_n = 0 y auto_global = false explora de verdad y lo dice."""
+    from core.fit_service import fit_request
+    template = {"model_state": {
+        "vars": {"vmax": 12.007, "baseline": 1.0, "slope": 0.0,
+                 "s1_delta": 0.3, "s1_quad": 0.8, "s1_gamma1": 0.3, "s1_depth": 0.02},
+        "fixed": {}, "sextet_enabled": {"1": True}, "component_kind": {"1": "Doblete"},
+        "fit_strategy": "local", "multistart_n": 0, "auto_global": False}}
+    counts = [int(x) for x in (DATA / "siderita_FeCO3.adt").read_text().split()[:512]]
+    base = fit_request({"template": template, "counts": counts, "vmax": 12.007})
+    assert "notes" not in base["batch_fit_result"]
+    r = fit_request({"template": template, "counts": counts, "vmax": 12.007,
+                     "strategy": "explore"})
+    notas = r["batch_fit_result"]["notes"]
+    assert len(notas) == 2 and all(n.startswith("explore:") for n in notas)
+    assert r["batch_fit_result"]["stats"].get("n_starts", 1) > base["batch_fit_result"]["stats"].get("n_starts", 1)

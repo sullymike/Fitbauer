@@ -83,6 +83,8 @@ def _new_session(state: dict, instrument: str | None, instruments_dir: Path | No
         else:
             session_engine.use_instrument(instrument, lib)
     _apply_model_overrides(session_engine, model_overrides)
+    for nota in getattr(session_engine, "override_notes", []):
+        print(f"NOTA {nota}", file=sys.stderr)
     return session_engine
 
 

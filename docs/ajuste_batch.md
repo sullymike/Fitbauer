@@ -167,7 +167,10 @@ otro arranque, así que no cuenta en `n_starts`; queda en `bound_releases` (la
 lista de parámetros, y su número en `stats`). `--no-soft-bounds` (o
 `"soft_bounds": false` en la plantilla) quita las cotas blandas: la cota dura desde el
 principio; `--strategy explore`, el multiarranque. Sin la bandera manda
-la plantilla (`fit_strategy`) y, si no lo dice, `explore`.
+la plantilla (`fit_strategy`) y, si no lo dice, `explore`. Si se pide
+`explore` y la plantilla no deja explorar (`multistart_n: 0` o
+`auto_global: false`), se usan los arranques y la pasada global del programa y
+se dice con una `NOTA` (y en `notes` de la salida).
 
 `--mask=LO:HI` (se puede repetir; con «=» si hay negativos: `--mask=-7:-4`)
 excluye ese rango de velocidad (mm/s) del ajuste de todos los ficheros, como

@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **Promedio por canal unas 3 veces más rápido.** Con la integración por canal
+  (Gauss-Legendre), los puntos de cada canal se evalúan en una sola llamada al
+  modelo y los nodos se calculan una vez. Resultado idéntico. Visto con OMBD
+  0.7: candidatos degenerados del estrato U agotaban los 120 s.
+- **`--strategy explore` explora siempre.** Sobre una plantilla con
+  `multistart_n: 0` y `auto_global: false` (la de OMBD, por ejemplo), la
+  bandera o la clave `strategy` de `--serve` hacían en silencio un ajuste
+  local. Ahora se usan los arranques y la pasada global del programa y se dice
+  (`NOTA` en la consola, `notes` en la salida). En OMBD 0.7, casos que se
+  quedaban en χ²ᵣ 210–354 llegan a ≈ 1.
+
 - **Máscaras de ajuste, fase B.** La máscara llega a todo:
   - *Distribución*: cada ajuste (Histograma, TV, MaxEnt, 2D, Gaussiana/VBF,
     Binomial, Czjzek, Fija) recibe `fit_mask` (`@accepts_fit_mask`): σ = ∞
