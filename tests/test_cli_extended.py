@@ -578,3 +578,21 @@ def test_dist_cli_delta_scan_elige_el_arranque(tmp_path):
     assert abs(s["refined_globals"]["parameters"]["dist_delta"]["value"] - 0.2408) < 0.05
     bad = _run_dist_cli(tmp_path, "--delta-scan", "1,0,5")
     assert bad.returncode != 0 and "LO < HI" in bad.stderr
+
+
+def test_dist_cli_delta_scan_por_defecto_con_delta_libre(tmp_path):
+    """Con --free delta el barrido va por defecto (δ₀ ± 1, 21 puntos);
+    --no-delta-scan lo quita y con δ fijo nunca se toca."""
+    base = ("--variable", "quad", "--nbins", "25", "--delta", "1.2", "--gamma", "0.18")
+    s = json.loads((_run_dist_cli(tmp_path, *base, "--free", "delta") and
+                    (tmp_path / "out_summary.json")).read_text(encoding="utf-8"))
+    ds = s["delta_scan"]
+    assert ds["default"] and len(ds["rows"]) == 21
+    assert abs(ds["rows"][0]["delta"] - 0.2) < 1e-9 and abs(ds["rows"][-1]["delta"] - 2.2) < 1e-9
+    for extra in (("--free", "delta", "--no-delta-scan"), ("--free", "gamma")):
+        proc = _run_dist_cli(tmp_path, *base, *extra)
+        assert proc.returncode == 0, proc.stderr
+        s = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+        assert s["delta_scan"] is None
+    s_fijo = s
+    assert s_fijo["delta"] == 1.2

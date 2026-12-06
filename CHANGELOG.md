@@ -2,12 +2,15 @@
 
 ## Sin publicar
 
-- **`--delta-scan LO,HI,N` en la CLI de distribuciones.** El refinado de los
+- **Barrido del δ de arranque en la CLI de distribuciones (por defecto con
+  `--free delta`).** El refinado de los
   globales es local: en el caso OMBD8-000201 (P(BHF) + sextete nítido), con
   δ de arranque 0,77 se quedaba en un mínimo con δ = 1,34 y D23 en su cota
   (χ²ᵣ 15,5); el bueno está en δ ≈ 0,02 (χ²ᵣ 0,92). La opción ajusta P en una
   rejilla de δ antes de elegir α y de refinar, y sigue desde el de menor χ²;
-  la tabla va al resumen (`delta_scan`). Opcional: sin ella nada cambia.
+  la tabla va al resumen (`delta_scan`). Va por defecto cuando δ es libre
+  (δ₀ ± 1 mm/s, 21 puntos; `--no-delta-scan` lo quita); `--delta-scan
+  LO,HI,N` fija otra rejilla. Con δ fijo nada cambia.
 
 - **La CLI de distribuciones ajusta varios bloques y nítidos que no son
   sextetes, y da la σ de ⟨x⟩ y de la anchura** (propuestas d y e de OMBD para

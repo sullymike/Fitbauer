@@ -398,8 +398,10 @@ Option & Values & Meaning \\
   globals at their start) and continues from the one with the lowest $\chi^2$.
   For when the starting $\delta$ may be far off: the refinement is local and
   can stop in another minimum (e.g.\ with \code{d23} stuck at its bound). The
-  full table goes to the summary (\code{delta\_scan}). 1D only; with blocks,
-  only the main block's $\delta$. \\
+  full table goes to the summary (\code{delta\_scan}). \textbf{On by
+  default} when \code{-{}-free} includes \code{delta}: $\delta_0 \pm 1$~mm/s
+  with 21 points (\code{-{}-no-delta-scan} turns it off; a fixed $\delta$ is
+  never touched). 1D only; with blocks, only the main block's $\delta$. \\
 \code{-{}-moment-replicas} & N & Monte Carlo replicas of the histogram for the
   $\sigma$ of $\langle x\rangle$ and of the width (100 by default, as the GUI
   band; 0 = none). \\

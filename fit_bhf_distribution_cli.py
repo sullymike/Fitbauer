@@ -285,8 +285,12 @@ def parse_args() -> argparse.Namespace:
                         help="Antes de elegir α y de refinar, ajusta P con N valores de δ de la "
                              "distribución entre LO y HI (resto de globales en su arranque) y "
                              "sigue desde el de menor χ². Evita quedarse en un mínimo local "
-                             "cuando el δ de arranque está lejos. El barrido completo queda en "
-                             "el resumen (delta_scan). Solo 1D.")
+                             "cuando el δ de arranque está lejos. POR DEFECTO, si --free incluye "
+                             f"delta: δ₀ ± {DELTA_SCAN_HALF_SPAN:g} mm/s, {DELTA_SCAN_POINTS} "
+                             "puntos. El barrido completo queda en el resumen (delta_scan). "
+                             "Solo 1D.")
+    parser.add_argument("--no-delta-scan", action="store_true",
+                        help="Sin el barrido de δ de arranque (refinado local desde --delta).")
     parser.add_argument("--sharp-doublet", action="append", default=[], metavar="δ,ΔEQ[,Γ]",
                         help="Añade un doblete nítido no regularizado (p. ej. el doblete "
                              "paramagnético junto a una P(BHF)). Repetible. Sin Γ usa --gamma.")
@@ -406,6 +410,8 @@ def parse_args() -> argparse.Namespace:
         args.block = [_block_spec(t) for t in args.block]
     except ValueError as exc:
         parser.error(str(exc))
+    if args.no_delta_scan and args.delta_scan is not None:
+        parser.error("--delta-scan y --no-delta-scan son incompatibles.")
     if args.delta_scan is not None:
         try:
             lo_s, hi_s, n_s = _floats(args.delta_scan, 3, 3, "--delta-scan")
@@ -428,6 +434,10 @@ def parse_args() -> argparse.Namespace:
                      "con --variable bhf y kernel 1er_orden.")
     return args
 
+
+#: Barrido del δ de arranque por defecto (con --free delta): δ₀ ± media anchura.
+DELTA_SCAN_HALF_SPAN = 1.0
+DELTA_SCAN_POINTS = 21
 
 #: Réplicas Monte Carlo para la σ de los momentos del histograma (= banda de la GUI).
 MOMENT_REPLICAS = 100
@@ -651,6 +661,7 @@ def delta_start_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_compon
         rows.append((float(d0), chi2))
     best = min(rows, key=lambda t: t[1])
     args.delta_scan_result = {"start_given": float(delta), "alpha_used": float(a.alpha),
+                              "default": bool(getattr(args, "delta_scan_default", False)),
                               "chosen": best[0],
                               "rows": [{"delta": d, "chi2": c} for d, c in rows]}
     return best[0]
@@ -965,6 +976,13 @@ def _run(args) -> None:
     refined_info = None
 
     # α automático: barrido con los valores de arranque, antes del refinado.
+    if (args.delta_scan is None and not args.no_delta_scan and not args.dist_2d
+            and "delta" in args.free):
+        # Por defecto con δ libre: el refinado es local y un δ de arranque
+        # lejano lo deja en otro mínimo (OMBD8-000201).
+        args.delta_scan = (delta - DELTA_SCAN_HALF_SPAN, delta + DELTA_SCAN_HALF_SPAN,
+                           DELTA_SCAN_POINTS)
+        args.delta_scan_default = True
     if args.delta_scan is not None:
         delta = delta_start_scan(args, v, y, delta=delta, quad=quad, gamma=gamma,
                                  bmin=bmin, bmax=bmax, sharp_components=sharp_components,

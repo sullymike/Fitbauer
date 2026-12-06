@@ -406,8 +406,10 @@ Opción & Valores & Significado \\
   resto de globales, en su arranque) y sigue desde el de menor $\chi^2$. Para
   cuando el $\delta$ de arranque puede estar lejos: el refinado es local y
   puede quedarse en otro mínimo (p.~ej.\ con \code{d23} pegado a su cota).
-  La tabla completa va al resumen (\code{delta\_scan}). Solo 1D; en bloques,
-  solo el $\delta$ del principal. \\
+  La tabla completa va al resumen (\code{delta\_scan}). \textbf{Por defecto}
+  cuando \code{-{}-free} incluye \code{delta}: $\delta_0 \pm 1$~mm/s con 21
+  puntos (\code{-{}-no-delta-scan} lo quita; con $\delta$ fijo nunca se
+  toca). Solo 1D; en bloques, solo el $\delta$ del principal. \\
 \code{-{}-moment-replicas} & N & Réplicas Monte Carlo del histograma para la
   $\sigma$ de $\langle x\rangle$ y de la anchura (100 por defecto, como la
   banda de la GUI; 0 = sin ellas). \\
