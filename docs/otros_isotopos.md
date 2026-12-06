@@ -10,11 +10,14 @@ Lectura e importación, plegado y eje de velocidad, máscaras, serie, CLI y
 `--serve`, χ²/verosimilitud, bootstrap, perfil de verosimilitud, diagnóstico,
 espesor (integral de transmisión), comparación de espectros, exportaciones.
 
-La **calibración de velocidad** también: la Vmax es una propiedad del
-transductor, no del isótopo, y se sigue midiendo con α-Fe y una fuente de
-⁵⁷Co aunque luego se mida ¹¹⁹Sn con su fuente. Esto obliga a que el patrón de
-la calibración (⁵⁷Fe, siempre) y el de la muestra (el isótopo de la medida)
-sean independientes; hoy son uno solo (`active_sextet_pattern`).
+La **calibración de velocidad no vale entre isótopos**. Una calibración con
+α-Fe y fuente de ⁵⁷Co no sirve para medir ¹¹⁹Sn: la energía del γ es otra
+(ventana del detector, geometría) y, sobre todo, cambiar la fuente obliga a
+parar el transductor y volver a encenderlo, así que hace falta una calibración
+nueva hecha con la fuente de Sn montada. Cada isótopo se calibra con su propia
+referencia (§3.1), y una calibración guardada solo se ofrece para espectros de
+su isótopo. El mecanismo (Vmax, registros por equipo, prioridad al cargar) sí
+es común.
 
 ## 2. Qué depende del isótopo (inventario)
 
@@ -45,8 +48,14 @@ pares de líneas (`int1–3`, `gamma1–3`) y el tipo «Sextete».
   `sextet_pattern`). El patrón pasa a ser `(isótopo, convenio)`: el ⁵⁷Fe
   conserva `normos`/`legacy`; los demás, uno derivado de sus datos nucleares
   con `zeeman_lines_half_to_three_halves`, ordenado por velocidad.
-- **La calibración fija el ⁵⁷Fe** siempre (`with isotope("Fe57")` alrededor
-  del ajuste de α-Fe), sea cual sea el isótopo de la sesión.
+- **Calibración por isótopo.** El patrón de calibración es el del isótopo
+  de la medida: α-Fe a 33 T para el ⁵⁷Fe; para el ¹¹⁹Sn, una referencia de Sn
+  medida con la misma fuente y el transductor en el mismo estado (por decidir
+  con el autor: absorbentes de Sn con δ/ΔEQ conocidos, p. ej. SnO₂ y β-Sn, o un
+  compuesto de Sn con campo transferido conocido), o una Vmax externa
+  (interferómetro) introducida a mano. Las referencias de Sn, **a verificar**.
+  Cada `CalibrationRecord` guarda su isótopo y `choose_calibration` filtra por
+  él: nunca se aplica una calibración de Fe a un espectro de Sn.
 - `Isotope` añade: `mass_u`, `quadrupole_excited_b`, rangos y defectos
   (`ParamSpec` por isótopo: BHF máximo, Γ inicial, ventana de δ y ΔEQ, rango
   de velocidad típico), referencia de δ y su nombre corto para etiquetas.
@@ -58,8 +67,10 @@ pares de líneas (`int1–3`, `gamma1–3`) y el tipo «Sextete».
 ### 3.2 Dónde vive el isótopo
 
 - **Equipo** (`InstrumentProfile.isotope`): la fuente es del equipo; un
-  espectro reconocido por un equipo de ¹¹⁹Sn abre con ¹¹⁹Sn. Sus
-  calibraciones siguen siendo de α-Fe.
+  espectro reconocido por un equipo de ¹¹⁹Sn abre con ¹¹⁹Sn y con sus
+  calibraciones de Sn. Si un mismo espectrómetro alterna fuentes, conviene un
+  perfil de equipo por fuente: cada cambio de fuente reinicia el transductor
+  y abre una serie nueva de calibraciones.
 - **Sesión y plantilla**: clave `"isotope"`; si falta, `"Fe57"` (todas las
   sesiones existentes siguen igual).
 - **CLI y `--serve`**: `--isotope` / `"isotope"`, con la prioridad de siempre
@@ -111,18 +122,20 @@ Estimación, en días de trabajo con revisión:
 
 | Bloque | Días |
 |---|---|
-| Isótopo activo en el núcleo, patrón por isótopo, calibración siempre en Fe, signo de ω_e, masa y energía | 3–4 |
+| Isótopo activo en el núcleo, patrón por isótopo, signo de ω_e, masa y energía | 3–4 |
+| Calibración del Sn: referencia y su ajuste, Vmax externa, registros con isótopo y filtro al elegir | 2–3 |
 | Sesión, plantilla, equipo, CLI, `--serve`, serie; compatibilidad con lo guardado; tests | 2–3 |
 | Rangos y defectos por isótopo; detección de mínimos, dibujo, distribución | 3–4 |
 | Interfaz: selector, etiquetas, 8 idiomas | 2–3 |
 | Fases de referencia del Sn y biblioteca de compuestos con isótopo | 2 |
 | Validación (banco sintético de Sn, comprobaciones independientes) | 3–5 |
 | Documentación: manuales ES/EN, ayuda, vídeo si procede | 2 |
-| **Total** | **≈ 17–23 días (3–4 semanas)** |
+| **Total** | **≈ 19–26 días (4–5 semanas)** |
 
-La primera estimación (1–2 semanas) contaba solo el núcleo; la separación entre
-el isótopo de la calibración y el de la muestra, los rangos por isótopo y la
-validación son lo que la amplía.
+La primera estimación (1–2 semanas) contaba solo el núcleo; la calibración
+propia del Sn, los rangos por isótopo y la validación son lo que la amplía.
+La calibración depende de qué referencia de Sn se adopte: si es solo una Vmax
+externa, el bloque se queda en ~1 día.
 
 ## 5. Hecho
 

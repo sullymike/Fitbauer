@@ -23,10 +23,13 @@ $\alpha$-Fe spectrum corresponds to $\BHF = 33{,}0$~T. The line positions at
 ground-state splitting is the one Violet and Pipkorn measured for $\alpha$-Fe.
 
 \begin{nota}[Note (other isotopes)]
-Calibration will still be done with $\alpha$-Fe and a $^{57}$Co source even when
-another isotope is measured: \param{Vmax} belongs to the drive, not to the
-isotope. Fitbauer will keep the calibration pattern (always $^{57}$Fe) separate
-from the sample's, and saved calibrations will remain valid as they are.
+An $\alpha$-Fe calibration will not be valid for another isotope: the $\gamma$
+energy is different and changing the source means stopping the drive and
+switching it on again. Each isotope will be calibrated with its own reference,
+measured with its source in place (or with an external \param{Vmax}, from an
+interferometer), and each saved calibration will carry its isotope: Fitbauer
+will only offer those of the spectrum's isotope. Current $^{57}$Fe calibrations
+will remain valid for $^{57}$Fe.
 \end{nota}
 
 \begin{nota}

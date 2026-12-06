@@ -23,7 +23,7 @@
 \contentsline {section}{\numberline {3.4}Instruments and calibrations by date}{16}{section.3.4}%
 \contentsline {section}{\numberline {3.5}Folding and the centre}{18}{section.3.5}%
 \contentsline {paragraph}{How Fitbauer folds.}{18}{section*.8}%
-\contentsline {paragraph}{Geometry effect.}{18}{section*.9}%
+\contentsline {paragraph}{Geometry effect.}{19}{section*.9}%
 \contentsline {paragraph}{Noise of a folded point.}{19}{section*.10}%
 \contentsline {paragraph}{WMOSS folding.}{19}{section*.11}%
 \contentsline {subsection}{\numberline {3.5.1}Waveform: triangular or sinusoidal}{19}{subsection.3.5.1}%
