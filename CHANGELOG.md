@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Borrar la última componente ya no anuncia renumeraciones falsas.** La
+  confirmación decía «la componente 3 pasa a ser la 2» y la barra de estado
+  listaba 4→3 … 10→9 (casillas vacías) al borrar la última en uso. Ahora solo
+  se cuentan las componentes en uso.
+
 - **Primer paso hacia otros isótopos.** `core/isotopes.py`: objeto `Isotope`
   con los datos nucleares (energía del γ, espines, momentos, anchura natural,
   campo de calibración, referencia de δ) y el ⁵⁷Fe como primer isótopo

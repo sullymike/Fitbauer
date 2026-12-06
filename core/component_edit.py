@@ -114,8 +114,12 @@ def remove_component(state: dict, removed: int) -> ComponentRemoval:
                if (m := _PREFIX.match(str(k)))}
     n_old = int(state.get("n_components") or max(indices, default=1))
     new_state["n_components"] = max(1, n_old - 1)
-    renumbered = {j: j - 1 for j in sorted(indices | set(range(1, n_old + 1)))
-                  if j > removed}
+    # Lo que se le cuenta al usuario: solo las componentes en uso. La ventana
+    # guarda valores de todas las casillas (hasta diez), y las que están por
+    # encima de n_components también se desplazan, pero no «se renumeran».
+    in_use = (set(range(1, n_old + 1)) if state.get("n_components")
+              else indices | {1})
+    renumbered = {j: j - 1 for j in sorted(in_use) if j > removed}
     return ComponentRemoval(state=new_state, removed=removed,
                             dropped_constraints=dropped, renumbered=renumbered)
 

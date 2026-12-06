@@ -78,3 +78,13 @@ def test_describe_constraint():
     assert describe_constraint({"target": "s2_depth", "source": "s1_depth",
                                 "factor": 2.0}) == "s2_depth = 2·s1_depth"
     assert describe_constraint({"target": "a", "source": "b", "offset": -0.5}) == "a = 1·b − 0.5"
+
+
+def test_renumeradas_solo_las_componentes_en_uso():
+    # La ventana manda valores de todas las casillas (hasta diez): al borrar la
+    # última en uso no hay nada que renumerar, aunque haya casillas por encima.
+    st = _state()
+    for j in (4, 5, 6):
+        st["vars"][f"s{j}_delta"] = 0.0
+    assert remove_component(st, 3).renumbered == {}
+    assert remove_component(st, 2).renumbered == {3: 2}
