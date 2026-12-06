@@ -166,3 +166,23 @@ def test_deteccion_ignora_la_zona_enmascarada():
     deltas = [v for k, v in (rep.final.values or rep.final.params).items()
               if k.endswith("_delta")]
     assert deltas and all(d > -3.5 for d in deltas)
+
+
+def test_promedio_por_canal_vectorizado_igual_que_el_bucle():
+    """El promedio por canal en una sola evaluación da exactamente lo mismo
+    que evaluar cada punto de Gauss-Legendre por separado."""
+    v = np.linspace(-10, 10, 200)
+    comps = [Component(idx=1, enabled=True, kind="Sextete"),
+             Component(idx=2, enabled=True, kind="Doblete")]
+    vals = {"baseline": 1.0, "slope": 0.001, "s1_delta": 0.1, "s1_bhf": 33.0, "s1_quad": 0.02,
+            "s1_gamma1": 0.3, "s1_depth": 0.05, "s1_int1": 3, "s1_int2": 2, "s1_int3": 1,
+            "s1_gamma2": 1, "s1_gamma3": 1, "s2_delta": 0.4, "s2_quad": 0.8,
+            "s2_gamma1": 0.3, "s2_depth": 0.03, "sat_scale": 0.05}
+    dv = float(np.median(np.diff(v)))
+    x, w = np.polynomial.legendre.leggauss(8)
+    for absm in ("thin", "thickness"):
+        ref = sum(0.5 * wk * model_from_values(v + 0.5 * dv * xk, vals, comps,
+                                                absorber_model=absm)
+                  for xk, wk in zip(x, w))
+        got = model_from_values(v, vals, comps, absorber_model=absm, channel_sub=8)
+        assert np.allclose(got, ref, rtol=0, atol=1e-14)

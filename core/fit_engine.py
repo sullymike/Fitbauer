@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from typing import Callable
+import functools
 import time
 
 from mossbauer_i18n import tr
@@ -375,6 +376,15 @@ def _build_components_list(values: dict[str, float], components: list[Component]
     return out
 
 
+@functools.lru_cache(maxsize=16)
+def _gauss_legendre(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Nodos y pesos de Gauss-Legendre (se calculan una vez por orden)."""
+    x, w = np.polynomial.legendre.leggauss(int(n))
+    x.setflags(write=False)
+    w.setflags(write=False)
+    return x, w
+
+
 def model_from_values(
     velocity: np.ndarray,
     values: dict[str, float],
@@ -427,13 +437,27 @@ def model_from_values(
                                transmission_frac=transmission_frac)
         vel = np.asarray(velocity, dtype=float)
         dv = float(np.median(np.diff(vel))) if vel.size > 1 else 0.0
-        x, w = np.polynomial.legendre.leggauss(n_sub)
+        x, w = _gauss_legendre(n_sub)
+        kw = dict(sat_scale=sat_scale, curv=curv, transmission_src=transmission_src,
+                  curv3=curv3, curv4=curv4, transmission_frac=transmission_frac)
+        if transmission_src is None and vel.ndim == 1:
+            # Modelo punto a punto (delgado o saturación): los n_sub ejes
+            # desplazados se evalúan en UNA llamada (n_sub × menos sobrecarga
+            # de Python por línea y componente) y se suman en el mismo orden
+            # que el bucle, así que el resultado es idéntico.
+            grid = vel[None, :] + (0.5 * dv) * x[:, None]
+            rows = total_model(grid.ravel(), baseline, slope, comps, **kw
+                               ).reshape(n_sub, vel.size)
+            acc = np.zeros_like(vel)
+            for k in range(n_sub):
+                acc = acc + 0.5 * w[k] * rows[k]
+            return acc
+        # La integral de transmisión convoluciona a lo largo del eje: cada eje
+        # desplazado por separado.
         acc = np.zeros_like(vel)
         for xk, wk in zip(x, w):
             acc = acc + 0.5 * wk * total_model(
-                vel + 0.5 * dv * float(xk), baseline, slope, comps,
-                sat_scale=sat_scale, curv=curv, transmission_src=transmission_src,
-                curv3=curv3, curv4=curv4, transmission_frac=transmission_frac)
+                vel + 0.5 * dv * float(xk), baseline, slope, comps, **kw)
         return acc
 
 
