@@ -456,3 +456,97 @@ def test_dist_cli_2d_resumen_con_mallas_y_estadistica(tmp_path):
     assert abs(s["grid"]["y"]["bin_width"] - 1.0 / 9) < 1e-12
     assert s["stats"]["chi2"] > 0 and "bic" in s["stats"]
     assert s["data_convention"]["channel_model"] == "value_at_channel_center"
+
+
+def _q2_md_spectra(tmp_path):
+    """Sintéticos de OMBD 0.8: Q2 (dos P(ΔEQ), Fe³⁺ y Fe²⁺ con δ distintos)
+    y M-D (P(BHF) gaussiana + doblete paramagnético), velocidad–cuentas."""
+    import numpy as np
+    import mossbauer_distribution as md
+    v = np.linspace(-4, 4, 256)
+    c = md.parameter_grid(0, 3.5, 70)
+
+    def g(grid, mu, s):
+        w = np.exp(-0.5 * ((grid - mu) / s) ** 2)
+        return w / np.trapezoid(w, grid)
+    k1 = md.build_hyperfine_distribution_kernel(v, c, variable="quad", delta=0.35,
+                                                gamma=0.25, bhf=0.0)
+    k2 = md.build_hyperfine_distribution_kernel(v, c, variable="quad", delta=1.05,
+                                                gamma=0.25, bhf=0.0)
+    y0 = 1 - k1 @ (0.004 * g(c, 0.8, 0.25)) - k2 @ (0.006 * g(c, 2.1, 0.3))
+    q2 = tmp_path / "q2.dat"
+    np.savetxt(q2, np.column_stack([v, np.random.default_rng(1).poisson(y0 * 1e6)]))
+    vb = 3 * v
+    cb = md.parameter_grid(20, 40, 40)
+    kb = md.build_hyperfine_distribution_kernel(vb, cb, variable="bhf", delta=0.3, gamma=0.25)
+    wb = np.exp(-0.5 * ((cb - 30) / 3) ** 2)
+    kd, _ = md.build_sharp_kernel(vb, [{"kind": "Doblete", "delta": 0.35, "quad": 0.7,
+                                        "gamma": 0.25}])
+    y1 = 1 - kb @ (0.08 * wb / wb.sum()) - kd[:, 0] * 0.03
+    mdf = tmp_path / "md.dat"
+    np.savetxt(mdf, np.column_stack([vb, np.random.default_rng(2).poisson(y1 * 1e6)]))
+    return q2, mdf
+
+
+def _dist_cli(tmp_path, data, *extra):
+    cmd = [sys.executable, str(ROOT / "fit_bhf_distribution_cli.py"), str(data),
+           "--out-prefix", str(tmp_path / "out"), *extra]
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+
+
+def test_dist_cli_dos_bloques_q2(tmp_path):
+    """--block: dos P(ΔEQ) con su propio δ refinado (OMBD 0.8, Q2), una
+    gaussiana por bloque; nodos, momentos y áreas por bloque."""
+    q2, _ = _q2_md_spectra(tmp_path)
+    s = _dist_cli(tmp_path, q2, "--variable", "quad", "--shape", "gaussiana",
+                  "--delta", "0.4", "--gamma", "0.25", "--bmin", "0", "--bmax", "3.5",
+                  "--nbins", "35", "--block", "delta=1.0", "--free", "delta,block_delta")
+    b0, b1 = s["blocks"]
+    assert abs(b0["delta"] - 0.35) < 0.03 and abs(b1["delta"] - 1.05) < 0.03
+    assert abs(b0["mean"] - 0.80) < 0.03 and abs(b1["mean"] - 2.10) < 0.03
+    assert abs(b0["std"] - 0.25) < 0.03 and abs(b1["std"] - 0.30) < 0.03
+    assert len(b0["nodes"]) == 35 and len(b1["vbf_components"]) == 1
+    pct = [r["percent"] for r in s["area_split"]]
+    assert abs(pct[0] - 40) < 3 and abs(pct[1] - 60) < 3
+    assert s["stats"]["red_chi2"] < 1.3
+    assert "block:0:delta" in s["refined_globals"]["parameters"]
+
+
+def test_dist_cli_histograma_dos_bloques_con_sigma_de_momentos(tmp_path):
+    q2, _ = _q2_md_spectra(tmp_path)
+    s = _dist_cli(tmp_path, q2, "--variable", "quad", "--delta", "0.35", "--gamma", "0.25",
+                  "--bmin", "0", "--bmax", "3.5", "--nbins", "35", "--alpha", "auto",
+                  "--block", "delta=1.05", "--moment-replicas", "30")
+    m = s["moments"]
+    assert m["method"] == "monte_carlo_replicas" and not m["includes_globals"]
+    assert 0 < m["mean_err"] < 0.1 and 0 < m["std_err"] < 0.2
+    assert abs(s["blocks"][1]["mean"] - 2.1) < 0.1
+    assert [r["name"] for r in s["area_split"]] == ["P", "P block 1"]
+
+
+def test_dist_cli_doblete_nitido_md(tmp_path):
+    """--sharp-doublet junto a P(BHF) (OMBD 0.8, M-D), con δ y ΔEQ del
+    doblete refinados; σ de ⟨B⟩ y de la anchura con los globales."""
+    _, mdf = _q2_md_spectra(tmp_path)
+    s = _dist_cli(tmp_path, mdf, "--shape", "gaussiana", "--delta", "0.3", "--gamma", "0.25",
+                  "--bmin", "15", "--bmax", "45", "--nbins", "30",
+                  "--sharp-doublet", "0.3,0.8", "--free", "delta,sharp_delta,sharp_quad")
+    (d,) = s["sharp_components"]
+    assert d["kind"] == "Doblete" and d["bhf"] is None
+    assert abs(d["delta"] - 0.35) < 0.03 and abs(d["quad"] - 0.70) < 0.04
+    assert "sharp:0:bhf" not in s["refined_globals"]["parameters"]
+    m = s["moments"]
+    assert m["method"] == "parametric_covariance" and m["includes_globals"]
+    assert abs(m["mean"] - 30) < 0.3 and 0 < m["mean_err"] < 0.3 and 0 < m["std_err"] < 0.3
+    assert s["area_split"][1]["name"] == "sharp 1 (Doblete)"
+
+
+def test_dist_cli_block_y_nitidos_validacion(tmp_path):
+    for extra, msg in ((("--block", "foo=1"), "no reconocida"),
+                       (("--sharp-doublet", "0.3"), "--sharp-doublet"),
+                       (("--block", "delta=1", "--shape", "binomial"), "--block solo"),
+                       (("--free", "block_delta"), "requiere --block")):
+        proc = _run_dist_cli(tmp_path, *extra)
+        assert proc.returncode != 0 and msg in proc.stderr, (extra, proc.stderr)

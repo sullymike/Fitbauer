@@ -288,10 +288,16 @@ class BhfDistributionFit:
     #: 28.5 T. El anclaje ``edge_anchor`` encarece ese refugio, pero no
     #: sustituye a elegir bien el rango.
     edge_pileup: float | None = None
+    #: Bloques de distribución ADICIONALES (el primero es el de los campos
+    #: de arriba): cada uno con su malla, sus pesos, su P normalizada y los
+    #: globales con que se construyó su kernel (δ, ΔEQ/BHF, Γ…). Ver
+    #: :func:`distribution_blocks_spec`.
+    blocks: list | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Devuelve un dict serializable en JSON tras convertir arrays a listas."""
         return {
+            "blocks": [block_as_dict(b) for b in (self.blocks or [])],
             "BHF_centers": self.bhf_centers.tolist(),
             "P": self.weights.tolist(),
             "probability": self.probability.tolist(),
@@ -1580,6 +1586,47 @@ def fit_vbf_2d_distribution(
     )
 
 
+#: Claves de un bloque de distribución adicional (las que falten se toman del
+#: bloque principal).
+BLOCK_KEYS = ("delta", "quad", "bhf", "gamma", "pmin", "pmax", "nbins",
+              "delta_slope", "quad_slope", "n_components")
+
+
+def distribution_blocks_spec(extra_blocks, **main) -> list[dict]:
+    """Normaliza los bloques adicionales: cada uno es un dict con las claves de
+    :data:`BLOCK_KEYS`; lo que falta se copia del bloque principal (``main``).
+
+    Un bloque es otra distribución de la MISMA variable con sus propios
+    globales: p. ej. dos P(ΔEQ), Fe³⁺ y Fe²⁺, con δ distintos. Cada uno tiene
+    su malla, su kernel y su regularización (el penalizador es diagonal por
+    bloques: no se suaviza entre bloques; el α es común).
+    """
+    out = []
+    for b in extra_blocks or []:
+        d = {k: main.get(k) for k in BLOCK_KEYS}
+        d.update({k: v for k, v in dict(b).items() if v is not None})
+        d["nbins"] = int(d["nbins"])
+        if "n_components" in d and d["n_components"] is not None:
+            d["n_components"] = int(d["n_components"])
+        out.append(d)
+    return out
+
+
+def block_as_dict(b: dict) -> dict:
+    """Bloque serializable (arrays → listas)."""
+    return {k: (v.tolist() if isinstance(v, np.ndarray) else
+                [list(c) for c in v] if k == "vbf_components" and v is not None else v)
+            for k, v in b.items()}
+
+
+def _block_result(spec: dict, centers: np.ndarray, weights: np.ndarray, **extra) -> dict:
+    w = np.maximum(np.asarray(weights, dtype=float), 0.0)
+    return {**spec, "centers": centers, "weights": w,
+            "probability": normalize_probability(w, centers),
+            "area_weights_trapz": float(np.trapezoid(w, centers)) if w.size > 1 else float(w.sum()),
+            **distribution_moments(centers, w), **extra}
+
+
 @_channel_averaged
 def build_hyperfine_distribution_kernel(
     v: np.ndarray,
@@ -1907,6 +1954,87 @@ def data_weights(sigma: np.ndarray | None, n: int) -> np.ndarray | None:
     if s.size != n or np.any(np.isnan(s)) or np.any(s < 0):
         return None
     return 1.0 / np.maximum(s, 1e-12)
+
+
+def distribution_global_covariance(outer_specs, outer_opt, result) -> dict:
+    """{(clave_i, clave_j): cov} de los globales y de los momentos de P.
+
+    Claves ``dist_delta``, ``dist_quad``, ``dist_gamma``,
+    ``dist_delta_slope``, ``dist_quad_slope``, en unidades físicas: Γ se
+    refina en log Γ y su covarianza se pasa a Γ con dΓ = Γ·d(log Γ).
+    Si el resultado trae ``moment_cov`` añade ``dist_P_mean`` y
+    ``dist_P_std`` (media y desviación de P). Con P reajustada en cada
+    punto, los momentos son m = m*(g) + ruido interno, y en la
+    aproximación lineal (D = dm*/dg, C = cov de los globales):
+
+        cov(m, g) = D·C        cov(m) = cov_interna(m) + D·C·Dᵀ
+
+    Sin bucle externo solo queda la parte interna. Vacío si se agotó el
+    presupuesto de evaluaciones en 2D (no hay jacobiana fiable).
+    """
+    mom = getattr(result, "moment_cov", None)
+    out: dict = {}
+    cov = None
+    if outer_specs and "jac" in outer_opt:
+        cov = global_parameter_covariance(
+            outer_opt["jac"], outer_opt["fun"],
+            float(getattr(result, "effective_dof", None) or 0.0))
+    if cov is not None:
+        x = np.asarray(outer_opt.get("x", np.zeros(len(outer_specs))), dtype=float)
+        globales = {i: k for i, (k, _kind, _lo, _hi) in enumerate(outer_specs)
+                    if not k.startswith("sharp:")}
+        escala = {i: (float(np.exp(x[i])) if outer_specs[i][1] == "loggamma" else 1.0)
+                  for i in globales}
+        out = {(globales[i], globales[j]): float(cov[i, j]) * escala[i] * escala[j]
+               for i in globales for j in globales}
+    if mom is None:
+        return out
+    mom = np.asarray(mom, dtype=float)
+    claves_m = ("dist_P_mean", "dist_P_std")
+    D = outer_opt.get("dm_dx") if cov is not None else None
+    if D is not None:
+        D = np.asarray(D, dtype=float)
+        c_mg = D @ cov
+        mom = mom + c_mg @ D.T
+        for a, ka in enumerate(claves_m):
+            for i, kg in globales.items():
+                out[(ka, kg)] = out[(kg, ka)] = float(c_mg[a, i]) * escala[i]
+    elif cov is not None:
+        # Hubo globales libres pero no su efecto sobre P: sin la parte
+        # cruzada, los momentos no deben mezclarse con ellos.
+        return out
+    for a, ka in enumerate(claves_m):
+        for b, kb in enumerate(claves_m):
+            out[(ka, kb)] = float(mom[a, b])
+    return out
+
+
+def moments_with_errors(result, outer_specs=None, outer_opt=None) -> dict:
+    """Media y desviación de la P del bloque principal con sus σ.
+
+    La covarianza es la de :func:`distribution_global_covariance` (la misma
+    que muestra la GUI): ruido de los datos con los globales fijos
+    (réplicas Monte Carlo en el histograma, covarianza de los parámetros en
+    las formas paramétricas) más, si hubo bucle externo, lo que aportan los
+    globales refinados. Sin ``moment_cov`` (p. ej. máxima entropía) solo
+    devuelve los momentos.
+    """
+    mom = distribution_moments(np.asarray(result.bhf_centers), np.asarray(result.probability))
+    out = {k: mom.get(k) for k in ("mean", "std")}
+    cov = distribution_global_covariance(list(outer_specs or []), dict(outer_opt or {}), result)
+    vm, vs = cov.get(("dist_P_mean", "dist_P_mean")), cov.get(("dist_P_std", "dist_P_std"))
+    if vm is None or vs is None:
+        out["method"] = None
+        return out
+    out["mean_err"] = float(np.sqrt(max(vm, 0.0)))
+    out["std_err"] = float(np.sqrt(max(vs, 0.0)))
+    c = cov.get(("dist_P_mean", "dist_P_std"))
+    out["corr_mean_std"] = (float(c / np.sqrt(vm * vs)) if c is not None and vm > 0 and vs > 0
+                            else None)
+    out["method"] = ("monte_carlo_replicas" if getattr(result, "shape", "") == "Histograma"
+                     else "parametric_covariance")
+    out["includes_globals"] = bool(outer_specs) and outer_opt is not None and "dm_dx" in (outer_opt or {})
+    return out
 
 
 def moment_samples_cov(samples: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray | None:
@@ -2389,8 +2517,16 @@ def fit_hyperfine_distribution(
     absorber_theta: float = 0.0,
     band_replicas: int = 0,
     band_seed: int = 0,
+    extra_blocks: list[dict] | None = None,
 ) -> BhfDistributionFit:
     """Ajusta una distribución Hesse-Rübartsch de BHF o ΔEQ.
+
+    ``extra_blocks``: distribuciones adicionales de la misma variable con sus
+    propios globales (δ, ΔEQ/BHF, Γ, rango y bins; ver
+    :func:`distribution_blocks_spec`), p. ej. dos P(ΔEQ) de Fe³⁺ y Fe²⁺. Se
+    ajustan a la vez; la regularización es por bloques (no se suaviza entre
+    ellos) con un α común. El resultado da el primero en los campos de
+    siempre y los demás en ``blocks``.
 
     ``band_replicas`` > 0 estima la banda 1σ de la P normalizada por Monte
     Carlo paramétrico (``probability_sigma`` del resultado): se re-resuelve el
@@ -2459,6 +2595,22 @@ def fit_hyperfine_distribution(
             source_theta=source_theta,
             absorber_theta=absorber_theta,
         )
+        blk_specs = distribution_blocks_spec(
+            extra_blocks, delta=delta, quad=quad, bhf=bhf, gamma=gamma, pmin=pmin,
+            pmax=pmax, nbins=nbins, delta_slope=delta_slope, quad_slope=quad_slope)
+        blk_centers = []
+        K_blocks = [K]
+        for b in blk_specs:
+            cb = parameter_grid(b["pmin"], b["pmax"], b["nbins"])
+            blk_centers.append(cb)
+            K_blocks.append(build_hyperfine_distribution_kernel(
+                v, cb, variable=variable, delta=b["delta"], quad=b["quad"], bhf=b["bhf"],
+                gamma=b["gamma"], gamma2_rel=gamma2_rel, gamma3_rel=gamma3_rel, int1=int1,
+                int2_rel=int2_rel, int3_rel=int3_rel, delta_slope=b["delta_slope"],
+                quad_slope=b["quad_slope"], h_ref=h_ref, treatment=kernel_treatment,
+                eta=kernel_eta, n_orient=kernel_n_orient, source_bhf=source_bhf,
+                source_theta=source_theta, absorber_theta=absorber_theta))
+        K = np.hstack(K_blocks) if blk_specs else K
         K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights = build_sharp_kernel_for_fit(
             v,
             sharp_components,
@@ -2471,14 +2623,14 @@ def fit_hyperfine_distribution(
             default_int2_rel=int2_rel,
             default_int3_rel=int3_rel,
         )
+    from scipy.linalg import block_diag
+    blk_sizes = [centers.size] + [c.size for c in blk_centers]
     # Penalizador: Tikhonov L2 (segunda diferencia, suave), Variación Total
     # (primera diferencia, L1 → picos afilados con bordes) o Máxima Entropía.
     use_tv = str(reg_mode).lower() in ("tv", "total_variation", "variacion_total")
     use_maxent = str(reg_mode).lower() in ("maxent", "max_entropy", "maxima_entropia", "entropia")
-    if use_tv:
-        L = first_difference_matrix(centers.size)
-    else:
-        L = second_difference_matrix(centers.size)
+    _diff = first_difference_matrix if use_tv else second_difference_matrix
+    L = block_diag(*[_diff(n) for n in blk_sizes])
 
 
     # Los nítidos con profundidad fija aportan absorción conocida al modelo:
@@ -2508,7 +2660,7 @@ def fit_hyperfine_distribution(
 
     # El modelo tiene signo de absorcion: y = fondo - K @ P.
     dist_start = len(labels)
-    for j in range(centers.size):
+    for j in range(K.shape[1]):
         columns.append(-K[:, j])
         lower.append(0.0)
         upper.append(np.inf)
@@ -2569,7 +2721,9 @@ def fit_hyperfine_distribution(
     # y último bin. Van con su PROPIO peso, no multiplicados por α — igual que
     # en NORMOS, que los suma a las esquinas DESPUÉS de escalar por λ. Se
     # normalizan con el mismo λ_ref para que β y α sean comparables.
-    _anchor_rows = edge_anchor_rows(centers.size, 1.0)
+    _anchor_parts = [edge_anchor_rows(n, 1.0) for n in blk_sizes]
+    _anchor_rows = (block_diag(*_anchor_parts) if all(a.size for a in _anchor_parts)
+                    else np.zeros((0, sum(blk_sizes))))
     _anchor_scaled = (_anchor_rows / scale[None, dist_start:dist_end]
                       if _anchor_rows.size else _anchor_rows)
     _beta_eff = float(edge_anchor) * lambda_ref * ALPHA_REF_SCALE
@@ -2668,10 +2822,11 @@ def fit_hyperfine_distribution(
 
     baseline_fit = float(params[labels.index("baseline")]) if fit_baseline else float(baseline)
     slope_fit = float(params[labels.index("slope")]) if fit_slope else float(slope)
-    weights = np.maximum(params[dist_start:dist_end], 0.0)
+    weights_all = np.maximum(params[dist_start:dist_end], 0.0)
+    weights = weights_all[:centers.size]
     sharp_weights_free = np.maximum(params[sharp_start:sharp_end], 0.0) if sharp_end > sharp_start else None
     sharp_weights = merge_sharp_weights(sharp_weights_free, sharp_fixed_mask, fixed_sharp_weights)
-    fitted = baseline_fit + slope_fit * v - K @ weights - fixed_sharp_abs
+    fitted = baseline_fit + slope_fit * v - K @ weights_all - fixed_sharp_abs
     if K_sharp is not None and sharp_weights_free is not None:
         fitted = fitted - K_sharp @ sharp_weights_free
     residuals = y - fitted
@@ -2695,6 +2850,9 @@ def fit_hyperfine_distribution(
             )
         except Exception:
             weight_sigma = None
+    weight_sigma_all = weight_sigma
+    if weight_sigma is not None:
+        weight_sigma = np.asarray(weight_sigma)[:centers.size]
 
     prob_sigma = None
     moment_cov = None
@@ -2715,7 +2873,8 @@ def fit_hyperfine_distribution(
             # TV re-itera su IRLS en cada réplica: con los pesos finales
             # congelados la banda salía ~2× estrecha frente a reajustes reales.
             p_rep = _solve_tv(y_rep)[1] if use_tv else _solve(L_scaled, y_rep)[1]
-            reps.append(normalize_probability(np.maximum(p_rep[dist_start:dist_end], 0.0), centers))
+            reps.append(normalize_probability(
+                np.maximum(p_rep[dist_start:dist_start + centers.size], 0.0), centers))
         prob_sigma = np.std(np.asarray(reps), axis=0, ddof=1)
         moment_cov = moment_samples_cov([(centers, r) for r in reps])
 
@@ -2743,7 +2902,21 @@ def fit_hyperfine_distribution(
         delta_slope=float(delta_slope),
         quad_slope=float(quad_slope),
         slope_ref=float(np.mean(centers)) if h_ref is None else float(h_ref),
+        blocks=_split_blocks(blk_specs, blk_centers, weights_all, centers.size,
+                             weight_sigma_all) or None,
     )
+
+
+def _split_blocks(specs, centers_list, weights_all, n0, weight_sigma_all=None) -> list[dict]:
+    out, pos = [], int(n0)
+    for spec, cb in zip(specs, centers_list):
+        w = np.asarray(weights_all)[pos:pos + cb.size]
+        extra = {}
+        if weight_sigma_all is not None:
+            extra["weight_sigma"] = np.asarray(weight_sigma_all)[pos:pos + cb.size]
+        out.append(_block_result(spec, cb, w, **extra))
+        pos += cb.size
+    return out
 
 
 @accepts_fit_mask
@@ -2776,8 +2949,14 @@ def fit_vbf_hyperfine_distribution(
     sigma: np.ndarray | None = None,
     int2_rel: float = 1.0,
     int3_rel: float = 1.0,
+    extra_blocks: list[dict] | None = None,
 ) -> BhfDistributionFit:
     """VBF (Voigt-Based Fitting, Rancourt–Ping 1991): P como suma de N gaussianas.
+
+    ``extra_blocks``: distribuciones adicionales de la misma variable con sus
+    propios globales y malla (:func:`distribution_blocks_spec`), cada una con
+    sus ``n_components`` gaussianas (1 por defecto). En ``blocks`` del
+    resultado, con sus (A, μ, σ).
 
     ``int2_rel``/``int3_rel``: razones de líneas del kernel de sextetes, como
     en el histograma (D23 = 2·int2_rel con D13 = 3); 1 = polvo isótropo.
@@ -2811,13 +2990,52 @@ def fit_vbf_hyperfine_distribution(
             int2_rel=int2_rel, int3_rel=int3_rel)
         K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights = build_sharp_kernel_for_fit(
             v, sharp_components, default_delta=delta, default_quad=quad, default_gamma=gamma)
+        blk_specs = distribution_blocks_spec(
+            extra_blocks, delta=delta, quad=quad, bhf=bhf, gamma=gamma, pmin=pmin,
+            pmax=pmax, nbins=nbins, delta_slope=delta_slope, quad_slope=quad_slope,
+            n_components=1)
+        blk_centers, blk_K = [], []
+        for b in blk_specs:
+            cb = parameter_grid(b["pmin"], b["pmax"], b["nbins"])
+            blk_centers.append(cb)
+            blk_K.append(build_hyperfine_distribution_kernel(
+                v, cb, variable=variable, delta=b["delta"], quad=b["quad"], bhf=b["bhf"],
+                gamma=b["gamma"], delta_slope=b["delta_slope"], quad_slope=b["quad_slope"],
+                h_ref=h_ref, int2_rel=int2_rel, int3_rel=int3_rel))
     n_sharp = K_sharp.shape[1] if K_sharp is not None else 0
+    blk_N = [max(1, int(b.get("n_components") or 1)) for b in blk_specs]
+    n_blk = 3 * sum(blk_N)
     if baseline is None:
         baseline = float(np.percentile(y, 90))
     if slope is None:
         slope = 0.0
     rng = max(float(pmax) - float(pmin), 1e-3)
     amp0 = max(1e-6, float(np.percentile(y, 90) - np.min(y)))
+
+    def gauss_on(grid: np.ndarray, center: float, sigma: float) -> np.ndarray:
+        sigma = max(float(sigma), 1e-6)
+        w = np.exp(-0.5 * ((grid - center) / sigma) ** 2)
+        if w.size and float(np.max(w)) <= 0.0:
+            w = np.zeros_like(w)
+            w[int(np.argmin(np.abs(grid - center)))] = 1.0
+        area = np.trapezoid(w, grid) if w.size > 1 else w[0]
+        return w / max(float(area), 1e-12)
+
+    def blk_views(x: np.ndarray) -> list[np.ndarray]:
+        out, pos = [], n_lin + 3 * N
+        for nb in blk_N:
+            out.append(np.asarray(x[pos:pos + 3 * nb]).reshape(nb, 3))
+            pos += 3 * nb
+        return out
+
+    def blk_absorption(x: np.ndarray) -> np.ndarray:
+        tot = np.zeros(v.size, dtype=float)
+        for Kb, cb, comp_b in zip(blk_K, blk_centers, blk_views(x)):
+            wb = np.zeros(cb.size)
+            for A, mu, log_sig in comp_b:
+                wb = wb + max(float(A), 0.0) * gauss_on(cb, float(mu), float(np.exp(log_sig)))
+            tot = tot + Kb @ wb
+        return tot
 
     def gauss_weights(center: float, sigma: float) -> np.ndarray:
         sigma = max(float(sigma), 1e-6)
@@ -2859,8 +3077,11 @@ def fit_vbf_hyperfine_distribution(
         b0, sl = lin_part(x)
         w = total_w(comp_view(x))
         r = b0 + sl * v - K @ w - fixed_sharp_abs - y
+        if blk_K:
+            r = r - blk_absorption(x)
+        s0 = n_lin + 3 * N + n_blk
         if K_sharp is not None and n_sharp:
-            r = r - K_sharp @ np.maximum(x[n_lin + 3 * N:n_lin + 3 * N + n_sharp], 0.0)
+            r = r - K_sharp @ np.maximum(x[s0:s0 + n_sharp], 0.0)
         return r * pesos if pesos is not None else r
 
     sig_lo, sig_hi = vbf_sigma_bounds(1e-3, rng, sigma_min, sigma_max)
@@ -2877,6 +3098,17 @@ def fit_vbf_hyperfine_distribution(
         lo += [0.0, float(pmin), log_sig_lo]
         hi += [np.inf, float(pmax), log_sig_hi]
         x0 += [amp0 / N, float(mu), float(np.log(sig0))]
+    for b, nb in zip(blk_specs, blk_N):
+        b_lo, b_hi = float(b["pmin"]), float(b["pmax"])
+        b_rng = max(b_hi - b_lo, 1e-3)
+        b_slo, b_shi = vbf_sigma_bounds(1e-3, b_rng, sigma_min, sigma_max)
+        b_sig0 = min(max(b_rng / (3.0 * nb), b_slo), b_shi)
+        b_mus = (np.linspace(b_lo + b_rng / (nb + 1), b_hi - b_rng / (nb + 1), nb)
+                 if nb > 1 else np.array([0.5 * (b_lo + b_hi)]))
+        for mu in b_mus:
+            lo += [0.0, b_lo, np.log(b_slo)]
+            hi += [np.inf, b_hi, np.log(b_shi)]
+            x0 += [amp0 / nb, float(mu), float(np.log(b_sig0))]
     lo += [0.0] * n_sharp
     hi += [np.inf] * n_sharp
     x0 += [amp0 / max(n_sharp, 1)] * n_sharp
@@ -2887,9 +3119,20 @@ def fit_vbf_hyperfine_distribution(
     comp = comp_view(res.x)
     w = total_w(comp)
     b0_fit, sl_fit = lin_part(res.x)
-    sharp_weights_free = np.maximum(res.x[n_lin + 3 * N:n_lin + 3 * N + n_sharp], 0.0) if n_sharp else None
+    s0 = n_lin + 3 * N + n_blk
+    sharp_weights_free = np.maximum(res.x[s0:s0 + n_sharp], 0.0) if n_sharp else None
     sharp_weights_arr = merge_sharp_weights(sharp_weights_free, sharp_fixed_mask, fixed_sharp_weights)
     fitted = b0_fit + sl_fit * v - K @ w - fixed_sharp_abs
+    if blk_K:
+        fitted = fitted - blk_absorption(res.x)
+    blocks_out = []
+    for b, cb, comp_b in zip(blk_specs, blk_centers, blk_views(res.x)):
+        comps_b = tuple(sorted(((max(float(A), 0.0), float(mu), float(np.exp(ls)))
+                                for A, mu, ls in comp_b), key=lambda c: c[1]))
+        wb = np.zeros(cb.size)
+        for A, mu, sg in comps_b:
+            wb = wb + A * gauss_on(cb, mu, sg)
+        blocks_out.append(_block_result(b, cb, wb, vbf_components=comps_b))
     if K_sharp is not None and sharp_weights_free is not None:
         fitted = fitted - K_sharp @ sharp_weights_free
     residuals = y - fitted
@@ -2934,6 +3177,7 @@ def fit_vbf_hyperfine_distribution(
         moment_cov=parametric_moment_cov(
             lambda x: (centers, total_w(comp_view(x))), res.x, res.jac,
             float(res.cost), y.size, weighted=pesos is not None),
+        blocks=blocks_out or None,
     )
 
 
@@ -3701,6 +3945,9 @@ def outer_x0_bounds(specs, base: dict) -> tuple[np.ndarray, np.ndarray, np.ndarr
     for key, kind, lo_v, hi_v in specs:
         if key in OUTER_GLOBAL_NAMES:
             cur = base[OUTER_GLOBAL_NAMES[key]]
+        elif key.startswith("block:"):
+            _b, pos_txt, pname = key.split(":")
+            cur = base["blocks"][int(pos_txt)][pname]
         else:
             _sharp, pos_txt, pname = key.split(":")
             cur = base["sharp"][int(pos_txt)][_sharp_key(pname)]
@@ -3719,10 +3966,16 @@ def outer_values(specs, x, base: dict) -> dict:
     vals = dict(base)
     sharp = base.get("sharp")
     vals["sharp"] = [dict(c) for c in sharp] if sharp else None
+    if base.get("blocks"):
+        # Bloques de distribución adicionales: claves ``block:<i>:<parámetro>``.
+        vals["blocks"] = [dict(b) for b in base["blocks"]]
     for i, (key, kind, _lo, _hi) in enumerate(specs):
         value = float(np.exp(x[i])) if kind == "loggamma" else float(x[i])
         if key in OUTER_GLOBAL_NAMES:
             vals[OUTER_GLOBAL_NAMES[key]] = value
+        elif key.startswith("block:"):
+            _b, pos_txt, pname = key.split(":")
+            vals["blocks"][int(pos_txt)][pname] = value
         elif vals["sharp"] is not None:
             _sharp, pos_txt, pname = key.split(":")
             vals["sharp"][int(pos_txt)][_sharp_key(pname)] = value
@@ -3992,7 +4245,13 @@ def lcurve_metrics(fits, sigma=None, reg_mode: str = "tikhonov",
             rough.append(float(np.sqrt(s)))
             continue
         w = w.ravel()
-        rough.append(float(np.linalg.norm(np.diff(w, 2))) if w.size > 2 else 0.0)
+        s2 = float(np.sum(np.diff(w, 2) ** 2)) if w.size > 2 else 0.0
+        # Bloques adicionales: su rugosidad cuenta (la penalización es por bloques).
+        for blk in getattr(f, "blocks", None) or []:
+            wb = np.asarray(blk["weights"], dtype=float).ravel()
+            if wb.size > 2:
+                s2 += float(np.sum(np.diff(wb, 2) ** 2))
+        rough.append(float(np.sqrt(s2)))
     return np.array(resid), np.array(rough), np.array(chi2r)
 
 

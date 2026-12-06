@@ -390,13 +390,30 @@ Opción & Valores & Significado \\
   sobre la distribución, p.~ej.\ \code{-{}-sharp-bhf 33 -{}-sharp-bhf 49};
   \code{-{}-sharp-delta}, \code{-{}-sharp-quad} y \code{-{}-sharp-gamma} dan
   sus parámetros (por defecto, los del kernel). \\
+\code{-{}-sharp-doublet} & $\delta$,$\dEQ$[,$\Gamma$] (repetible) & Añade un
+  doblete nítido, p.~ej.\ el paramagnético junto a una $P(\BHF)$:
+  \code{-{}-sharp-doublet 0.35,0.7}. \code{-{}-sharp-singlet} $\delta$[,$\Gamma$]
+  añade un singlete. Sin $\Gamma$, la del kernel. \\
+\code{-{}-block} & \code{clave=valor,\ldots} (repetible) & Otro bloque de
+  distribución de la misma variable con sus propios globales, p.~ej.\ dos
+  $P(\dEQ)$, Fe$^{3+}$ y Fe$^{2+}$: \code{-{}-block delta=1.05,pmin=0,pmax=3.5}.
+  Claves \code{delta}, \code{quad}, \code{bhf}, \code{gamma}, \code{pmin},
+  \code{pmax}, \code{nbins} y, en vbf/gaussiana, \code{n} (gaussianas del
+  bloque; una por defecto); lo que falta, del bloque principal. Histograma
+  (regularización por bloques, $\alpha$ común), vbf y gaussiana 1D. \\
+\code{-{}-moment-replicas} & N & Réplicas Monte Carlo del histograma para la
+  $\sigma$ de $\langle x\rangle$ y de la anchura (100 por defecto, como la
+  banda de la GUI; 0 = sin ellas). \\
 \code{-{}-free} & lista & Parámetros a refinar alrededor del ajuste de $P$,
   separados por comas: \code{delta}, \code{quad}, \code{gamma},
   \code{delta\_slope}, \code{quad\_slope}, \code{d23}, \code{sharp} ($\delta$,
   $\dEQ$, $\BHF$ y $\Gamma$ de cada nítido), uno a uno \code{sharp\_delta},
   \code{sharp\_quad}, \code{sharp\_bhf} y \code{sharp\_gamma} (p.~ej.\ para
-  dejar fija la $\Gamma$ del sitio cristalino) y \code{sharp\_int2} (su razón
-  (2,5)/(3,4)). Con \code{-{}-reg-mode maxent}, el refinado se hace con
+  dejar fija la $\Gamma$ del sitio cristalino), \code{sharp\_int2} (su razón
+  (2,5)/(3,4)) y, con \code{-{}-block}, \code{block} ($\delta$ y $\Gamma$ de
+  cada bloque) o \code{block\_delta}, \code{block\_quad}, \code{block\_bhf} y
+  \code{block\_gamma}. En dobletes y singletes nítidos se omite lo que no
+  tienen ($\BHF$; en el singlete, también $\dEQ$). Con \code{-{}-reg-mode maxent}, el refinado se hace con
   Tikhonov y solo la $P$ final con entropía (\code{outer\_reg\_mode}). \\
 \code{-{}-channel-sub} & $N$ & Integra el kernel sobre la anchura del canal
   con $N$ nodos de Gauss--Legendre (la \emph{Integración por canal} de la
@@ -508,6 +525,18 @@ programa sin suponer nada, el resumen trae también:
         la $\sigma$ usada con su fórmula y si el modelo se evalúa en el centro
         del canal o promediado sobre su anchura (\code{-{}-channel-sub}, con el
         número de nodos y la anchura del canal).
+  \item \code{moments}: $\langle x\rangle$ y desviación de $P$ con sus
+        $\sigma$ (\code{mean\_err}, \code{std\_err}) y su correlación. Las
+        mismas que la GUI: en el histograma, de las réplicas Monte Carlo
+        (\code{monte\_carlo\_replicas}); en las formas paramétricas, de la
+        covarianza de sus parámetros (\code{parametric\_covariance}). Con
+        \code{-{}-free} se suma lo que aportan los globales refinados
+        (\code{includes\_globals}).
+  \item \code{blocks}: uno por bloque (el principal es el 0) con su
+        $\delta$, $\Gamma$, rango, nodos \code{[x, masa]} (masa = peso
+        $\times$ anchura de bin), media, desviación y, en vbf/gaussiana, sus
+        $(A,\mu,\sigma)$. Su área está en \code{area\_split}, junto a la de
+        cada nítido (con su tipo).
 \end{itemize}
 Con
 \code{-{}-plot} se añade un PNG con el espectro y la distribución.

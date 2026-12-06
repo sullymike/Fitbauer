@@ -70,7 +70,10 @@ from mossbauer_distribution import (
     fit_vbf_hyperfine_distribution,
     ALPHA_SCAN_LOG10,
     ALPHA_SCAN_POINTS,
+    distribution_blocks_spec,
     distribution_goodness,
+    distribution_moments,
+    moments_with_errors,
     parameter_grid,
     area_shares,
     channel_integration,
@@ -273,6 +276,23 @@ def parse_args() -> argparse.Namespace:
         default=[],
         help="Añade un sextete nítido no regularizado con este BHF. Repetible, p.ej. --sharp-bhf 33",
     )
+    parser.add_argument("--moment-replicas", type=int, default=MOMENT_REPLICAS,
+                        help="Réplicas Monte Carlo del histograma para la σ de ⟨x⟩ y de la "
+                             f"anchura (como la banda de la GUI; por defecto {MOMENT_REPLICAS}; "
+                             "0 = sin σ). Las formas paramétricas la sacan de la covarianza.")
+    parser.add_argument("--sharp-doublet", action="append", default=[], metavar="δ,ΔEQ[,Γ]",
+                        help="Añade un doblete nítido no regularizado (p. ej. el doblete "
+                             "paramagnético junto a una P(BHF)). Repetible. Sin Γ usa --gamma.")
+    parser.add_argument("--sharp-singlet", action="append", default=[], metavar="δ[,Γ]",
+                        help="Añade un singlete nítido no regularizado. Repetible.")
+    parser.add_argument("--block", action="append", default=[], metavar="CLAVE=VALOR,...",
+                        help="Otro bloque de distribución de la misma variable con sus propios "
+                             "globales, p. ej. Fe²⁺ junto a Fe³⁺ en P(ΔEQ): "
+                             "--block delta=1.05,gamma=0.3,pmin=0,pmax=3.5,nbins=35. Claves: "
+                             "delta, quad, bhf, gamma, pmin, pmax, nbins y, en vbf/gaussiana, n "
+                             "(gaussianas del bloque, 1 por defecto). Lo que falte se toma del "
+                             "bloque principal. Repetible. Solo histograma, vbf y gaussiana 1D; "
+                             "regularización por bloques con α común.")
     parser.add_argument("--sharp-delta", type=float, default=None, help="δ de los sextetes nítidos; por defecto usa --delta")
     parser.add_argument("--sharp-quad", type=float, default=None, help="ΔEQ de los sextetes nítidos; por defecto usa --quad")
     parser.add_argument("--sharp-gamma", type=float, default=None, help="Γ de los sextetes nítidos; por defecto usa --gamma")
@@ -370,8 +390,19 @@ def parse_args() -> argparse.Namespace:
         parser.error("--free d23 necesita sextetes en el kernel (--variable bhf o --fixed-bhf > 0).")
     if "sharp_int2" in args.free and not args.sharp_bhf:
         parser.error("--free sharp_int2 requiere --sharp-bhf.")
-    if "sharp" in args.free and not args.sharp_bhf:
-        parser.error("--free sharp requiere --sharp-bhf.")
+    if "sharp" in args.free and not (args.sharp_bhf or args.sharp_doublet or args.sharp_singlet):
+        parser.error("--free sharp requiere algún nítido (--sharp-bhf, --sharp-doublet o "
+                     "--sharp-singlet).")
+    try:
+        args.sharp_doublet = [_floats(t, 2, 3, "--sharp-doublet") for t in args.sharp_doublet]
+        args.sharp_singlet = [_floats(t, 1, 2, "--sharp-singlet") for t in args.sharp_singlet]
+        args.block = [_block_spec(t) for t in args.block]
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.block and (args.dist_2d or args.shape not in ("histograma", "vbf", "gaussiana")):
+        parser.error("--block solo aplica a --shape histograma, vbf o gaussiana 1D.")
+    if any(t.startswith("block") for t in args.free) and not args.block:
+        parser.error("--free block_* requiere --block.")
     if args.source_polarized and (
             args.shape != "histograma" or args.dist_2d
             or args.variable != "bhf"
@@ -381,12 +412,42 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
+#: Réplicas Monte Carlo para la σ de los momentos del histograma (= banda de la GUI).
+MOMENT_REPLICAS = 100
+
 #: Lo que admite ``--free``.
 #: Formas cuyo kernel admite la razón de líneas D13/D23 (1D).
 D23_SHAPES = ("histograma", "gaussiana", "vbf")
 
 FREE_CHOICES = ("delta", "quad", "gamma", "delta_slope", "quad_slope", "d23", "sharp",
-                "sharp_delta", "sharp_quad", "sharp_bhf", "sharp_gamma", "sharp_int2")
+                "sharp_delta", "sharp_quad", "sharp_bhf", "sharp_gamma", "sharp_int2",
+                "block", "block_delta", "block_quad", "block_bhf", "block_gamma")
+
+#: Claves de ``--block`` (``n`` = gaussianas del bloque en vbf/gaussiana).
+BLOCK_ARG_KEYS = {"delta": float, "quad": float, "bhf": float, "gamma": float,
+                  "pmin": float, "pmax": float, "nbins": int, "n": int}
+
+
+def _floats(text: str, nmin: int, nmax: int, flag: str) -> list[float]:
+    vals = [float(t) for t in str(text).split(",") if t.strip()]
+    if not nmin <= len(vals) <= nmax:
+        raise ValueError(f"{flag} {text!r}: se esperan {nmin}–{nmax} números separados por comas.")
+    return vals
+
+
+def _block_spec(text: str) -> dict:
+    out = {}
+    for part in str(text).split(","):
+        if not part.strip():
+            continue
+        if "=" not in part:
+            raise ValueError(f"--block {text!r}: cada elemento es CLAVE=VALOR.")
+        k, val = (t.strip() for t in part.split("=", 1))
+        if k not in BLOCK_ARG_KEYS:
+            raise ValueError(f"--block: clave {k!r} no reconocida "
+                             f"(opciones: {', '.join(BLOCK_ARG_KEYS)}).")
+        out["n_components" if k == "n" else k] = BLOCK_ARG_KEYS[k](val)
+    return out
 
 #: Parámetros de cada nítido que libera ``--free sharp_<nombre>`` (``sharp``: todos).
 SHARP_FREE = {"sharp_delta": "delta", "sharp_quad": "quad", "sharp_bhf": "bhf",
@@ -422,11 +483,24 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
     sharp_names = [p for key, p in SHARP_FREE.items() if "sharp" in free or key in free]
     if sharp_names:
         for pos, _comp in enumerate(sharp_components):
+            kind = _comp.get("kind", "Sextete")
             for pname in sharp_names:
+                # Un doblete no tiene campo; un singlete, ni campo ni cuadrupolo.
+                if (pname == "bhf" and kind != "Sextete") or (pname == "quad" and kind == "Singlete"):
+                    continue
                 spec = COMPONENT_PARAM_SPECS[pname]
                 lo = max(spec.lo, 1e-4) if pname == "gamma1" else spec.lo
                 specs.append((f"sharp:{pos}:{pname}",
                               "loggamma" if pname == "gamma1" else "lin", lo, spec.hi))
+    # Globales de cada bloque adicional (la variable de la malla no se refina).
+    for pos, _b in enumerate(getattr(args, "block", None) or []):
+        for name in ("delta", "quad", "bhf"):
+            if ("block" in free and name == "delta") or f"block_{name}" in free:
+                if name not in dist_vars and not (name == "bhf" and args.variable != "quad"):
+                    lo_b, hi_b = ((ds[name].lo, ds[name].hi) if name in ds else (0.0, 80.0))
+                    specs.append((f"block:{pos}:{name}", "lin", lo_b, hi_b))
+        if "block" in free or "block_gamma" in free:
+            specs.append((f"block:{pos}:gamma", "loggamma", ds["gamma"].lo, ds["gamma"].hi))
     return specs
 
 
@@ -456,7 +530,31 @@ def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
         at_bound = bool(min(res.x[i] - res.lo[i], res.hi[i] - res.x[i]) < tol)
         info["parameters"][key] = {"value": value, "error": err, "bounds": [lo, hi],
                                    "at_bound": at_bound}
+    args.outer_specs, args.outer_opt = list(specs), dict(res.opt or {})
     return res.result, res.values, info
+
+
+def blocks_summary(args, result, delta, quad, gamma) -> list[dict]:
+    """Un registro por bloque de distribución (el principal es el 0): globales
+    de su kernel, nodos ``[x, masa]`` (masa = peso × ancho de bin, como el
+    área de P), momentos y, en el principal, sus σ."""
+    out = []
+    main = {"block": 0, "delta": delta, "quad": quad, "gamma": gamma,
+            "centers": np.asarray(result.bhf_centers), "weights": np.asarray(result.weights)}
+    rows = [main] + [{"block": i + 1, **b} for i, b in enumerate(getattr(result, "blocks", None) or [])]
+    for b in rows:
+        c = np.asarray(b["centers"], dtype=float); w = np.maximum(np.asarray(b["weights"], dtype=float), 0.0)
+        step = float(c[1] - c[0]) if c.size > 1 else 1.0
+        mom = distribution_moments(c, w)
+        rec = {"block": b["block"], "delta": float(b["delta"]), "gamma": float(b["gamma"]),
+               "quad": (None if args.variable == "quad" else float(b.get("quad", 0.0) or 0.0)),
+               "pmin": float(c[0] - step / 2), "pmax": float(c[-1] + step / 2), "nbins": int(c.size),
+               "nodes": [[float(x), float(m)] for x, m in zip(c, w * step)],
+               "mean": mom.get("mean"), "std": mom.get("std")}
+        if b.get("vbf_components") is not None:
+            rec["vbf_components"] = [list(t) for t in b["vbf_components"]]
+        out.append(rec)
+    return out
 
 
 def area_split_summary(args, result, gamma, sharp_components) -> list[dict]:
@@ -471,10 +569,15 @@ def area_split_summary(args, result, gamma, sharp_components) -> list[dict]:
         int2_rel = 3.0 * args.d23 / (2.0 * args.d13)
     rows = [("P", 0, distribution_absorption_area(
         np.ravel(result.weights), gamma, profile, args.voigt_sigma, int2_rel, int3_rel))]
+    for i, b in enumerate(getattr(result, "blocks", None) or []):
+        rows.append((f"P block {i + 1}", f"block {i + 1}", distribution_absorption_area(
+            np.ravel(b["weights"]), float(b["gamma"]), profile, args.voigt_sigma,
+            int2_rel, int3_rel)))
     sw = [] if getattr(result, "sharp_weights", None) is None else list(result.sharp_weights)
     for i, area in enumerate(sharp_component_areas(sharp_components[:len(sw)], sw,
                                                    profile, args.voigt_sigma)):
-        rows.append((f"sharp {i + 1}", i + 1, area))
+        kind = sharp_components[i].get("kind", "Sextete")
+        rows.append((f"sharp {i + 1} ({kind})", i + 1, area))
     return [{"name": n, "index": i, "area_mm_s": a, "percent": pct}
             for n, i, a, pct in area_shares(rows)]
 
@@ -501,7 +604,8 @@ def _alpha_arg(text: str):
 ALPHA_AUTO_FALLBACK = 1e3
 
 
-def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, sigma):
+def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, sigma,
+               blocks=None):
     """Barrido de α del histograma: (filas del .dat, elección de choose_alpha).
 
     En 2D se barre α_B con α_Q = α_B, salvo un ``--alpha-quad`` dado a mano,
@@ -516,7 +620,7 @@ def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, 
     else:
         scans = [run_fit_1d_alpha(args, v, y, delta=delta, quad=quad, gamma=gamma,
                                   bmin=bmin, bmax=bmax, sharp_components=sharp_components,
-                                  alpha=float(a), sigma=sigma)
+                                  alpha=float(a), sigma=sigma, blocks=blocks)
                  for a in alphas]
     reg_lc = "tikhonov" if args.dist_2d else args.reg_mode
     resid, rough, chi2r = lcurve_metrics(scans, sigma, reg_lc)
@@ -657,7 +761,7 @@ def run_fit_2d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
 
 
 def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
-               sigma=None):
+               sigma=None, blocks=None):
     """Enruta el ajuste 1D según --shape al motor moderno."""
     # --no-fit-baseline/--no-fit-slope aplican a TODAS las formas: antes solo
     # el histograma los recibía y en vbf/gaussiana/binomial se ignoraban en
@@ -700,6 +804,8 @@ def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
             source_bhf=args.source_bhf,
             source_theta=args.source_theta,
             absorber_theta=args.absorber_theta,
+            extra_blocks=blocks or None,
+            band_replicas=int(getattr(args, "band_replicas", 0) or 0),
             **common)
     if args.shape in ("vbf", "gaussiana"):
         gaussian = args.shape == "gaussiana"
@@ -712,6 +818,8 @@ def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
             shape="Gaussiana" if gaussian else "VBF",
             sigma_min=args.vbf_sigma_min, sigma_max=args.vbf_sigma_max,
             int2_rel=int2_rel, int3_rel=int3_rel,
+            extra_blocks=([{**b, "n_components": 1} for b in blocks] if gaussian and blocks
+                          else blocks or None),
             **common)
     if args.shape in ("czjzek", "czjzek-ext", "lecaer"):
         return fit_czjzek_hyperfine_distribution(
@@ -784,10 +892,23 @@ def _run(args) -> None:
         sharp_quad=args.sharp_quad,
         sharp_gamma=args.sharp_gamma,
     )
+    for vals in args.sharp_doublet:
+        sharp_components.append({"kind": "Doblete", "delta": vals[0], "quad": vals[1],
+                                 "gamma": vals[2] if len(vals) > 2 else gamma})
+    for vals in args.sharp_singlet:
+        sharp_components.append({"kind": "Singlete", "delta": vals[0], "quad": 0.0,
+                                 "gamma": vals[1] if len(vals) > 1 else gamma})
+    # Bloques adicionales, completos (lo que falta, del principal) para que el
+    # bucle externo pueda refinar sus globales.
+    blocks = distribution_blocks_spec(
+        args.block, delta=delta, quad=(0.0 if args.variable == "quad" else quad),
+        bhf=args.fixed_bhf, gamma=gamma, pmin=bmin, pmax=bmax, nbins=args.nbins,
+        delta_slope=args.delta_slope, quad_slope=args.quad_slope,
+        n_components=1) if args.block else []
 
     base = {"delta": delta, "quad": quad, "gamma": gamma,
             "delta_slope": args.delta_slope, "quad_slope": args.quad_slope,
-            "d23": args.d23, "sharp": sharp_components}
+            "d23": args.d23, "sharp": sharp_components, "blocks": blocks}
     specs = outer_specs_for(args, sharp_components)
     refined_info = None
 
@@ -799,7 +920,7 @@ def _run(args) -> None:
             args.alpha = ALPHA_AUTO_FALLBACK        # solo para el barrido (no lo usa)
         scan_rows, alpha_choice = alpha_scan(
             args, v, y, delta=delta, quad=quad, gamma=gamma, bmin=bmin, bmax=bmax,
-            sharp_components=sharp_components, sigma=sigma)
+            sharp_components=sharp_components, sigma=sigma, blocks=blocks)
         args.alpha = a_req
     if args.alpha == "auto":
         if alpha_choice is not None:
@@ -816,14 +937,20 @@ def _run(args) -> None:
     def fit_at(vals: dict, _final: bool, reg_mode: str | None = None):
         a = argparse.Namespace(**{**vars(args), "delta_slope": vals["delta_slope"],
                                   "quad_slope": vals["quad_slope"], "d23": vals["d23"],
-                                  "reg_mode": reg_mode or args.reg_mode})
-        run = run_fit_2d if args.dist_2d else run_fit_1d
-        return run(a, v, y, delta=vals["delta"], quad=vals["quad"], gamma=vals["gamma"],
-                   bmin=bmin, bmax=bmax, sharp_components=vals["sharp"], sigma=sigma)
+                                  "reg_mode": reg_mode or args.reg_mode,
+                                  "band_replicas": args.moment_replicas if _final else 0})
+        if args.dist_2d:
+            return run_fit_2d(a, v, y, delta=vals["delta"], quad=vals["quad"],
+                              gamma=vals["gamma"], bmin=bmin, bmax=bmax,
+                              sharp_components=vals["sharp"], sigma=sigma)
+        return run_fit_1d(a, v, y, delta=vals["delta"], quad=vals["quad"], gamma=vals["gamma"],
+                          bmin=bmin, bmax=bmax, sharp_components=vals["sharp"], sigma=sigma,
+                          blocks=vals.get("blocks"))
 
     if specs:
         refined, vals, refined_info = refine_globals(args, fit_at, specs, base)
         delta, quad, gamma = vals["delta"], vals["quad"], vals["gamma"]
+        blocks = vals.get("blocks") or blocks
         args.delta_slope, args.quad_slope = vals["delta_slope"], vals["quad_slope"]
         args.d23 = vals["d23"]
         sharp_components = vals["sharp"] or []
@@ -840,8 +967,10 @@ def _run(args) -> None:
         return
 
     result = refined if specs else run_fit_1d(
-        args, v, y, delta=delta, quad=quad, gamma=gamma,
-        bmin=bmin, bmax=bmax, sharp_components=sharp_components, sigma=sigma)
+        argparse.Namespace(**{**vars(args), "band_replicas": args.moment_replicas}),
+        v, y, delta=delta, quad=quad, gamma=gamma,
+        bmin=bmin, bmax=bmax, sharp_components=sharp_components, sigma=sigma,
+        blocks=blocks)
 
     var_label = {"quad": "DeltaEQ_mm_s", "delta": "IS_mm_s"}.get(
         args.variable, "BHF_T")
@@ -890,10 +1019,14 @@ def _run(args) -> None:
             "grid": grid_info(bmin, bmax, args.nbins, result.bhf_centers),
             "data_convention": data_convention(args, v, center),
             "stats": fit_stats(result, sigma, args),
+            "moments": moments_with_errors(result, getattr(args, "outer_specs", None),
+                                           getattr(args, "outer_opt", None)),
+            "blocks": blocks_summary(args, result, delta, quad, gamma),
             "peak_position": float(result.bhf_centers[int(np.argmax(result.weights))]),
             "area_weights_trapz": float(np.trapezoid(result.weights, result.bhf_centers)),
             "sharp_components": [
-                {"bhf": comp["bhf"], "delta": comp["delta"], "quad": comp["quad"],
+                {"kind": comp.get("kind", "Sextete"), "bhf": comp.get("bhf"),
+                 "delta": comp["delta"], "quad": comp.get("quad", 0.0),
                  "gamma": comp["gamma"], "d23": 2.0 * float(comp.get("int2_rel", 1.0)),
                  "amplitude": amp}
                 for comp, amp in zip(sharp_components, [] if result.sharp_weights is None else result.sharp_weights.tolist())
@@ -926,7 +1059,7 @@ def _run(args) -> None:
 
 
 def run_fit_1d_alpha(args, v, y, *, delta, quad, gamma, bmin, bmax,
-                     sharp_components, alpha, sigma=None):
+                     sharp_components, alpha, sigma=None, blocks=None):
     """Ajuste de histograma con un alpha concreto (para --scan-alpha).
 
     Reutiliza ``run_fit_1d`` cambiando solo α: antes repetía la llamada a mano
@@ -936,7 +1069,7 @@ def run_fit_1d_alpha(args, v, y, *, delta, quad, gamma, bmin, bmax,
     scan_args = argparse.Namespace(**{**vars(args), "alpha": float(alpha)})
     return run_fit_1d(scan_args, v, y, delta=delta, quad=quad, gamma=gamma,
                       bmin=bmin, bmax=bmax, sharp_components=sharp_components,
-                      sigma=sigma)
+                      sigma=sigma, blocks=blocks)
 
 
 def load_spectrum(in_path: Path, args):

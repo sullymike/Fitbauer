@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+- **La CLI de distribuciones ajusta varios bloques y nítidos que no son
+  sextetes, y da la σ de ⟨x⟩ y de la anchura** (propuestas d y e de OMBD para
+  la 0.8). `--block clave=valor,…` añade otra distribución de la misma
+  variable con sus propios δ, ΔEQ/BHF, Γ y malla (p. ej. Fe³⁺ y Fe²⁺ en
+  P(ΔEQ)); en el núcleo, `extra_blocks` del histograma (penalizador por
+  bloques, α común) y del VBF/gaussiana (una gaussiana por bloque, o `n`), con
+  sus globales refinables (`--free block_delta…`). `--sharp-doublet` y
+  `--sharp-singlet` añaden nítidos paramagnéticos (antes solo sextetes; el
+  refinado ya no intenta mover su BHF). El resumen trae `blocks` (nodos,
+  momentos, δ, Γ) y `moments` (media y desviación con σ: réplicas Monte Carlo
+  en el histograma, `--moment-replicas`; covarianza en las formas
+  paramétricas; más el efecto de los globales refinados). La combinación con
+  los globales pasa de la GUI al núcleo
+  (`distribution_global_covariance`), que comparten las dos.
+
 - **La CLI de distribuciones declara su estadística, su malla y su convenio
   de canal** (propuestas de OMBD para la 0.8). El `*_summary.json` añade
   `stats` (χ², ν, χ²ᵣ, AIC y BIC como `batch_fit_result.stats` del discreto,

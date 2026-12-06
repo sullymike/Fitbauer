@@ -382,13 +382,30 @@ Option & Values & Meaning \\
   top of the distribution, e.g.\ \code{-{}-sharp-bhf 33 -{}-sharp-bhf 49};
   \code{-{}-sharp-delta}, \code{-{}-sharp-quad} and \code{-{}-sharp-gamma}
   set their parameters (by default those of the kernel). \\
+\code{-{}-sharp-doublet} & $\delta$,$\dEQ$[,$\Gamma$] (repeatable) & Adds a
+  sharp doublet, e.g.\ the paramagnetic one next to a $P(\BHF)$:
+  \code{-{}-sharp-doublet 0.35,0.7}. \code{-{}-sharp-singlet} $\delta$[,$\Gamma$]
+  adds a singlet. Without $\Gamma$, the kernel's. \\
+\code{-{}-block} & \code{key=value,\ldots} (repeatable) & Another distribution
+  block of the same variable with its own globals, e.g.\ two $P(\dEQ)$,
+  Fe$^{3+}$ and Fe$^{2+}$: \code{-{}-block delta=1.05,pmin=0,pmax=3.5}. Keys
+  \code{delta}, \code{quad}, \code{bhf}, \code{gamma}, \code{pmin},
+  \code{pmax}, \code{nbins} and, in vbf/gaussian, \code{n} (Gaussians of the
+  block; one by default); anything missing comes from the main block.
+  Histogram (block-wise regularization, common $\alpha$), vbf and gaussian 1D. \\
+\code{-{}-moment-replicas} & N & Monte Carlo replicas of the histogram for the
+  $\sigma$ of $\langle x\rangle$ and of the width (100 by default, as the GUI
+  band; 0 = none). \\
 \code{-{}-free} & list & Comma-separated parameters to refine around the fit
   of $P$: \code{delta}, \code{quad}, \code{gamma}, \code{delta\_slope},
   \code{quad\_slope}, \code{d23}, \code{sharp} ($\delta$, $\dEQ$, $\BHF$ and
   $\Gamma$ of each sharp component), one by one \code{sharp\_delta},
   \code{sharp\_quad}, \code{sharp\_bhf} and \code{sharp\_gamma} (e.g.\ to keep
-  the $\Gamma$ of the crystalline site fixed) and \code{sharp\_int2} (its
-  (2,5)/(3,4) ratio). With \code{-{}-reg-mode maxent}, the refinement uses Tikhonov and only
+  the $\Gamma$ of the crystalline site fixed), \code{sharp\_int2} (its
+  (2,5)/(3,4) ratio) and, with \code{-{}-block}, \code{block} ($\delta$ and
+  $\Gamma$ of each block) or \code{block\_delta}, \code{block\_quad},
+  \code{block\_bhf} and \code{block\_gamma}. Sharp doublets and singlets skip
+  what they lack ($\BHF$; in the singlet, also $\dEQ$). With \code{-{}-reg-mode maxent}, the refinement uses Tikhonov and only
   the final $P$ uses entropy (\code{outer\_reg\_mode}). \\
 \code{-{}-channel-sub} & $N$ & Integrates the kernel over the channel width
   with $N$ Gauss--Legendre nodes (the GUI's \emph{Channel integration}).
@@ -498,6 +515,18 @@ without assuming anything, the summary also carries:
         the $\sigma$ used with its formula, and whether the model is evaluated at
         the channel centre or averaged over its width (\code{-{}-channel-sub},
         with the number of nodes and the channel width).
+  \item \code{moments}: $\langle x\rangle$ and standard deviation of $P$ with
+        their $\sigma$ (\code{mean\_err}, \code{std\_err}) and correlation.
+        The same as the GUI: in the histogram, from the Monte Carlo replicas
+        (\code{monte\_carlo\_replicas}); in parametric shapes, from the
+        covariance of their parameters (\code{parametric\_covariance}). With
+        \code{-{}-free} the contribution of the refined globals is added
+        (\code{includes\_globals}).
+  \item \code{blocks}: one per block (the main one is 0) with its $\delta$,
+        $\Gamma$, range, nodes \code{[x, mass]} (mass = weight $\times$ bin
+        width), mean, standard deviation and, in vbf/gaussian, its
+        $(A,\mu,\sigma)$. Its area is in \code{area\_split}, next to that
+        of each sharp component (with its kind).
 \end{itemize}
 With
 \code{-{}-plot} a PNG with the spectrum and the distribution is added.

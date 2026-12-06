@@ -1244,56 +1244,9 @@ class DistributionFitMixin:
 
     @staticmethod
     def _distribution_global_covariance(outer_specs, outer_opt, result) -> dict:
-        """{(clave_i, clave_j): cov} de los globales y de los momentos de P.
-
-        Claves ``dist_delta``, ``dist_quad``, ``dist_gamma``,
-        ``dist_delta_slope``, ``dist_quad_slope``, en unidades físicas: Γ se
-        refina en log Γ y su covarianza se pasa a Γ con dΓ = Γ·d(log Γ).
-        Si el resultado trae ``moment_cov`` añade ``dist_P_mean`` y
-        ``dist_P_std`` (media y desviación de P). Con P reajustada en cada
-        punto, los momentos son m = m*(g) + ruido interno, y en la
-        aproximación lineal (D = dm*/dg, C = cov de los globales):
-
-            cov(m, g) = D·C        cov(m) = cov_interna(m) + D·C·Dᵀ
-
-        Sin bucle externo solo queda la parte interna. Vacío si se agotó el
-        presupuesto de evaluaciones en 2D (no hay jacobiana fiable).
-        """
-        mom = getattr(result, "moment_cov", None)
-        out: dict = {}
-        cov = None
-        if outer_specs and "jac" in outer_opt:
-            cov = global_parameter_covariance(
-                outer_opt["jac"], outer_opt["fun"],
-                float(getattr(result, "effective_dof", None) or 0.0))
-        if cov is not None:
-            x = np.asarray(outer_opt.get("x", np.zeros(len(outer_specs))), dtype=float)
-            globales = {i: k for i, (k, _kind, _lo, _hi) in enumerate(outer_specs)
-                        if not k.startswith("sharp:")}
-            escala = {i: (float(np.exp(x[i])) if outer_specs[i][1] == "loggamma" else 1.0)
-                      for i in globales}
-            out = {(globales[i], globales[j]): float(cov[i, j]) * escala[i] * escala[j]
-                   for i in globales for j in globales}
-        if mom is None:
-            return out
-        mom = np.asarray(mom, dtype=float)
-        claves_m = ("dist_P_mean", "dist_P_std")
-        D = outer_opt.get("dm_dx") if cov is not None else None
-        if D is not None:
-            D = np.asarray(D, dtype=float)
-            c_mg = D @ cov
-            mom = mom + c_mg @ D.T
-            for a, ka in enumerate(claves_m):
-                for i, kg in globales.items():
-                    out[(ka, kg)] = out[(kg, ka)] = float(c_mg[a, i]) * escala[i]
-        elif cov is not None:
-            # Hubo globales libres pero no su efecto sobre P: sin la parte
-            # cruzada, los momentos no deben mezclarse con ellos.
-            return out
-        for a, ka in enumerate(claves_m):
-            for b, kb in enumerate(claves_m):
-                out[(ka, kb)] = float(mom[a, b])
-        return out
+        """Ver :func:`mossbauer_distribution.distribution_global_covariance`."""
+        from mossbauer_distribution import distribution_global_covariance
+        return distribution_global_covariance(outer_specs, outer_opt, result)
 
     def _distribution_correlation_curves(self, result) -> list[dict]:
         """Curvas δ(x)/ΔEQ(x) que el kernel aplicó en un ajuste 1D, con su σ.
