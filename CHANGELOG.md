@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **La salida del ajuste da el área con su error.** `batch_fit_result.areas`
+  (CLI y `--serve`): por componente, área en mm/s y en %, con los errores
+  propagados con la covarianza (como el panel de la ventana); la consola lo
+  escribe. Lo pedía OMBD: sin la covarianza fuera no se podía calcular la σ
+  del área. `core.batch_fit.component_areas` es la fuente única.
+
 - **Promedio por canal unas 3 veces más rápido.** Con la integración por canal
   (Gauss-Legendre), los puntos de cada canal se evalúan en una sola llamada al
   modelo y los nodos se calculan una vez. Resultado idéntico. Visto con OMBD

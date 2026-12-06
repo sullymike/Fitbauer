@@ -87,8 +87,8 @@ Una clave desconocida (una errata como `"stratgy"`) o un valor no admitido es un
 {"id": "OMBD7-000003", "ok": true,
  "counts": [100804.0, 100294.0, ...],
  "batch_fit_result": {
-   "values": {...}, "errors": {...}, "stats": {...}, "free_keys": [...],
-   "verdict": "ok", "diagnostics": [...],
+   "values": {...}, "errors": {...}, "areas": {"1": {...}}, "stats": {...},
+   "free_keys": [...], "verdict": "ok", "diagnostics": [...],
    "bound_releases": [], "best_start": {"label": "local", "n": 1}},
  "timing": {"fit_s": 0.0060, "total_s": 0.037}}
 ```
@@ -102,6 +102,11 @@ Una clave desconocida (una errata como `"stratgy"`) o un valor no admitido es un
   `bound_releases` (la lista) dice cuáles se soltaron: un parámetro que acabó en
   su cota blanda (profundidad 0,30) se reajusta desde ahí con la cota dura; no es
   otro punto de partida. `best_start` dice de qué arranque sale la solución.
+- `areas`: el área de cada componente, por índice: `area` (mm/s, sobre la base
+  normalizada) y `pct` (%), con `area_err` y `pct_err` propagados con la
+  covarianza del ajuste (`pct_err` es `null` con una sola componente).
+  `notes`: lo que se cambió de la plantilla por una opción de la petición
+  (p. ej. `strategy: explore` sobre una plantilla sin arranques).
 - `timing.fit_s`: solo el ajuste (`time.perf_counter()`); `timing.total_s`:
   toda la petición (leer la plantilla, cargar, ajustar y preparar la respuesta).
   El arranque no está en ninguno de los dos: va en `startup_s` de `hello`.

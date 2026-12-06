@@ -387,6 +387,10 @@ def _print_single_summary(args, session: dict) -> None:
     print(f"OK  {args.spectrum[0].name}  χ²={chi2_txt}  red_χ²={red_txt}")
     if _mask_text(stats):
         print(f"  {_mask_text(stats)}")
+    for idx, a in sorted((result.get("areas") or {}).items(), key=lambda kv: int(kv[0])):
+        err = f" ± {a['area_err']:.2g}" if a.get("area_err") is not None else ""
+        perr = f" ± {a['pct_err']:.2g}" if a.get("pct_err") is not None else ""
+        print(f"  área s{idx}: {a['area']:.5g}{err} mm/s  ({a['pct']:.4g}{perr} %)")
     cal = session.get("calibration") or {}
     if cal.get("source") == "instrument":
         if cal.get("calibration_rule") == "latest":

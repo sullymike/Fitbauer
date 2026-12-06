@@ -772,9 +772,19 @@ class HeadlessSession:
         checks = diagnose_discrete(
             result, start_values=start_values,
             kinds={c.idx: c.kind for c in state.components if c.enabled})
+        # Área de cada componente (mm/s y %) con su error, propagado con la
+        # covarianza: el área depende de profundidad, anchura e intensidades,
+        # y sin la covarianza fuera no se puede calcular su σ.
+        from core.batch_fit import component_areas
+        try:
+            areas = component_areas(self.model, dict(result.values), state.velocity,
+                                    list(result.free_keys), result.cov)
+        except Exception:                                   # noqa: BLE001
+            areas = {}
         return {
             "values": values_out,
             "errors": dict(result.errors),
+            "areas": {str(i): a for i, a in areas.items()},
             "stats": stats,
             "free_keys": list(result.free_keys),
             "bound_releases": list(result.bound_releases),

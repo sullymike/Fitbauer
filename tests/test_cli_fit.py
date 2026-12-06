@@ -162,3 +162,18 @@ def test_strategy_explore_explora_aunque_la_plantilla_no_tenga_arranques():
     notas = r["batch_fit_result"]["notes"]
     assert len(notas) == 2 and all(n.startswith("explore:") for n in notas)
     assert r["batch_fit_result"]["stats"].get("n_starts", 1) > base["batch_fit_result"]["stats"].get("n_starts", 1)
+
+
+def test_salida_con_area_y_su_error(tmp_path, capsys):
+    """La salida da el área de cada componente (mm/s y %) con su σ,
+    propagada con la covarianza; coincide con la de la ventana."""
+    template = _make_alpha_fe_template(tmp_path)
+    out = tmp_path / "a.json"
+    assert main(["--template", str(template),
+                 "--spectrum", str(DATA / "hierro_metalico_alphaFe.adt"),
+                 "--out", str(out), "--strategy", "local"]) == 0
+    assert "área s1:" in capsys.readouterr().out
+    res = json.loads(out.read_text(encoding="utf-8"))["batch_fit_result"]
+    a = res["areas"]["1"]
+    assert a["pct"] == 100.0 and a["pct_err"] is None        # una sola componente
+    assert a["area"] > 0 and 0 < a["area_err"] < 0.05 * a["area"]

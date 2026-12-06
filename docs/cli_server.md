@@ -85,8 +85,8 @@ An unknown key (a typo such as `"stratgy"`) or a value that is not allowed is an
 {"id": "OMBD7-000003", "ok": true,
  "counts": [100804.0, 100294.0, ...],
  "batch_fit_result": {
-   "values": {...}, "errors": {...}, "stats": {...}, "free_keys": [...],
-   "verdict": "ok", "diagnostics": [...],
+   "values": {...}, "errors": {...}, "areas": {"1": {...}}, "stats": {...},
+   "free_keys": [...], "verdict": "ok", "diagnostics": [...],
    "bound_releases": [], "best_start": {"label": "local", "n": 1}},
  "timing": {"fit_s": 0.0060, "total_s": 0.037}}
 ```
@@ -100,6 +100,11 @@ An unknown key (a typo such as `"stratgy"`) or a value that is not allowed is an
   The `bound_releases` list says which: a parameter that ended at its soft bound
   (depth 0.30) is refitted from there with the hard bound; that is not another
   starting point. `best_start` says which start the solution comes from.
+- `areas`: the area of each component, by index: `area` (mm/s, on the
+  normalised baseline) and `pct` (%), with `area_err` and `pct_err`
+  propagated with the covariance of the fit (`pct_err` is `null` with a single
+  component). `notes`: what an option of the request changed in the template
+  (e.g. `strategy: explore` on a template without starts).
 - `timing.fit_s`: the fit only (`time.perf_counter()`); `timing.total_s`: the
   whole request (reading the template, loading, fitting, building the response).
   Start-up is in neither: it is `startup_s` in `hello`.

@@ -132,6 +132,7 @@ def result_block(session_engine, fit_result: dict) -> dict:
     block = {
         "values": fit_result["values"],
         "errors": fit_result["errors"],
+        "areas": fit_result.get("areas", {}),
         "stats": fit_result["stats"],
         "free_keys": fit_result["free_keys"],
         "verdict": fit_result.get("verdict"),

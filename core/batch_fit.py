@@ -198,11 +198,12 @@ class _AreaComponent:
         return {k: float(v) for k, v in self._values.items() if k.startswith(p)}
 
 
-def area_percentages(model, values: dict, velocity, free_keys=(), cov=None
-                     ) -> tuple[dict[int, float], dict[int, float]]:
-    """Área relativa (%) de cada componente activa y su error (propagado con
-    la covarianza del ajuste, por diferencias centradas). Componentes con el
-    índice como clave."""
+def component_areas(model, values: dict, velocity, free_keys=(), cov=None) -> dict[int, dict]:
+    """Área de cada componente activa: absoluta (mm/s, sobre la base
+    normalizada) y relativa (%), con sus errores propagados con la covarianza
+    del ajuste (diferencias centradas en cada parámetro libre). Clave: índice
+    de la componente; ``{"area", "area_err", "pct", "pct_err"}`` (errores
+    ``None`` si no hay covarianza)."""
     from core.reconstruction import component_area_percentages
 
     comps = [_AreaComponent(idx, model.component_kind.get(idx, "Sextete"),
@@ -210,9 +211,9 @@ def area_percentages(model, values: dict, velocity, free_keys=(), cov=None
                             model.quad_treatment.get(idx, "1st_order"), values)
              for idx in sorted(model.sextet_enabled) if model.sextet_enabled[idx]]
     if not comps:
-        return {}, {}
+        return {}
 
-    def pct(vals: dict):
+    def calc(vals: dict):
         for c in comps:
             c._values = vals
         return component_area_percentages(
@@ -220,27 +221,44 @@ def area_percentages(model, values: dict, velocity, free_keys=(), cov=None
             line_profile_kind=model.line_profile,
             voigt_sigma=float(vals.get("voigt_sigma", 0.05)))
 
-    active, _areas, p0 = pct(values)
-    out = {int(i): float(p) for i, p in zip(active, p0)}
-    errs: dict[int, float] = {}
+    active, area0, pct0 = calc(values)
+    out = {int(i): {"area": float(a), "area_err": None, "pct": float(p), "pct_err": None}
+           for i, a, p in zip(active, area0, pct0)}
     keys = [k for k in free_keys if k in values]
-    if cov is not None and keys and len(active) > 1:
+    if cov is not None and keys and active:
         import numpy as np
         try:
-            jac = np.zeros((len(active), len(free_keys)))
+            jac_p = np.zeros((len(active), len(free_keys)))
+            jac_a = np.zeros_like(jac_p)
             for j, key in enumerate(free_keys):
                 if key not in values:
                     continue
                 x = float(values[key])
                 h = max(1e-6, abs(x) * 1e-5)
-                _a, _r, pp = pct(dict(values, **{key: x + h}))
-                _a, _r, pm = pct(dict(values, **{key: x - h}))
-                jac[:, j] = (pp - pm) / (2.0 * h)
-            var = np.diag(jac @ np.asarray(cov) @ jac.T)
-            errs = {int(i): float(np.sqrt(v)) for i, v in zip(active, var) if v >= 0}
+                _i, ap, pp = calc(dict(values, **{key: x + h}))
+                _i, am, pm = calc(dict(values, **{key: x - h}))
+                jac_p[:, j] = (pp - pm) / (2.0 * h)
+                jac_a[:, j] = (ap - am) / (2.0 * h)
+            c = np.asarray(cov)
+            var_p = np.diag(jac_p @ c @ jac_p.T)
+            var_a = np.diag(jac_a @ c @ jac_a.T)
+            for i, vp, va in zip(active, var_p, var_a):
+                if va >= 0:
+                    out[int(i)]["area_err"] = float(np.sqrt(va))
+                if vp >= 0 and len(active) > 1:
+                    out[int(i)]["pct_err"] = float(np.sqrt(vp))
         except Exception:
-            errs = {}
-    return out, errs
+            pass
+    return out
+
+
+def area_percentages(model, values: dict, velocity, free_keys=(), cov=None
+                     ) -> tuple[dict[int, float], dict[int, float]]:
+    """Área relativa (%) de cada componente activa y su error (ver
+    :func:`component_areas`). Componentes con el índice como clave."""
+    areas = component_areas(model, values, velocity, free_keys, cov)
+    return ({i: a["pct"] for i, a in areas.items()},
+            {i: a["pct_err"] for i, a in areas.items() if a["pct_err"] is not None})
 
 
 # ── Cómo se leen los ficheros de la serie ─────────────────────────────────
