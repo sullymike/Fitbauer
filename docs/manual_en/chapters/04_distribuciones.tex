@@ -218,7 +218,7 @@ quantities are fixed as global kernel parameters (next subsection).
         the list changes to two-dimensional Histogram, Gaussian and VBF
         (\S\ref{sec:dist-2d}). The panel only shows the controls that the
         active variable and shape use.
-  \item \menu{Regularizer}: only with \textbf{Histogram}. Chooses how the lack of
+  \item \menu{Regularization}: only with \textbf{Histogram}. Chooses how the lack of
         smoothness is penalized---\emph{tikhonov}, \emph{tv} or \emph{maxent}---
         (\S\ref{sec:regularizacion}).
   \item \menu{VBF components}: only with \textbf{VBF} (1D or 2D). Number of Gaussians (1--6)
@@ -371,7 +371,7 @@ map (\S\ref{sec:dist-2d}).
 \begin{itemize}[nosep]
   \item \menu{Add active sharp components}: fits the distribution and the active
         discrete components at the same time (\S\ref{sec:nitidos}).
-  \item \menu{Channel integration} (fit options, chapter~\ref{ch:simular}):
+  \item \menu{Per-channel integration} (fit options, chapter~\ref{ch:simular}):
         with a value $>1$, the distribution kernel and the sharp-component
         kernel are integrated over the channel width with Gauss--Legendre
         quadrature, as in the discrete fit. Evaluating at the channel centre
@@ -890,7 +890,8 @@ way to model, with \emph{one} extra parameter, that the chemical and magnetic
 environments change together. If your material requires it, you will see the residual
 improve when $\kappa_\delta$/$\kappa_q$ are freed (by unchecking their lock).
 
-They apply to the \textbf{Histogram} and \textbf{VBF} shapes. The fitted values of
+They apply to the \textbf{Histogram}, \textbf{VBF}, \textbf{Binomial} and
+\textbf{Czjzek} shapes (§\ref{sec:panel-dist}). The fitted values of
 $\kappa_\delta$ and $\kappa_q$ are shown in the status panel and in the reports.
 
 \textbf{In the plot.} With a non-zero slope, the distribution plot

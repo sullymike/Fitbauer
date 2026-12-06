@@ -166,6 +166,13 @@ calibration of its own date (with no earlier calibration, with the panel
 A saved session keeps the calibration it was worked with, even if the library
 changes later.
 
+\begin{nota}[Note (other isotopes)]
+When other isotopes are available, the instrument will also carry \textbf{the
+isotope of its source} (e.g.\ $^{119}$Sn with a Ca$^{119m}$SnO$_3$ source): a
+file recognised by that instrument will open with that isotope, and its
+calibrations will still be $\alpha$-Fe ones.
+\end{nota}
+
 \textbf{Automatic recognition.} In the instrument manager, \emph{Recognize its
 files by} takes two criteria: a \textbf{header text} (or footer text), such as
 the spectrometer or laboratory name written by its acquisition software, and a
@@ -198,7 +205,7 @@ folded.
         is different, that of the phase ($\sim N/4$).
   \item The \param{Centre} control of the calibration panel adjusts it by hand:
         the spectrum is \textbf{re-folded live} when it is changed.
-  \item \menu{Data > Find centre} refines it by minimisation.
+  \item \menu{Data > Find center} refines it by minimisation.
   \item The \param{Fit folding point during the fit} checkbox includes it as a
         \textbf{free parameter of the discrete fit}: at each iteration the
         spectrum is refolded at the proposed centre, renormalised and the
@@ -302,7 +309,7 @@ gives a linear axis, and forcing a linear one would shift the lines.
 channel follows a \emph{sine}, not a ramp. Right: the resulting spectrum, with
 each channel placed at its real velocity. It is not folded: it is fitted as is.}
 
-The \menu{Waveform} control of the calibration panel selects the mode:
+The \menu{Drive waveform} control of the calibration panel selects the mode:
 
 \begin{itemize}[nosep]
   \item \textbf{Triangular} (default): it is folded and the axis is linear, as
@@ -398,7 +405,7 @@ The plot area shows:
 The presentation is controlled from the \menu{View} menu:
 
 \begin{itemize}[nosep]
-  \item \menu{View > Show difference} / \menu{Show legend} /
+  \item \menu{View > Show residual} / \menu{Show legend} /
         \menu{Show component area}: enable or hide each element.
   \item \menu{View > Plot style}: \emph{Classic}, \emph{Modern},
         \emph{Publication} or \emph{Dark}.
@@ -453,7 +460,7 @@ $\sigma$ and, in 2D, the full map, with a summary of the fit in the header. Also
 from \menu{Save data…} in the $P(x)$ dialog. \\[4pt]
 \menu{Results > Export Markdown/PDF report…} & Readable report with parameters,
 statistics and, where appropriate, the distribution table. \\[4pt]
-\menu{Results > Export reduced report…} & Abbreviated version of the report. \\
+\menu{Results > Export short report…} & Abbreviated version of the report. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -476,7 +483,7 @@ The \textbf{session} is the recommended route for reproducibility: save it when
 you finish an analysis and you will be able to resume it exactly as it was
 —including the fixed calibration— at another time or on another computer. If you
 have the laboratory API, \menu{File > Web} also lets you download
-spectra/calibrations and \menu{Upload session JSON to web}.
+spectra/calibrations and \menu{Upload JSON session to web}.
 \end{truco}
 
 \section{NORMOS interoperability: \texorpdfstring{\texttt{.JOB}}{.JOB} files}

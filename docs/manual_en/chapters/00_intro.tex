@@ -12,7 +12,7 @@ Mössbauer spectra. It lets you:
         \ruta{.csv}/\ruta{.txt}/\ruta{.dat}/\ruta{.exp}).
   \item \textbf{Fold} the raw counts and build the velocity
         axis from a \emph{calibration}.
-  \item \textbf{Simulate} the \emph{forward model}, live: up to six components
+  \item \textbf{Simulate} the \emph{forward model}, live: up to ten components
         (singlet, doublet, sextet and magnetic relaxation models), with
         Lorentz/Voigt profiles.
   \item \textbf{Fit} the data, either \emph{discretely} (those same
@@ -21,8 +21,9 @@ Mössbauer spectra. It lets you:
         reproducible sessions.
 \end{itemize}
 
-The interface is translated into seven languages (\menu{Language} menu): Spanish, English,
-French, German, simplified Chinese, Japanese and Russian.
+The interface is translated into eight languages (\menu{View > Language}):
+Spanish, English, French, German, Portuguese, simplified Chinese, Japanese and
+Russian.
 
 \begin{nota}
 \textbf{Simulating} and \textbf{fitting} are not the same thing. \emph{Simulation} generates
@@ -40,6 +41,19 @@ manual describes how to use the application; the mathematical detail of the fitt
 engine is in \textbf{appendix}~\ref{ap:mates} (\emph{Mathematical manual of the fitting
 engine}) and in the other mathematical appendices.
 \end{nota}
+
+\subsection*{Other isotopes (planned)}
+\label{sec:other-isotopes}
+
+Fitbauer currently handles $^{57}$Fe only. Extending it to other Mössbauer
+isotopes is planned, starting with $^{119}$Sn, which has the same spin structure
+($1/2 \to 3/2$) and needs no new physics: only its nuclear data, reference
+phases and parameter ranges. Isotopes with higher spins ($^{151}$Eu,
+$^{121}$Sb) will need a general Hamiltonian. The nuclear data of $^{57}$Fe are
+already gathered in a single isotope object inside the program, which is the
+first step. Throughout this manual, notes marked \emph{(other isotopes)} say
+what will change in each part; whatever is not marked will apply equally to any
+isotope.
 
 \section{Why Fitbauer?}
 \label{sec:porque}
@@ -150,11 +164,12 @@ The single entry point is \ruta{fitbauer.py}, which launches the main window
 On startup the main window appears, organized into:
 
 \begin{itemize}[nosep]
-  \item \textbf{Menu bar}: \menu{File}, \menu{Fit}, \menu{View},
-        \menu{Language} and \menu{Help}.
+  \item \textbf{Menu bar}: \menu{File}, \menu{Data}, \menu{Model},
+        \menu{Fit}, \menu{Results}, \menu{Tools}, \menu{View} (with the
+        language) and \menu{Help}.
   \item \textbf{Calibration panel}: control of \param{Vmax}, folding
         center, baseline, slope and line profile.
-  \item \textbf{Component panels} (up to six): component shape and its
+  \item \textbf{Component panels} (up to ten): component shape and its
         physical parameters ($\delta$, $\dEQ$, $\BHF$, linewidths, intensities).
   \item \textbf{Distribution panel}: $P(\BHF)$/$P(\dEQ)$ mode, shape,
         regularizer and its parameters.

@@ -386,6 +386,20 @@ The user's point plus 8 Gaussian restarts are tried:
 with $\rho_k=0{,}12$ for $\{\delta,\dEQ,\BHF,\gamma_1,d,v_{\max}\}$ and $0{,}08$ for
 the rest; fixed seed. The one with the lowest cost is retained.
 
+\subsubsection{Stop on stagnation}
+Each optimizer call follows the cost from iteration to iteration and stops if
+\begin{equation}
+  \chi^2_{k-50} - \chi^2_{k} \;<\; 0.01 ,
+\end{equation}
+that is, if $\chi^2$ has fallen by less than 0.01 in total over 50 iterations.
+With degenerate models (a component with no depth leaves its other parameters
+undetermined) TRF used to crawl for thousands of iterations in tiny steps. A
+$\Delta\chi^2$ of 0.01 has no statistical meaning (1 is one standard deviation
+in a parameter), so the solution does not change in anything that matters:
+well-determined parameters stay the same and undetermined ones already had large
+errors. The fit counts as converged and records it (\code{stats["stalled"]},
+diagnosis warning).
+
 \begin{figure}[htbp]\centering
   \includegraphics[width=0.82\textwidth]{apx_multistart}
   \caption{Multistart. The cost may have local minima in addition to the global one.
@@ -728,6 +742,24 @@ and from them the Zeeman splittings used in \eqref{eq:Hkundig} are derived:
 \end{equation}
 The absolute scale of the pattern cancels when fields are measured, because Vmax is
 calibrated with $\alpha$-Fe at 33{,}0~T; $\delta$ and $\dEQ$ do depend on it.
+
+The NORMOS constants ($E_\gamma=14.4$~keV, $\mu_g=0.090604\,\mu_N$,
+$g_e/g_g=-0.5714$) are not the current reference values
+($E_\gamma=14.4125$~keV, $\mu_g=0.09044\,\mu_N$, $\mu_e=-0.1549\,\mu_N$, hence
+$g_e/g_g=-0.5709$). With the latter the lines at 33~T would lie 0.15--0.32~\%
+closer to the centre; almost all of it is a common scale (0.31~\%), which the
+calibration absorbs, and the remaining difference in shape is below
+0.0014~mm/s. This is why the calibration rests on the pattern and not on the
+moments.
+
+\begin{nota}[Note (other isotopes)]
+The formulas above, the first-order Zeeman positions from $\mu_g$ and $g_e/g_g$
+and the $\omega_e$, $\omega_g$ derived from them, hold for any $1/2\to3/2$
+transition. In the program they live in an isotope object
+(\code{core/isotopes.py}) with the nuclear data of $^{57}$Fe; for $^{119}$Sn
+($E_\gamma=23.87$~keV, $\mu_g<0$) its data will be enough, bearing in mind that
+with a negative $\mu_g$ the order of the sublevels is reversed.
+\end{nota}
 \begin{nota}[Legacy pattern]
 Up to v5.2.4 the pattern was $r^{(0)}=\tfrac12[-10.657,-6.167,-1.677,1.677,6.167,10.657]$
 ($\omega_e^{(0)}\approx2{,}245$, $\omega_g^{(0)}\approx-3{,}922$), presented as

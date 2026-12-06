@@ -71,6 +71,15 @@ lines. What distinguishes each type is \textbf{where the lines fall} and
         $3:x:1:1:x:3$ ratio (§\ref{sec:textura}).
 \end{itemize}
 
+\begin{nota}[Note (other isotopes)]
+What is specific to $^{57}$Fe in these formulas are the positions $p_j$ at 33~T,
+which follow from its nuclear moments, and the natural width of the source
+(0.097~mm/s). For another isotope with the same spin structure ($^{119}$Sn)
+these numbers will change ---its sextet is much narrower for the same field---
+and so will the reference of $\delta$ (CaSnO$_3$ instead of $\alpha$-Fe); the
+formulas and component types will stay the same.
+\end{nota}
+
 The complete spectrum is the transmission $T(v) = b + s\,v - \sum_k A_k(v)$. This
 parametrisation —positions tied to $\delta$, $\dEQ$, $\BHF$ with physical
 meaning— is what lets you \emph{read} the material directly from the fitted
@@ -319,7 +328,7 @@ ends at its bound, the diagnostics warn: its error is not reliable.
 
 \subsection{Constraints and physical presets}
 
-\menu{Model > Constraints between parameters…} lets you \textbf{tie}
+\menu{Model > Parameter constraints…} lets you \textbf{tie}
 parameters (for example, equalising linewidths between components or imposing
 intensity relations). \menu{Model > Physical constraint presets…} applies
 common sets of constraints at a glance. Reducing the number of free
@@ -482,7 +491,7 @@ you are going to publish, especially if the panel warns of high correlations.
 \section{Fitting-aid tools}
 
 \begin{itemize}[nosep]
-  \item \menu{Model > Initialise from minima} and \menu{Auto-fit from
+  \item \menu{Model > Initialize from minima} and \menu{Auto-fit from
         minima}: they detect the line positions and propose a starting
         point. Several proposals are compared by BIC (the rules, and variants
         with fewer or more components) and the best one wins. The \textbf{minima
@@ -550,7 +559,7 @@ you are going to publish, especially if the panel warns of high correlations.
         all: the first goes into the button's component and the rest into the
         next free ones, in darker shades of the compound's colour; the status
         bar says where each one went.
-  \item \menu{Data > Find centre}: refines the folding centre.
+  \item \menu{Data > Find center}: refines the folding centre.
   \item \menu{Model > Fix all} / \menu{Free all} and the locks
         (§\ref{sec:params-visibles}): fix or free everything at once.
   \item \menu{Fit > Undo fit} (\texttt{Ctrl+Z}): goes back to the values before
@@ -598,12 +607,21 @@ After each fit, the verdict appears at the bottom left: \textbf{✓} no warnings
 \menu{Results > Fit diagnostics…}) opens a window with one row per check:
 convergence, reduced $\chi^2$ (high, and also too low, $<0{,}7$), residual
 structure (lag-1 and runs test), errors, parameters at a bound, correlations
-$\ge 0{,}95$, which start the solution comes from, whether other starts give
+$\ge 0{,}95$, stop on stagnation, which start the solution comes from, whether other starts give
 different solutions with an almost equal $\chi^2$, and whether two components have
 swapped. Each row gives the value, the (fixed) threshold, what it means and what
 to do; the verdict is the worst of all. Distribution fits also check the grid
 (weight at the edge, step versus $\Gamma$), the VBF Gaussians, the area of the
 sharp components and the globals.
+
+\paragraph{Stop on stagnation.} If $\chi^2$ falls by less than 0.01 in total
+over 50 iterations, the optimizer stops: the fit is no longer improving
+appreciably (a difference of 1 in $\chi^2$ is one standard deviation in a
+parameter). This happens with superfluous models, when a component is left with
+almost no depth and its other parameters are no longer determined; previously
+the fit crawled on in tiny steps for minutes. It is not a failure: the
+diagnosis reports it as a warning, advising to check whether a component is
+superfluous. Well-determined parameters do not change.
 
 \section{Guided mode}
 \label{sec:modo-guiado}
@@ -695,8 +713,8 @@ nanoparticles near the blocking temperature:
   \item \textbf{Relaxation} and \textbf{Blume--Tjon}: line models with a
         relaxation rate $\nu$ (parameter $\log_{10}\nu$).
   \item \textbf{Néel (size)}: lognormal size distribution with anisotropy
-        $K_{\text{eff}}$ and blocking temperature; \menu{Tools > Néel global
-        fit (multi-T)…} fits several temperatures at once.
+        $K_{\text{eff}}$ and blocking temperature; \menu{Tools > Global Néel fit
+        (multi-T)…} fits several temperatures at once.
 \end{itemize}
 
 \begin{nota}

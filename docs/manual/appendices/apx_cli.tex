@@ -49,8 +49,16 @@ múltiples y las opciones de calibración. El centro de doblado \emph{no} se tom
 de la plantilla: se detecta en cada espectro, igual que hace la GUI. El JSON de
 salida tiene la misma estructura que una sesión de la GUI (se puede abrir con
 \menu{Archivo > Cargar sesión…}) más un bloque \code{batch\_fit\_result} con los
-valores ajustados, sus errores y los estadísticos ($\chi^2$, $\chi^2$ reducido,
-AIC, BIC).
+valores ajustados, sus errores, los estadísticos ($\chi^2$, $\chi^2$ reducido,
+AIC, BIC), el diagnóstico (veredicto y comprobaciones, como en la GUI) y el
+\textbf{área de cada componente} (\code{areas}): en mm/s sobre la base
+normalizada y en \%, con sus errores propagados con la covarianza del ajuste,
+igual que el panel de la ventana. La consola escribe una línea por componente:
+
+\begin{lstlisting}
+  área s1: 0.082142 ± 0.00084 mm/s  (28.17 ± 0.29 %)
+  área s2: 0.2095 ± 0.0011 mm/s  (71.83 ± 0.29 %)
+\end{lstlisting}
 
 \subsection{Opciones}
 
@@ -73,6 +81,23 @@ Opción & Argumento & Significado \\
   por verosimilitud perfilada (cruces de $\Delta\chi^2=1$ y $\Delta\chi^2=4$;
   ver el anexo matemático). Solo con un espectro. Añade una sección
   \code{profile\_likelihood}. \\
+\code{-{}-strategy} & \code{local} $|$ \code{explore} & \code{local}: un
+  único punto de partida, los valores de la plantilla (como la estrategia Local
+  de la GUI). \code{explore}: además arranques perturbados y, si el
+  $\chi^2_r$ sale alto, una pasada global. Sin la bandera manda la plantilla
+  (\code{fit\_strategy}) y, si no lo dice, \code{explore}. Si se pide
+  \code{explore} y la plantilla no deja explorar (\code{multistart\_n: 0} o
+  \code{auto\_global: false}), se usan los arranques y la pasada global del
+  programa y se avisa con una \code{NOTA} (y en \code{notes} de la salida). \\
+\code{-{}-no-soft-bounds} & --- & Sin cotas blandas: la profundidad usa desde el
+  principio su cota dura (1) en lugar de trabajar en 0--0,30 y soltarla si se
+  queda pegada. Igual que \code{"soft\_bounds": false} en la plantilla. \\
+\code{-{}-mask} & \code{LO:HI} & Rango de velocidad (mm/s) que el ajuste no
+  usa; se puede repetir. Con números negativos, con «=»:
+  \code{-{}-mask=-7:-4}. Sustituye a la máscara de la plantilla
+  (la máscara del capítulo~\ref{ch:simular}). \\
+\code{-{}-no-mask} & --- & Ajusta con todos los canales aunque la plantilla
+  traiga máscara. \\
 \code{-{}-export-job} & \file{fichero.JOB} & Escribe además el modelo ajustado
   como fichero \file{.JOB} de NORMOS-SITE, para compararlo en NORMOS o
   compartir la configuración. No ejecuta NORMOS. \\
@@ -200,6 +225,32 @@ fichero a fichero. Opciones propias de la serie:
   \item \code{-{}-table T.tsv}: la tabla de resultados, la misma que escribe
         \boton{Guardar tabla…} en la ventana.
 \end{itemize}
+
+\subsection{Modo servidor: \code{-{}-serve}}
+\label{sec:cli-serve}
+
+Para llamar a Fitbauer desde otro programa muchas veces seguidas (un banco de
+pruebas, por ejemplo) sin pagar el arranque en cada ajuste,
+\code{mossbauer\_fit\_cli.py -{}-serve} lee de la entrada estándar una petición
+JSON por línea ---plantilla, cuentas y opciones como \code{strategy},
+\code{fold} o \code{mask}--- y escribe una respuesta JSON por línea con el
+mismo bloque \code{batch\_fit\_result} que el modo normal (valores, errores,
+áreas, diagnóstico, \code{notes}) y los tiempos. Cada petición usa una sesión
+nueva: el resultado no depende de las anteriores. El protocolo completo está en
+\file{docs/servidor\_cli.md}.
+
+\begin{nota}[Nota (parada por estancamiento)]
+Si un ajuste para porque el $\chi^2$ ya no mejoraba (§\ref{sec:diagnostico}),
+la salida lo dice en \code{stats.stalled} y el diagnóstico trae un aviso
+\code{stall}; el veredicto es ⚠, no ✗.
+\end{nota}
+
+\begin{nota}[Nota (otros isótopos)]
+Cuando haya otros isótopos, la plantilla, la línea de comandos
+(\code{-{}-isotope}) y las peticiones de \code{-{}-serve} (\code{isotope})
+dirán cuál, con la prioridad de siempre: bandera, equipo, plantilla. Sin
+indicarlo será $^{57}$Fe, así que las plantillas actuales seguirán valiendo.
+\end{nota}
 
 \section{Ajustes de distribución: \file{fit\_bhf\_distribution\_cli.py}}
 \label{sec:cli-dist}

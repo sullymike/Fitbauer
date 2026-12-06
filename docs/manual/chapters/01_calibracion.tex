@@ -23,6 +23,13 @@ constantes de NORMOS ($\pm0{,}8410 / \pm3{,}0836 / \pm5{,}3261$~mm/s); su razón
 entre el desdoblamiento excitado y el fundamental es la medida por Violet y
 Pipkorn para $\alpha$-Fe.
 
+\begin{nota}[Nota (otros isótopos)]
+La calibración seguirá haciéndose con $\alpha$-Fe y una fuente de $^{57}$Co
+aunque se mida otro isótopo: la \param{Vmax} es del transductor, no del
+isótopo. Fitbauer mantendrá separados el patrón de la calibración (siempre
+$^{57}$Fe) y el de la muestra, y las calibraciones guardadas servirán tal cual.
+\end{nota}
+
 \begin{nota}
 La escala absoluta de ese patrón no afecta a los campos: la \param{Vmax} se
 calibra precisamente para que el $\alpha$-Fe dé 33{,}0~T, y el $\BHF$ de una
@@ -117,7 +124,12 @@ fijada. La calibración \textbf{no varía}. \\[6pt]
 Cargar un fichero \textbf{con} calibración propia (eje de velocidad:
 \ruta{.csv}, \ruta{.txt}, \ruta{.dat}, \ruta{.exp}) &
 \textbf{Sustituye} la calibración por la del fichero (su \param{Vmax}) y se
-\textbf{avisa} en la barra de estado. \\
+\textbf{avisa} en la barra de estado. \\[6pt]
+Cargar con un \textbf{equipo} que tiene calibraciones
+(§\ref{sec:equipos-calibraciones}) &
+Se usa la calibración \textbf{del equipo} vigente en la fecha de medida (o la
+más reciente, según su regla) en lugar de la fija. Prioridad: eje propio del
+fichero, luego equipo, luego la fija. \\
 \bottomrule
 \end{tabular}
 \end{center}

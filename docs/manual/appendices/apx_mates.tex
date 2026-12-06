@@ -389,6 +389,20 @@ Se prueban el punto del usuario más 8 reinicios gausianos:
 con $\rho_k=0{,}12$ para $\{\delta,\dEQ,\BHF,\gamma_1,d,v_{\max}\}$ y $0{,}08$ en el
 resto; semilla fija. Se retiene el de menor coste.
 
+\subsubsection{Parada por estancamiento}
+Cada llamada al optimizador sigue el coste de iteración en iteración y para si
+\begin{equation}
+  \chi^2_{k-50} - \chi^2_{k} \;<\; 0{,}01 ,
+\end{equation}
+es decir, si en 50 iteraciones el $\chi^2$ ha bajado menos de 0{,}01 en total.
+Con modelos degenerados (una componente sin profundidad deja sus otros
+parámetros sin determinar) TRF avanzaba miles de iteraciones a pasos minúsculos.
+Un $\Delta\chi^2$ de 0{,}01 no tiene sentido estadístico (1 es una desviación
+típica en un parámetro), así que la solución no cambia en lo que importa: los
+parámetros bien determinados quedan iguales y los indeterminados ya tenían
+errores grandes. El ajuste cuenta como convergido y lo anota
+(\code{stats["stalled"]}, aviso del diagnóstico).
+
 \begin{figure}[htbp]\centering
   \includegraphics[width=0.82\textwidth]{apx_multistart}
   \caption{Arranque múltiple. El coste puede tener mínimos locales además del
@@ -734,6 +748,24 @@ en \eqref{eq:Hkundig}:
 \end{equation}
 La escala absoluta del patrón se cancela al medir campos, porque la Vmax se calibra
 con $\alpha$-Fe a 33{,}0~T; $\delta$ y $\dEQ$ sí dependen de ella.
+
+Las constantes de NORMOS ($E_\gamma=14{,}4$~keV, $\mu_g=0{,}090604\,\mu_N$,
+$g_e/g_g=-0{,}5714$) no son los valores de referencia actuales
+($E_\gamma=14{,}4125$~keV, $\mu_g=0{,}09044\,\mu_N$, $\mu_e=-0{,}1549\,\mu_N$,
+de donde $g_e/g_g=-0{,}5709$). Con estos últimos las líneas a 33~T quedarían un
+0{,}15--0{,}32~\% más cerca del centro; casi todo es una escala común
+(0{,}31~\%), que la calibración absorbe, y la diferencia de forma restante es
+menor de 0{,}0014~mm/s. Por eso la calibración descansa en el patrón y no en los
+momentos.
+
+\begin{nota}[Nota (otros isótopos)]
+Las dos fórmulas anteriores, las posiciones Zeeman de primer orden a partir de
+$\mu_g$ y $g_e/g_g$ y los $\omega_e$, $\omega_g$ que se derivan de ellas, valen
+para cualquier transición $1/2\to3/2$. En el programa viven en un objeto isótopo
+(\code{core/isotopes.py}) con los datos nucleares del $^{57}$Fe; para el
+$^{119}$Sn ($E_\gamma=23{,}87$~keV, $\mu_g<0$) bastará con sus datos, teniendo
+en cuenta que con $\mu_g$ negativo el orden de los subniveles se invierte.
+\end{nota}
 \begin{nota}[Patrón histórico]
 Hasta la v5.2.4 se usaba $r^{(0)}=\tfrac12[-10.657,-6.167,-1.677,1.677,6.167,10.657]$
 ($\omega_e^{(0)}\approx2{,}245$, $\omega_g^{(0)}\approx-3{,}922$), presentado como

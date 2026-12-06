@@ -22,6 +22,13 @@ $\alpha$-Fe spectrum corresponds to $\BHF = 33{,}0$~T. The line positions at
 ($\pm0{,}8410 / \pm3{,}0836 / \pm5{,}3261$~mm/s); their ratio of excited- to
 ground-state splitting is the one Violet and Pipkorn measured for $\alpha$-Fe.
 
+\begin{nota}[Note (other isotopes)]
+Calibration will still be done with $\alpha$-Fe and a $^{57}$Co source even when
+another isotope is measured: \param{Vmax} belongs to the drive, not to the
+isotope. Fitbauer will keep the calibration pattern (always $^{57}$Fe) separate
+from the sample's, and saved calibrations will remain valid as they are.
+\end{nota}
+
 \begin{nota}
 The absolute scale of that pattern does not affect fields: \param{Vmax} is
 calibrated precisely so that $\alpha$-Fe gives 33{,}0~T, and a sample's $\BHF$ only
@@ -88,7 +95,7 @@ When marking the calibration, Fitbauer offers two variants from the context menu
 of the file box:
 
 \begin{itemize}[nosep]
-  \item \menu{Use as calibration (current vmax and iso)}: takes directly the
+  \item \menu{Use as calibration (current vmax \& iso)}: takes directly the
         \param{Vmax} and the isomer shift $\delta$ of the current state.
   \item \menu{Use as calibration (details)…}: opens a dialog to review and
         edit the sample name, the \param{Vmax} and the IS before fixing.
@@ -117,7 +124,12 @@ The \textbf{fixed one is used}: the velocity axis is built with the fixed
 Load a file \textbf{with} its own calibration (velocity axis:
 \ruta{.csv}, \ruta{.txt}, \ruta{.dat}, \ruta{.exp}) &
 It \textbf{replaces} the calibration with the file's own (its \param{Vmax}) and a
-\textbf{warning} is shown in the status bar. \\
+\textbf{warning} is shown in the status bar. \\[6pt]
+Loading with an \textbf{instrument} that has calibrations
+(§\ref{sec:equipos-calibraciones}) &
+The \textbf{instrument's} calibration valid on the measurement date (or the
+latest, depending on its rule) is used instead of the fixed one. Priority: the
+file's own axis, then the instrument, then the fixed one. \\
 \bottomrule
 \end{tabular}
 \end{center}

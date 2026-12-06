@@ -71,6 +71,15 @@ líneas. Lo que distingue a cada tipo es \textbf{dónde caen las líneas} y
         $3:x:1:1:x:3$ (§\ref{sec:textura}).
 \end{itemize}
 
+\begin{nota}[Nota (otros isótopos)]
+Lo propio del $^{57}$Fe en estas fórmulas son las posiciones $p_j$ a 33~T, que
+salen de sus momentos nucleares, y la anchura natural de la fuente
+(0{,}097~mm/s). Para otro isótopo con la misma estructura de espines
+($^{119}$Sn) cambiarán esos números ---su sexteto es mucho más estrecho para el
+mismo campo--- y la referencia de $\delta$ (CaSnO$_3$ en lugar de
+$\alpha$-Fe); las fórmulas y los tipos de componente seguirán siendo los mismos.
+\end{nota}
+
 El espectro completo es la transmisión $T(v) = b + s\,v - \sum_k A_k(v)$. Esta
 parametrización —posiciones ligadas a $\delta$, $\dEQ$, $\BHF$ con significado
 físico— es la que permite \emph{leer} el material directamente de los parámetros
@@ -598,12 +607,22 @@ avisos, \textbf{⚠} con avisos o \textbf{✗} poco fiable. Al pulsarlo (o con
 \menu{Resultados > Diagnóstico del ajuste…}) se abre una ventana con una fila por
 comprobación: convergencia, $\chi^2$ reducido (alto, y también demasiado bajo,
 $<0{,}7$), estructura del residuo (lag-1 y test de rachas), errores, parámetros en
-una cota, correlaciones $\ge 0{,}95$, de qué arranque sale la solución, si otros
+una cota, correlaciones $\ge 0{,}95$, parada por estancamiento, de qué arranque
+sale la solución, si otros
 arranques dan soluciones distintas con un $\chi^2$ casi igual y si dos componentes
 se han intercambiado. Cada fila dice el valor, el umbral (fijo), qué significa y
 qué hacer; el veredicto es el peor de todos. En los ajustes de distribución se
 comprueba además la malla (peso en el borde, paso frente a $\Gamma$), las
 gaussianas del VBF, el área de los nítidos y los globales.
+
+\paragraph{Parada por estancamiento.} Si en 50 iteraciones el $\chi^2$ baja
+menos de 0{,}01 en total, el optimizador para: el ajuste ya no mejora de forma
+apreciable (una diferencia de 1 en $\chi^2$ es una desviación típica en un
+parámetro). Pasa con modelos que sobran, cuando una componente se queda casi sin
+profundidad y sus demás parámetros dejan de estar determinados; antes el ajuste
+avanzaba a pasos minúsculos durante minutos. No es un fallo: el diagnóstico lo
+da como aviso, con la recomendación de mirar si sobra alguna componente. Los
+parámetros bien determinados no cambian.
 
 \section{Modo guiado}
 \label{sec:modo-guiado}

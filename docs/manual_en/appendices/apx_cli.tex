@@ -47,8 +47,16 @@ centre is \emph{not} taken from the template --- it is detected for each
 spectrum, exactly as the GUI does. The output JSON has the same structure as
 a GUI session (it can be loaded back with
 \menu{File $\triangleright$ Load session\ldots}) plus a
-\code{batch\_fit\_result} block with the fitted values, errors and statistics
-($\chi^2$, reduced $\chi^2$, AIC, BIC).
+\code{batch\_fit\_result} block with the fitted values, errors, statistics
+($\chi^2$, reduced $\chi^2$, AIC, BIC), the diagnosis (verdict and checks, as in
+the GUI) and the \textbf{area of each component} (\code{areas}): in mm/s on the
+normalised baseline and in \%, with errors propagated from the covariance of the
+fit, like the window's panel. The console prints one line per component:
+
+\begin{lstlisting}
+  área s1: 0.082142 ± 0.00084 mm/s  (28.17 ± 0.29 %)
+  área s2: 0.2095 ± 0.0011 mm/s  (71.83 ± 0.29 %)
+\end{lstlisting}
 
 \subsection{Options}
 
@@ -71,6 +79,22 @@ Option & Argument & Meaning \\
   profile likelihood ($\Delta\chi^2=1$ and $\Delta\chi^2=4$ crossings; see the
   mathematical appendix). Single spectrum only. Adds a
   \code{profile\_likelihood} section. \\
+\code{-{}-strategy} & \code{local} $|$ \code{explore} & \code{local}: a single
+  starting point, the template values (like the GUI's Local strategy).
+  \code{explore}: also perturbed starts and, if $\chi^2_r$ is high, a global
+  pass. Without the flag the template decides (\code{fit\_strategy}), and
+  \code{explore} if it does not say. If \code{explore} is requested and the
+  template does not allow exploring (\code{multistart\_n: 0} or
+  \code{auto\_global: false}), the program's starts and global pass are used
+  and a \code{NOTA} says so (also in \code{notes} of the output). \\
+\code{-{}-no-soft-bounds} & --- & No soft bounds: the depth uses its hard bound
+  (1) from the start instead of working in 0--0.30 and releasing it if it gets
+  stuck. Same as \code{"soft\_bounds": false} in the template. \\
+\code{-{}-mask} & \code{LO:HI} & Velocity range (mm/s) left out of the fit;
+  can be repeated. With negative numbers, use «=»: \code{-{}-mask=-7:-4}.
+  Replaces the template's mask (chapter~\ref{ch:simular}). \\
+\code{-{}-no-mask} & --- & Fits with all channels even if the template has a
+  mask. \\
 \code{-{}-export-job} & \file{file.JOB} & Also writes the fitted model as a
   NORMOS-SITE \file{.JOB} file, to compare in NORMOS or share the
   configuration. NORMOS is not run. \\
@@ -196,6 +220,32 @@ file. Series options:
   \item \code{-{}-table T.tsv}: the results table, the same one written by
         \boton{Save table…} in the window.
 \end{itemize}
+
+\subsection{Server mode: \code{-{}-serve}}
+\label{sec:cli-serve}
+
+To call Fitbauer from another program many times in a row (a benchmark, for
+example) without paying the start-up on every fit,
+\code{mossbauer\_fit\_cli.py -{}-serve} reads one JSON request per line from
+standard input ---template, counts and options such as \code{strategy},
+\code{fold} or \code{mask}--- and writes one JSON response per line with the
+same \code{batch\_fit\_result} block as the normal mode (values, errors, areas,
+diagnosis, \code{notes}) and the timings. Each request uses a fresh session:
+the result does not depend on the previous ones. The full protocol is in
+\file{docs/cli\_server.md}.
+
+\begin{nota}[Note (stop on stagnation)]
+If a fit stops because $\chi^2$ was no longer improving
+(§\ref{sec:diagnostico}), the output says so in \code{stats.stalled} and the
+diagnosis carries a \code{stall} warning; the verdict is ⚠, not ✗.
+\end{nota}
+
+\begin{nota}[Note (other isotopes)]
+When other isotopes are available, the template, the command line
+(\code{-{}-isotope}) and \code{-{}-serve} requests (\code{isotope}) will
+say which, with the usual priority: flag, instrument, template. If not given it
+will be $^{57}$Fe, so current templates will remain valid.
+\end{nota}
 
 \section{Distribution fits: \file{fit\_bhf\_distribution\_cli.py}}
 \label{sec:cli-dist}

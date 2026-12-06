@@ -12,7 +12,7 @@ Mössbauer de $^{57}$Fe. Permite:
         \ruta{.csv}/\ruta{.txt}/\ruta{.dat}/\ruta{.exp}).
   \item \textbf{Doblar} (\emph{folding}) las cuentas en bruto y construir el eje
         de velocidad a partir de una \emph{calibración}.
-  \item \textbf{Simular} el \emph{modelo directo}, en vivo: hasta seis componentes
+  \item \textbf{Simular} el \emph{modelo directo}, en vivo: hasta diez componentes
         (singlete, doblete, sexteto y modelos de relajación magnética), con
         perfiles Lorentz/Voigt.
   \item \textbf{Ajustar} los datos, de forma \emph{discreta} (esos mismos
@@ -21,8 +21,8 @@ Mössbauer de $^{57}$Fe. Permite:
         sesiones reproducibles.
 \end{itemize}
 
-La interfaz está traducida a siete idiomas (menú \menu{Idioma}): español, inglés,
-francés, alemán, chino simplificado, japonés y ruso.
+La interfaz está traducida a ocho idiomas (\menu{Vista > Idioma}): español,
+inglés, francés, alemán, portugués, chino simplificado, japonés y ruso.
 
 \begin{nota}
 \textbf{Simular} y \textbf{ajustar} no son lo mismo. La \emph{simulación} genera
@@ -40,6 +40,19 @@ manual describe el uso de la aplicación; el detalle matemático del motor de
 ajuste está en el \textbf{anexo}~\ref{ap:mates} (\emph{Manual matemático del
 motor de ajuste}) y en los demás anexos matemáticos.
 \end{nota}
+
+\subsection*{Otros isótopos (previsto)}
+\label{sec:otros-isotopos}
+
+Fitbauer trata hoy solo el $^{57}$Fe. Ampliarlo a otros isótopos Mössbauer está
+previsto, empezando por el $^{119}$Sn, que tiene la misma estructura de espines
+($1/2 \to 3/2$) y no necesita física nueva: sus datos nucleares, sus fases de
+referencia y sus rangos de parámetros. Los isótopos de espín mayor
+($^{151}$Eu, $^{121}$Sb) necesitarán un hamiltoniano general. Los datos
+nucleares del $^{57}$Fe ya están reunidos en un solo objeto isótopo dentro del
+programa, que es el primer paso. A lo largo del manual, las notas marcadas
+\emph{(otros isótopos)} indican qué cambiará entonces en cada parte; lo que no
+se marca valdrá igual para cualquier isótopo.
 
 \section{¿Por qué Fitbauer?}
 \label{sec:porque}
@@ -150,11 +163,12 @@ El punto de entrada único es \ruta{fitbauer.py}, que lanza la ventana principal
 Al arrancar aparece la ventana principal, organizada en:
 
 \begin{itemize}[nosep]
-  \item \textbf{Barra de menús}: \menu{Archivo}, \menu{Ajuste}, \menu{Vista},
-        \menu{Idioma} y \menu{Ayuda}.
+  \item \textbf{Barra de menús}: \menu{Archivo}, \menu{Datos}, \menu{Modelo},
+        \menu{Ajuste}, \menu{Resultados}, \menu{Herramientas}, \menu{Vista}
+        (con el idioma) y \menu{Ayuda}.
   \item \textbf{Panel de calibración}: control de \param{Vmax}, centro de
         \emph{folding}, línea base, pendiente y perfil de línea.
-  \item \textbf{Paneles de componentes} (hasta seis): forma del componente y sus
+  \item \textbf{Paneles de componentes} (hasta diez): forma del componente y sus
         parámetros físicos ($\delta$, $\dEQ$, $\BHF$, anchuras, intensidades).
   \item \textbf{Panel de distribución}: modo $P(\BHF)$/$P(\dEQ)$, forma,
         regularizador y sus parámetros.
