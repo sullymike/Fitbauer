@@ -293,6 +293,9 @@ class BhfDistributionFit:
     #: globales con que se construyó su kernel (δ, ΔEQ/BHF, Γ…). Ver
     #: :func:`distribution_blocks_spec`.
     blocks: list | None = None
+    #: VBF con ``free_globals``: valor ajustado de cada global refinado junto
+    #: con las gaussianas (``delta``, ``quad``, ``gamma``, ``int2_rel``…).
+    joint_globals: dict | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Devuelve un dict serializable en JSON tras convertir arrays a listas."""
@@ -3056,8 +3059,25 @@ def fit_vbf_hyperfine_distribution(
     int2_rel: float = 1.0,
     int3_rel: float = 1.0,
     extra_blocks: list[dict] | None = None,
+    initial_components: dict | None = None,
+    free_globals: dict[str, tuple[float, float]] | None = None,
 ) -> BhfDistributionFit:
     """VBF (Voigt-Based Fitting, Rancourt–Ping 1991): P como suma de N gaussianas.
+
+    ``initial_components``: arranque de las gaussianas, ``{"main": [(A, μ, σ),
+    …], "blocks": [[(A, μ, σ), …], …]}`` (como ``vbf_components``); sin él,
+    repartidas por la malla. Se usa si el número de gaussianas coincide.
+
+    ``free_globals``: ``{nombre: (mín, máx)}`` de globales del kernel que se
+    ajustan JUNTO con las gaussianas, en el mismo ``least_squares``
+    (``delta``, ``quad``, ``gamma``, ``int2_rel``, ``delta_slope``,
+    ``quad_slope``; arrancan en el valor del argumento). El kernel se rehace
+    con cada juego de globales. Con el bucle externo (perfil: gaussianas
+    reajustadas desde el mismo arranque en cada punto) la función objetivo
+    salta cuando el ajuste interno cambia de mínimo, y el bucle se paraba
+    donde caía: en un caso de OMBD, δ de arranque distinto en 2·10⁻¹⁵ daba
+    χ²ᵣ 1.3 o 9.8. Ajustados juntos, el problema es suave. Los valores
+    finales van en ``joint_globals``.
 
     ``extra_blocks``: distribuciones adicionales de la misma variable con sus
     propios globales y malla (:func:`distribution_blocks_spec`), cada una con
@@ -3089,25 +3109,55 @@ def fit_vbf_hyperfine_distribution(
     v = _finite_1d("v", v); y = _finite_1d("y", y)
     N = max(1, int(n_components))
     centers = parameter_grid(pmin, pmax, nbins)
-    with line_profile(profile, voigt_sigma):
-        K = build_hyperfine_distribution_kernel(
-            v, centers, variable=variable, delta=delta, quad=quad, bhf=bhf, gamma=gamma,
-            delta_slope=delta_slope, quad_slope=quad_slope, h_ref=h_ref,
-            int2_rel=int2_rel, int3_rel=int3_rel)
-        K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights = build_sharp_kernel_for_fit(
-            v, sharp_components, default_delta=delta, default_quad=quad, default_gamma=gamma)
-        blk_specs = distribution_blocks_spec(
-            extra_blocks, delta=delta, quad=quad, bhf=bhf, gamma=gamma, pmin=pmin,
-            pmax=pmax, nbins=nbins, delta_slope=delta_slope, quad_slope=quad_slope,
-            n_components=1)
-        blk_centers, blk_K = [], []
-        for b in blk_specs:
-            cb = parameter_grid(b["pmin"], b["pmax"], b["nbins"])
-            blk_centers.append(cb)
-            blk_K.append(build_hyperfine_distribution_kernel(
-                v, cb, variable=variable, delta=b["delta"], quad=b["quad"], bhf=b["bhf"],
-                gamma=b["gamma"], delta_slope=b["delta_slope"], quad_slope=b["quad_slope"],
-                h_ref=h_ref, int2_rel=int2_rel, int3_rel=int3_rel))
+    JOINT_KEYS = ("delta", "quad", "gamma", "int2_rel", "delta_slope", "quad_slope")
+    g_names = [k for k in JOINT_KEYS if k in (free_globals or {})]
+    unknown = set(free_globals or {}) - set(JOINT_KEYS)
+    if unknown:
+        raise ValueError(f"free_globals: globales no admitidos {sorted(unknown)}")
+    g_start = {"delta": float(delta), "quad": float(quad), "gamma": float(gamma),
+               "int2_rel": float(int2_rel), "delta_slope": float(delta_slope),
+               "quad_slope": float(quad_slope)}
+
+    def build_kernels(g: dict) -> tuple:
+        with line_profile(profile, voigt_sigma):
+            K_ = build_hyperfine_distribution_kernel(
+                v, centers, variable=variable, delta=g["delta"], quad=g["quad"], bhf=bhf,
+                gamma=g["gamma"], delta_slope=g["delta_slope"], quad_slope=g["quad_slope"],
+                h_ref=h_ref, int2_rel=g["int2_rel"], int3_rel=int3_rel)
+            sharp_ = build_sharp_kernel_for_fit(
+                v, sharp_components, default_delta=g["delta"], default_quad=g["quad"],
+                default_gamma=g["gamma"])
+            specs_ = distribution_blocks_spec(
+                extra_blocks, delta=g["delta"], quad=g["quad"], bhf=bhf, gamma=g["gamma"],
+                pmin=pmin, pmax=pmax, nbins=nbins, delta_slope=g["delta_slope"],
+                quad_slope=g["quad_slope"], n_components=1)
+            cs_, ks_ = [], []
+            for b in specs_:
+                cb = parameter_grid(b["pmin"], b["pmax"], b["nbins"])
+                cs_.append(cb)
+                ks_.append(build_hyperfine_distribution_kernel(
+                    v, cb, variable=variable, delta=b["delta"], quad=b["quad"], bhf=b["bhf"],
+                    gamma=b["gamma"], delta_slope=b["delta_slope"],
+                    quad_slope=b["quad_slope"], h_ref=h_ref, int2_rel=g["int2_rel"],
+                    int3_rel=int3_rel))
+        return (K_, *sharp_, specs_, cs_, ks_)
+
+    _kcache: dict = {}
+
+    def kernels_at(x: np.ndarray | None) -> tuple:
+        """Kernels con los globales de ``x`` (cola del vector) o los de arranque."""
+        g = dict(g_start)
+        if x is not None and g_names:
+            g.update(zip(g_names, (float(t) for t in x[x.size - len(g_names):])))
+        key = tuple(g[k] for k in g_names)
+        if key not in _kcache:
+            if len(_kcache) > 64:
+                _kcache.clear()
+            _kcache[key] = build_kernels(g)
+        return _kcache[key]
+
+    (K, K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights,
+     blk_specs, blk_centers, blk_K) = kernels_at(None)
     n_sharp = K_sharp.shape[1] if K_sharp is not None else 0
     blk_N = [max(1, int(b.get("n_components") or 1)) for b in blk_specs]
     n_blk = 3 * sum(blk_N)
@@ -3136,7 +3186,7 @@ def fit_vbf_hyperfine_distribution(
 
     def blk_absorption(x: np.ndarray) -> np.ndarray:
         tot = np.zeros(v.size, dtype=float)
-        for Kb, cb, comp_b in zip(blk_K, blk_centers, blk_views(x)):
+        for Kb, cb, comp_b in zip(kernels_at(x)[8], blk_centers, blk_views(x)):
             wb = np.zeros(cb.size)
             for A, mu, log_sig in comp_b:
                 wb = wb + max(float(A), 0.0) * gauss_on(cb, float(mu), float(np.exp(log_sig)))
@@ -3179,15 +3229,20 @@ def fit_vbf_hyperfine_distribution(
 
     pesos = data_weights(sigma, y.size)
 
-    def residual(x: np.ndarray) -> np.ndarray:
+    def model_at(x: np.ndarray) -> np.ndarray:
         b0, sl = lin_part(x)
         w = total_w(comp_view(x))
-        r = b0 + sl * v - K @ w - fixed_sharp_abs - y
+        K_x, Ks_x, _c, fsa_x = kernels_at(x)[:4]
+        m = b0 + sl * v - K_x @ w - fsa_x
         if blk_K:
-            r = r - blk_absorption(x)
+            m = m - blk_absorption(x)
         s0 = n_lin + 3 * N + n_blk
-        if K_sharp is not None and n_sharp:
-            r = r - K_sharp @ np.maximum(x[s0:s0 + n_sharp], 0.0)
+        if Ks_x is not None and n_sharp:
+            m = m - Ks_x @ np.maximum(x[s0:s0 + n_sharp], 0.0)
+        return m
+
+    def residual(x: np.ndarray) -> np.ndarray:
+        r = model_at(x) - y
         return r * pesos if pesos is not None else r
 
     sig_lo, sig_hi = vbf_sigma_bounds(1e-3, rng, sigma_min, sigma_max)
@@ -3218,9 +3273,31 @@ def fit_vbf_hyperfine_distribution(
     lo += [0.0] * n_sharp
     hi += [np.inf] * n_sharp
     x0 += [amp0 / max(n_sharp, 1)] * n_sharp
+    ini = initial_components or {}
+
+    def put(pos: int, comps) -> None:
+        for k, (A, mu, sg) in enumerate(comps):
+            x0[pos + 3 * k:pos + 3 * k + 3] = [float(A), float(mu),
+                                                float(np.log(max(float(sg), 1e-12)))]
+
+    if ini.get("main") is not None and len(ini["main"]) == N:
+        put(n_lin, ini["main"])
+    pos = n_lin + 3 * N
+    for nb, comps_b in zip(blk_N, ini.get("blocks") or []):
+        if comps_b is not None and len(comps_b) == nb:
+            put(pos, comps_b)
+        pos += 3 * nb
+    for k in g_names:
+        g_lo, g_hi = (float(t) for t in free_globals[k])
+        lo.append(g_lo); hi.append(g_hi); x0.append(g_start[k])
     lo_arr = np.array(lo); hi_arr = np.array(hi)
     res = least_squares(residual, np.clip(np.array(x0), lo_arr, hi_arr),
-                        bounds=(lo_arr, hi_arr), max_nfev=4000)
+                        bounds=(lo_arr, hi_arr), max_nfev=4000 * (2 if g_names else 1),
+                        x_scale="jac" if g_names else 1.0)
+    (K, K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights,
+     blk_specs, blk_centers, blk_K) = kernels_at(res.x)
+    joint = ({k: float(t) for k, t in zip(g_names, res.x[res.x.size - len(g_names):])}
+             if g_names else None)
 
     comp = comp_view(res.x)
     w = total_w(comp)
@@ -3293,6 +3370,7 @@ def fit_vbf_hyperfine_distribution(
             lambda x: (centers, total_w(comp_view(x))), res.x, res.jac,
             float(res.cost), y.size, weighted=pesos is not None),
         blocks=blocks_out or None,
+        joint_globals=joint,
     )
 
 
@@ -4031,6 +4109,99 @@ def scan_alpha(
 OUTER_GLOBAL_NAMES = {"dist_delta": "delta", "dist_quad": "quad", "dist_gamma": "gamma",
                       "dist_delta_slope": "delta_slope",
                       "dist_quad_slope": "quad_slope", "dist_d23": "d23"}
+
+
+def vbf_initial_from(result) -> dict:
+    """Gaussianas de un resultado VBF como ``initial_components``."""
+    return {"main": list(getattr(result, "vbf_components", None) or []) or None,
+            "blocks": [b.get("vbf_components") for b in (getattr(result, "blocks", None) or [])]}
+
+
+def vbf_joint_starts(result) -> list[tuple[str, dict]]:
+    """Arranques del ajuste conjunto del VBF: las gaussianas del bucle externo;
+    N gaussianas en los cuantiles (k + ½)/N de su P, con σ = rango/(6N); y
+    las mismas estrechas (σ = rango/100). Los bloques adicionales arrancan
+    siempre de lo suyo."""
+    base = vbf_initial_from(result)
+    out = [("outer", base)]
+    comps = base.get("main") or []
+    c = np.asarray(getattr(result, "bhf_centers", []), dtype=float)
+    w = np.maximum(np.asarray(getattr(result, "weights", []), dtype=float), 0.0)
+    if not comps or c.size < 2 or float(w.sum()) <= 0.0:
+        return out
+    n = len(comps)
+    area = sum(float(cp[0]) for cp in comps) / n
+    rng = float(c[-1] - c[0])
+    cdf = np.cumsum(w) / float(w.sum())
+    mus = [float(np.interp(t, cdf, c)) for t in (np.arange(n) + 0.5) / n]
+    for name, sg in (("quantiles", rng / (6.0 * n)), ("quantiles_narrow", rng / 100.0)):
+        out.append((name, {**base, "main": [(area, mu, sg) for mu in mus]}))
+    return out
+
+
+def vbf_joint_polish(fit_joint, refine_warm, specs, base: dict, outer_result,
+                     sigma=None, *, d23_per_int2: float = 2.0):
+    """Gaussianas y globales del VBF 1D ajustados juntos tras el bucle externo.
+
+    El bucle externo trata el VBF como un perfil: en cada juego de globales
+    reajusta las gaussianas desde el mismo arranque, y si ese ajuste cae en
+    otro mínimo la función objetivo salta y el bucle se para donde está (en
+    un caso, δ de arranque distinto en 2·10⁻¹⁵ daba χ²ᵣ 1.3 o 9.8). Aquí:
+
+    1. ``fit_joint(base, initial, free_globals)`` ajusta gaussianas y
+       globales en un solo ``least_squares``, desde el resultado del bucle;
+    2. si baja el χ², ``refine_warm(valores, initial)`` repite el bucle
+       externo desde esos globales con las gaussianas arrancando de la
+       solución conjunta (fija en todos los puntos: el perfil es suave ahí),
+       para que covarianzas y σ de los momentos salgan como siempre.
+
+    El ajuste conjunto se lanza desde varios arranques de las gaussianas
+    (:func:`vbf_joint_starts`) y queda el de menor χ² (``joint_start``): la
+    solución del bucle puede estar en otra disposición de gaussianas (en un
+    caso de OMBD, dos estrechas, σ ≈ 0.1–0.3 T, que el arranque ancho no
+    alcanza: χ² 36836 → 12085).
+
+    Devuelve ``(resultado de refine_warm o None, info)``; ``info`` dice
+    ``chi2_outer``, ``chi2_joint``, ``chi2_final``, ``kept`` (``"joint"`` u
+    ``"outer"``) e ``initial`` (las gaussianas con que se refinó). Solo con
+    globales del bloque principal; con los de bloques o nítidos no se hace
+    (``skipped``). ``d23_per_int2``: D23 = ``d23_per_int2`` · int2_rel.
+    """
+    free = {}
+    for key, _kind, lo, hi in specs:
+        name = OUTER_GLOBAL_NAMES.get(key)
+        if name is None:
+            return None, {"skipped": "block_or_sharp_globals"}
+        if name == "d23":
+            free["int2_rel"] = (float(lo) / d23_per_int2, float(hi) / d23_per_int2)
+        else:
+            free[name] = (float(lo), float(hi))
+    if not free:
+        return None, {"skipped": "no_free_globals"}
+    chi_outer = weighted_chi2(outer_result.residuals, sigma)
+    joint, chi_joint, start_name = None, np.inf, None
+    for name, init in vbf_joint_starts(outer_result):
+        cand = fit_joint(base, init, free)
+        chi = weighted_chi2(cand.residuals, sigma)
+        if chi < chi_joint:
+            joint, chi_joint, start_name = cand, chi, name
+    info = {"chi2_outer": chi_outer, "chi2_joint": chi_joint, "joint_start": start_name,
+            "chi2_final": chi_outer, "kept": "outer"}
+    if not chi_joint < chi_outer * (1.0 - 1e-6) or not joint.joint_globals:
+        return None, info
+    vals = dict(base)
+    for name, val in joint.joint_globals.items():
+        if name == "int2_rel":
+            vals["d23"] = float(val) * d23_per_int2
+        else:
+            vals[name] = float(val)
+    init = vbf_initial_from(joint)
+    out = refine_warm(vals, init)
+    chi_final = weighted_chi2(out.result.residuals, sigma)
+    if not chi_final < chi_outer:
+        return None, info
+    info.update(chi2_final=chi_final, kept="joint", initial=init)
+    return out, info
 
 
 @dataclass

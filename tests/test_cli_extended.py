@@ -614,3 +614,17 @@ def test_dist_cli_alpha_auto_se_elige_con_los_globales_refinados(tmp_path):
         assert s["alpha"] == pytest.approx(sel["alpha"])
         alphas.append(sel["alpha"])
     assert alphas[0] == pytest.approx(alphas[1], rel=1e-6)
+
+
+def test_dist_cli_vbf_ajusta_juntos_gaussianas_y_globales(tmp_path):
+    """VBF con globales libres: tras el bucle, gaussianas y globales juntos
+    (vbf_joint en el resumen); el resultado final no es peor que el del bucle."""
+    proc = _run_dist_cli(tmp_path, "--variable", "quad", "--shape", "vbf",
+                         "--vbf-components", "1", "--nbins", "25", "--delta", "0.0",
+                         "--gamma", "0.18", "--free", "delta")
+    assert proc.returncode == 0, proc.stderr
+    s = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+    j = s["vbf_joint"]
+    assert j["kept"] in ("joint", "outer")
+    assert j["chi2_final"] <= j["chi2_outer"] * (1 + 1e-9)
+    assert s["refined_globals"]["parameters"]["dist_delta"]["value"] == pytest.approx(0.2408, abs=0.03)

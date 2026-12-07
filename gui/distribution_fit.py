@@ -47,6 +47,7 @@ from mossbauer_distribution import (
     distribution_blocks_spec,
     block_moments_with_errors,
     refine_from_best_start,
+    vbf_joint_polish,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -612,6 +613,11 @@ class DistributionFitMixin:
                 cancel_poll["last"] = now
                 fn(None)
 
+        # VBF/Gaussiana 1D: arranque de las gaussianas y globales ajustados con
+        # ellas (vbf_joint_polish, tras el bucle externo).
+        vbf_joint_state: dict = {"initial": None, "free": None}
+        vbf_joint_info: dict = {}
+
         def run_fit(delta_value: float, quad_value: float, gamma_value: float,
                     sharp_for_fit: list[dict] | None,
                     delta_slope_value: float | None = None,
@@ -717,6 +723,8 @@ class DistributionFitMixin:
                     sigma_max=dist_state.vbf_sigma_max,
                     int2_rel=int2_rel,
                     extra_blocks=extra_blocks,
+                    initial_components=vbf_joint_state["initial"],
+                    free_globals=vbf_joint_state["free"],
                     **common)
             if shape == "Gaussiana":
                 # "Gaussiana" = VBF con una sola gaussiana y línea Lorentziana (el
@@ -730,6 +738,8 @@ class DistributionFitMixin:
                     sigma_max=dist_state.vbf_sigma_max,
                     int2_rel=int2_rel,
                     extra_blocks=extra_blocks,
+                    initial_components=vbf_joint_state["initial"],
+                    free_globals=vbf_joint_state["free"],
                     **common)
             if shape in EFG_SIGMA_SHAPES:
                 # |ΔEQ| de un gradiente de campo aleatorio (Czjzek) o aleatorio
@@ -933,6 +943,33 @@ class DistributionFitMixin:
                     scan_info.update(pick)
                 else:
                     ref = refine(base_values)
+                if shape in ("VBF", "Gaussiana") and not is_2d and outer_specs:
+                    # Gaussianas y globales juntos desde lo refinado: el bucle
+                    # se paraba donde saltaba el ajuste interno.
+                    sig_j = dist_sigma
+                    if sig_j is not None and mask_keep is not None:
+                        sig_j = np.where(mask_keep, sig_j, np.inf)
+
+                    def fit_joint(vals, init, free):
+                        vbf_joint_state.update(initial=init, free=free)
+                        try:
+                            return fit_values(vals, False)
+                        finally:
+                            vbf_joint_state["free"] = None
+
+                    def refine_warm(vals, init):
+                        vbf_joint_state["initial"] = init
+                        return refine(vals)
+
+                    out, jinfo = vbf_joint_polish(fit_joint, refine_warm, outer_specs,
+                                                  ref.values, ref.result, sig_j,
+                                                  d23_per_int2=2.0)
+                    if out is not None:
+                        ref = out
+                    else:
+                        vbf_joint_state["initial"] = None
+                    jinfo.pop("initial", None)
+                    vbf_joint_info.update(jinfo)
             outer_opt.update(ref.opt)
             return ref.result, ref.x
 
@@ -1025,6 +1062,8 @@ class DistributionFitMixin:
                          "outer_reg_mode": "tikhonov" if outer_tikhonov else None,
                          # Barrido del δ de arranque (vacío si no se hizo).
                          "delta_scan": dict(scan_info) or None,
+                         # VBF: gaussianas y globales ajustados juntos.
+                         "vbf_joint": dict(vbf_joint_info) or None,
                          # Bloques adicionales: δ, Γ, media y anchura con su σ.
                          "blocks": [
                              {"delta": float(b["delta"]), "gamma": float(b["gamma"]),

@@ -5698,3 +5698,26 @@ def test_bloques_y_barrido_de_delta_en_la_ventana(win, tmp_path):
     # Formas sin bloques: la tabla se oculta.
     d.shape_combo.setCurrentIndex(d.shape_combo.findData("Binomial"))
     assert not d.blocks_box.isVisibleTo(d)
+
+
+def test_vbf_ajusta_juntos_gaussianas_y_globales_en_la_ventana(win):
+    """VBF con δ libre: tras el bucle externo, gaussianas y globales juntos
+    (global_values["vbf_joint"]), nunca peor que el bucle; sin globales
+    libres no se hace."""
+    win._load_file(DATA / "sintetico_dist_deq.adt")
+    captured = {}
+    win._show_distribution_dialog = lambda r: captured.setdefault("r", r)
+    win.mode_combo.setCurrentIndex(2)                     # P(ΔEQ)
+    d = win.dist_panel
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("VBF"))
+    d.gamma.set_value(0.18)
+    d.gamma.set_fixed(True)
+    d.delta.set_value(0.0)
+    d.delta.set_fixed(False)
+    win.on_fit()
+    j = captured.pop("r").global_values["vbf_joint"]
+    assert j["kept"] in ("joint", "outer") and j["chi2_final"] <= j["chi2_outer"] * (1 + 1e-9)
+    assert d.delta.value() == pytest.approx(0.2408, abs=0.03)
+    d.delta.set_fixed(True)
+    win.on_fit()
+    assert captured.pop("r").global_values.get("vbf_joint") is None

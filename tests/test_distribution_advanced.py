@@ -585,3 +585,107 @@ def test_ajuste_lecaer_recupera_sigma_con_kernel_de_polvo():
     assert r.czjzek_sigma == pytest.approx(0.6, abs=4 * r.czjzek_sigma_err + 1e-3)
     with pytest.raises(ValueError):
         md.fit_czjzek_hyperfine_distribution(v, y, lecaer=True, variable="quad", bhf=0.0)
+
+
+# ── VBF 1D: gaussianas y globales ajustados juntos ──────────────────────────
+def _vbf_two_sites(delta=0.30, quad=-0.05):
+    v = np.linspace(-10, 10, 400)
+    centers = md.parameter_grid(10.0, 50.0, 60)
+
+    def G(mu, s):
+        w = np.exp(-0.5 * ((centers - mu) / s) ** 2)
+        return w / np.trapezoid(w, centers)
+
+    K = md.build_hyperfine_distribution_kernel(v, centers, variable="bhf", delta=delta,
+                                               quad=quad, gamma=0.25)
+    y = 1.0 - K @ (0.5 * (1.0 * G(25.0, 3.0) + 0.6 * G(42.0, 2.0)))
+    y = y + np.random.default_rng(3).normal(0, 6e-4, y.size)
+    kw = dict(n_components=2, profile="Lorentziana", pmin=10, pmax=50, nbins=60, gamma=0.25)
+    return v, y, kw
+
+
+def test_vbf_free_globals_ajusta_delta_y_quad_con_las_gaussianas():
+    v, y, kw = _vbf_two_sites()
+    r = md.fit_vbf_hyperfine_distribution(
+        v, y, delta=0.0, quad=0.0, free_globals={"delta": (-1.0, 1.0), "quad": (-0.5, 0.5)},
+        **kw)
+    assert r.joint_globals["delta"] == pytest.approx(0.30, abs=0.01)
+    assert r.joint_globals["quad"] == pytest.approx(-0.05, abs=0.02)
+    mus = [c[1] for c in r.vbf_components]
+    assert mus[0] == pytest.approx(25.0, abs=1.0) and mus[1] == pytest.approx(42.0, abs=1.0)
+    # Sin free_globals no hay joint_globals; un global desconocido es un error.
+    assert md.fit_vbf_hyperfine_distribution(v, y, delta=0.3, quad=-0.05, **kw).joint_globals is None
+    with pytest.raises(ValueError):
+        md.fit_vbf_hyperfine_distribution(v, y, free_globals={"bhf": (0, 1)}, **kw)
+
+
+def test_vbf_initial_components_arranca_de_la_solucion_dada():
+    v, y, kw = _vbf_two_sites()
+    ref = md.fit_vbf_hyperfine_distribution(v, y, delta=0.3, quad=-0.05, **kw)
+    r = md.fit_vbf_hyperfine_distribution(
+        v, y, delta=0.3, quad=-0.05, initial_components=md.vbf_initial_from(ref), **kw)
+    assert r.rms <= ref.rms * (1 + 1e-6)
+    for a, b in zip(r.vbf_components, ref.vbf_components):
+        assert a[1] == pytest.approx(b[1], abs=1e-3)
+
+
+def test_vbf_joint_polish_no_depende_del_arranque():
+    """Tras el bucle externo, el ajuste conjunto deja el mismo resultado desde
+    arranques distintos de δ (OMBD8-000613: 2·10⁻¹⁵ de diferencia daba χ²ᵣ
+    1.3 o 9.8) y nunca empeora el del bucle."""
+    v, y, kw = _vbf_two_sites()
+    specs = [("dist_delta", "lin", -1.0, 1.0), ("dist_quad", "lin", -0.5, 0.5)]
+    state = {"initial": None, "free": None}
+
+    def fit_values(vals, _final):
+        return md.fit_vbf_hyperfine_distribution(
+            v, y, delta=vals["delta"], quad=vals["quad"], initial_components=state["initial"],
+            free_globals=state["free"], **kw)
+
+    def refine(base):
+        return md.refine_distribution_globals(fit_values, specs, base, diff_step=1e-3)
+
+    def fit_joint(vals, init, free):
+        state.update(initial=init, free=free)
+        try:
+            return fit_values(vals, False)
+        finally:
+            state["free"] = None
+
+    def refine_warm(vals, init):
+        state["initial"] = init
+        return refine(vals)
+
+    chis, deltas = [], []
+    for d0 in (0.0, 0.6):
+        state.update(initial=None, free=None)
+        base = {"delta": d0, "quad": 0.0, "gamma": 0.25, "delta_slope": 0.0,
+                "quad_slope": 0.0, "d23": 2.0, "sharp": [], "blocks": []}
+        ref = refine(base)
+        out, info = md.vbf_joint_polish(fit_joint, refine_warm, specs, ref.values, ref.result)
+        final = out if out is not None else ref
+        chi = md.weighted_chi2(final.result.residuals)
+        assert chi <= md.weighted_chi2(ref.result.residuals) * (1 + 1e-9)
+        assert info["kept"] in ("joint", "outer") and info["chi2_final"] == pytest.approx(chi)
+        chis.append(chi); deltas.append(final.values["delta"])
+    assert chis[0] == pytest.approx(chis[1], rel=1e-3)
+    assert deltas[0] == pytest.approx(deltas[1], abs=2e-3)
+    assert deltas[0] == pytest.approx(0.30, abs=0.01)
+    # Con globales de bloques o nítidos no se hace (lo dice).
+    _out, skip = md.vbf_joint_polish(fit_joint, refine_warm, [("block:0:delta", "lin", 0, 1)],
+                                     base, ref.result)
+    assert _out is None and skip == {"skipped": "block_or_sharp_globals"}
+
+
+def test_vbf_joint_starts_cuantiles_de_p():
+    """Arranques del ajuste conjunto: lo del bucle y N gaussianas en los
+    cuantiles de su P (anchas y estrechas)."""
+    v, y, kw = _vbf_two_sites()
+    r = md.fit_vbf_hyperfine_distribution(v, y, delta=0.3, quad=-0.05, **kw)
+    starts = dict(md.vbf_joint_starts(r))
+    assert list(starts) == ["outer", "quantiles", "quantiles_narrow"]
+    mus = [c[1] for c in starts["quantiles"]["main"]]
+    assert len(mus) == 2 and 10 < mus[0] < mus[1] < 50
+    rng = float(r.bhf_centers[-1] - r.bhf_centers[0])      # de nodo a nodo
+    assert starts["quantiles"]["main"][0][2] == pytest.approx(rng / 12)
+    assert starts["quantiles_narrow"]["main"][0][2] == pytest.approx(rng / 100)

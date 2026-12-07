@@ -68,6 +68,7 @@ from mossbauer_distribution import (
     fit_czjzek_hyperfine_distribution,
     fit_hyperfine_distribution,
     fit_vbf_hyperfine_distribution,
+    vbf_joint_polish,
     ALPHA_SCAN_LOG10,
     ALPHA_SCAN_POINTS,
     DELTA_SCAN_HALF_SPAN,
@@ -555,6 +556,30 @@ def refine_globals(args, fit_at, specs, base, sigma=None,
         scan.update(pick)
     else:
         res = refine(base)
+    if args.shape in ("vbf", "gaussiana") and not args.dist_2d:
+        # Gaussianas y globales juntos desde lo refinado (vbf_joint_polish):
+        # el bucle solo se paraba donde saltaba el ajuste interno.
+        prev_init = getattr(args, "vbf_initial", None)
+
+        def fit_joint(vals, init, free):
+            args.vbf_initial, args.vbf_free_globals = init, free
+            try:
+                return fit_at(vals, False)
+            finally:
+                args.vbf_free_globals = None
+
+        def refine_warm(vals, init):
+            args.vbf_initial = init
+            return refine(vals)
+
+        out, jinfo = vbf_joint_polish(fit_joint, refine_warm, specs, res.values, res.result,
+                                      sigma, d23_per_int2=2.0 * args.d13 / 3.0)
+        if out is not None:
+            res = out
+        else:
+            args.vbf_initial = prev_init
+        jinfo.pop("initial", None)
+        args.vbf_joint = jinfo
     info: dict = {"parameters": {}, "budget_exhausted": bool(res.opt.get("exhausted")),
                   "outer_reg_mode": "tikhonov" if outer_tik else None}
     cov = None
@@ -887,6 +912,8 @@ def run_fit_1d(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components,
             int2_rel=int2_rel, int3_rel=int3_rel,
             extra_blocks=([{**b, "n_components": 1} for b in blocks] if gaussian and blocks
                           else blocks or None),
+            initial_components=getattr(args, "vbf_initial", None),
+            free_globals=getattr(args, "vbf_free_globals", None),
             **common)
     if args.shape in ("czjzek", "czjzek-ext", "lecaer"):
         return fit_czjzek_hyperfine_distribution(
@@ -1127,6 +1154,7 @@ def _run(args) -> None:
             "d13": args.d13, "d23": args.d23,
             "alpha_selection": getattr(args, "alpha_selection", None),
             "delta_scan": getattr(args, "delta_scan_result", None),
+            "vbf_joint": getattr(args, "vbf_joint", None),
             "area_split": area_split_summary(args, result, gamma, sharp_components),
             "variable": args.variable,
             "delta": delta,
