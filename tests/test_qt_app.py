@@ -5678,6 +5678,7 @@ def test_bloques_y_barrido_de_delta_en_la_ventana(win, tmp_path):
     assert d.blocks_box.blocks()[0]["delta"] == pytest.approx(1.05, abs=0.03)
     assert gv["blocks"][0]["mean"] == pytest.approx(2.1, abs=0.05)
     assert gv["blocks"][0]["mean_err"] > 0
+    assert gv["blocks"][0]["delta_err"] > 0 and "gamma_err" not in gv["blocks"][0]
     pcts = [row[3] for row in r.area_split]
     assert len(pcts) == 2 and pcts[0] == pytest.approx(40, abs=4)
     idxs = [idx for idx, _k, _c in win.canvas.last_render["components"]]

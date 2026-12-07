@@ -138,6 +138,17 @@ def _couple_lcurve_zoom(cv, ax1, ax2, rough, resid_norm, alphas, rms) -> None:
         "xlim_changed", lambda _ax: _couple(ax2, alphas, ax1, rough, resid_norm))
 
 
+
+def _block_global_errors(global_cov: dict, i: int) -> dict:
+    """σ de δ y Γ del bloque adicional ``i`` (los libres) desde la covarianza
+    de los globales; vacío si están fijos o no hay covarianza."""
+    out = {}
+    for k in ("delta", "gamma"):
+        var = (global_cov or {}).get((f"block:{i}:{k}", f"block:{i}:{k}"))
+        if var is not None and np.isfinite(var) and var >= 0:
+            out[f"{k}_err"] = float(np.sqrt(var))
+    return out
+
 class DistributionFitMixin:
     def _active_sharp_components_for_distribution(self) -> tuple[list[dict[str, float]] | None, list[int]]:
         if not self.dist_use_sharp:
@@ -1016,10 +1027,11 @@ class DistributionFitMixin:
                          "delta_scan": dict(scan_info) or None,
                          # Bloques adicionales: δ, Γ, media y anchura con su σ.
                          "blocks": [
-                             {"delta": float(b["delta"]), "gamma": float(b["gamma"]), **m}
-                             for b, m in zip(getattr(result, "blocks", None) or [],
-                                             block_moments_with_errors(
-                                                 result, outer_specs, outer_opt))]}
+                             {"delta": float(b["delta"]), "gamma": float(b["gamma"]),
+                              **_block_global_errors(global_cov, i), **m}
+                             for i, (b, m) in enumerate(zip(
+                                 getattr(result, "blocks", None) or [],
+                                 block_moments_with_errors(result, outer_specs, outer_opt)))]}
         if is_2d:
             result = dataclasses.replace(result, global_cov=global_cov,
                                          global_values=global_values)
@@ -1284,6 +1296,9 @@ class DistributionFitMixin:
                 tag = tr("plot.block_n", n=i)
                 values[f"δ {tag}"] = b["delta"]
                 values[f"Γ {tag}"] = b["gamma"]
+                for k, lbl in (("delta_err", f"δ {tag}"), ("gamma_err", f"Γ {tag}")):
+                    if b.get(k):
+                        errors[lbl] = b[k]
                 for mk, lblk, ek in (("mean", "info.p_mean", "mean_err"),
                                      ("std", "info.p_width", "std_err")):
                     if b.get(mk) is None:
