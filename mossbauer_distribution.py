@@ -3065,8 +3065,9 @@ def fit_vbf_hyperfine_distribution(
     """VBF (Voigt-Based Fitting, Rancourt–Ping 1991): P como suma de N gaussianas.
 
     ``initial_components``: arranque de las gaussianas, ``{"main": [(A, μ, σ),
-    …], "blocks": [[(A, μ, σ), …], …]}`` (como ``vbf_components``); sin él,
-    repartidas por la malla. Se usa si el número de gaussianas coincide.
+    …], "blocks": [[(A, μ, σ), …], …], "baseline": b, "slope": s}`` (como
+    ``vbf_components``; fondo y pendiente opcionales); sin él, repartidas por
+    la malla. Se usa si el número de gaussianas coincide.
 
     ``free_globals``: ``{nombre: (mín, máx)}`` de globales del kernel que se
     ajustan JUNTO con las gaussianas, en el mismo ``least_squares``
@@ -3282,6 +3283,13 @@ def fit_vbf_hyperfine_distribution(
 
     if ini.get("main") is not None and len(ini["main"]) == N:
         put(n_lin, ini["main"])
+    # Fondo y pendiente del resultado de partida (sin ellos el arranque no es
+    # esa solución: con baseline del percentil el ajuste conjunto acababa
+    # peor que el bucle del que partía, OMBD8-000607/000620).
+    if fit_baseline and ini.get("baseline") is not None:
+        x0[0] = float(ini["baseline"])
+    if fit_slope and ini.get("slope") is not None:
+        x0[int(fit_baseline)] = float(ini["slope"])
     pos = n_lin + 3 * N
     for nb, comps_b in zip(blk_N, ini.get("blocks") or []):
         if comps_b is not None and len(comps_b) == nb:
@@ -4119,7 +4127,9 @@ OUTER_GLOBAL_NAMES = {"dist_delta": "delta", "dist_quad": "quad", "dist_gamma": 
 def vbf_initial_from(result) -> dict:
     """Gaussianas de un resultado VBF como ``initial_components``."""
     return {"main": list(getattr(result, "vbf_components", None) or []) or None,
-            "blocks": [b.get("vbf_components") for b in (getattr(result, "blocks", None) or [])]}
+            "blocks": [b.get("vbf_components") for b in (getattr(result, "blocks", None) or [])],
+            "baseline": getattr(result, "baseline", None),
+            "slope": getattr(result, "slope", None)}
 
 
 #: Evaluaciones por parámetro del ajuste conjunto del VBF (``free_globals``).
@@ -4150,6 +4160,17 @@ def vbf_joint_starts(result) -> list[tuple[str, dict]]:
     for name, sg in (("quantiles", rng / (6.0 * n)), ("quantiles_narrow", rng / 100.0)):
         out.append((name, {**base, "main": [(area, mu, sg) for mu in mus]}))
     return out
+
+
+def _vbf_joint_values(base: dict, joint, d23_per_int2: float) -> dict:
+    """Valores globales de ``base`` con los ajustados en el conjunto."""
+    vals = dict(base)
+    for name, val in (getattr(joint, "joint_globals", None) or {}).items():
+        if name == "int2_rel":
+            vals["d23"] = float(val) * d23_per_int2
+        else:
+            vals[name] = float(val)
+    return vals
 
 
 def vbf_joint_polish(fit_joint, refine_warm, specs, base: dict, outer_result,
@@ -4192,24 +4213,27 @@ def vbf_joint_polish(fit_joint, refine_warm, specs, base: dict, outer_result,
     if not free:
         return None, {"skipped": "no_free_globals"}
     chi_outer = weighted_chi2(outer_result.residuals, sigma)
-    joint, chi_joint, start_name = None, np.inf, None
-    for name, init in vbf_joint_starts(outer_result):
-        cand = fit_joint(base, init, free)
-        chi = weighted_chi2(cand.residuals, sigma)
-        if chi < chi_joint:
-            joint, chi_joint, start_name = cand, chi, name
+    starts = vbf_joint_starts(outer_result)
+    # Conjunto desde la solución del bucle (arranca en ella: nunca peor).
+    joint = fit_joint(base, starts[0][1], free)
+    chi_joint, start_name = weighted_chi2(joint.residuals, sigma), starts[0][0]
+    # Los otros arranques, primero solo las gaussianas con los globales del
+    # conjunto (barato: kernel fijo); el conjunto, solo desde el que lo mejore.
+    vals_j = _vbf_joint_values(base, joint, d23_per_int2)
+    for name, init in starts[1:]:
+        probe = fit_joint(vals_j, init, {})
+        if weighted_chi2(probe.residuals, sigma) < chi_joint * (1.0 - VBF_JOINT_MIN_GAIN):
+            cand = fit_joint(vals_j, vbf_initial_from(probe), free)
+            chi = weighted_chi2(cand.residuals, sigma)
+            if chi < chi_joint:
+                joint, chi_joint, start_name = cand, chi, name
     info = {"chi2_outer": chi_outer, "chi2_joint": chi_joint, "joint_start": start_name,
             "chi2_final": chi_outer, "kept": "outer"}
     # Solo si mejora de verdad: repetir el bucle cuesta otro bucle entero y
     # una mejora de 10⁻⁶ no cambia nada (casos de OMBD: de 20 s a 250–370 s).
     if not chi_joint < chi_outer * (1.0 - VBF_JOINT_MIN_GAIN) or not joint.joint_globals:
         return None, info
-    vals = dict(base)
-    for name, val in joint.joint_globals.items():
-        if name == "int2_rel":
-            vals["d23"] = float(val) * d23_per_int2
-        else:
-            vals[name] = float(val)
+    vals = _vbf_joint_values(base, joint, d23_per_int2)
     init = vbf_initial_from(joint)
     out = refine_warm(vals, init)
     chi_final = weighted_chi2(out.result.residuals, sigma)

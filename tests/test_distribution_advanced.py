@@ -667,6 +667,8 @@ def test_vbf_joint_polish_no_depende_del_arranque():
         chi = md.weighted_chi2(final.result.residuals)
         assert chi <= md.weighted_chi2(ref.result.residuals) * (1 + 1e-9)
         assert info["kept"] in ("joint", "outer") and info["chi2_final"] == pytest.approx(chi)
+        # El conjunto arranca en la solución del bucle (fondo incluido): nunca peor.
+        assert info["chi2_joint"] <= info["chi2_outer"] * (1 + 1e-9)
         chis.append(chi); deltas.append(final.values["delta"])
     assert chis[0] == pytest.approx(chis[1], rel=1e-3)
     assert deltas[0] == pytest.approx(deltas[1], abs=2e-3)
@@ -689,3 +691,5 @@ def test_vbf_joint_starts_cuantiles_de_p():
     rng = float(r.bhf_centers[-1] - r.bhf_centers[0])      # de nodo a nodo
     assert starts["quantiles"]["main"][0][2] == pytest.approx(rng / 12)
     assert starts["quantiles_narrow"]["main"][0][2] == pytest.approx(rng / 100)
+    assert starts["outer"]["baseline"] == pytest.approx(r.baseline)
+    assert starts["outer"]["slope"] == pytest.approx(r.slope)
