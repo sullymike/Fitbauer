@@ -92,7 +92,8 @@ with the session, and the CLI accepts it with `--mask`.
 *File › Export all…* (Ctrl+Shift+E) writes, in one step and with one base
 name, whatever you tick: session, data and fit, PNG figure, short and full
 reports (Markdown and PDF), and the distribution. *Export like last time*
-repeats it without asking. The same works from the batch-fit window.
+repeats it for the current spectrum after showing the list of files to confirm.
+The same works from the batch-fit window.
 
 - Proposed file names always use the same English endings (`_session.json`,
   `_fit.dat`, `_report.pdf`…), whatever the language of the program.

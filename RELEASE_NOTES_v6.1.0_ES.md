@@ -97,8 +97,8 @@ guarda con la sesión y la CLI la admite con `--mask`.
 *Archivo › Exportar todo…* (Ctrl+Mayús+E) escribe de una vez, con un mismo
 nombre base, lo que marques: sesión, datos y ajuste, figura PNG, informes
 reducido y completo (Markdown y PDF) y la distribución. *Exportar como la
-última vez* lo repite sin preguntar. Lo mismo vale en la ventana del ajuste en
-serie.
+última vez* lo repite con el espectro actual, tras enseñar la lista de ficheros
+para confirmarla. Lo mismo vale en la ventana del ajuste en serie.
 
 - Los nombres propuestos llevan siempre las mismas terminaciones en inglés
   (`_session.json`, `_fit.dat`, `_report.pdf`…), sea cual sea el idioma del
