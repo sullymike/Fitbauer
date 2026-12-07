@@ -2,6 +2,22 @@
 
 ## Sin publicar
 
+- **VBF y Gaussiana 1D: gaussianas y globales ajustados juntos.** Con
+  globales libres, el bucle externo reajusta las gaussianas desde el mismo
+  arranque en cada punto; si caen en otra disposición, el χ² salta y el bucle
+  se paraba donde estaba. En OMBD8-000613, un δ de arranque distinto en
+  2·10⁻¹⁵ daba χ²ᵣ 1,3 o 9,8. Ahora, tras el bucle, gaussianas y globales se
+  ajustan en un solo `least_squares` (`free_globals` en
+  `fit_vbf_hyperfine_distribution`, kernel rehecho con cada juego) desde tres
+  arranques (lo del bucle y N gaussianas en los cuantiles de su P, anchas y
+  estrechas; `vbf_joint_starts`); si mejora, se repite el bucle desde ahí con
+  las gaussianas arrancando de esa solución (`initial_components`), para que
+  covarianzas y σ de momentos salgan como siempre (`vbf_joint_polish`). 613:
+  χ²ᵣ 0,98 desde cualquier arranque; 561: 57 → 50. CLI y ventana;
+  `vbf_joint` en el resumen y en `global_values`. Solo con globales del
+  bloque principal.
+- **σ del δ y del Γ libres de cada bloque en la ventana** (salían sin error).
+
 - **Bloques de distribución y barrido del δ de arranque en la ventana.** El
   panel de distribución tiene la tabla «Bloques adicionales» (otra P de la
   misma variable con su δ, Γ, malla y nº de gaussianas; δ y Γ refinables) para

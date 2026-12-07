@@ -413,7 +413,10 @@ Opción & Valores & Significado \\
   queda el de menor $\chi^2$ (\code{delta\_scan.kept}). Con
   \code{-{}-alpha auto} y globales libres, $\alpha$ se vuelve a elegir con los
   globales ya refinados (\code{alpha\_selection.chosen\_at}) y, si cambia, se
-  refina otra vez: así no depende del arranque. Solo 1D; en bloques, solo el
+  refina otra vez: así no depende del arranque. Con \code{vbf} y
+  \code{gaussiana}, tras el bucle se ajustan juntos gaussianas y globales
+  (\code{vbf\_joint} en el resumen: $\chi^2$ del bucle, del conjunto, final,
+  arranque elegido y \code{kept}). Solo 1D; en bloques, solo el
   $\delta$ del principal. \\
 \code{-{}-moment-replicas} & N & Réplicas Monte Carlo del histograma para la
   $\sigma$ de $\langle x\rangle$ y de la anchura (100 por defecto, como la

@@ -1066,6 +1066,21 @@ el del panel, se refina también desde el del panel y queda el de menor
 $\chi^2$ final: el barrido nunca deja el ajuste peor que sin él. La barra de
 estado dice qué $\delta$ eligió (y si se quedó con el del panel).
 
+\paragraph{VBF y Gaussiana: gaussianas y globales juntos (v6.1).} En las formas
+paramétricas, el bucle externo reajusta las gaussianas desde el mismo arranque
+en cada juego de globales; si ese ajuste cae en otra disposición de gaussianas,
+el $\chi^2$ salta y el bucle se para donde está. En un caso de prueba, cambiar
+el $\delta$ de arranque en $2\cdot10^{-15}$~mm/s llevaba $\chi^2_\nu$ de 1{,}3 a
+9{,}8. Por eso, tras el bucle, las gaussianas y los globales libres se ajustan
+\textbf{juntos}, en un solo ajuste, desde tres arranques: las gaussianas del
+bucle, y $N$ gaussianas en los cuantiles de su $P$, anchas y estrechas. Queda
+el de menor $\chi^2$. Si mejora al del bucle, se repite el bucle desde ahí
+(con las gaussianas arrancando de esa solución), para que los errores salgan
+como siempre. Así el resultado ya no depende del arranque: en ese caso,
+$\chi^2_\nu = 0{,}98$ desde cualquier $\delta$. Solo con globales del bloque
+principal; con los de bloques adicionales o nítidos no se hace. El resultado lo
+anota (\code{vbf\_joint}).
+
 \begin{aviso}
 \textbf{Con máxima entropía}, el bucle externo se hace con Tikhonov y solo la
 $P$ final con entropía: la $P$ de máxima entropía cambia a saltos con $\delta$

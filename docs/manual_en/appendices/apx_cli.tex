@@ -405,7 +405,10 @@ Option & Values & Meaning \\
   the given one and the lower $\chi^2$ wins (\code{delta\_scan.kept}). With
   \code{-{}-alpha auto} and free globals, $\alpha$ is chosen again with the
   refined globals (\code{alpha\_selection.chosen\_at}) and, if it changes, the
-  globals are refined once more: so it does not depend on the start. 1D only;
+  globals are refined once more: so it does not depend on the start. With
+  \code{vbf} and \code{gaussiana}, after the loop the Gaussians and the globals
+  are fitted together (\code{vbf\_joint} in the summary: $\chi^2$ of the loop,
+  of the joint fit and final, the chosen start and \code{kept}). 1D only;
   with blocks, only the main block's $\delta$. \\
 \code{-{}-moment-replicas} & N & Monte Carlo replicas of the histogram for the
   $\sigma$ of $\langle x\rangle$ and of the width (100 by default, as the GUI

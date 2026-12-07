@@ -1064,6 +1064,21 @@ value and the lower final $\chi^2$ wins: the scan never leaves the fit worse
 than without it. The status bar says which $\delta$ was chosen (and whether
 the panel one was kept).
 
+\paragraph{VBF and Gaussian: Gaussians and globals together (v6.1).} With the
+parametric shapes, the outer loop refits the Gaussians from the same start for
+each set of globals; if that fit falls into another arrangement of Gaussians,
+$\chi^2$ jumps and the loop stops wherever it is. In a test case, changing the
+starting $\delta$ by $2\cdot10^{-15}$~mm/s took $\chi^2_\nu$ from 1.3 to 9.8.
+So, after the loop, the Gaussians and the free globals are fitted
+\textbf{together}, in a single fit, from three starts: the loop's Gaussians,
+and $N$ Gaussians at the quantiles of its $P$, broad and narrow. The lowest
+$\chi^2$ wins. If it improves on the loop, the loop is repeated from there
+(with the Gaussians starting from that solution), so that the errors come out
+as usual. The result no longer depends on the start: in that case,
+$\chi^2_\nu = 0.98$ from any $\delta$. Only with globals of the main block;
+with those of extra blocks or sharp components it is not done. The result
+records it (\code{vbf\_joint}).
+
 \begin{aviso}
 \textbf{With maximum entropy}, the outer loop uses Tikhonov and only the final
 $P$ uses entropy: the maximum-entropy $P$ changes in steps with $\delta$ and
