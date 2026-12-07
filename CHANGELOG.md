@@ -2,6 +2,15 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Nítidos junto a un histograma con D23 ≠ 2 (CLI).** Un nítido sin razón de
+  líneas propia heredaba la D23 de los sextetes de la distribución: un
+  doblete se ajustaba con las dos líneas desiguales y el resumen decía 1:1, así
+  que lo informado no reproducía la curva (hasta un 11 % de la profundidad en
+  OMBD8-000037, 000217 y 000573). Ahora es 1:1 (3:2:1 en un sextete) salvo que
+  se dé o se refine la suya, como ya hacía VBF. La ventana no tenía el
+  problema: pasa siempre la razón de cada componente. `data_convention`
+  documenta además las unidades de `area_mm_s`. Test en
+  `tests/test_distribution_advanced.py`.
 - **Cargar una sesión ya no depende de cómo estuviera la ventana** (aviso de
   usuarios: «carga algunos parámetros, pero no todos»). Comparando control a
   control sesiones al azar cargadas en ventanas en otro estado salieron cinco

@@ -202,6 +202,9 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ## Arreglos
 
+- CLI de distribuciones: un doblete nítido junto a un histograma con D23
+  distinta de 2 se ajustaba con las dos líneas desiguales. Ahora es 1:1 salvo
+  que des o refines su propia razón. La ventana no estaba afectada.
 - Cargar una sesión ya no depende de cómo estuviera la ventana. Algunos
   ajustes se perdían o se heredaban: σ de Voigt libre, los candados del BHF con
   *Ajustar Vmax*, los nítidos desactivados junto a una distribución, la fuente
@@ -227,5 +230,5 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ---
 
-Batería completa: **1206 tests en verde**. Lista completa de cambios en
+Batería completa: **1207 tests en verde**. Lista completa de cambios en
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

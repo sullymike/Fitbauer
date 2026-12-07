@@ -693,3 +693,24 @@ def test_vbf_joint_starts_cuantiles_de_p():
     assert starts["quantiles_narrow"]["main"][0][2] == pytest.approx(rng / 100)
     assert starts["outer"]["baseline"] == pytest.approx(r.baseline)
     assert starts["outer"]["slope"] == pytest.approx(r.slope)
+
+
+def test_nitido_no_hereda_la_textura_del_kernel():
+    """Un doblete nítido sin razón propia es 1:1 aunque la P tenga D23 ≠ 2."""
+    import numpy as np
+    import mossbauer_distribution as md
+    v = np.linspace(-10, 10, 256)
+    centers = md.parameter_grid(10.0, 34.0, 24)
+    p = 0.004 * np.exp(-0.5 * ((centers - 22.0) / 3.0) ** 2)
+    K = md.build_hyperfine_distribution_kernel(
+        v, centers, variable="bhf", delta=0.3, gamma=0.3, int2_rel=1.3)
+    doblete = {"kind": "Doblete", "delta": 0.25, "quad": 0.7, "gamma": 0.3}
+    Ks, _ = md.build_sharp_kernel(v, [{**doblete, "int2_rel": 1.0}])
+    y = 1.0 - K @ p - 0.03 * Ks[:, 0]
+    r = md.fit_hyperfine_distribution(
+        v, y, variable="bhf", delta=0.3, gamma=0.3, int2_rel=1.3, pmin=10.0, pmax=34.0,
+        nbins=24, alpha=1e-6, sharp_components=[doblete], sigma=np.full(v.size, 1e-4))
+    # Lo informado, con el doblete 1:1, reproduce la curva del ajuste.
+    curva = r.baseline + r.slope * v - K @ r.weights - Ks @ r.sharp_weights
+    assert np.abs(curva - r.fitted_curve).max() < 1e-9
+    assert r.sharp_weights[0] == pytest.approx(0.03, rel=0.02)

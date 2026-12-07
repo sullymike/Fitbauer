@@ -1029,9 +1029,9 @@ def fit_bhf_quad_distribution(
             default_gamma=gamma,
             default_gamma2_rel=gamma2_rel,
             default_gamma3_rel=gamma3_rel,
-            default_int1=int1,
-            default_int2_rel=int2_rel,
-            default_int3_rel=int3_rel,
+            # Sin la textura del kernel (int2_rel/int3_rel): la D23 de los
+            # sextetes de P no es la razón de líneas de un nítido; un doblete
+            # sin razón propia salía asimétrico (OMBD8-000037).
         )
     L_b, L_q = second_difference_matrix_2d(n_b, n_q)
 
@@ -2717,9 +2717,9 @@ def fit_hyperfine_distribution(
             default_gamma=gamma,
             default_gamma2_rel=gamma2_rel,
             default_gamma3_rel=gamma3_rel,
-            default_int1=int1,
-            default_int2_rel=int2_rel,
-            default_int3_rel=int3_rel,
+            # Sin la textura del kernel (int2_rel/int3_rel): la D23 de los
+            # sextetes de P no es la razón de líneas de un nítido; un doblete
+            # sin razón propia salía asimétrico (OMBD8-000037).
         )
     from scipy.linalg import block_diag
     blk_sizes = [centers.size] + [c.size for c in blk_centers]

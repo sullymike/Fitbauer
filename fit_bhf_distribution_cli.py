@@ -1314,6 +1314,9 @@ def data_convention(args, v, center=None) -> dict:
                                  else "cuentas por canal (o transmisión) tal como se ajustan"),
             "modelo_en_cuentas": "ajuste_norm * norm_factor",
         },
+        # Las áreas están en las unidades de datos_norm, no relativas al fondo.
+        "area_mm_s": "integral de la absorción en unidades de datos_norm; "
+                     "relativa al fondo ajustado = area_mm_s / baseline",
         "sigma": "none (unweighted)" if args.unweighted else src.get("sigma"),
         "channel_model": ("value_at_channel_center" if n_sub <= 1
                           else "average_over_channel_width"),

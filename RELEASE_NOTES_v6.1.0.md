@@ -192,6 +192,9 @@ can change when refitted:
 
 ## Fixes
 
+- Distribution CLI: a sharp doublet next to a histogram with D23 other than 2
+  was fitted with two unequal lines. It is now 1:1 unless you give or refine
+  its own ratio. The window was not affected.
 - Loading a session no longer depends on the previous state of the window.
   Some settings were lost or inherited: a free Voigt σ, BHF locks with *Fit
   Vmax* on, disabled sharp components next to a distribution, the polarised
@@ -217,5 +220,5 @@ can change when refitted:
 
 ---
 
-Full suite: **1206 tests passing**. Complete list of changes in
+Full suite: **1207 tests passing**. Complete list of changes in
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).
