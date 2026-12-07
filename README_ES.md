@@ -11,15 +11,15 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versi%C3%B3n-6.0.0-0e7490" alt="versión 6.0.0">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-6.1.0-0e7490" alt="versión 6.1.0">
   <img src="https://img.shields.io/badge/validado%20frente%20a-NORMOS-2563eb" alt="validado frente a NORMOS">
-  <img src="https://img.shields.io/badge/tests-1061%20en%20verde-16a34a" alt="1061 tests en verde">
+  <img src="https://img.shields.io/badge/tests-1203%20en%20verde-16a34a" alt="1203 tests en verde">
   <img src="https://img.shields.io/badge/licencia-Apache%202.0-64748b" alt="Apache 2.0">
 </p>
 
 Programa de escritorio estable para cargar, doblar, simular y ajustar espectros Mössbauer de Fe-57.
 
-Versión estable actual: **v6.0.0** — [novedades](#novedades-de-la-60)  
+Versión estable actual: **v6.1.0** — [novedades](#novedades-de-la-61)  
 **[⬇ Descargar](https://github.com/sullymike/Fitbauer/releases/latest)** — instaladores para Windows, Linux y macOS, sin Python  
 Desde el código: `python fitbauer.py`  
 Ajuste por línea de comandos (headless): `mossbauer_fit_cli.py` (discreto) · `fit_bhf_distribution_cli.py` (distribuciones)
@@ -28,6 +28,33 @@ Ajuste por línea de comandos (headless): `mossbauer_fit_cli.py` (discreto) · `
 Departamento de Química Física · UAM  
 Web: [matelec.qfa.uam.es/es/fitbauer](https://matelec.qfa.uam.es/es/fitbauer/) — vídeos y tutoriales  
 📬 **Mantente informado:** [lista de anuncios de Fitbauer](https://listas-correo.uam.es/sympa/info/fitbauer) — unos pocos correos al año: versiones nuevas, correcciones importantes, vídeos nuevos
+
+---
+
+## Novedades de la 6.1
+
+Todo el detalle en las [notas de la versión](RELEASE_NOTES_v6.1.0_ES.md).
+
+- **Construir el modelo con el ratón.** En el editor de mínimos se dibuja un
+  singlete, un doblete o un sextete sobre el espectro, se retoca con
+  tiradores y cualquier componente se borra con **×**.
+- **Biblioteca de compuestos propia.** Guarda componentes (varios sitios,
+  condiciones de medida) y vuelve a cargarlas; la identificación de fases
+  también la consulta. Se exporta e importa para compartirla.
+- **Máscaras de ajuste.** *Ajuste › Marcar máscara* deja rangos de velocidad
+  fuera del ajuste, en el discreto, las distribuciones, la serie y la CLI.
+- **Exportar todo** de una vez (sesión, datos, figura, informes,
+  distribución), y la sesión guarda ahora los resultados del ajuste.
+- **Distribuciones:** varios bloques con su propio δ (p. ej. Fe³⁺ y Fe²⁺ en un
+  vidrio), barrido del δ de arranque, ajustes VBF que ya no dependen del
+  arranque, razón de líneas D23 ajustable y una CLI que hace todo lo que hace
+  la ventana.
+- **Lista de anuncios** para enterarte de las versiones nuevas:
+  [fitbauer@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer).
+
+Lo que trajo la 6.0 (instaladores que se actualizan solos, modo guiado,
+diagnóstico del ajuste, el ajuste en serie nuevo) está en sus
+[notas de la versión](RELEASE_NOTES_v6.0.0_ES.md).
 
 ---
 
@@ -66,6 +93,7 @@ las [notas de la versión](RELEASE_NOTES_v6.0.0_ES.md).
 
 ## Contenido
 
+- [Novedades de la 6.1](#novedades-de-la-61)
 - [Novedades de la 6.0](#novedades-de-la-60)
 - [Fitbauer y NORMOS](#fitbauer-y-normos) — por qué existe y cómo se ha validado contra el programa original
 - [Funciones principales](#funciones-principales)
@@ -236,7 +264,8 @@ lo pendiente, con qué habría que tocar y cómo validarlo, en
 - Presets físicos de restricciones (3:2:1 polvo, anchuras ligadas, δ/Γ atados entre componentes).
 - Modelos de relajación: fenomenológico, Blume–Tjon dos estados, Néel–Arrhenius con distribución lognormal de tamaños.
 - Límites de parámetros configurables desde la GUI (Modelo → Límites de parámetros…).
-- Figura Matplotlib interactiva con editor semi-manual de mínimos.
+- Figura Matplotlib interactiva con editor semi-manual de mínimos: **dibujar, mover y borrar componentes** con el ratón.
+- **Biblioteca de compuestos** propia, con varios sitios y condiciones de medida; **máscaras de ajuste** para dejar rangos de velocidad fuera; **Exportar todo** de una vez.
 - **Modo guiado** para quien empieza, y **diagnóstico del ajuste** (✓ / ⚠ / ✗) que explica cada aviso.
 - **Detección de componentes comparando modelos** (BIC) y autoajuste del residuo.
 - **Ajuste en serie** de modelos discretos y de distribuciones: revisión paso a paso, gráficas de evolución, informe PDF.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
 - **VBF y Gaussiana 1D: gaussianas y globales ajustados juntos.** Con
   globales libres, el bucle externo reajusta las gaussianas desde el mismo
@@ -20,7 +20,12 @@
   (`VBF_JOINT_NFEV_PER_PARAM`): sin él, un arranque con una gaussiana pegada
   al borde de la malla se arrastraba 6 min. En 46 casos VBF del piloto 0.8:
   5 mejoran, 1 empeora (000499, sin conjunto: tiene nítidos) y el tiempo
-  total baja de 1818 a 1180 s.
+  total baja de 1818 a 1180 s. El arranque del conjunto lleva también el fondo y la
+  pendiente del bucle (sin ellos arrancaba con el fondo del percentil y podía
+  acabar peor que el bucle), y los arranques por cuantiles se prueban
+  primero solo con las gaussianas: el conjunto solo se lanza desde el que
+  mejore. En un piloto de OMBD en paralelo el tiempo del VBF se duplicaba
+  (OMBD8-000607 vbf3: 4,5 → 35 s); ahora vuelve a 4,4 s.
 - **σ del δ y del Γ libres de cada bloque en la ventana** (salían sin error).
 
 - **Bloques de distribución y barrido del δ de arranque en la ventana.** El

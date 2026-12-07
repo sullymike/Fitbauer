@@ -14,7 +14,7 @@ from core.isotopes import FE57, FE57_NORMOS_SITE, zeeman_lines_half_to_three_hal
 
 # ── Metadatos de la aplicación ────────────────────────────────────────────────
 APP_NAME = "Fitbauer"
-APP_VERSION = "6.0.0"
+APP_VERSION = "6.1.0"
 #: Autores: fuente única para la cabecera, «Acerca de» y los informes.
 APP_AUTHORS: tuple[str, ...] = ("Jorge Sánchez Marcos", "Nieves Menéndez González")
 APP_AUTHOR = ", ".join(APP_AUTHORS)

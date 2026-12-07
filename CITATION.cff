@@ -19,8 +19,8 @@
       given-names: "Nieves"
       orcid: "https://orcid.org/0000-0001-6357-1597"
       affiliation: "Universidad Autónoma de Madrid"
-  version: "6.0.0"
-  date-released: "2026-12-01"
+  version: "6.1.0"
+  date-released: "2026-12-07"
   identifiers:
     - type: doi
       value: "10.5281/zenodo.21858360"

@@ -11,15 +11,15 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.0.0-0e7490" alt="version 6.0.0">
+  <img src="https://img.shields.io/badge/version-6.1.0-0e7490" alt="version 6.1.0">
   <img src="https://img.shields.io/badge/validated%20against-NORMOS-2563eb" alt="validated against NORMOS">
-  <img src="https://img.shields.io/badge/tests-1061%20passing-16a34a" alt="1061 tests passing">
+  <img src="https://img.shields.io/badge/tests-1203%20passing-16a34a" alt="1203 tests passing">
   <img src="https://img.shields.io/badge/licence-Apache%202.0-64748b" alt="Apache 2.0">
 </p>
 
 Stable desktop application to load, fold, simulate and fit ⁵⁷Fe Mössbauer spectra.
 
-Current stable version: **v6.0.0** — [what's new](#whats-new-in-60)  
+Current stable version: **v6.1.0** — [what's new](#whats-new-in-61)  
 **[⬇ Download](https://github.com/sullymike/Fitbauer/releases/latest)** — installers for Windows, Linux and macOS, no Python needed  
 From source: `python fitbauer.py`  
 Headless CLI fitting: `mossbauer_fit_cli.py` (discrete) · `fit_bhf_distribution_cli.py` (distributions)
@@ -28,6 +28,33 @@ Headless CLI fitting: `mossbauer_fit_cli.py` (discrete) · `fit_bhf_distribution
 Department of Physical Chemistry · UAM  
 Website: [matelec.qfa.uam.es/en/fitbauer](https://matelec.qfa.uam.es/en/fitbauer/) — videos and tutorials  
 📬 **Stay informed:** [Fitbauer announcements list](https://listas-correo.uam.es/sympa/info/fitbauer) — a few emails a year: new versions, important fixes, new videos
+
+---
+
+## What's new in 6.1
+
+Full details in the [release notes](RELEASE_NOTES_v6.1.0.md).
+
+- **Build the model with the mouse.** In the minima editor, draw a singlet,
+  doublet or sextet on the spectrum, adjust it with handles, and delete any
+  component with **×**.
+- **Your own compound library.** Save components (several sites, measurement
+  conditions) and load them back; phase identification searches it too.
+  Export and import it to share.
+- **Fit masks.** *Fit › Mark mask* leaves velocity ranges out of the fit, in
+  discrete fits, distributions, batch fits and the CLI.
+- **Export all** in one step (session, data, figure, reports, distribution),
+  and the session now keeps the fit results.
+- **Distributions:** several blocks with their own δ (e.g. Fe³⁺ and Fe²⁺ in a
+  glass), a scan of the starting δ, VBF fits that no longer depend on the
+  start, an adjustable D23 line ratio, and a CLI that does everything the
+  window does.
+- **Announcements list** to hear about new versions:
+  [fitbauer@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer).
+
+What came in 6.0 (installers that update themselves, guided mode, fit
+diagnostics, the new batch fitting) is in its
+[release notes](RELEASE_NOTES_v6.0.0.md).
 
 ---
 
@@ -64,6 +91,7 @@ The largest update since the program started. Full details in the
 
 ## Contents
 
+- [What's new in 6.1](#whats-new-in-61)
 - [What's new in 6.0](#whats-new-in-60)
 - [Fitbauer and NORMOS](#fitbauer-and-normos) — why it exists, and how it was validated against the original program
 - [Features](#features)
@@ -231,7 +259,8 @@ what remains, with what to touch and how to validate it, is in
 - Physical constraint presets (3:2:1 powder, tied widths, linked δ/Γ across components).
 - Relaxation models: phenomenological, Blume–Tjon two-state, Néel–Arrhenius with lognormal size distribution.
 - Parameter limits fully configurable through the GUI (Model → Parameter limits…).
-- Interactive Matplotlib figure with semi-manual minimum editor.
+- Interactive Matplotlib figure with semi-manual minimum editor: **draw, move and delete components** with the mouse.
+- **Compound library** of your own, with several sites and measurement conditions; **fit masks** to leave velocity ranges out of the fit; **Export all** in one step.
 - **Guided mode** for newcomers, and a **fit diagnostics** panel (✓ / ⚠ / ✗) that explains every warning.
 - **Component detection by model comparison** (BIC) and auto-fit of the residual.
 - **Batch fitting** of discrete models and distributions: step-by-step review, evolution plots, PDF report.
