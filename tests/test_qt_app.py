@@ -5721,3 +5721,40 @@ def test_vbf_ajusta_juntos_gaussianas_y_globales_en_la_ventana(win):
     d.delta.set_fixed(True)
     win.on_fit()
     assert captured.pop("r").global_values.get("vbf_joint") is None
+
+
+def test_sesion_no_hereda_nada_de_la_ventana_que_la_carga(win, make_window):
+    """Cargar una sesión da lo mismo venga la ventana de donde venga.
+
+    Petición de usuarios: «carga algunos parámetros, pero no todos». Cinco
+    cosas dependían del estado previo o del orden de restauración.
+    """
+    otra = make_window()
+    # 1) σ de Voigt libre, sobre una ventana en Lorentziana.
+    win.calib._set_line_profile("Voigt")
+    win.calib.voigt_sigma.set_fixed(False)
+    win.calib._refresh_fit_sigma()
+    # 2) «Ajustar Vmax» con el BHF de una componente liberado después.
+    win._building = True
+    win.calib.fit_velocity.setChecked(True)
+    win._building = False
+    win._sync_component_count(3)
+    win.components_panels[0].params["bhf"].set_fixed(False)
+    # 3) Distribución con nítidos y una componente intermedia desactivada.
+    win.mode_combo.setCurrentIndex(1)
+    win._set_dist_use_sharp(True)
+    win.components_panels[1].enabled.setChecked(False)
+    # 4) Kernel normal, sobre una ventana con fuente polarizada.
+    win.dist_panel.kernel_combo.setCurrentIndex(1)
+    otra.dist_panel.source_polarized.setChecked(True)
+    # 5) Un valor fuera del rango por defecto del control.
+    win.calib.slope.set_value(win.calib.slope._hi * 2 + 1, widen=True)
+    payload = win._session_payload()
+
+    otra._apply_session_payload(payload)
+    ms, guardado = otra._session_payload()["model_state"], payload["model_state"]
+    assert guardado["fit_sigma"] and ms["fit_sigma"]
+    assert ms["fit_velocity"] and ms["fixed"]["s1_bhf"] is False
+    assert ms["sextet_enabled"] == guardado["sextet_enabled"]
+    assert ms["dist_kernel_treatment"] == guardado["dist_kernel_treatment"] != "polarized"
+    assert ms["vars"]["slope"] == pytest.approx(guardado["vars"]["slope"])

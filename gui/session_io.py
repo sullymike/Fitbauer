@@ -178,16 +178,18 @@ class SessionIOMixin:
         try:
             vmap = state.get("vars", {})
             calib_state = self.calib.to_view_state()
-            self.calib.vmax.set_value(vmap.get("vmax", calib_state.vmax))
+            # ``widen``: un valor guardado no se recorta al rango del control
+            # (puede venir de otro equipo con otros límites de parámetros).
+            self.calib.vmax.set_value(vmap.get("vmax", calib_state.vmax), widen=True)
             self.calib.center.set_value(vmap.get("center", calib_state.center))
-            self.calib.baseline.set_value(vmap.get("baseline", calib_state.baseline))
-            self.calib.slope.set_value(vmap.get("slope", calib_state.slope))
-            self.calib.voigt_sigma.set_value(vmap.get("voigt_sigma", calib_state.voigt_sigma))
-            self.calib.sat_scale.set_value(vmap.get("sat_scale", calib_state.sat_scale))
-            self.calib.curv.set_value(vmap.get("curv", calib_state.curv))
-            self.calib.curv3.set_value(vmap.get("curv3", calib_state.curv3))
-            self.calib.curv4.set_value(vmap.get("curv4", calib_state.curv4))
-            self.calib.src_fwhm.set_value(vmap.get("src_fwhm", calib_state.src_fwhm))
+            self.calib.baseline.set_value(vmap.get("baseline", calib_state.baseline), widen=True)
+            self.calib.slope.set_value(vmap.get("slope", calib_state.slope), widen=True)
+            self.calib.voigt_sigma.set_value(vmap.get("voigt_sigma", calib_state.voigt_sigma), widen=True)
+            self.calib.sat_scale.set_value(vmap.get("sat_scale", calib_state.sat_scale), widen=True)
+            self.calib.curv.set_value(vmap.get("curv", calib_state.curv), widen=True)
+            self.calib.curv3.set_value(vmap.get("curv3", calib_state.curv3), widen=True)
+            self.calib.curv4.set_value(vmap.get("curv4", calib_state.curv4), widen=True)
+            self.calib.src_fwhm.set_value(vmap.get("src_fwhm", calib_state.src_fwhm), widen=True)
             enabled_map = _per_component_map(state.get("sextet_enabled", {}))
             kind_map = _per_component_map(state.get("component_kind", {}))
             imode_map = _per_component_map(state.get("intensity_mode", {}))
@@ -234,6 +236,10 @@ class SessionIOMixin:
                 _var_lbl = state.get("dist_variable", "BHF")
                 if _var_lbl in _var_map and hasattr(self.dist_panel, "set_distribution_variable"):
                     self.dist_panel.set_distribution_variable(_var_map[_var_lbl])
+            # También antes de las casillas «activo»: mostrar u ocultar los
+            # nítidos re-sincroniza el nº de componentes y las pisaba.
+            if "dist_use_sharp" in state:
+                self._set_dist_use_sharp(bool(state["dist_use_sharp"]))
             for cp in self.components_panels:
                 self._apply_component_panel_state(
                     cp, state, kind_map, imode_map, qtreat_map, color_map, enabled_map)
@@ -252,11 +258,14 @@ class SessionIOMixin:
                     ctl.set_fixed(bool(f))
             self.calib.fit_velocity.setChecked(bool(state.get("fit_velocity", False)))
             self.calib.fit_center.setChecked(bool(state.get("fit_center", False)))
-            # 'Ajustar σ' se controla ahora con la casilla 'Fijo' de σ.
-            self.calib.voigt_sigma.set_fixed(not bool(state.get("fit_sigma", False)))
             lp = state.get("line_profile")
             if lp in ("Lorentziana", "Voigt"):
                 self.calib._set_line_profile(lp)
+            # 'Ajustar σ' se controla ahora con la casilla 'Fijo' de σ. Después
+            # del perfil, que fuera de Voigt la fija; y sincronizando a mano,
+            # porque si la casilla no cambia no hay señal.
+            self.calib.voigt_sigma.set_fixed(not bool(state.get("fit_sigma", False)))
+            self.calib._refresh_fit_sigma()
             if "show_residual" in state and hasattr(self, "act_show_residual"):
                 self.act_show_residual.setChecked(bool(state["show_residual"]))
             if "show_legend" in state and hasattr(self, "act_show_legend"):
@@ -319,8 +328,6 @@ class SessionIOMixin:
                 self.calib.set_drive_form(df)
             # Plegado: una sesión anterior a que existiera se dobló siempre.
             self.calib.set_fold_mode(_opts.fold_mode, _opts.reverse_velocity)
-            if "dist_use_sharp" in state:
-                self.dist_use_sharp = bool(state["dist_use_sharp"])
             # dist_refine_global era un campo legacy (v4.5); se ignora silenciosamente
             if "constraints" in state:
                 self.constraints = list(state.get("constraints") or [])
@@ -375,7 +382,7 @@ class SessionIOMixin:
                     val = state.get(key, vmap.get(key))
                     if val is not None:
                         try:
-                            ctl.set_value(float(val))
+                            ctl.set_value(float(val), widen=True)
                         except (TypeError, ValueError):
                             pass
                 # Después de dist_fixed_bhf: la regla de las sesiones antiguas
@@ -387,6 +394,9 @@ class SessionIOMixin:
                     if str(kt) == "polarized":
                         dp.source_polarized.setChecked(True)
                     else:
+                        # Si la ventana venía de «fuente polarizada», seguía
+                        # marcada y mandaba sobre el kernel de la sesión.
+                        dp.source_polarized.setChecked(False)
                         ki = dp.kernel_combo.findData(str(kt))
                         if ki >= 0:
                             dp.kernel_combo.setCurrentIndex(ki)

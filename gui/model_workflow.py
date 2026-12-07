@@ -295,8 +295,11 @@ class ModelWorkflowMixin:
         return flags
 
     def _on_fit_velocity_toggled(self, checked: bool) -> None:
-        """Al activar 'Ajustar Vmax', fija BHF y muestra el aviso de Tk."""
-        if not checked:
+        """Al activar 'Ajustar Vmax', fija BHF y muestra el aviso de Tk.
+
+        Solo si lo activa el usuario: al cargar una sesión (``_building``) los
+        candados son los guardados."""
+        if not checked or self._building:
             return
         for ctl in self._active_bhf_controls():
             ctl.set_fixed(True)
