@@ -596,3 +596,21 @@ def test_dist_cli_delta_scan_por_defecto_con_delta_libre(tmp_path):
         assert s["delta_scan"] is None
     s_fijo = s
     assert s_fijo["delta"] == 1.2
+
+
+def test_dist_cli_alpha_auto_se_elige_con_los_globales_refinados(tmp_path):
+    """Con --alpha auto y globales libres, α se vuelve a elegir con los
+    globales ya refinados: no depende del δ de arranque (OMBD 0.8, casos
+    000638/000172: el mismo ajuste final con α distinto según el arranque)."""
+    alphas = []
+    for d0 in ("0.0", "0.6"):
+        proc = _run_dist_cli(tmp_path, "--variable", "quad", "--nbins", "25",
+                             "--delta", d0, "--gamma", "0.18", "--alpha", "auto",
+                             "--free", "delta")
+        assert proc.returncode == 0, proc.stderr
+        s = json.loads((tmp_path / "out_summary.json").read_text(encoding="utf-8"))
+        sel = s["alpha_selection"]
+        assert sel["chosen_at"] == "refined_globals" and "alpha_at_start" in sel
+        assert s["alpha"] == pytest.approx(sel["alpha"])
+        alphas.append(sel["alpha"])
+    assert alphas[0] == pytest.approx(alphas[1], rel=1e-6)

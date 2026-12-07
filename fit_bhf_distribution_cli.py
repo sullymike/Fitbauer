@@ -531,7 +531,8 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
     return specs
 
 
-def refine_globals(args, fit_at, specs, base, sigma=None) -> tuple[object, dict, dict]:
+def refine_globals(args, fit_at, specs, base, sigma=None,
+                   use_scan: bool = True) -> tuple[object, dict, dict]:
     """Refinado global con el motor: (resultado, valores finales, resumen).
 
     Tras un barrido de δ (``args.delta_scan_result``) que eligió otro δ se
@@ -549,7 +550,7 @@ def refine_globals(args, fit_at, specs, base, sigma=None) -> tuple[object, dict,
             diff_step=None if args.shape == "histograma" else OUTER_DIFF_STEP_PARAMETRIC)
 
     scan = getattr(args, "delta_scan_result", None)
-    if scan and any(k == "dist_delta" for k, *_ in specs):
+    if use_scan and scan and any(k == "dist_delta" for k, *_ in specs):
         res, pick = refine_from_best_start(refine, base, scan, sigma)
         scan.update(pick)
     else:
@@ -1001,6 +1002,7 @@ def _run(args) -> None:
             args, v, y, delta=delta, quad=quad, gamma=gamma, bmin=bmin, bmax=bmax,
             sharp_components=sharp_components, sigma=sigma, blocks=blocks)
         args.alpha = a_req
+    alpha_was_auto = args.alpha == "auto"
     if args.alpha == "auto":
         if alpha_choice is not None:
             args.alpha = alpha_choice["alpha"]
@@ -1034,6 +1036,33 @@ def _run(args) -> None:
         args.d23 = vals["d23"]
         sharp_components = vals["sharp"] or []
         args.refined_globals = refined_info
+        if alpha_was_auto and not args.dist_2d and args.shape == "histograma":
+            # α automático elegido de nuevo con los globales YA refinados: el
+            # de antes se eligió con los del arranque, que el refinado
+            # descarta (con otro δ de arranque salía otro α y otro χ²). Si
+            # cambia, se refina otra vez desde los valores refinados.
+            alpha0 = float(args.alpha)
+            rows2, choice2 = alpha_scan(
+                args, v, y, delta=delta, quad=quad, gamma=gamma, bmin=bmin, bmax=bmax,
+                sharp_components=sharp_components, sigma=sigma, blocks=blocks)
+            if choice2 is not None:
+                scan_rows, alpha_choice = rows2, choice2
+                args.alpha_selection = {
+                    "alpha": choice2["alpha"], "rule": choice2["rule"],
+                    "alpha_corner": float(rows2[choice2["corner"], 0]),
+                    "alpha_discrepancy": float(rows2[choice2["discrepancy"], 0]),
+                    "chi2r_threshold": choice2["threshold"],
+                    "chosen_at": "refined_globals", "alpha_at_start": alpha0}
+                if not np.isclose(float(choice2["alpha"]), alpha0):
+                    args.alpha = float(choice2["alpha"])
+                    refined, vals, refined_info = refine_globals(
+                        args, fit_at, specs, vals, sigma, use_scan=False)
+                    delta, quad, gamma = vals["delta"], vals["quad"], vals["gamma"]
+                    blocks = vals.get("blocks") or blocks
+                    args.delta_slope, args.quad_slope = vals["delta_slope"], vals["quad_slope"]
+                    args.d23 = vals["d23"]
+                    sharp_components = vals["sharp"] or []
+                    args.refined_globals = refined_info
 
     if args.dist_2d:
         result2d = refined if specs else run_fit_2d(
