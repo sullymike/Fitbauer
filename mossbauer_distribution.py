@@ -1612,6 +1612,66 @@ def distribution_blocks_spec(extra_blocks, **main) -> list[dict]:
     return out
 
 
+#: Barrido del δ de arranque (CLI y GUI, con δ libre): δ₀ ± media anchura.
+DELTA_SCAN_HALF_SPAN = 1.0
+DELTA_SCAN_POINTS = 21
+
+
+def delta_start_scan(fit_at_delta, deltas, sigma=None) -> dict:
+    """Ajusta P en cada δ de ``deltas`` (``fit_at_delta(δ) -> resultado``) y
+    devuelve ``{"chosen": δ de menor χ², "rows": [{"delta", "chi2"}]}``.
+
+    El refinado de los globales es local: un δ de arranque lejano lo deja en
+    otro mínimo (caso OMBD8-000201: δ 1,34 con D23 en la cota frente a
+    δ ≈ 0,02). El barrido es barato (un ajuste interno por punto) y toda la
+    tabla se devuelve para enseñarla. χ² con la σ de los datos (sin ella,
+    suma de residuos al cuadrado); los canales con σ no finita no cuentan.
+    """
+    rows = []
+    for d0 in np.asarray(deltas, dtype=float):
+        rows.append({"delta": float(d0),
+                     "chi2": weighted_chi2(fit_at_delta(float(d0)).residuals, sigma)})
+    best = min(rows, key=lambda r: r["chi2"] if np.isfinite(r["chi2"]) else np.inf)
+    return {"chosen": best["delta"], "rows": rows}
+
+
+def weighted_chi2(residuals, sigma=None) -> float:
+    """Σ (r/σ)² sobre los canales con σ finita y > 0 (sin σ: Σ r²)."""
+    res = np.asarray(residuals, dtype=float)
+    sg = None if sigma is None else np.asarray(sigma, dtype=float)
+    if sg is not None and sg.size == res.size:
+        ok = np.isfinite(sg) & (sg > 0)
+        return float(np.sum((res[ok] / sg[ok]) ** 2))
+    return float(np.sum(res ** 2))
+
+
+def refine_from_best_start(refine, base: dict, scan: dict, sigma=None):
+    """Refina desde el δ del barrido y, si es otro, también desde el dado;
+    se queda con el de menor χ² final. Así el barrido nunca deja el ajuste
+    peor que sin él: el δ de menor χ² con los demás globales en su arranque
+    (y, en la CLI, con α provisional) puede llevar a otra cuenca al refinar.
+
+    ``refine(base) -> OuterRefinement``. Devuelve ``(refinamiento, info)``
+    con ``chi2_from_scan``, ``chi2_from_given`` y ``kept`` (``scan``/``given``).
+    """
+    chosen, given = float(scan["chosen"]), float(scan["start_given"])
+    ref = refine({**base, "delta": chosen})
+    info = {"chi2_from_scan": weighted_chi2(ref.result.residuals, sigma), "kept": "scan"}
+    if abs(chosen - given) > 1e-12:
+        ref_g = refine({**base, "delta": given})
+        info["chi2_from_given"] = weighted_chi2(ref_g.result.residuals, sigma)
+        if info["chi2_from_given"] < info["chi2_from_scan"]:
+            ref, info["kept"] = ref_g, "given"
+    return ref, info
+
+
+def default_delta_scan_grid(delta0: float, lo: float = -np.inf, hi: float = np.inf) -> np.ndarray:
+    """Rejilla por defecto δ₀ ± DELTA_SCAN_HALF_SPAN recortada a [lo, hi]."""
+    a = max(float(delta0) - DELTA_SCAN_HALF_SPAN, float(lo))
+    b = min(float(delta0) + DELTA_SCAN_HALF_SPAN, float(hi))
+    return np.linspace(a, b, DELTA_SCAN_POINTS) if b > a else np.array([float(delta0)])
+
+
 def block_as_dict(b: dict) -> dict:
     """Bloque serializable (arrays → listas)."""
     return {k: (v.tolist() if isinstance(v, np.ndarray) else
@@ -2945,16 +3005,19 @@ def fit_hyperfine_distribution(
         quad_slope=float(quad_slope),
         slope_ref=float(np.mean(centers)) if h_ref is None else float(h_ref),
         blocks=_split_blocks(blk_specs, blk_centers, weights_all, centers.size,
-                             weight_sigma_all, blk_moment_cov) or None,
+                             weight_sigma_all, blk_moment_cov, K_blocks[1:]) or None,
     )
 
 
 def _split_blocks(specs, centers_list, weights_all, n0, weight_sigma_all=None,
-                  moment_covs=None) -> list[dict]:
+                  moment_covs=None, kernels=None) -> list[dict]:
     out, pos = [], int(n0)
     for k, (spec, cb) in enumerate(zip(specs, centers_list)):
         w = np.asarray(weights_all)[pos:pos + cb.size]
         extra = {"moment_cov": moment_covs[k] if moment_covs else None}
+        if kernels is not None:
+            # Absorción del bloque en los canales (para dibujar su subespectro).
+            extra["absorption"] = np.asarray(kernels[k]) @ np.maximum(w, 0.0)
         if weight_sigma_all is not None:
             extra["weight_sigma"] = np.asarray(weight_sigma_all)[pos:pos + cb.size]
         out.append(_block_result(spec, cb, w, **extra))
@@ -3182,6 +3245,7 @@ def fit_vbf_hyperfine_distribution(
             return cb, wk
         blocks_out.append(_block_result(
             b, cb, wb, vbf_components=comps_b,
+            absorption=blk_K[len(blocks_out)] @ wb,
             moment_cov=parametric_moment_cov(blk_w, res.x, res.jac, float(res.cost), y.size,
                                              weighted=pesos is not None)))
     if K_sharp is not None and sharp_weights_free is not None:

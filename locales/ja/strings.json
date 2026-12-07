@@ -2215,5 +2215,21 @@
   "wmoss.w_link": "サイト {i}: {kon} に結合された「{name}」は変換されず、固定のままです。",
   "wmoss.w_no_area": "スペクトルが読み込まれていないため、相対面積を 0.1 mm/s に配分しました。深さをフィットしてください。",
   "wmoss.w_conventions": "面積による強度（WMOSS は各ダブレットの2本の線に同じ面積を与えます）。別のスペクトルを読み込むと Fitbauer の規約に戻ります。",
-  "wmoss.w_axis_alpha": "スペクトルの軸はすでに α-Fe 基準です。WMOSS のシフトをそのまま δ とします。"
+  "wmoss.w_axis_alpha": "スペクトルの軸はすでに α-Fe 基準です。WMOSS のシフトをそのまま δ とします。",
+  "bhf.delta_scan": "開始 δ を走査（δ が自由なとき）",
+  "bhf.delta_scan_tip": "精密化の前に 21 個の δ（δ ± 1 mm/s）で P をフィットし、χ² が最小のものから続けます。精密化は局所的なので、遠い開始 δ では別の極小に留まることがあります。選ばれた δ はステータスバーに表示されます。",
+  "bhf.blocks_title": "追加ブロック",
+  "bhf.blocks_tip": "同じ変数で独自の δ・Γ・格子を持つ別の分布（例：P(ΔEQ) で Fe³⁺ と並ぶ Fe²⁺）。同時にフィットし、正則化はブロックごとで α は共通です。その他（カーネルの ΔEQ や BHF、傾き、D23）は主ブロックのものです。",
+  "bhf.block_min": "最小",
+  "bhf.block_max": "最大",
+  "bhf.block_bins": "ビン",
+  "bhf.block_free": "{p} 自由",
+  "bhf.block_add": "+ ブロック",
+  "bhf.block_remove": "− 削除",
+  "plot.block_n": "ブロック {n}",
+  "msg.block_range_invalid": "追加ブロックの格子の最大値が最小値以下です。",
+  "progress.distribution_delta_scan": "開始 δ を走査中…",
+  "status.dist_blocks": "{n} ブロック",
+  "status.delta_scan": "開始 δ：{d0:.3f} → {chosen:.3f}（{n} 点走査）",
+  "status.delta_scan_kept_given": "指定の δ から精密化：χ² が小さい"
 }

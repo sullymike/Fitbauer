@@ -2215,5 +2215,21 @@
   "wmoss.w_link": "Site {i}: \"{name}\" tied to {kon} is not carried over; it stays fixed.",
   "wmoss.w_no_area": "No spectrum loaded: the relative areas are spread over 0.1 mm/s; fit the depths.",
   "wmoss.w_conventions": "Intensities by area (WMOSS gives both lines of each doublet the same area). Loading another spectrum switches back to Fitbauer's conventions.",
-  "wmoss.w_axis_alpha": "The spectrum's axis is already referred to α-Fe: the WMOSS shift is used as is as δ."
+  "wmoss.w_axis_alpha": "The spectrum's axis is already referred to α-Fe: the WMOSS shift is used as is as δ.",
+  "bhf.delta_scan": "Scan the starting δ (if δ is free)",
+  "bhf.delta_scan_tip": "Before refining, fits P at 21 values of δ (δ ± 1 mm/s) and continues from the one with the lowest χ². The refinement is local: a distant starting δ can leave it in another minimum. The status bar says which δ was chosen.",
+  "bhf.blocks_title": "Extra blocks",
+  "bhf.blocks_tip": "Another distribution of the same variable with its own δ, Γ and grid (e.g. Fe²⁺ next to Fe³⁺ in P(ΔEQ)). They are fitted together; regularization is block-wise with a common α. Everything else (kernel ΔEQ or BHF, slopes, D23) is the main block's.",
+  "bhf.block_min": "min",
+  "bhf.block_max": "max",
+  "bhf.block_bins": "bins",
+  "bhf.block_free": "{p} free",
+  "bhf.block_add": "+ Block",
+  "bhf.block_remove": "− Remove",
+  "plot.block_n": "block {n}",
+  "msg.block_range_invalid": "An extra block has a grid maximum lower than or equal to its minimum.",
+  "progress.distribution_delta_scan": "Scanning the starting δ…",
+  "status.dist_blocks": "{n} blocks",
+  "status.delta_scan": "starting δ: {d0:.3f} → {chosen:.3f} (scan of {n})",
+  "status.delta_scan_kept_given": "refined from the given δ: lower χ²"
 }

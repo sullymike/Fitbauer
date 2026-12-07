@@ -409,6 +409,10 @@ class SessionIOMixin:
                 for name, ctl in _fix_ctls.items():
                     if name in fixed_map:
                         ctl.set_fixed(bool(fixed_map[name]))
+                # Bloques adicionales y barrido de δ (sesiones antiguas: sin
+                # bloques y con barrido, el comportamiento por defecto).
+                dp.blocks_box.set_blocks(state.get("dist_blocks") or [])
+                dp.delta_scan.setChecked(bool(state.get("dist_delta_scan", True)))
                 # Sesiones sin D23 (anteriores a ella): 3:2:1 fijo, como eran.
                 if "dist_d23" not in state:
                     dp.d23.set_value(2.0)

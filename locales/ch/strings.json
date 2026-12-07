@@ -2215,5 +2215,21 @@
   "wmoss.w_link": "位点 {i}：与 {kon} 绑定的“{name}”未转换，保持固定。",
   "wmoss.w_no_area": "未加载谱：相对面积按 0.1 mm/s 分配；请拟合深度。",
   "wmoss.w_conventions": "按面积的强度（WMOSS 使每个双峰的两条线面积相同）。加载其他谱时恢复 Fitbauer 的约定。",
-  "wmoss.w_axis_alpha": "谱的速度轴已以 α-Fe 为参考：WMOSS 的位移原样作为 δ。"
+  "wmoss.w_axis_alpha": "谱的速度轴已以 α-Fe 为参考：WMOSS 的位移原样作为 δ。",
+  "bhf.delta_scan": "扫描初始 δ（δ 自由时）",
+  "bhf.delta_scan_tip": "精修前，用 21 个 δ 值（δ ± 1 mm/s）拟合 P，并从 χ² 最小者继续。精修是局部的：初始 δ 偏远可能停在另一个极小值。状态栏会显示所选的 δ。",
+  "bhf.blocks_title": "附加分布块",
+  "bhf.blocks_tip": "同一变量的另一个分布，具有自己的 δ、Γ 和网格（例如 P(ΔEQ) 中与 Fe³⁺ 并存的 Fe²⁺）。同时拟合；按块正则化，α 共用。其余（核的 ΔEQ 或 BHF、斜率、D23）取自主块。",
+  "bhf.block_min": "最小",
+  "bhf.block_max": "最大",
+  "bhf.block_bins": "分箱",
+  "bhf.block_free": "{p} 自由",
+  "bhf.block_add": "+ 分布块",
+  "bhf.block_remove": "− 移除",
+  "plot.block_n": "块 {n}",
+  "msg.block_range_invalid": "某个附加分布块的网格最大值小于或等于最小值。",
+  "progress.distribution_delta_scan": "正在扫描初始 δ…",
+  "status.dist_blocks": "{n} 个分布块",
+  "status.delta_scan": "初始 δ：{d0:.3f} → {chosen:.3f}（扫描 {n} 点）",
+  "status.delta_scan_kept_given": "从给定 δ 精修：χ² 更小"
 }

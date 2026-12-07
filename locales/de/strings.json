@@ -2215,5 +2215,21 @@
   "wmoss.w_link": "Platz {i}: „{name}“, gekoppelt an {kon}, wird nicht übernommen; bleibt fest.",
   "wmoss.w_no_area": "Kein Spektrum geladen: Die relativen Flächen werden auf 0,1 mm/s verteilt; passen Sie die Tiefen an.",
   "wmoss.w_conventions": "Intensitäten nach Fläche (WMOSS gibt beiden Linien jedes Dubletts dieselbe Fläche). Beim Laden eines anderen Spektrums gelten wieder die Konventionen von Fitbauer.",
-  "wmoss.w_axis_alpha": "Die Achse des Spektrums ist bereits auf α-Fe bezogen: Die WMOSS-Verschiebung wird unverändert als δ verwendet."
+  "wmoss.w_axis_alpha": "Die Achse des Spektrums ist bereits auf α-Fe bezogen: Die WMOSS-Verschiebung wird unverändert als δ verwendet.",
+  "bhf.delta_scan": "Start-δ abtasten (wenn δ frei ist)",
+  "bhf.delta_scan_tip": "Vor der Verfeinerung wird P mit 21 δ-Werten (δ ± 1 mm/s) angepasst und vom Wert mit dem kleinsten χ² aus fortgefahren. Die Verfeinerung ist lokal: ein ferner Start-δ kann in einem anderen Minimum enden. Die Statusleiste zeigt das gewählte δ.",
+  "bhf.blocks_title": "Zusätzliche Blöcke",
+  "bhf.blocks_tip": "Eine weitere Verteilung derselben Variablen mit eigenem δ, Γ und Gitter (z. B. Fe²⁺ neben Fe³⁺ in P(ΔEQ)). Gemeinsam angepasst; Regularisierung blockweise mit gemeinsamem α. Alles andere (Kernel-ΔEQ oder -BHF, Steigungen, D23) stammt vom Hauptblock.",
+  "bhf.block_min": "min",
+  "bhf.block_max": "max",
+  "bhf.block_bins": "Bins",
+  "bhf.block_free": "{p} frei",
+  "bhf.block_add": "+ Block",
+  "bhf.block_remove": "− Entfernen",
+  "plot.block_n": "Block {n}",
+  "msg.block_range_invalid": "Ein zusätzlicher Block hat ein Gittermaximum kleiner oder gleich dem Minimum.",
+  "progress.distribution_delta_scan": "Start-δ wird abgetastet…",
+  "status.dist_blocks": "{n} Blöcke",
+  "status.delta_scan": "Start-δ: {d0:.3f} → {chosen:.3f} (Abtastung von {n})",
+  "status.delta_scan_kept_given": "vom gegebenen δ verfeinert: kleineres χ²"
 }

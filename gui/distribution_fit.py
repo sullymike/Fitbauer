@@ -22,7 +22,7 @@ from core.reconstruction import reconstruct_distribution_curves
 from core.validation import format_validation_issues, validate_distribution_parameters
 from core.param_overrides import effective_fit_init_specs as _eff_fi, effective_distribution_specs as _eff_ds
 from core.params import EFG_SIGMA_SHAPES, LECAER_SHAPE, is_2d_shape, relevant_params
-from gui.distribution_panel import DistributionPanel
+from gui.distribution_panel import BLOCK_SHAPES, DistributionPanel
 from gui.fit_workflow import GuiFitRenderState, GuiFitResult
 from mossbauer_distribution import (
     fit_hyperfine_distribution,
@@ -42,6 +42,11 @@ from mossbauer_distribution import (
     OUTER_DIFF_STEP_PARAMETRIC,
     outer_derivatives,
     refine_distribution_globals,
+    default_delta_scan_grid,
+    delta_start_scan,
+    distribution_blocks_spec,
+    block_moments_with_errors,
+    refine_from_best_start,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -563,6 +568,26 @@ class DistributionFitMixin:
         base_d23 = dist_state.d23 if d.uses_d23() else 2.0
         v_arr = self.file.velocity
         y_arr = self.file.y_data
+        # Bloques de distribución adicionales (Histograma/Gaussiana/VBF 1D):
+        # misma variable, su propio δ, Γ y malla; lo demás, del principal.
+        block_rows = (list(dist_state.blocks)
+                      if (not is_2d and shape in BLOCK_SHAPES) else [])
+        for b in block_rows:
+            if float(b["pmax"]) <= float(b["pmin"]):
+                QtWidgets.QMessageBox.warning(
+                    self, tr("msg.validation_title", default="Parámetros no válidos"),
+                    tr("msg.block_range_invalid"))
+                return
+        blocks_spec = distribution_blocks_spec(
+            [{k: b[k] for k in ("delta", "gamma", "pmin", "pmax", "nbins", "n_components")}
+             for b in block_rows],
+            delta=base_delta, quad=(0.0 if var == "quad" else base_quad),
+            bhf=(dist_state.kernel_bhf if var in ("quad", "delta") else BHF_DEFAULT_T),
+            gamma=base_gamma, pmin=bmin, pmax=bmax, nbins=nbins,
+            delta_slope=base_delta_slope, quad_slope=base_quad_slope, n_components=1)
+        if shape == "Gaussiana":
+            for b in blocks_spec:
+                b["n_components"] = 1
 
         vbf2d_seed: dict = {}
         # Sondeo de «Cancelar» durante el ajuste no lineal 2D (cada evaluación
@@ -581,7 +606,8 @@ class DistributionFitMixin:
                     delta_slope_value: float | None = None,
                     quad_slope_value: float | None = None,
                     final: bool = True, d23_value: float | None = None,
-                    reg_mode_value: str | None = None):
+                    reg_mode_value: str | None = None, blocks_value: list | None = None):
+            extra_blocks = blocks_value or None
             dsl = base_delta_slope if delta_slope_value is None else delta_slope_value
             qsl = base_quad_slope if quad_slope_value is None else quad_slope_value
             # Razón 2-5/3-4 del kernel (D23, con D13 = 3): int2_rel = D23/2.
@@ -668,6 +694,7 @@ class DistributionFitMixin:
                     # Banda 1σ de P por Monte Carlo (respeta P ≥ 0): solo en el
                     # ajuste que se muestra, no en cada evaluación externa.
                     band_replicas=DIST_BAND_REPLICAS if final else 0,
+                    extra_blocks=extra_blocks,
                     **common)
             if shape == "VBF":
                 return fit_vbf_hyperfine_distribution(
@@ -678,6 +705,7 @@ class DistributionFitMixin:
                     sigma_min=dist_state.vbf_sigma_min,
                     sigma_max=dist_state.vbf_sigma_max,
                     int2_rel=int2_rel,
+                    extra_blocks=extra_blocks,
                     **common)
             if shape == "Gaussiana":
                 # "Gaussiana" = VBF con una sola gaussiana y línea Lorentziana (el
@@ -690,6 +718,7 @@ class DistributionFitMixin:
                     sigma_min=dist_state.vbf_sigma_min,
                     sigma_max=dist_state.vbf_sigma_max,
                     int2_rel=int2_rel,
+                    extra_blocks=extra_blocks,
                     **common)
             if shape in EFG_SIGMA_SHAPES:
                 # |ΔEQ| de un gradiente de campo aleatorio (Czjzek) o aleatorio
@@ -759,6 +788,12 @@ class DistributionFitMixin:
         # Razón 2-5/3-4 del kernel: la textura del absorbente (D23 = 2 en polvo).
         if d.uses_d23() and not dist_state.is_fixed("d23"):
             outer_specs.append(("dist_d23", "lin", d.d23._lo, d.d23._hi))
+        # δ y Γ de cada bloque adicional con «libre» marcado.
+        for pos, b in enumerate(block_rows):
+            if not b.get("fix_delta", False) and "delta" not in dist_vars:
+                outer_specs.append((f"block:{pos}:delta", "lin", d.delta._lo, d.delta._hi))
+            if not b.get("fix_gamma", True):
+                outer_specs.append((f"block:{pos}:gamma", "loggamma", d.gamma._lo, d.gamma._hi))
         if sharp_components:
             for pos, idx in enumerate(sharp_indices):
                 cp = self.components_panels[idx - 1]
@@ -813,12 +848,20 @@ class DistributionFitMixin:
         base_values = {"delta": base_delta, "quad": base_quad, "gamma": base_gamma,
                        "delta_slope": base_delta_slope, "quad_slope": base_quad_slope,
                        "d23": base_d23,
-                       "sharp": sharp_components}
+                       "sharp": sharp_components, "blocks": blocks_spec}
 
         def fit_values(vals: dict, final: bool, reg_mode_value: str | None = None):
             return run_fit(vals["delta"], vals["quad"], vals["gamma"], vals["sharp"],
                            vals["delta_slope"], vals["quad_slope"], final=final,
-                           d23_value=vals["d23"], reg_mode_value=reg_mode_value)
+                           d23_value=vals["d23"], reg_mode_value=reg_mode_value,
+                           blocks_value=vals.get("blocks"))
+
+        # Barrido del δ de arranque (δ libre, 1D, casilla marcada): el
+        # refinado es local; se sigue desde el δ de menor χ² y la tabla queda
+        # con el resultado para enseñarla.
+        scan_info: dict = {}
+        do_scan = (not is_2d and bool(dist_state.delta_scan)
+                   and any(k == "dist_delta" for k, *_ in outer_specs))
 
         # Máxima entropía: el bucle externo con Tikhonov (suave) y la entropía
         # solo en la P final (ver refine_distribution_globals).
@@ -851,13 +894,34 @@ class DistributionFitMixin:
             # «Integración por canal» (Opciones avanzadas) también aquí, como
             # en el ajuste discreto.
             with channel_integration(getattr(self, "channel_sub", 1)):
-                ref = refine_distribution_globals(
-                    fit_values, outer_specs, base_values, is_2d=is_2d, progress=notify,
-                    run_fit_outer=fit_outer, fit_mask=mask_keep,
-                    # Ajuste interno no lineal: paso de la jacobiana mayor que
-                    # su tolerancia (ver OUTER_DIFF_STEP_PARAMETRIC).
-                    diff_step=(None if shape in ("Histograma", "2D", "Fija")
-                               else OUTER_DIFF_STEP_PARAMETRIC))
+                if do_scan:
+                    update_progress(tr("progress.distribution_delta_scan"))
+                    sig_scan = dist_sigma
+                    if sig_scan is not None and mask_keep is not None:
+                        sig_scan = np.where(mask_keep, sig_scan, np.inf)
+                    reg_scan = "tikhonov" if outer_tikhonov else None
+                    scan = delta_start_scan(
+                        lambda d0: fit_values({**base_values, "delta": d0}, False, reg_scan),
+                        default_delta_scan_grid(base_values["delta"], d.delta._lo, d.delta._hi),
+                        sig_scan)
+                    scan_info.update(start_given=float(base_values["delta"]), **scan)
+
+                def refine(bv):
+                    return refine_distribution_globals(
+                        fit_values, outer_specs, bv, is_2d=is_2d, progress=notify,
+                        run_fit_outer=fit_outer, fit_mask=mask_keep,
+                        # Ajuste interno no lineal: paso de la jacobiana mayor
+                        # que su tolerancia (ver OUTER_DIFF_STEP_PARAMETRIC).
+                        diff_step=(None if shape in ("Histograma", "2D", "Fija")
+                                   else OUTER_DIFF_STEP_PARAMETRIC))
+
+                if scan_info:
+                    # Desde los dos arranques si el barrido eligió otro δ; queda
+                    # el de menor χ² (el barrido nunca empeora el ajuste).
+                    ref, pick = refine_from_best_start(refine, base_values, scan_info, sig_scan)
+                    scan_info.update(pick)
+                else:
+                    ref = refine(base_values)
             outer_opt.update(ref.opt)
             return ref.result, ref.x
 
@@ -897,6 +961,9 @@ class DistributionFitMixin:
                     d.quad_slope.set_value(value)
                 elif key == "dist_d23":
                     d.d23.set_value(value)
+                elif key.startswith("block:"):
+                    _b, pos_txt, pname = key.split(":")
+                    d.blocks_box.set_block_value(int(pos_txt), pname, value)
                 elif key.startswith("sharp:"):
                     _sharp, pos_txt, pname = key.split(":")
                     cp = self.components_panels[sharp_indices[int(pos_txt)] - 1]
@@ -944,7 +1011,15 @@ class DistributionFitMixin:
                          "budget_exhausted": bool(outer_opt.get("exhausted")),
                          # Con máxima entropía los globales se refinan con
                          # Tikhonov; se dice (informe y diagnóstico).
-                         "outer_reg_mode": "tikhonov" if outer_tikhonov else None}
+                         "outer_reg_mode": "tikhonov" if outer_tikhonov else None,
+                         # Barrido del δ de arranque (vacío si no se hizo).
+                         "delta_scan": dict(scan_info) or None,
+                         # Bloques adicionales: δ, Γ, media y anchura con su σ.
+                         "blocks": [
+                             {"delta": float(b["delta"]), "gamma": float(b["gamma"]), **m}
+                             for b, m in zip(getattr(result, "blocks", None) or [],
+                                             block_moments_with_errors(
+                                                 result, outer_specs, outer_opt))]}
         if is_2d:
             result = dataclasses.replace(result, global_cov=global_cov,
                                          global_values=global_values)
@@ -962,6 +1037,8 @@ class DistributionFitMixin:
         # puede recuperar cuando el multi-ajuste esté integrado.
         components_for_plot: list[tuple[int, str, np.ndarray]] = []
         sharp_for_area: list[tuple[int, str, np.ndarray, dict | None]] = []
+        result_blocks = list(getattr(result, "blocks", None) or [])
+        blocks_abs_sum = np.zeros_like(self.file.velocity, dtype=float)
         if self.dist_use_sharp and hasattr(result, "sharp_weights") and result.sharp_weights is not None and result.sharp_weights.size:
             baseline_line = float(result.baseline) + float(result.slope) * self.file.velocity
             sharp_abs_sum = np.zeros_like(self.file.velocity, dtype=float)
@@ -993,14 +1070,29 @@ class DistributionFitMixin:
                 sharp_abs = component_absorption(self.file.velocity, comp_state.kind, params, extras=extras)
                 sharp_abs_sum += sharp_abs
                 components_for_plot.append((idx, tr("plot.sharp_label", kind=tr(f"kind.{comp_state.kind}", default=comp_state.kind)), baseline_line - sharp_abs))
-            if np.any(sharp_abs_sum > 0):
+            if np.any(sharp_abs_sum > 0) and not result_blocks:
                 dist_name = label if is_2d else ("P(ΔEQ)" if var == "quad" else ("P(IS)" if var == "delta" else "P(BHF)"))
                 components_for_plot.insert(0, (0, dist_name, result.fitted_curve + sharp_abs_sum))
+        else:
+            sharp_abs_sum = np.zeros_like(self.file.velocity, dtype=float)
+        if result_blocks:
+            # Cada bloque, su subespectro (índices ≤ 0: estilo de distribución,
+            # con trazo distinto por bloque); el principal es el 1.
+            baseline_line = float(result.baseline) + float(result.slope) * self.file.velocity
+            for b in result_blocks:
+                blocks_abs_sum = blocks_abs_sum + np.asarray(b.get("absorption", 0.0), dtype=float)
+            dist_name = label + " " + tr("plot.block_n", n=1)
+            components_for_plot.insert(
+                0, (0, dist_name, result.fitted_curve + sharp_abs_sum + blocks_abs_sum))
+            for i, b in enumerate(result_blocks, start=2):
+                components_for_plot.insert(
+                    i - 1, (1 - i, f"{label} {tr('plot.block_n', n=i)}",
+                            baseline_line - np.asarray(b.get("absorption", 0.0), dtype=float)))
 
-        if sharp_for_area:
+        if sharp_for_area or result_blocks:
             result = dataclasses.replace(result, area_split=self._distribution_area_split(
                 result, sharp_for_area, shape, calib_state,
-                dist_name if np.any(sharp_abs_sum > 0) else label))
+                dist_name if (np.any(sharp_abs_sum > 0) or result_blocks) else label))
 
         # Persistimos el mapa 2D para que sobreviva a los re-renders posteriores
         # (_finish_gui_fit_result vuelve a dibujar vía _render_fit_result).
@@ -1042,6 +1134,13 @@ class DistributionFitMixin:
                    f"α=10^{dist_state.log_alpha:.2f}  RMS={result.rms:.5g}")
             if outer_tikhonov:
                 msg += "  · " + tr("status.maxent_outer_tikhonov")
+        if result_blocks:
+            msg += "  · " + tr("status.dist_blocks", n=len(result_blocks) + 1)
+        if scan_info:
+            msg += "  · " + tr("status.delta_scan", d0=scan_info["start_given"],
+                               chosen=scan_info["chosen"], n=len(scan_info["rows"]))
+            if scan_info.get("kept") == "given":
+                msg += " · " + tr("status.delta_scan_kept_given")
 
         if mask_keep is not None:
             # Como en el discreto: canales fuera y χ²ᵣ con todos.
@@ -1179,6 +1278,20 @@ class DistributionFitMixin:
             for mk, clave in (("skew", "info.p_skew"), ("kurtosis", "info.p_kurtosis")):
                 if mk in m:
                     values[tr(clave, var=short)] = m[mk]
+            # Bloques adicionales: δ, Γ, media y anchura (con σ si la hay).
+            gv_blocks = (getattr(result, "global_values", None) or {}).get("blocks") or []
+            for i, b in enumerate(gv_blocks, start=2):
+                tag = tr("plot.block_n", n=i)
+                values[f"δ {tag}"] = b["delta"]
+                values[f"Γ {tag}"] = b["gamma"]
+                for mk, lblk, ek in (("mean", "info.p_mean", "mean_err"),
+                                     ("std", "info.p_width", "std_err")):
+                    if b.get(mk) is None:
+                        continue
+                    lbl = f"{tr(lblk, var=short)} {tag}"
+                    values[lbl] = b[mk]
+                    if b.get(ek):
+                        errors[lbl] = b[ek]
         return values, errors
 
     def _outer_for_diagnostics(self, outer_specs, fitted_x, sharp_indices) -> list:
@@ -1221,6 +1334,11 @@ class DistributionFitMixin:
         int2_rel = 0.5 * float(self.dist_panel.d23.value()) if self.dist_panel.uses_d23() else 1.0
         rows = [(dist_name, 0, distribution_absorption_area(result.weights, gamma, profile, sigma,
                                                             int2_rel=int2_rel))]
+        var_lbl = dist_name.split(" ")[0]
+        for i, b in enumerate(getattr(result, "blocks", None) or [], start=2):
+            rows.append((f"{var_lbl} {tr('plot.block_n', n=i)}", 1 - i,
+                         distribution_absorption_area(b["weights"], float(b["gamma"]), profile,
+                                                      sigma, int2_rel=int2_rel)))
         grid = area_integration_grid()
         with line_profile(profile, sigma):
             for idx, kind, params, extras in sharp_for_area:
@@ -1485,12 +1603,29 @@ class DistributionFitMixin:
             width = 0.6 * float(np.min(np.diff(xc))) if xc.size > 1 else 0.5
             ax.bar(xc, pr, width=width, color="#93c5fd", edgecolor="#2563eb")
         else:
-            ax.plot(xc, pr, "-", color="#2563eb", lw=2.0)
+            blocks = list(getattr(result, "blocks", None) or [])
+            d_main = (getattr(result, "global_values", None) or {}).get("dist_delta")
+            lbl_main = tr("plot.block_n", n=1) + (
+                f" (δ = {float(d_main):.3f})" if d_main is not None else "")
+            ax.plot(xc, pr, "-", color="#2563eb", lw=2.0,
+                    label=(lbl_main if blocks else None))
             ax.fill_between(xc, pr, 0, color="#93c5fd", alpha=0.45)
+            # Bloques adicionales: cada P normalizada a 1, con su trazo (el
+            # reparto de áreas está en el panel de resultados).
+            for i, b in enumerate(blocks, start=2):
+                xb = np.asarray(b["centers"], dtype=float)
+                pb = np.asarray(b["probability"], dtype=float)
+                color = ("#d97706", "#059669", "#7c3aed", "#db2777")[(i - 2) % 4]
+                ax.plot(xb, pb, ("--", ":", "-.")[(i - 2) % 3], color=color, lw=2.0,
+                        label=f"{tr('plot.block_n', n=i)} (δ = {float(b['delta']):.3f})")
+                ax.fill_between(xb, pb, 0, color=color, alpha=0.15)
         ax.set_xlabel(xlabel)
         ax.set_ylabel(title)
         ax.grid(True, alpha=0.3)
         band = self._draw_probability_band(ax, xc, pr, result)
+        if getattr(result, "blocks", None) and getattr(result, "shape", None) != "Binomial":
+            # Después de la banda: su leyenda sustituiría a la de los bloques.
+            ax.legend(loc="best", fontsize=9)
         corr_ax = self._draw_correlation_axis(ax, xc, pr, result)
         return fig, ax, band, corr_ax
 

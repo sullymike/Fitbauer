@@ -453,6 +453,11 @@ class DistributionViewState:
     qmax:        float = _DSPEC["qmax"].default
     qbins:       int   = int(_DSPEC["qbins"].default)
     log_alpha_q: float = _DSPEC["log_alpha_q"].default
+    #: Bloques de distribución adicionales (Histograma/Gaussiana/VBF 1D): dicts
+    #: con delta, gamma, pmin, pmax, nbins, n_components, fix_delta, fix_gamma.
+    blocks: list = field(default_factory=list)
+    #: Barrido del δ de arranque antes de refinar (si δ es libre).
+    delta_scan: bool = True
     fixed: dict[str, bool] = field(default_factory=dict)
 
     @property
@@ -523,6 +528,8 @@ class DistributionViewState:
             qmax=_num("dist_qmax", d.qmax),
             qbins=int(_num("dist_qbins", d.qbins)),
             log_alpha_q=_num("dist_log_alpha_q", d.log_alpha_q),
+            blocks=[dict(b) for b in (state.get("dist_blocks") or []) if isinstance(b, dict)],
+            delta_scan=bool(state.get("dist_delta_scan", True)),
             # D23 no existía: en sesiones antiguas queda fija (como era).
             fixed={"d23": True, **dict(state.get("dist_fixed") or {})},
         )
@@ -587,6 +594,8 @@ class DistributionViewState:
             "dist_qmax": float(self.qmax),
             "dist_qbins": int(self.qbins),
             "dist_log_alpha_q": float(self.log_alpha_q),
+            "dist_blocks": [dict(b) for b in self.blocks],
+            "dist_delta_scan": bool(self.delta_scan),
             "dist_fixed": dict(self.fixed),
         }
 

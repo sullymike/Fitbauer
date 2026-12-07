@@ -2215,5 +2215,21 @@
   "wmoss.w_link": "Sitio {i}: «{name}» ligado a {kon} no se traslada; queda fija.",
   "wmoss.w_no_area": "Sin espectro cargado: las áreas relativas se reparten sobre 0.1 mm/s; ajusta las profundidades.",
   "wmoss.w_conventions": "Intensidades por área (WMOSS da la misma área a las dos líneas de cada doblete). Al cargar otro espectro se vuelve a los convenios de Fitbauer.",
-  "wmoss.w_axis_alpha": "El eje del espectro ya está referido al α-Fe: el Shift de WMOSS se usa tal cual como δ."
+  "wmoss.w_axis_alpha": "El eje del espectro ya está referido al α-Fe: el Shift de WMOSS se usa tal cual como δ.",
+  "bhf.delta_scan": "Barrer δ de arranque (si δ es libre)",
+  "bhf.delta_scan_tip": "Antes de refinar, ajusta P con 21 valores de δ (δ ± 1 mm/s) y sigue desde el de menor χ². El refinado es local: un δ de arranque lejano puede dejarlo en otro mínimo. La barra de estado dice qué δ eligió.",
+  "bhf.blocks_title": "Bloques adicionales",
+  "bhf.blocks_tip": "Otra distribución de la misma variable con su propio δ, Γ y malla (p. ej. Fe²⁺ junto a Fe³⁺ en P(ΔEQ)). Se ajustan a la vez; la regularización es por bloques con α común. Lo demás (ΔEQ o BHF del kernel, pendientes, D23) es el del bloque principal.",
+  "bhf.block_min": "mín",
+  "bhf.block_max": "máx",
+  "bhf.block_bins": "bins",
+  "bhf.block_free": "{p} libre",
+  "bhf.block_add": "+ Bloque",
+  "bhf.block_remove": "− Quitar",
+  "plot.block_n": "bloque {n}",
+  "msg.block_range_invalid": "Un bloque adicional tiene el máximo de la malla menor o igual que el mínimo.",
+  "progress.distribution_delta_scan": "Barriendo δ de arranque…",
+  "status.dist_blocks": "{n} bloques",
+  "status.delta_scan": "δ de arranque: {d0:.3f} → {chosen:.3f} (barrido de {n})",
+  "status.delta_scan_kept_given": "refinado desde el δ dado: menor χ²"
 }

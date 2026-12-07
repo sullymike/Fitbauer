@@ -185,7 +185,10 @@ class SpectrumCanvas(FigureCanvas):
             for idx, kind, comp in components:
                 label = str(kind) if idx <= 0 else f"{tr(f'kind.{kind}', default=kind)} {idx}"
                 if idx <= 0:
-                    color, ls = s.get("dist_line", s.get("model", "#dc2626")), "-"
+                    # Distribución (0) y sus bloques adicionales (-1, -2…):
+                    # mismo color, trazo distinto por bloque.
+                    color = s.get("dist_line", s.get("model", "#dc2626"))
+                    ls = ("-", "--", ":", "-.")[(-idx) % 4]
                 else:
                     color, ls = component_style(s, idx, component_colors)
                 # Área sombreada por encima del subespectro. Es opcional: se puede

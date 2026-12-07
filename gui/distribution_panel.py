@@ -19,6 +19,123 @@ from mossbauer_distribution import BINOMIAL_BOUNDS, BINOMIAL_NEIGHBORS_NORMOS
 from gui.state import DistributionViewState
 
 
+#: Formas 1D que admiten bloques de distribución adicionales.
+BLOCK_SHAPES = ("Histograma", "Gaussiana", "VBF")
+
+
+class DistributionBlocksEditor(QtWidgets.QGroupBox):
+    """Bloques de distribución adicionales: otra P de la misma variable con su
+    propio δ, Γ y malla (p. ej. Fe²⁺ junto a Fe³⁺ en P(ΔEQ)). Una fila por
+    bloque; «libre» deja refinar δ o Γ del bloque. Lo que no está en la tabla
+    (ΔEQ o BHF del kernel, pendientes, D23) es el del bloque principal."""
+
+    changed = QtCore.Signal()
+    #: (clave, rótulo, defecto, decimales, mín, máx)
+    COLUMNS = (("delta", "δ", 1.0, 3, -5.0, 5.0),
+               ("gamma", "Γ", 0.25, 3, 0.01, 5.0),
+               ("pmin", "bhf.block_min", 0.0, 2, -100.0, 200.0),
+               ("pmax", "bhf.block_max", 3.5, 2, -100.0, 200.0),
+               ("nbins", "bhf.block_bins", 35, 0, 5, 400),
+               ("n_components", "N", 1, 0, 1, 6))
+    FREE = ("delta", "gamma")
+
+    def __init__(self, parent=None):
+        super().__init__(tr("bhf.blocks_title"), parent)
+        self.setToolTip(tr("bhf.blocks_tip"))
+        lay = QtWidgets.QVBoxLayout(self)
+        self.table = QtWidgets.QTableWidget(0, len(self.COLUMNS) + len(self.FREE))
+        heads = [tr(lbl, default=lbl) for _k, lbl, *_ in self.COLUMNS]
+        heads += [tr("bhf.block_free", default="{p} libre").format(p=p)
+                  for p in ("δ", "Γ")]
+        self.table.setHorizontalHeaderLabels(heads)
+        self.table.verticalHeader().setVisible(True)
+        self.table.horizontalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeToContents)
+        self.table.setMaximumHeight(110)
+        lay.addWidget(self.table)
+        row = QtWidgets.QHBoxLayout()
+        self.btn_add = QtWidgets.QPushButton(tr("bhf.block_add"))
+        self.btn_remove = QtWidgets.QPushButton(tr("bhf.block_remove"))
+        self.btn_add.clicked.connect(lambda: self.add_block())
+        self.btn_remove.clicked.connect(self.remove_selected)
+        row.addWidget(self.btn_add)
+        row.addWidget(self.btn_remove)
+        row.addStretch(1)
+        lay.addLayout(row)
+        self._show_n = False
+        self._sync()
+
+    def set_show_n(self, show: bool) -> None:
+        self._show_n = bool(show)
+        self.table.setColumnHidden(len(self.COLUMNS) - 1, not self._show_n)
+
+    def _spin(self, key, dflt, dec, lo, hi, value=None):
+        sp = (QtWidgets.QSpinBox() if dec == 0 else QtWidgets.QDoubleSpinBox())
+        if dec:
+            sp.setDecimals(dec)
+            sp.setSingleStep(10.0 ** -min(dec, 2))
+        sp.setRange(lo, hi)
+        sp.setValue(type(dflt)(dflt if value is None else value))
+        sp.setObjectName(f"block_{key}")
+        sp.valueChanged.connect(lambda *_: self.changed.emit())
+        return sp
+
+    def add_block(self, values: dict | None = None) -> None:
+        values = dict(values or {})
+        r = self.table.rowCount()
+        self.table.insertRow(r)
+        for c, (key, _lbl, dflt, dec, lo, hi) in enumerate(self.COLUMNS):
+            self.table.setCellWidget(r, c, self._spin(key, dflt, dec, lo, hi, values.get(key)))
+        for j, key in enumerate(self.FREE):
+            cb = QtWidgets.QCheckBox()
+            cb.setChecked(not bool(values.get(f"fix_{key}", key != "delta")))
+            cb.toggled.connect(lambda *_: self.changed.emit())
+            self.table.setCellWidget(r, len(self.COLUMNS) + j, cb)
+        self.set_show_n(self._show_n)
+        self._sync()
+        self.changed.emit()
+
+    def remove_selected(self) -> None:
+        rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
+        if not rows and self.table.rowCount():
+            rows = [self.table.rowCount() - 1]
+        for r in rows:
+            self.table.removeRow(r)
+        self._sync()
+        self.changed.emit()
+
+    def _sync(self) -> None:
+        self.btn_remove.setEnabled(self.table.rowCount() > 0)
+
+    def blocks(self) -> list[dict]:
+        """Una lista de dicts (claves de COLUMNS + ``fix_delta``/``fix_gamma``)."""
+        out = []
+        for r in range(self.table.rowCount()):
+            b = {}
+            for c, (key, *_rest) in enumerate(self.COLUMNS):
+                b[key] = self.table.cellWidget(r, c).value()
+            for j, key in enumerate(self.FREE):
+                b[f"fix_{key}"] = not self.table.cellWidget(r, len(self.COLUMNS) + j).isChecked()
+            out.append(b)
+        return out
+
+    def set_blocks(self, blocks) -> None:
+        self.table.blockSignals(True)
+        self.table.setRowCount(0)
+        self.table.blockSignals(False)
+        for b in blocks or []:
+            self.add_block(b)
+        self._sync()
+
+    def set_block_value(self, row: int, key: str, value: float) -> None:
+        keys = [k for k, *_ in self.COLUMNS]
+        if 0 <= row < self.table.rowCount() and key in keys:
+            w = self.table.cellWidget(row, keys.index(key))
+            w.blockSignals(True)
+            w.setValue(type(w.value())(value))
+            w.blockSignals(False)
+
+
 #: Capítulo y ancla de la ayuda que explican los límites σ de las gaussianas.
 VBF_SIGMA_HELP = "distributions.2#vbf-sigma"
 
@@ -324,6 +441,16 @@ class DistributionPanel(QtWidgets.QGroupBox):
         self.lcurve_link.setDescription(tr("bhf.lcurve_hint", default="Estimar la regularización del histograma"))
         right_v.addWidget(self.use_sharp)
         self.use_sharp.toggled.connect(lambda *_: self.paramChanged.emit())
+        # Barrido del δ de arranque (con δ libre): el refinado es local y un δ
+        # lejano lo deja en otro mínimo. Marcado por defecto, como en la CLI.
+        self.delta_scan = QtWidgets.QCheckBox(tr("bhf.delta_scan"))
+        self.delta_scan.setToolTip(tr("bhf.delta_scan_tip"))
+        self.delta_scan.setChecked(True)
+        self.delta_scan.toggled.connect(lambda *_: self.paramChanged.emit())
+        right_v.addWidget(self.delta_scan)
+        self.blocks_box = DistributionBlocksEditor(self)
+        self.blocks_box.changed.connect(self.paramChanged.emit)
+        v.addWidget(self.blocks_box)
         right_v.addWidget(self.lcurve_link)
         self.btn_show_map = QtWidgets.QPushButton(tr("button.show_map", default="Ver mapa 2D…"))
         self.btn_show_map.setVisible(False)
@@ -464,6 +591,10 @@ class DistributionPanel(QtWidgets.QGroupBox):
         for ctl in (self.delta_slope, self.quad_slope):
             ctl.setEnabled(corr_ok)
         self.btn_load_fixed.setEnabled(self.shape == "Fija")
+        # Bloques adicionales y barrido de δ: formas 1D que los admiten.
+        self.blocks_box.setVisible(self.shape in BLOCK_SHAPES)
+        self.blocks_box.set_show_n(self.shape == "VBF")
+        self.delta_scan.setVisible(not is_2d)
         # α regulariza el Histograma (Tikhonov/TV) y también el histograma 2D
         # (α_x/α_y); Gaussiana/VBF/Binomial/Fija (y sus 2D) son paramétricas.
         # La L-curve barre α del Histograma 1D y del histograma 2D (este con
@@ -810,6 +941,8 @@ class DistributionPanel(QtWidgets.QGroupBox):
             qmax=self.qmax.value(),
             qbins=max(1, int(round(self.qbins.value()))),
             log_alpha_q=self.log_alpha_q.value(),
+            blocks=self.blocks_box.blocks(),
+            delta_scan=self.delta_scan.isChecked(),
             fixed={
                 "delta": self.delta.is_fixed(),
                 "quad": self.quad.is_fixed(),

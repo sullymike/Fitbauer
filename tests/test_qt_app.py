@@ -5629,3 +5629,71 @@ def test_mascara_en_distribucion_y_serie(win):
     sw._take_template_from_window(quiet=True)
     assert sw.series_fit_mask() == [(-1.0, 1.0)]
     assert tr("mask.series_note", ranges="").split("{")[0][:6] in sw.template_label.text()
+
+
+def test_bloques_y_barrido_de_delta_en_la_ventana(win, tmp_path):
+    """Dos P(ΔEQ) (Fe³⁺ y Fe²⁺ con δ distintos) desde el panel: tabla de
+    bloques adicionales con δ libre, barrido del δ de arranque, subespectro
+    y área de cada bloque, sus momentos con σ y la sesión que los guarda."""
+    import json
+    import numpy as np
+    import mossbauer_distribution as md
+    v = np.linspace(-4, 4, 256)
+    c = md.parameter_grid(0, 3.5, 70)
+
+    def g(mu, s):
+        w = np.exp(-0.5 * ((c - mu) / s) ** 2)
+        return w / np.trapezoid(w, c)
+    k1 = md.build_hyperfine_distribution_kernel(v, c, variable="quad", delta=0.35,
+                                                gamma=0.25, bhf=0.0)
+    k2 = md.build_hyperfine_distribution_kernel(v, c, variable="quad", delta=1.05,
+                                                gamma=0.25, bhf=0.0)
+    y0 = 1 - k1 @ (0.004 * g(0.8, 0.25)) - k2 @ (0.006 * g(2.1, 0.3))
+    path = tmp_path / "q2.dat"
+    np.savetxt(path, np.column_stack([v, np.random.default_rng(1).poisson(y0 * 1e6)]),
+               header="velocity counts")
+    win._load_file(path)
+    captured = {}
+    win._show_distribution_dialog = lambda r: captured.setdefault("r", r)
+    win.mode_combo.setCurrentIndex(2)                     # P(ΔEQ)
+    d = win.dist_panel
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("Gaussiana"))
+    assert d.blocks_box.isVisibleTo(d) and d.delta_scan.isChecked()
+    d.delta.set_value(1.2)                                # arranque lejano
+    d.delta.set_fixed(False)
+    d.gamma.set_value(0.25)
+    d.gamma.set_fixed(True)
+    d.bmin.set_value(0.0)
+    d.bmax.set_value(3.5)
+    d.nbins.set_value(35)
+    d.blocks_box.add_block({"delta": 1.0, "gamma": 0.25, "pmin": 0.0, "pmax": 3.5,
+                            "nbins": 35, "fix_delta": False, "fix_gamma": True})
+    win.on_fit()
+    r = captured["r"]
+    (b,) = r.blocks
+    gv = r.global_values
+    assert gv["delta_scan"]["start_given"] == pytest.approx(1.2)
+    assert len(gv["delta_scan"]["rows"]) == 21
+    assert d.delta.value() == pytest.approx(0.35, abs=0.03)
+    assert d.blocks_box.blocks()[0]["delta"] == pytest.approx(1.05, abs=0.03)
+    assert gv["blocks"][0]["mean"] == pytest.approx(2.1, abs=0.05)
+    assert gv["blocks"][0]["mean_err"] > 0
+    pcts = [row[3] for row in r.area_split]
+    assert len(pcts) == 2 and pcts[0] == pytest.approx(40, abs=4)
+    idxs = [idx for idx, _k, _c in win.canvas.last_render["components"]]
+    assert 0 in idxs and -1 in idxs                       # bloque 1 y bloque 2
+    msg = win.runtime_results.gui_result.message
+    assert "1.200 →" in msg and "2" in msg
+    # Se guarda en la sesión y se restaura.
+    payload = win._project_state().to_session_payload()
+    ms = payload["model_state"]
+    assert len(ms["dist_blocks"]) == 1 and ms["dist_delta_scan"] is True
+    d.blocks_box.set_blocks([])
+    d.delta_scan.setChecked(False)
+    sp = tmp_path / "s.json"
+    sp.write_text(json.dumps(payload, default=str), encoding="utf-8")
+    win.load_session_file(sp)
+    assert len(d.blocks_box.blocks()) == 1 and d.delta_scan.isChecked()
+    # Formas sin bloques: la tabla se oculta.
+    d.shape_combo.setCurrentIndex(d.shape_combo.findData("Binomial"))
+    assert not d.blocks_box.isVisibleTo(d)

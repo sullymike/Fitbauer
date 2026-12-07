@@ -2215,5 +2215,21 @@
   "wmoss.w_link": "Site {i} : « {name} » lié à {kon} n'est pas repris ; il reste fixe.",
   "wmoss.w_no_area": "Aucun spectre chargé : les aires relatives sont réparties sur 0,1 mm/s ; ajustez les profondeurs.",
   "wmoss.w_conventions": "Intensités par aire (WMOSS donne la même aire aux deux raies de chaque doublet). Charger un autre spectre rétablit les conventions de Fitbauer.",
-  "wmoss.w_axis_alpha": "L'axe du spectre est déjà rapporté à α-Fe : le déplacement WMOSS est utilisé tel quel comme δ."
+  "wmoss.w_axis_alpha": "L'axe du spectre est déjà rapporté à α-Fe : le déplacement WMOSS est utilisé tel quel comme δ.",
+  "bhf.delta_scan": "Balayer le δ de départ (si δ est libre)",
+  "bhf.delta_scan_tip": "Avant l'affinement, ajuste P avec 21 valeurs de δ (δ ± 1 mm/s) et repart de celle de χ² minimal. L'affinement est local : un δ de départ éloigné peut le laisser dans un autre minimum. La barre d'état indique le δ choisi.",
+  "bhf.blocks_title": "Blocs supplémentaires",
+  "bhf.blocks_tip": "Une autre distribution de la même variable avec ses propres δ, Γ et grille (p. ex. Fe²⁺ avec Fe³⁺ dans P(ΔEQ)). Ajustées ensemble ; régularisation par blocs avec un α commun. Le reste (ΔEQ ou BHF du noyau, pentes, D23) est celui du bloc principal.",
+  "bhf.block_min": "min",
+  "bhf.block_max": "max",
+  "bhf.block_bins": "bins",
+  "bhf.block_free": "{p} libre",
+  "bhf.block_add": "+ Bloc",
+  "bhf.block_remove": "− Retirer",
+  "plot.block_n": "bloc {n}",
+  "msg.block_range_invalid": "Un bloc supplémentaire a un maximum de grille inférieur ou égal à son minimum.",
+  "progress.distribution_delta_scan": "Balayage du δ de départ…",
+  "status.dist_blocks": "{n} blocs",
+  "status.delta_scan": "δ de départ : {d0:.3f} → {chosen:.3f} (balayage de {n})",
+  "status.delta_scan_kept_given": "affiné depuis le δ donné : χ² plus faible"
 }

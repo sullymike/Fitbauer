@@ -70,6 +70,10 @@ from mossbauer_distribution import (
     fit_vbf_hyperfine_distribution,
     ALPHA_SCAN_LOG10,
     ALPHA_SCAN_POINTS,
+    DELTA_SCAN_HALF_SPAN,
+    DELTA_SCAN_POINTS,
+    delta_start_scan as core_delta_start_scan,
+    refine_from_best_start,
     distribution_blocks_spec,
     distribution_goodness,
     distribution_moments,
@@ -435,10 +439,6 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-#: Barrido del δ de arranque por defecto (con --free delta): δ₀ ± media anchura.
-DELTA_SCAN_HALF_SPAN = 1.0
-DELTA_SCAN_POINTS = 21
-
 #: Réplicas Monte Carlo para la σ de los momentos del histograma (= banda de la GUI).
 MOMENT_REPLICAS = 100
 
@@ -531,16 +531,29 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
     return specs
 
 
-def refine_globals(args, fit_at, specs, base) -> tuple[object, dict, dict]:
-    """Refinado global con el motor: (resultado, valores finales, resumen)."""
+def refine_globals(args, fit_at, specs, base, sigma=None) -> tuple[object, dict, dict]:
+    """Refinado global con el motor: (resultado, valores finales, resumen).
+
+    Tras un barrido de δ (``args.delta_scan_result``) que eligió otro δ se
+    refina desde los dos arranques y queda el de menor χ²
+    (:func:`refine_from_best_start`); lo dice ``delta_scan.kept``."""
     # Máxima entropía: bucle externo con Tikhonov y entropía solo en la P
     # final (su resolvedor deja el bucle quieto; ver refine_distribution_globals).
     outer_tik = args.reg_mode == "maxent" and args.shape == "histograma" and not args.dist_2d
     fit_outer = (lambda vals, final: fit_at(vals, final, "tikhonov")) if outer_tik else None
-    res = refine_distribution_globals(
-        fit_at, specs, base, is_2d=bool(args.dist_2d), run_fit_outer=fit_outer,
-        # Ajuste interno no lineal: paso de la jacobiana mayor que su tolerancia.
-        diff_step=None if args.shape == "histograma" else OUTER_DIFF_STEP_PARAMETRIC)
+
+    def refine(b):
+        return refine_distribution_globals(
+            fit_at, specs, b, is_2d=bool(args.dist_2d), run_fit_outer=fit_outer,
+            # Ajuste interno no lineal: paso de la jacobiana mayor que su tolerancia.
+            diff_step=None if args.shape == "histograma" else OUTER_DIFF_STEP_PARAMETRIC)
+
+    scan = getattr(args, "delta_scan_result", None)
+    if scan and any(k == "dist_delta" for k, *_ in specs):
+        res, pick = refine_from_best_start(refine, base, scan, sigma)
+        scan.update(pick)
+    else:
+        res = refine(base)
     info: dict = {"parameters": {}, "budget_exhausted": bool(res.opt.get("exhausted")),
                   "outer_reg_mode": "tikhonov" if outer_tik else None}
     cov = None
@@ -646,25 +659,15 @@ def delta_start_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_compon
     a = argparse.Namespace(**{**vars(args), "band_replicas": 0,
                               "alpha": (ALPHA_AUTO_FALLBACK if args.alpha == "auto"
                                         else args.alpha)})
-    rows = []
-    for d0 in np.linspace(lo, hi, n):
-        r = run_fit_1d(a, v, y, delta=float(d0), quad=quad, gamma=gamma, bmin=bmin,
-                       bmax=bmax, sharp_components=sharp_components, sigma=sigma,
-                       blocks=blocks)
-        res = np.asarray(r.residuals, dtype=float)
-        if sigma is not None:
-            sg = np.asarray(sigma, dtype=float)
-            ok = np.isfinite(sg) & (sg > 0)
-            chi2 = float(np.sum((res[ok] / sg[ok]) ** 2))
-        else:
-            chi2 = float(np.sum(res ** 2))
-        rows.append((float(d0), chi2))
-    best = min(rows, key=lambda t: t[1])
+    scan = core_delta_start_scan(
+        lambda d0: run_fit_1d(a, v, y, delta=d0, quad=quad, gamma=gamma, bmin=bmin,
+                              bmax=bmax, sharp_components=sharp_components, sigma=sigma,
+                              blocks=blocks),
+        np.linspace(lo, hi, n), sigma)
     args.delta_scan_result = {"start_given": float(delta), "alpha_used": float(a.alpha),
                               "default": bool(getattr(args, "delta_scan_default", False)),
-                              "chosen": best[0],
-                              "rows": [{"delta": d, "chi2": c} for d, c in rows]}
-    return best[0]
+                              **scan}
+    return scan["chosen"]
 
 
 def alpha_scan(args, v, y, *, delta, quad, gamma, bmin, bmax, sharp_components, sigma,
@@ -1024,7 +1027,7 @@ def _run(args) -> None:
                           blocks=vals.get("blocks"))
 
     if specs:
-        refined, vals, refined_info = refine_globals(args, fit_at, specs, base)
+        refined, vals, refined_info = refine_globals(args, fit_at, specs, base, sigma)
         delta, quad, gamma = vals["delta"], vals["quad"], vals["gamma"]
         blocks = vals.get("blocks") or blocks
         args.delta_slope, args.quad_slope = vals["delta_slope"], vals["quad_slope"]
