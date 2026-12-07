@@ -3292,7 +3292,12 @@ def fit_vbf_hyperfine_distribution(
         lo.append(g_lo); hi.append(g_hi); x0.append(g_start[k])
     lo_arr = np.array(lo); hi_arr = np.array(hi)
     res = least_squares(residual, np.clip(np.array(x0), lo_arr, hi_arr),
-                        bounds=(lo_arr, hi_arr), max_nfev=4000 * (2 if g_names else 1),
+                        # Conjunto: tope por parámetro; un arranque que no
+                        # converge en él no gana (lo elige vbf_joint_polish
+                        # por χ²). Sin tope, uno pegado al borde de la malla
+                        # se arrastraba 8000 evaluaciones (6 min, OMBD8-000620).
+                        bounds=(lo_arr, hi_arr),
+                        max_nfev=(VBF_JOINT_NFEV_PER_PARAM * len(x0)) if g_names else 4000,
                         x_scale="jac" if g_names else 1.0)
     (K, K_sharp, sharp_bhf_centers, fixed_sharp_abs, sharp_fixed_mask, fixed_sharp_weights,
      blk_specs, blk_centers, blk_K) = kernels_at(res.x)
@@ -4117,6 +4122,14 @@ def vbf_initial_from(result) -> dict:
             "blocks": [b.get("vbf_components") for b in (getattr(result, "blocks", None) or [])]}
 
 
+#: Evaluaciones por parámetro del ajuste conjunto del VBF (``free_globals``).
+VBF_JOINT_NFEV_PER_PARAM = 50
+
+#: Mejora relativa mínima del χ² del ajuste conjunto (VBF) para quedarse con
+#: él y repetir el bucle desde ahí.
+VBF_JOINT_MIN_GAIN = 1e-3
+
+
 def vbf_joint_starts(result) -> list[tuple[str, dict]]:
     """Arranques del ajuste conjunto del VBF: las gaussianas del bucle externo;
     N gaussianas en los cuantiles (k + ½)/N de su P, con σ = rango/(6N); y
@@ -4187,7 +4200,9 @@ def vbf_joint_polish(fit_joint, refine_warm, specs, base: dict, outer_result,
             joint, chi_joint, start_name = cand, chi, name
     info = {"chi2_outer": chi_outer, "chi2_joint": chi_joint, "joint_start": start_name,
             "chi2_final": chi_outer, "kept": "outer"}
-    if not chi_joint < chi_outer * (1.0 - 1e-6) or not joint.joint_globals:
+    # Solo si mejora de verdad: repetir el bucle cuesta otro bucle entero y
+    # una mejora de 10⁻⁶ no cambia nada (casos de OMBD: de 20 s a 250–370 s).
+    if not chi_joint < chi_outer * (1.0 - VBF_JOINT_MIN_GAIN) or not joint.joint_globals:
         return None, info
     vals = dict(base)
     for name, val in joint.joint_globals.items():

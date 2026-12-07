@@ -15,7 +15,12 @@
   covarianzas y σ de momentos salgan como siempre (`vbf_joint_polish`). 613:
   χ²ᵣ 0,98 desde cualquier arranque; 561: 57 → 50. CLI y ventana;
   `vbf_joint` en el resumen y en `global_values`. Solo con globales del
-  bloque principal.
+  bloque principal. El conjunto solo se acepta si baja el χ² más de un 0,1 %
+  (`VBF_JOINT_MIN_GAIN`) y tiene un tope de 50 evaluaciones por parámetro
+  (`VBF_JOINT_NFEV_PER_PARAM`): sin él, un arranque con una gaussiana pegada
+  al borde de la malla se arrastraba 6 min. En 46 casos VBF del piloto 0.8:
+  5 mejoran, 1 empeora (000499, sin conjunto: tiene nítidos) y el tiempo
+  total baja de 1818 a 1180 s.
 - **σ del δ y del Γ libres de cada bloque en la ventana** (salían sin error).
 
 - **Bloques de distribución y barrido del δ de arranque en la ventana.** El
