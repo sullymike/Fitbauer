@@ -2,6 +2,24 @@
 
 ## Sin publicar
 
+- **Bloques de distribución y barrido del δ de arranque en la ventana.** El
+  panel de distribución tiene la tabla «Bloques adicionales» (otra P de la
+  misma variable con su δ, Γ, malla y nº de gaussianas; δ y Γ refinables) para
+  Histograma, Gaussiana y VBF 1D, y la casilla «Barrer δ de arranque»
+  (marcada por defecto, actúa con δ libre). El gráfico dibuja el subespectro
+  de cada bloque; la ventana de la distribución, cada P; el panel de
+  resultados, su δ, Γ, media y anchura con σ y su % de área. Todo se guarda en
+  la sesión. Textos y ayuda en los 8 idiomas.
+- **El barrido de δ nunca empeora el ajuste.** Si elige otro δ, se refina
+  también desde el dado y queda el de menor χ² (`refine_from_best_start`, CLI
+  y ventana; `delta_scan.kept` en el resumen).
+- **CLI: con `--alpha auto` y globales libres, α se elige con los globales ya
+  refinados** y, si cambia, se refina otra vez. Antes se elegía con los del
+  arranque, que el refinado descarta: en el piloto 0.8 de OMBD el mismo ajuste
+  final salía con α distinto según el δ de arranque (000638, 000172, 000115,
+  000616 subían de χ² al activar el barrido). `alpha_selection.chosen_at` y
+  `alpha_at_start` lo dicen.
+
 - **Barrido del δ de arranque en la CLI de distribuciones (por defecto con
   `--free delta`).** El refinado de los
   globales es local: en el caso OMBD8-000201 (P(BHF) + sextete nítido), con

@@ -383,6 +383,11 @@ map (\S\ref{sec:dist-2d}).
         centre.
   \item \menu{Load fixed P…}: only with the \textbf{Fixed} shape; reads a $P$ from a
         file (two columns: value and weight).
+  \item \menu{Scan the starting $\delta$ (if $\delta$ is free)} (ticked by default, v6.1):
+        tries 21 values of $\delta$ before refining
+        (§\ref{sec:refinado-global}).
+  \item \menu{Extra blocks} (v6.1): other distributions of the same variable
+        with their own $\delta$, $\Gamma$ and grid (§\ref{sec:bloques}).
 \end{itemize}
 
 \section{Distribution shapes}
@@ -1000,6 +1005,40 @@ area of one kernel column, which depends on the D23 ratio
 (\S\ref{sec:panel-kernel}). In the synthetic \ruta{sintetico\_dist\_bhf\_nitido},
 $\alpha$-Fe comes out at 14{,}8\,\% (true value: 15{,}2\,\%).
 
+\section{Several distribution blocks (v6.1)}
+\label{sec:bloques}
+
+Some samples have \textbf{two distributed populations} of the same variable
+that do not share $\delta$: for instance a glass with Fe$^{3+}$
+($\delta \approx 0.35$~mm/s, $\langle\dEQ\rangle \approx 0.8$~mm/s) and
+Fe$^{2+}$ ($\delta \approx 1.05$~mm/s, $\langle\dEQ\rangle \approx
+2.1$~mm/s). A single $P(\dEQ)$ with a common $\delta$ cannot describe it. The
+panel table \menu{Extra blocks} adds one row per additional distribution,
+with:
+
+\begin{itemize}[nosep]
+  \item the block $\delta$ and $\Gamma$, with their \menu{$\delta$ free} and
+        \menu{$\Gamma$ free} boxes (refined with the globals,
+        §\ref{sec:refinado-global});
+  \item its grid (\menu{min}, \menu{max}, \menu{bins});
+  \item with \menu{VBF}, the number of Gaussians of the block (\menu{N}); with
+        \menu{Gaussian}, one per block.
+\end{itemize}
+
+Everything else (the kernel's fixed $\dEQ$ or $\BHF$, the slopes, D23, the
+line profile) is the main block's, from the controls above. It works with
+\menu{Histogram}, \menu{Gaussian} and \menu{VBF} 1D; with other shapes the
+table is hidden. All blocks are fitted together, along with the sharp
+components; in the histogram each block is regularized on its own (no
+smoothing across blocks) with the same $\alpha$.
+
+\paragraph{Result.} The plot draws the subspectrum of each block (same colour,
+different line style) and the distribution window shows each $P$ normalized,
+with its $\delta$ in the legend. The results panel gives, per block, $\delta$,
+$\Gamma$, the mean and width of $P$ with their $\sigma$, and the area \%. The
+table is saved in the session. In the CLI it is \code{-{}-block}
+(appendix~\ref{ap:cli}).
+
 \section{Refining the global parameters}
 \label{sec:refinado-global}
 
@@ -1010,6 +1049,20 @@ $\kappa_\delta$/$\kappa_q$, the D23 ratio) and those of each sharp component
 for each set of global values the optimal $P$ is solved and the resulting
 residual is minimized. The CLI does the same with \code{-{}-free}
 (appendix~\ref{ap:cli}).
+
+\paragraph{Scanning the starting $\delta$ (v6.1).} The outer loop is
+\textbf{local}: it starts from the panel $\delta$ and goes down to the nearest
+minimum. If that $\delta$ is far off, it can stop in another minimum; in a test
+case ($P(\BHF)$ with a sharp sextet) starting at $\delta = 0.77$ left
+$\delta = 1.34$, D23 at its bound and $\chi^2_\nu = 15.5$, while the right
+answer was $\delta \approx 0.02$ with $\chi^2_\nu = 0.92$. With
+\menu{Scan the starting $\delta$} ticked (the default) and $\delta$ free, $P$ is
+fitted at 21 values of $\delta$ ($\delta \pm 1$~mm/s, within its limits)
+before refining, and the refinement starts from the one with the lowest
+$\chi^2$. If that is not the panel value, it is also refined from the panel
+value and the lower final $\chi^2$ wins: the scan never leaves the fit worse
+than without it. The status bar says which $\delta$ was chosen (and whether
+the panel one was kept).
 
 \begin{aviso}
 \textbf{With maximum entropy}, the outer loop uses Tikhonov and only the final

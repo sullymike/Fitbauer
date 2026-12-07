@@ -409,7 +409,12 @@ Opción & Valores & Significado \\
   La tabla completa va al resumen (\code{delta\_scan}). \textbf{Por defecto}
   cuando \code{-{}-free} incluye \code{delta}: $\delta_0 \pm 1$~mm/s con 21
   puntos (\code{-{}-no-delta-scan} lo quita; con $\delta$ fijo nunca se
-  toca). Solo 1D; en bloques, solo el $\delta$ del principal. \\
+  toca). Si el barrido elige otro $\delta$, se refina también desde el dado y
+  queda el de menor $\chi^2$ (\code{delta\_scan.kept}). Con
+  \code{-{}-alpha auto} y globales libres, $\alpha$ se vuelve a elegir con los
+  globales ya refinados (\code{alpha\_selection.chosen\_at}) y, si cambia, se
+  refina otra vez: así no depende del arranque. Solo 1D; en bloques, solo el
+  $\delta$ del principal. \\
 \code{-{}-moment-replicas} & N & Réplicas Monte Carlo del histograma para la
   $\sigma$ de $\langle x\rangle$ y de la anchura (100 por defecto, como la
   banda de la GUI; 0 = sin ellas). \\

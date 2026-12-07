@@ -401,7 +401,12 @@ Option & Values & Meaning \\
   full table goes to the summary (\code{delta\_scan}). \textbf{On by
   default} when \code{-{}-free} includes \code{delta}: $\delta_0 \pm 1$~mm/s
   with 21 points (\code{-{}-no-delta-scan} turns it off; a fixed $\delta$ is
-  never touched). 1D only; with blocks, only the main block's $\delta$. \\
+  never touched). If the scan picks another $\delta$, it is also refined from
+  the given one and the lower $\chi^2$ wins (\code{delta\_scan.kept}). With
+  \code{-{}-alpha auto} and free globals, $\alpha$ is chosen again with the
+  refined globals (\code{alpha\_selection.chosen\_at}) and, if it changes, the
+  globals are refined once more: so it does not depend on the start. 1D only;
+  with blocks, only the main block's $\delta$. \\
 \code{-{}-moment-replicas} & N & Monte Carlo replicas of the histogram for the
   $\sigma$ of $\langle x\rangle$ and of the width (100 by default, as the GUI
   band; 0 = none). \\
