@@ -213,9 +213,12 @@ folded.
         spectrum is refolded at the proposed centre, renormalised and the
         statistical weights are recomputed; when the fit finishes, the fitted
         value is written back to the \param{Centre} control and the data stay
-        folded with it. Useful when the residual shows antisymmetric pairs
-        around the lines; start from a reasonable value and keep few free
-        parameters.
+        folded with it. \textbf{With folded spectra, leave it unticked}: the
+        automatic search compares the two halves directly and is more precise,
+        whereas the fit only sees the folded spectrum, where an error in the
+        centre is confused with $\Gamma$. It is useful with a sine drive
+        (§\ref{sec:drive-form}) or with the two branches unfolded, where the fit
+        does see both halves.
 \end{itemize}
 
 \paragraph{How Fitbauer folds.} Three details separate a careful folding from
@@ -284,9 +287,12 @@ between neighbouring points in the flat region had only $38\,\%$ of the Poisson
 variance, while the same counts folded by Fitbauer gave $102\,\%$.
 
 \begin{aviso}
-A poorly chosen centre produces double or asymmetric lines. If you observe
-spurious splittings or a shifted "ghost" spectrum, check the folding centre
-\textbf{first} before touching the model parameters.
+With a wrong centre the two halves are shifted in opposite directions: the
+lines come out broader, or doubled if the error is large, and $\delta$ hardly
+changes. If you observe spurious splittings or lines that are too broad, check
+the folding centre \textbf{first}. A residual that is positive on one side of
+the line and negative on the other has a different cause: a misplaced line
+(fixed parameters, \param{Vmax} calibration) or an asymmetric one.
 \end{aviso}
 
 \subsection{Waveform: triangular or sinusoidal}

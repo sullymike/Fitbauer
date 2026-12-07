@@ -13,7 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/versi%C3%B3n-6.1.0-0e7490" alt="versión 6.1.0">
   <img src="https://img.shields.io/badge/validado%20frente%20a-NORMOS-2563eb" alt="validado frente a NORMOS">
-  <img src="https://img.shields.io/badge/tests-1203%20en%20verde-16a34a" alt="1203 tests en verde">
+  <img src="https://img.shields.io/badge/tests-1204%20en%20verde-16a34a" alt="1204 tests en verde">
   <img src="https://img.shields.io/badge/licencia-Apache%202.0-64748b" alt="Apache 2.0">
 </p>
 

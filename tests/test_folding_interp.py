@@ -290,3 +290,25 @@ def test_fold_noise_factor_values():
     assert fold_noise_factor(512.5) == 1.0
     assert abs(fold_noise_factor(512.0) - 0.756) < 0.005          # cúbica
     assert abs(fold_noise_factor(512.0, order=1) - 0.5) < 1e-9    # lineal
+
+
+def test_centro_desplazado_ensancha_sin_mover_la_linea():
+    """Un centro mal puesto deja un residuo simétrico, no antisimétrico.
+
+    Es lo que dicen la ayuda y el diagnóstico: las mitades se desplazan en
+    sentidos opuestos, así que la línea se ensancha pero δ no se mueve.
+    """
+    import numpy as np
+    from core.folding import fold_integer_or_half, triangular_velocity_axis, velocity_axis
+
+    n, vmax, center, delta, gamma = 512, 4.0, 256.5, 0.4, 0.3
+    v_ch = triangular_velocity_axis(n, vmax, center)
+    counts = 1e6 * (1 - 0.05 / (1 + ((v_ch - delta) / (gamma / 2)) ** 2))
+    v = velocity_axis(n, vmax, n // 2)
+    good, _ = fold_integer_or_half(counts, center)
+    bad, _ = fold_integer_or_half(counts, center + 0.5)
+    resid = bad - good
+    d = np.linspace(0.02, 0.6, 60)
+    right, left = np.interp(delta + d, v, resid), np.interp(delta - d, v, resid)
+    sym, anti = 0.5 * (right + left), 0.5 * (right - left)
+    assert np.abs(sym).max() > 10 * np.abs(anti).max()

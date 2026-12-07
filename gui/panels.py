@@ -163,6 +163,7 @@ class CalibrationPanel(QtWidgets.QGroupBox):
                                    min(_c_hi, max(_c_lo, 256.0 + _c.default)),
                                    _c_lo, _c_hi, _c.step, _c.decimals, with_fixed=False)
         self.fit_center = QtWidgets.QCheckBox(tr("checkbox.fit_center"))
+        self.fit_center.setToolTip(tr("tooltip.fit_center"))
         self.baseline = ParamControl(tr("slider.baseline"), *astuple(_cs["baseline"]))
         self.slope = ParamControl(tr("slider.slope"), *astuple(_cs["slope"]))
         self.voigt_sigma = ParamControl(tr("slider.voigt_sigma"), *astuple(_cs["voigt_sigma"]), with_fixed=True)

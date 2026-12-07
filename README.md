@@ -13,7 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-6.1.0-0e7490" alt="version 6.1.0">
   <img src="https://img.shields.io/badge/validated%20against-NORMOS-2563eb" alt="validated against NORMOS">
-  <img src="https://img.shields.io/badge/tests-1203%20passing-16a34a" alt="1203 tests passing">
+  <img src="https://img.shields.io/badge/tests-1204%20passing-16a34a" alt="1204 tests passing">
   <img src="https://img.shields.io/badge/licence-Apache%202.0-64748b" alt="Apache 2.0">
 </p>
 

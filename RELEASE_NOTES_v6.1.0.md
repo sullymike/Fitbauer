@@ -197,6 +197,9 @@ can change when refitted:
   the window and the CLI fit the same session in the same way.
 - A soft bound released after the fit no longer counts as an extra start.
 - The errors of a free δ or Γ of an extra distribution block are now shown.
+- The help, the manuals and the fit diagnostics gave wrong advice on the
+  folding point: with folded spectra, use the automatic search and leave *Fit
+  folding point during the fit* unticked (the default).
 
 ## Documentation
 
@@ -207,5 +210,5 @@ can change when refitted:
 
 ---
 
-Full suite: **1203 tests passing**. Complete list of changes in
+Full suite: **1204 tests passing**. Complete list of changes in
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

@@ -202,14 +202,17 @@ relación señal/ruido y produce un único espectro simétrico. El punto clave e
   \item El control \param{Centro} del panel de calibración lo ajusta a mano: el
         espectro se \textbf{re-dobla en vivo} al cambiarlo.
   \item \menu{Datos > Buscar centro} lo refina por minimización.
-  \item La casilla \param{Ajustar folding point dentro del ajuste} lo incluye
+  \item La casilla \param{Ajustar punto de doblado dentro del ajuste} lo incluye
         como \textbf{parámetro libre del ajuste discreto}: en cada iteración el
         espectro se re-dobla con el centro propuesto, se renormaliza y se
         recalculan los pesos estadísticos; al terminar, el valor ajustado se
         vuelca al control \param{Centro} y los datos quedan doblados con él.
-        Útil cuando el residuo muestra pares antisimétricos alrededor de las
-        líneas; conviene partir de un valor razonable y con pocos parámetros
-        libres.
+        \textbf{Con espectros doblados, déjela sin marcar}: la búsqueda
+        automática compara directamente las dos mitades y es más precisa,
+        mientras que el ajuste solo ve el espectro ya doblado, donde un error
+        del centro se confunde con $\Gamma$. Es útil con barrido senoidal
+        (§\ref{sec:drive-form}) o con las dos ramas sin doblar, donde el ajuste
+        sí ve las dos mitades.
 \end{itemize}
 
 \paragraph{Cómo dobla Fitbauer.} Tres detalles separan un doblado cuidadoso de
@@ -279,9 +282,12 @@ solo el $38\%$ de la varianza de Poisson; las mismas cuentas dobladas por
 Fitbauer daban el $102\%$.
 
 \begin{aviso}
-Un centro mal elegido produce líneas dobles o asimétricas. Si observa
-desdoblamientos espurios o un espectro «fantasma» desplazado, revise
-\textbf{primero} el centro de folding antes de tocar los parámetros del modelo.
+Con un centro mal elegido las dos mitades quedan desplazadas en sentidos
+opuestos: las líneas salen más anchas, o dobles si el error es grande, y
+$\delta$ apenas cambia. Si observa desdoblamientos espurios o líneas demasiado
+anchas, revise \textbf{primero} el centro de doblado. Un residuo positivo a un
+lado de la línea y negativo al otro tiene otra causa: una línea mal colocada
+(parámetros fijos, calibración de \param{Vmax}) o asimétrica.
 \end{aviso}
 
 \subsection{Forma de onda: triangular o senoidal}

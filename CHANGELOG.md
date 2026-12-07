@@ -2,6 +2,17 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Punto de doblado: consejo corregido.** La ayuda, los manuales y el
+  diagnóstico decían que un centro mal puesto deja un residuo antisimétrico e
+  imita cambios de δ, y proponían ajustarlo. Al doblar, las dos mitades se
+  desplazan en sentidos opuestos: las líneas se ensanchan de forma casi
+  simétrica y δ apenas cambia, así que el ajuste confunde el centro con Γ.
+  Ahora se recomienda la búsqueda automática (en dobletes simulados, entre 2
+  y 20 veces más precisa) y dejar «Ajustar punto de doblado» sin marcar,
+  como viene por defecto, salvo con onda senoidal o dos ramas sin doblar. La
+  casilla lo explica al pasar el ratón. El cálculo no cambia. Test en
+  `tests/test_folding_interp.py`.
+
 - **VBF y Gaussiana 1D: gaussianas y globales ajustados juntos.** Con
   globales libres, el bucle externo reajusta las gaussianas desde el mismo
   arranque en cada punto; si caen en otra disposición, el χ² salta y el bucle

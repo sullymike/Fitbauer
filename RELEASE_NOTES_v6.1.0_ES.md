@@ -208,6 +208,9 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 - Una cota blanda soltada tras el ajuste ya no cuenta como un arranque más.
 - Se ven los errores de un δ o un Γ libres de un bloque adicional de
   distribución.
+- La ayuda, los manuales y el diagnóstico aconsejaban mal sobre el punto de
+  doblado: con espectros doblados, usa la búsqueda automática y deja *Ajustar
+  punto de doblado dentro del ajuste* sin marcar (como viene por defecto).
 
 ## Documentación
 
@@ -218,5 +221,5 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ---
 
-Batería completa: **1203 tests en verde**. Lista completa de cambios en
+Batería completa: **1204 tests en verde**. Lista completa de cambios en
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

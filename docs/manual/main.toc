@@ -23,7 +23,7 @@
 \contentsline {section}{\numberline {3.4}Equipos y calibraciones por fecha}{16}{section.3.4}%
 \contentsline {section}{\numberline {3.5}El folding y el centro}{18}{section.3.5}%
 \contentsline {paragraph}{Cómo dobla Fitbauer.}{18}{section*.8}%
-\contentsline {paragraph}{Efecto geométrico.}{18}{section*.9}%
+\contentsline {paragraph}{Efecto geométrico.}{19}{section*.9}%
 \contentsline {paragraph}{Ruido del punto doblado.}{19}{section*.10}%
 \contentsline {paragraph}{Doblado de WMOSS.}{19}{section*.11}%
 \contentsline {subsection}{\numberline {3.5.1}Forma de onda: triangular o senoidal}{19}{subsection.3.5.1}%
