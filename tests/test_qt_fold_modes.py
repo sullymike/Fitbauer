@@ -777,3 +777,21 @@ def test_exportar_importar_equipos_desde_la_ventana(make_window, qapp, tmp_path,
     btn = im.folder_button(None, tmp_path / "b")
     btn.menu().actions()[1].trigger()
     assert QtWidgets.QApplication.clipboard().text() == str(tmp_path / "b")
+
+
+def test_importar_suelta_el_equipo_anterior_si_no_lee_el_fichero(qapp, tmp_path):
+    """El equipo heredado con otro formato dejaba OK desactivado sin remedio."""
+    from core.instruments import InstrumentLibrary, InstrumentProfile
+    from core.spectrum_import import ImportHints
+    from gui.import_dialog import ImportDialog
+    lib = InstrumentLibrary(tmp_path / "lib")
+    lib.save(InstrumentProfile(name="Lab V", import_hints=ImportHints(columns=("velocity", "y"))))
+    ok = mq.QtWidgets.QDialogButtonBox.Ok
+    dlg = ImportDialog(None, SPECTRUM, library=lib, instrument="Lab V")
+    assert dlg.instrument_name() is None and dlg.hints() == ImportHints()
+    assert dlg.buttons.button(ok).isEnabled() and dlg.result.y.size == 512
+    assert "Lab V" in dlg.summary.text()            # se dice qué ha pasado
+    # Elegido a mano se respeta, aunque no lea el fichero.
+    dlg.instrument_combo.setCurrentIndex(dlg.instrument_combo.findData("Lab V"))
+    assert dlg.instrument_name() == "Lab V" and not dlg.buttons.button(ok).isEnabled()
+    dlg.deleteLater()

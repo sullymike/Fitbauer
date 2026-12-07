@@ -2,6 +2,21 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Cargar una sesión ya no depende de cómo estuviera la ventana** (aviso de
+  usuarios: «carga algunos parámetros, pero no todos»). Comparando control a
+  control sesiones al azar cargadas en ventanas en otro estado salieron cinco
+  fallos: σ de Voigt quedaba fija al pasar de Lorentziana a Voigt; «Ajustar
+  Vmax» volvía a fijar el BHF que se había liberado (y sacaba su aviso); con
+  nítidos junto a una distribución se reactivaban las componentes
+  desactivadas; «Fuente polarizada» seguía marcada y mandaba sobre el kernel
+  guardado; y los valores de calibración y de distribución fuera del rango
+  del control se recortaban. Test en `tests/test_qt_app.py`.
+- **Importar… no se atasca con el equipo anterior.** Proponía el equipo del
+  espectro anterior y, si su forma de leer no valía para el fichero nuevo,
+  quedaba «No se puede leer» con OK desactivado. Ahora pasa a detección
+  automática y lo dice; un equipo reconocido o elegido a mano se respeta. Un
+  fallo inesperado al abrir la ventana también se muestra. Test en
+  `tests/test_qt_fold_modes.py`.
 - **Punto de doblado: consejo corregido.** La ayuda, los manuales y el
   diagnóstico decían que un centro mal puesto deja un residuo antisimétrico e
   imita cambios de δ, y proponían ajustarlo. Al doblar, las dos mitades se

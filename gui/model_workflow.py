@@ -1657,7 +1657,7 @@ class ModelWorkflowMixin:
                 instrument=getattr(self.file, "instrument", None),
                 sextet_pattern=getattr(self, "sextet_pattern", "normos"),
                 current_calibration=self._current_calibration_entry)
-        except (OSError, ValueError) as exc:
+        except Exception as exc:    # que ningún fallo quede sin mensaje
             QtWidgets.QMessageBox.critical(self, tr("file.import", default="Importar…"),
                                            f"{type(exc).__name__}: {exc}")
             return

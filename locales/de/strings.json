@@ -1560,6 +1560,7 @@
   "import.instrument_name": "Name des Geräts:",
   "import.delete_confirm": "Gerät „{name}“ und seine {n} Kalibrierungen löschen? Sie werden in {trash} aufbewahrt, falls sie wiederhergestellt werden müssen.",
   "import.no_instrument": "(kein Gerät)",
+  "import.instrument_dropped": "Das Gerät des vorherigen Spektrums („{name}“) kann diese Datei nicht lesen: die automatische Erkennung wird verwendet.",
   "import.auto": "automatisch",
   "import.data_lines": "Datenzeilen",
   "import.separator": "Trennzeichen",

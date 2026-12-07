@@ -1560,6 +1560,7 @@
   "import.instrument_name": "Nombre del equipo:",
   "import.delete_confirm": "¿Eliminar el equipo «{name}» y sus {n} calibraciones? Se guardan en {trash}, por si hiciera falta recuperarlas.",
   "import.no_instrument": "(sin equipo)",
+  "import.instrument_dropped": "El equipo del espectro anterior («{name}») no puede leer este fichero: se usa la detección automática.",
   "import.auto": "automático",
   "import.data_lines": "Líneas de datos",
   "import.separator": "Separador",

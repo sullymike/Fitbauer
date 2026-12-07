@@ -1560,6 +1560,7 @@
   "import.instrument_name": "Nom de l'appareil :",
   "import.delete_confirm": "Supprimer l'appareil « {name} » et ses {n} étalonnages ? Ils sont conservés dans {trash} au cas où il faudrait les récupérer.",
   "import.no_instrument": "(aucun appareil)",
+  "import.instrument_dropped": "L'instrument du spectre précédent (« {name} ») ne peut pas lire ce fichier : la détection automatique est utilisée.",
   "import.auto": "automatique",
   "import.data_lines": "Lignes de données",
   "import.separator": "Séparateur",

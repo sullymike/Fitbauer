@@ -191,6 +191,12 @@ can change when refitted:
 
 ## Fixes
 
+- Loading a session no longer depends on the previous state of the window.
+  Some settings were lost or inherited: a free Voigt σ, BHF locks with *Fit
+  Vmax* on, disabled sharp components next to a distribution, the polarised
+  source, and values outside the range of their control.
+- *Import…* no longer gets stuck when the instrument of the previous spectrum
+  cannot read the new file: it switches to automatic detection and says so.
 - Deleting the last component no longer announces renumberings that do not
   happen.
 - Changing parameter limits under *View* no longer removes the soft bound, so
@@ -210,5 +216,5 @@ can change when refitted:
 
 ---
 
-Full suite: **1204 tests passing**. Complete list of changes in
+Full suite: **1206 tests passing**. Complete list of changes in
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

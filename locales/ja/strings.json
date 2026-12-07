@@ -1560,6 +1560,7 @@
   "import.instrument_name": "装置名：",
   "import.delete_confirm": "装置「{name}」とその校正 {n} 件を削除しますか？ 復元が必要な場合に備えて {trash} に保存されます。",
   "import.no_instrument": "（装置なし）",
+  "import.instrument_dropped": "前のスペクトルの装置（「{name}」）ではこのファイルを読めないため、自動検出を使います。",
   "import.auto": "自動",
   "import.data_lines": "データ行",
   "import.separator": "区切り文字",

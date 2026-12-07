@@ -1560,6 +1560,7 @@
   "import.instrument_name": "Nome do equipamento:",
   "import.delete_confirm": "Eliminar o equipamento «{name}» e as suas {n} calibrações? Ficam guardadas em {trash}, caso seja preciso recuperá-las.",
   "import.no_instrument": "(sem equipamento)",
+  "import.instrument_dropped": "O equipamento do espetro anterior («{name}») não consegue ler este ficheiro: é usada a deteção automática.",
   "import.auto": "automático",
   "import.data_lines": "Linhas de dados",
   "import.separator": "Separador",

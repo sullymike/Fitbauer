@@ -202,6 +202,12 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ## Arreglos
 
+- Cargar una sesión ya no depende de cómo estuviera la ventana. Algunos
+  ajustes se perdían o se heredaban: σ de Voigt libre, los candados del BHF con
+  *Ajustar Vmax*, los nítidos desactivados junto a una distribución, la fuente
+  polarizada y los valores fuera del rango de su control.
+- *Importar…* ya no se atasca cuando el equipo del espectro anterior no puede
+  leer el fichero nuevo: pasa a detección automática y lo dice.
 - Borrar la última componente ya no anuncia renumeraciones que no ocurren.
 - Cambiar los límites de parámetros en *Vista* ya no quita la cota blanda, así
   que la ventana y la CLI ajustan igual la misma sesión.
@@ -221,5 +227,5 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ---
 
-Batería completa: **1204 tests en verde**. Lista completa de cambios en
+Batería completa: **1206 tests en verde**. Lista completa de cambios en
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

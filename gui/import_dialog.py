@@ -66,6 +66,8 @@ class ImportDialog(QtWidgets.QDialog):
         self.current_calibration = current_calibration
         self.text = read_text(self.path)
         self.result: ImportedSpectrum | None = None
+        #: Equipo heredado que no sabía leer este fichero (ver abajo).
+        self.dropped_instrument: str | None = None
         self._updating = False
         self._col_combos: list[QtWidgets.QComboBox] = []
         self.setWindowTitle(tr("import.title", default="Importar espectro") + f" — {self.path.name}")
@@ -86,6 +88,14 @@ class ImportDialog(QtWidgets.QDialog):
         if instrument and self.library.get(instrument) is not None:
             self._apply_profile(self.library.get(instrument))
         self.refresh()
+        # El equipo del espectro anterior es solo una propuesta: si con él no
+        # se puede leer este fichero (otro formato), se pasa a automático y se
+        # dice. Antes quedaba «No se puede leer» con OK desactivado.
+        if self.result is None and self.instrument_name() and not self.recognized:
+            self.dropped_instrument = self.instrument_name()
+            self._reload_instruments(None)
+            self._apply_profile(None)
+            self.refresh()
 
     # ── Construcción ──────────────────────────────────────────────────────
     def _build(self) -> None:
@@ -468,6 +478,8 @@ class ImportDialog(QtWidgets.QDialog):
             parts.append(tr("import.summary_dates", default="Fechas") + ": " + ", ".join(r.dates[:3]))
         for w in r.warnings:
             parts.append("⚠ " + tr(f"import.warn.{w}", default=w))
+        if self.dropped_instrument and not self.instrument_name():
+            parts.append("⚠ " + tr("import.instrument_dropped", name=self.dropped_instrument))
         if self.recognized and self.instrument_name() == self.recognized:
             parts.append(tr("import.recognized", name=self.recognized,
                             default="Equipo reconocido por su nombre o cabecera: {name}"))

@@ -1560,6 +1560,7 @@
   "import.instrument_name": "Instrument name:",
   "import.delete_confirm": "Delete the instrument “{name}” and its {n} calibrations? They are kept in {trash} in case you need to recover them.",
   "import.no_instrument": "(no instrument)",
+  "import.instrument_dropped": "The instrument of the previous spectrum (“{name}”) cannot read this file: automatic detection is used.",
   "import.auto": "automatic",
   "import.data_lines": "Data lines",
   "import.separator": "Separator",

@@ -1560,6 +1560,7 @@
   "import.instrument_name": "仪器名称：",
   "import.delete_confirm": "删除仪器“{name}”及其 {n} 个校准？它们会保存在 {trash}，以备需要时恢复。",
   "import.no_instrument": "（无仪器）",
+  "import.instrument_dropped": "上一个谱的仪器（“{name}”）无法读取此文件：改用自动检测。",
   "import.auto": "自动",
   "import.data_lines": "数据行",
   "import.separator": "分隔符",
