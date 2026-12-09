@@ -2,6 +2,10 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Lista de anuncios: dirección y enlace correctos.** La lista es
+  `fitbauer-l@uam.es`; Ayuda › Lista de anuncios, los README y las notas de la
+  versión enlazaban `…/sympa/info/fitbauer`, que no existe (Sympa abría su
+  portada), y daban la dirección `fitbauer@uam.es`.
 - **Nítidos junto a un histograma con D23 ≠ 2 (CLI).** Un nítido sin razón de
   líneas propia heredaba la D23 de los sextetes de la distribución: un
   doblete se ajustaba con las dos líneas desiguales y el resumen decía 1:1, así

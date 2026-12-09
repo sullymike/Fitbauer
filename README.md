@@ -27,7 +27,7 @@ Headless CLI fitting: `mossbauer_fit_cli.py` (discrete) · `fit_bhf_distribution
 **Authors:** Jorge Sánchez Marcos · Nieves Menéndez González  
 Department of Physical Chemistry · UAM  
 Website: [matelec.qfa.uam.es/en/fitbauer](https://matelec.qfa.uam.es/en/fitbauer/) — videos and tutorials  
-📬 **Stay informed:** [Fitbauer announcements list](https://listas-correo.uam.es/sympa/info/fitbauer) — a few emails a year: new versions, important fixes, new videos
+📬 **Stay informed:** [Fitbauer announcements list](https://listas-correo.uam.es/sympa/info/fitbauer-l) — a few emails a year: new versions, important fixes, new videos
 
 ---
 
@@ -50,7 +50,7 @@ Full details in the [release notes](RELEASE_NOTES_v6.1.0.md).
   start, an adjustable D23 line ratio, and a CLI that does everything the
   window does.
 - **Announcements list** to hear about new versions:
-  [fitbauer@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer).
+  [fitbauer-l@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer-l).
 
 What came in 6.0 (installers that update themselves, guided mode, fit
 diagnostics, the new batch fitting) is in its
@@ -494,7 +494,7 @@ First run, with the bundled sample data:
 - **From source:** `git pull`, then re-run `python install.py` — it reuses `.venv`
   and refreshes the dependencies. With a release ZIP, unzip the new one over the
   folder and re-run `python install.py`.
-- **Get notified:** subscribe to the [announcements list](https://listas-correo.uam.es/sympa/info/fitbauer) (also
+- **Get notified:** subscribe to the [announcements list](https://listas-correo.uam.es/sympa/info/fitbauer-l) (also
   *Help ▸ Announcements mailing list…*), or on GitHub use *Watch ▸ Custom ▸
   Releases*.
 

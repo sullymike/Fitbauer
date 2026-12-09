@@ -171,7 +171,7 @@ para confirmarla. Lo mismo vale en la ventana del ajuste en serie.
 ## Mantente informado
 
 *Ayuda › Lista de anuncios (correo)…* te apunta a
-[fitbauer@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer): unos
+[fitbauer-l@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer-l): unos
 pocos correos al año con versiones nuevas, arreglos importantes y vídeos
 nuevos.
 

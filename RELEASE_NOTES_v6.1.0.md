@@ -163,7 +163,7 @@ The same works from the batch-fit window.
 ## Stay informed
 
 *Help › Announcements mailing list…* subscribes you to
-[fitbauer@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer): a few
+[fitbauer-l@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer-l): a few
 emails a year with new versions, important fixes and new videos.
 
 ---

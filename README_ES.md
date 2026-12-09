@@ -27,7 +27,7 @@ Ajuste por línea de comandos (headless): `mossbauer_fit_cli.py` (discreto) · `
 **Autores:** Jorge Sánchez Marcos · Nieves Menéndez González  
 Departamento de Química Física · UAM  
 Web: [matelec.qfa.uam.es/es/fitbauer](https://matelec.qfa.uam.es/es/fitbauer/) — vídeos y tutoriales  
-📬 **Mantente informado:** [lista de anuncios de Fitbauer](https://listas-correo.uam.es/sympa/info/fitbauer) — unos pocos correos al año: versiones nuevas, correcciones importantes, vídeos nuevos
+📬 **Mantente informado:** [lista de anuncios de Fitbauer](https://listas-correo.uam.es/sympa/info/fitbauer-l) — unos pocos correos al año: versiones nuevas, correcciones importantes, vídeos nuevos
 
 ---
 
@@ -50,7 +50,7 @@ Todo el detalle en las [notas de la versión](RELEASE_NOTES_v6.1.0_ES.md).
   arranque, razón de líneas D23 ajustable y una CLI que hace todo lo que hace
   la ventana.
 - **Lista de anuncios** para enterarte de las versiones nuevas:
-  [fitbauer@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer).
+  [fitbauer-l@uam.es](https://listas-correo.uam.es/sympa/info/fitbauer-l).
 
 Lo que trajo la 6.0 (instaladores que se actualizan solos, modo guiado,
 diagnóstico del ajuste, el ajuste en serie nuevo) está en sus
@@ -500,7 +500,7 @@ Primer arranque, con los datos de ejemplo incluidos:
 - **Desde el código:** `git pull` y vuelve a ejecutar `python install.py` —
   reutiliza `.venv` y actualiza las dependencias. Con un ZIP de release,
   descomprime el nuevo sobre la carpeta y vuelve a ejecutar `python install.py`.
-- **Recibir avisos:** suscríbete a la [lista de anuncios](https://listas-correo.uam.es/sympa/info/fitbauer) (también
+- **Recibir avisos:** suscríbete a la [lista de anuncios](https://listas-correo.uam.es/sympa/info/fitbauer-l) (también
   *Ayuda ▸ Lista de anuncios (correo)…*) o, en GitHub, *Watch ▸ Custom ▸
   Releases*.
 
