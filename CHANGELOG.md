@@ -2,6 +2,11 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Color de componente: desmarcar «Automático (paleta)» funciona** (aviso de
+  usuarios). Desmarcarla volvía a poner el color de la paleta, así que la
+  casilla reaparecía marcada y el espectro seguía con la paleta. Ahora abre el
+  selector de color, que parte del último color elegido; si se cancela, sigue
+  la paleta. Test en `tests/test_qt_fold_modes.py`.
 - **Distribución: el gráfico ya no enseña nítidas que se han quitado.** Al
   bajar el número de componentes (o desactivar una) en modo distribución con
   nítidos, seguía dibujado el último ajuste con la componente quitada hasta

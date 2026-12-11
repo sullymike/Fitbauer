@@ -818,3 +818,29 @@ def test_distribucion_no_dibuja_nitidas_quitadas(make_window, monkeypatch):
     assert len(dibujadas()) == 1                       # solo los datos
     win.on_fit()
     assert len(dibujadas()) == 4
+
+
+def test_desmarcar_paleta_automatica_pide_color(make_window, monkeypatch):
+    """Desmarcar «Automático (paleta)» volvía a poner la paleta (la casilla
+    reaparecía marcada). Ahora abre el selector, que parte del último color
+    elegido; si se cancela, sigue la paleta."""
+    from PySide6 import QtGui, QtWidgets
+    win = make_window()
+    cp = win.components_panels[0]
+    pedido = []
+
+    def selector(inicial, *_a, **_k):
+        pedido.append(QtGui.QColor(inicial).name())
+        return QtGui.QColor(respuesta[0])
+    monkeypatch.setattr(QtWidgets.QColorDialog, "getColor", selector)
+
+    def desmarcar_auto():
+        cp._on_auto_color_triggered(False)          # lo que llega al desmarcarla
+
+    respuesta = ["#00ff00"]
+    desmarcar_auto()
+    assert cp.color == "#00ff00"
+    cp.set_color(None)                                  # vuelve a la paleta
+    respuesta = [QtGui.QColor()]                        # cancelar
+    desmarcar_auto()
+    assert cp.color is None and pedido[-1] == "#00ff00"

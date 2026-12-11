@@ -786,6 +786,8 @@ class ComponentPanel(QtWidgets.QWidget):
         if color == self.color:
             return
         self.color = color
+        if color:
+            self._last_color = color
         self._paint_color_btn()
         if emit:
             self.colorChanged.emit()
@@ -797,12 +799,21 @@ class ComponentPanel(QtWidgets.QWidget):
         auto = menu.addAction(tr("component.color_auto", default="Automático (paleta)"))
         auto.setCheckable(True)
         auto.setChecked(self.color is None)
-        auto.triggered.connect(lambda _c=False: self.set_color(None))
+        auto.triggered.connect(self._on_auto_color_triggered)
         menu.exec(self.color_btn.mapToGlobal(self.color_btn.rect().bottomLeft()))
+
+    def _on_auto_color_triggered(self, checked: bool = False) -> None:
+        """Marcar «Automático» = paleta. Desmarcarlo = color propio: antes
+        también ponía la paleta, y la casilla volvía marcada sin cambiar nada."""
+        if checked:
+            self.set_color(None)
+        else:
+            self._pick_color()
 
     def _pick_color(self) -> None:
         col = QtWidgets.QColorDialog.getColor(
-            QtGui.QColor(self.color or self._auto_color), self,
+            QtGui.QColor(self.color or getattr(self, "_last_color", None) or self._auto_color),
+            self,
             tr("component.color_title", idx=self.idx, default="Color de la componente {idx}"))
         if col.isValid():
             self.set_color(col.name())
