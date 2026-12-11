@@ -2197,7 +2197,7 @@
   "file.import_winnormos_pxp": "Importar ajuste de WinNormos (.pxp)...",
   "file.wmoss_imported": "Modelo de WMOSS importado",
   "file.winnormos_imported": "Ajuste de WinNormos importado",
-  "file.foreign_no_data": "No hay espectro cargado: el modelo queda listo para cuando abras el espectro.",
+  "file.foreign_no_data": "No hay espectro cargado: al abrirlo se volverá a importar el modelo con él (las áreas y los convenios dependen del espectro).",
   "winnormos.example": "ejemplo de WinNormos",
   "winnormos.choose_dataset": "El experimento tiene varios espectros. ¿Cuál importar?\n(S = singlete, D = doblete, M = magnético)",
   "winnormos.e_not_pxp": "No es un experimento de Igor (.pxp) legible.",

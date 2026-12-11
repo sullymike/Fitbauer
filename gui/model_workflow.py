@@ -1862,6 +1862,9 @@ class ModelWorkflowMixin:
         if hasattr(self, "_set_fit_diagnostics"):
             self._set_fit_diagnostics(None)
         self._refresh_plot()
+        # Modelo de WMOSS/WinNormos importado sin espectro: se repite ahora.
+        if getattr(self, "_pending_foreign", None) is not None:
+            self._reapply_pending_foreign()
 
     def _load_counts(self, opened) -> None:
         """Carga cuentas por canal (``OpenedSpectrum``) y las dobla según el panel."""

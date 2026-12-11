@@ -2197,7 +2197,7 @@
   "file.import_winnormos_pxp": "导入 WinNormos 拟合 (.pxp)...",
   "file.wmoss_imported": "已导入 WMOSS 模型",
   "file.winnormos_imported": "已导入 WinNormos 拟合",
-  "file.foreign_no_data": "未加载谱：打开谱后即可使用该模型。",
+  "file.foreign_no_data": "未加载谱图：打开谱图时将用它重新导入模型（面积和约定取决于谱图）。",
   "winnormos.example": "WinNormos 示例",
   "winnormos.choose_dataset": "该实验包含多个谱。导入哪一个？\n（S = 单峰，D = 双峰，M = 磁性）",
   "winnormos.e_not_pxp": "不是可读取的 Igor 实验 (.pxp)。",

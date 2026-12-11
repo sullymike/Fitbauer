@@ -96,6 +96,8 @@ class SessionIOMixin:
         self._refresh_plot()
 
     def _apply_session_payload(self, data: dict) -> None:
+        # Otra sesión o modelo sustituye a un modelo ajeno pendiente.
+        self._pending_foreign = None
         # Otra sesión: el próximo ajuste empieza árbol (restaurar desde el
         # historial y deshacer vuelven a fijar el nodo después).
         if hasattr(self, "_history_reset_branch"):
@@ -850,7 +852,12 @@ class SessionIOMixin:
         return area if area > 0 else None
 
     def _apply_foreign_model(self, titulo: str, convertido: dict,
-                             mensaje: str) -> None:
+                             mensaje: str, again=None) -> None:
+        """Pone el modelo de otro programa. Sin espectro, ``again`` (cómo
+        repetir la importación) queda pendiente: al abrir el espectro se
+        vuelve a importar con él. Antes el modelo se quedaba como estaba y
+        perdía sus convenios al abrir el espectro, y en WMOSS las áreas se
+        repartían sin conocer el espectro (profundidades 4-5 veces menores)."""
         payload = {"model_state": convertido["model_state"],
                    "calibration": self.calibration_info}
         try:
@@ -863,6 +870,7 @@ class SessionIOMixin:
             return
         avisos = list(convertido.get("warnings") or [])
         if getattr(getattr(self, "file", None), "y_data", None) is None:
+            self._pending_foreign = again
             avisos.insert(0, tr(
                 "file.foreign_no_data",
                 default="No hay espectro cargado: el modelo queda listo para "
@@ -873,6 +881,12 @@ class SessionIOMixin:
                 self, titulo,
                 tr("file.normos_job_warnings", default="Importado, con avisos:")
                 + "\n\n• " + "\n\n• ".join(str(a) for a in avisos))
+
+    def _reapply_pending_foreign(self) -> None:
+        """Al abrir un espectro: repite la importación pendiente con él."""
+        again, self._pending_foreign = getattr(self, "_pending_foreign", None), None
+        if again is not None:
+            again()
 
     def import_wmoss_po_file(self, path) -> None:
         """Importa el modelo de un ``.po`` de WMOSS sobre el espectro cargado."""
@@ -895,10 +909,12 @@ class SessionIOMixin:
             + f": {Path(path).name}"
         if convertido.get("chi2") is not None:
             mensaje += f" (χ²ᵣ WMOSS = {convertido['chi2']:g})"
-        self._apply_foreign_model(titulo, convertido, mensaje)
+        self._apply_foreign_model(titulo, convertido, mensaje,
+                                  again=lambda: self.import_wmoss_po_file(path))
 
-    def import_winnormos_pxp_file(self, path) -> None:
-        """Importa el ajuste SITE de un espectro de un experimento de WinNormos."""
+    def import_winnormos_pxp_file(self, path, dataset: str | None = None) -> None:
+        """Importa el ajuste SITE de un espectro de un experimento de WinNormos
+        (``dataset``: cuál, sin preguntar)."""
         titulo = tr("file.import_winnormos_pxp")
         try:
             from core.winnormos_pxp import (list_datasets, pxp_to_model_state,
@@ -913,8 +929,8 @@ class SessionIOMixin:
                 self, titulo, tr("winnormos.e_empty",
                                  default="El experimento no tiene ningún ajuste SITE de WinNormos."))
             return
-        nombre = None
-        if len(conjuntos) > 1:
+        nombre = dataset
+        if nombre is None and len(conjuntos) > 1:
             # Un experimento guarda varios espectros: se elige cuál, sin
             # adivinar (los de ejemplo de la plantilla van al final).
             orden = sorted(conjuntos, key=lambda c: c["example"])
@@ -940,7 +956,9 @@ class SessionIOMixin:
             return
         mensaje = (tr("file.winnormos_imported", default="Ajuste de WinNormos importado")
                    + f": {Path(path).name} › {convertido['dataset']}")
-        self._apply_foreign_model(titulo, convertido, mensaje)
+        self._apply_foreign_model(
+            titulo, convertido, mensaje,
+            again=lambda: self.import_winnormos_pxp_file(path, convertido["dataset"]))
 
     def on_export_normos_job(self) -> None:
         path, _ = file_dialogs.get_save_file_name(

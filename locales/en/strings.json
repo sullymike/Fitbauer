@@ -2197,7 +2197,7 @@
   "file.import_winnormos_pxp": "Import WinNormos fit (.pxp)...",
   "file.wmoss_imported": "WMOSS model imported",
   "file.winnormos_imported": "WinNormos fit imported",
-  "file.foreign_no_data": "No spectrum is loaded: the model is ready for when you open the spectrum.",
+  "file.foreign_no_data": "No spectrum is loaded: when you open it, the model will be imported again with it (areas and conventions depend on the spectrum).",
   "winnormos.example": "WinNormos example",
   "winnormos.choose_dataset": "The experiment holds several spectra. Which one should be imported?\n(S = singlet, D = doublet, M = magnetic)",
   "winnormos.e_not_pxp": "Not a readable Igor experiment (.pxp).",

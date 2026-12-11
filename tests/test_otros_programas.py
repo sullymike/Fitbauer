@@ -290,3 +290,43 @@ def test_po_con_eje_ya_referido_al_alfa_fe():
     r = po_to_model_state(PO, iso_ref=0.0, total_area=0.2)
     assert r["model_state"]["vars"]["s1_delta"] == pytest.approx(0.4)
     assert any("α-Fe" in a for a in r["warnings"])
+
+
+def test_modelo_importado_antes_del_espectro_se_repite_al_abrirlo(tmp_path, monkeypatch):
+    """Importar un .po sin espectro y abrir después el espectro daba otro
+    modelo que en el orden contrario: los convenios de WMOSS se perdían al
+    abrir el espectro y las áreas se repartían sin conocerlo. Ahora la
+    importación se repite al abrir el espectro: los dos órdenes coinciden."""
+    pytest.importorskip("PySide6")
+    from pathlib import Path
+    from PySide6 import QtWidgets
+
+    import mossbauer_qt
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information",
+                        staticmethod(lambda *a, **k: None))
+    po = tmp_path / "prueba.po"
+    po.write_text(PO, encoding="latin-1")
+    espectro = Path("data_sample/sintetico_doblete.adt")
+    if not espectro.exists():
+        espectro = Path("data_sample/sintetico_dos_sextetes.adt")
+    estados = []
+    for primero_el_espectro in (True, False):
+        win = mossbauer_qt.MossbauerQtWindow()
+        try:
+            if primero_el_espectro:
+                win._open_spectrum(espectro)
+                win.import_wmoss_po_file(po)
+            else:
+                win.import_wmoss_po_file(po)
+                win._restore_conventions_after_job()      # lo que hace Cargar…
+                win._open_spectrum(espectro)
+            assert win.intensity_convention == "area"
+            estados.append(win._session_payload()["model_state"]["vars"])
+        finally:
+            win.mark_saved()
+            win.close()
+            win.deleteLater()
+            app.processEvents()
+    assert estados[0] == pytest.approx(estados[1])

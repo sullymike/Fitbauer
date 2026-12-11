@@ -2197,7 +2197,7 @@
   "file.import_winnormos_pxp": "Импорт подгонки WinNormos (.pxp)...",
   "file.wmoss_imported": "Модель WMOSS импортирована",
   "file.winnormos_imported": "Подгонка WinNormos импортирована",
-  "file.foreign_no_data": "Спектр не загружен: модель будет готова, когда вы откроете спектр.",
+  "file.foreign_no_data": "Спектр не загружен: при его открытии модель будет импортирована заново (площади и соглашения зависят от спектра).",
   "winnormos.example": "пример WinNormos",
   "winnormos.choose_dataset": "В эксперименте несколько спектров. Какой импортировать?\n(S = синглет, D = дублет, M = магнитный)",
   "winnormos.e_not_pxp": "Это не читаемый эксперимент Igor (.pxp).",

@@ -2,6 +2,14 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Modelos de WMOSS y WinNormos: el resultado ya no depende del orden**
+  (aviso de usuarios: «a veces falta algo»). Importados antes de abrir el
+  espectro, al abrirlo con *Cargar*, arrastrando, desde recientes o con
+  *Importar…* se volvía a los convenios de Fitbauer (intensidades por
+  profundidad, relajación Blume), y en WMOSS las áreas relativas se habían
+  repartido sobre 0.1 mm/s (profundidades 4-5 veces menores). Ahora la
+  importación queda pendiente y se repite al abrir el espectro, con sus
+  avisos; el mensaje lo dice. Test en `tests/test_otros_programas.py`.
 - **«Dibujar» funciona aunque estén activos la mano o el zoom de la barra**
   (aviso de usuarios). Con *desplazar* o *zoom* de la barra del gráfico
   activos, «Dibujar», «Mover» y *Marcar máscara* ignoraban el ratón sin
