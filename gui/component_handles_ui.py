@@ -49,6 +49,8 @@ class ComponentHandlesMixin:
     def _on_move_toggled(self, on: bool) -> None:
         if on and getattr(self, "btn_draw", None) is not None:
             self.btn_draw.setChecked(False)
+        if on:
+            self._release_toolbar_mode()
         self._cancel_grab()
         if on:
             self.canvas.setFocus()

@@ -91,6 +91,7 @@ class FitMaskMixin:
                 btn = getattr(self, name, None)
                 if btn is not None:
                     btn.setChecked(False)
+            self._release_toolbar_mode()
             self.canvas.setFocus()
             self.statusBar().showMessage(tr("mask.hint"), 15000)
         self._cancel_mask_drag()

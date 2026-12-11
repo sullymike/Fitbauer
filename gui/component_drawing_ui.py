@@ -60,6 +60,31 @@ class ComponentDrawingMixin:
         esc.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
         esc.activated.connect(lambda: (self._cancel_drawing(), self._cancel_grab(),
                                        self._cancel_mask_drag()))
+        # Desplazar/zoom de la barra y Dibujar/Mover/Máscara se excluyen: con
+        # la mano activa el ratón movía el espectro y «Dibujar» no hacía nada,
+        # sin decirlo.
+        actions = getattr(getattr(self, "toolbar", None), "_actions", {}) or {}
+        for name in ("pan", "zoom"):
+            act = actions.get(name)
+            if act is not None:
+                act.toggled.connect(self._on_toolbar_mode_toggled)
+
+    def _on_toolbar_mode_toggled(self, on: bool) -> None:
+        if not on:
+            return
+        for name in ("btn_draw", "btn_move", "act_mask_edit"):
+            w = getattr(self, name, None)
+            if w is not None and w.isChecked():
+                w.setChecked(False)
+
+    def _release_toolbar_mode(self) -> None:
+        """Quita desplazar/zoom de la barra (se reactivan desde ella)."""
+        tb = getattr(self, "toolbar", None)
+        mode = str(getattr(tb, "mode", "") or "")
+        if "pan" in mode:
+            tb.pan()
+        elif "zoom" in mode:
+            tb.zoom()
 
     @property
     def drawing_active(self) -> bool:
@@ -70,6 +95,8 @@ class ComponentDrawingMixin:
     def _on_draw_toggled(self, on: bool) -> None:
         if on and getattr(self, "btn_move", None) is not None:
             self.btn_move.setChecked(False)
+        if on:
+            self._release_toolbar_mode()
         self._cancel_drawing()
         self._update_draw_hint()
         if on:

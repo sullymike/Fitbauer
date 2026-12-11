@@ -844,3 +844,23 @@ def test_desmarcar_paleta_automatica_pide_color(make_window, monkeypatch):
     respuesta = [QtGui.QColor()]                        # cancelar
     desmarcar_auto()
     assert cp.color is None and pedido[-1] == "#00ff00"
+
+
+def test_dibujar_y_desplazar_de_la_barra_se_excluyen(make_window):
+    """Con la mano (desplazar) o el zoom de la barra activos, «Dibujar» se
+    ignoraba sin avisar y el ratón movía el espectro. Ahora activar uno
+    apaga el otro (también con Mover y Máscara)."""
+    win = make_window()
+    tb = win.toolbar
+    tb.pan()
+    assert "pan" in str(tb.mode)
+    win.btn_draw.setChecked(True)
+    assert not str(tb.mode)                       # Dibujar quita la mano
+    tb.zoom()
+    assert not win.btn_draw.isChecked()           # el zoom quita Dibujar
+    win.btn_move.setChecked(True)
+    assert not str(tb.mode) and win.btn_move.isChecked()
+    tb.pan()
+    assert not win.btn_move.isChecked()
+    win.act_mask_edit.setChecked(True)
+    assert not str(tb.mode)

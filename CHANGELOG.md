@@ -2,6 +2,11 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **«Dibujar» funciona aunque estén activos la mano o el zoom de la barra**
+  (aviso de usuarios). Con *desplazar* o *zoom* de la barra del gráfico
+  activos, «Dibujar», «Mover» y *Marcar máscara* ignoraban el ratón sin
+  avisar, y arrastrar movía el espectro. Ahora se excluyen: activar uno
+  apaga el otro. Test en `tests/test_qt_fold_modes.py`.
 - **Exportar y guardar se proponen junto a los datos** (aviso de usuarios).
   Antes se proponía la carpeta de la última exportación, aunque fuera de otro
   espectro. Ahora informes, figuras, sesiones, *Exportar todo…* y *como la
