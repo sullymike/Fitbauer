@@ -1959,7 +1959,8 @@ class ModelWorkflowMixin:
             prev = self.runtime_results.gui_result
             render = (getattr(prev, "render", None)
                       if self.runtime_results.active_mode == "distribution" else None)
-            if render is None or np.shape(render.y_data) != np.shape(y):
+            if (render is None or np.shape(render.y_data) != np.shape(y)
+                    or not self._render_has_current_sharps(render)):
                 render = GuiFitRenderState(velocity=v, y_data=y)
             self._render_fit_result(render)
             self._update_info_panel()
@@ -1997,6 +1998,15 @@ class ModelWorkflowMixin:
         ))
         self._update_info_panel()
         self._refresh_minima_overlay()
+
+    def _render_has_current_sharps(self, render) -> bool:
+        """¿El ajuste de distribución dibujado tiene las nítidas activas de
+        ahora? Al bajar el número de componentes (o desactivar una) seguía
+        dibujándose la que ya no está. En ``render.components`` los índices
+        > 0 son nítidas; 0 y negativos, la distribución y sus bloques."""
+        drawn = {int(c[0]) for c in (render.components or []) if int(c[0]) > 0}
+        _comps, active = self._active_sharp_components_for_distribution()
+        return drawn == set(active or [])
 
     def _render_intermediate_fit(self, state: FitState, free_keys: list[str], free_values: list[float]) -> None:
         """Renderiza el modelo con los parámetros intermedios del optimizador.

@@ -2,6 +2,11 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Distribución: el gráfico ya no enseña nítidas que se han quitado.** Al
+  bajar el número de componentes (o desactivar una) en modo distribución con
+  nítidos, seguía dibujado el último ajuste con la componente quitada hasta
+  volver a ajustar. Ahora se ven solo los datos hasta el próximo ajuste. Test
+  en `tests/test_qt_fold_modes.py`.
 - **Lista de anuncios: dirección y enlace correctos.** La lista es
   `fitbauer-l@uam.es`; Ayuda › Lista de anuncios, los README y las notas de la
   versión enlazaban `…/sympa/info/fitbauer`, que no existe (Sympa abría su
