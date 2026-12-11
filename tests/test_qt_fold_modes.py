@@ -864,3 +864,21 @@ def test_dibujar_y_desplazar_de_la_barra_se_excluyen(make_window):
     assert not win.btn_move.isChecked()
     win.act_mask_edit.setChecked(True)
     assert not str(tb.mode)
+
+
+def test_globo_de_i_rel_del_doblete_sigue_el_convenio(make_window):
+    """En el doblete, I rel mostraba el globo del sextete (líneas 2,5/3,4).
+    Ahora dice si es razón de alturas o de áreas según el convenio activo,
+    con los nombres del menú, y cambia al cambiar el convenio."""
+    from mossbauer_i18n import tr
+    win = make_window()
+    cp = win.components_panels[0]
+    cp.type_combo.setCurrentText("Doblete")
+    profundidad = cp.params["int2"]._help
+    assert tr("conventions.intensity_depth") in profundidad
+    assert tr("conventions.intensity_area_opt") in profundidad     # la ruta del menú
+    assert "{" not in profundidad
+    win.set_convention("intensity_convention", "area", persist=False)
+    area = cp.params["int2"]._help
+    assert area != profundidad and tr("conventions.intensity_area_opt") in area
+    win.set_convention("intensity_convention", "depth", persist=False)

@@ -1276,6 +1276,9 @@ class ModelWorkflowMixin:
         set_sextet_pattern(getattr(self, "sextet_pattern", "normos"))
         physics.INTENSITY_CONVENTION = getattr(self, "intensity_convention", "depth")
         physics.RELAX_CONVENTION = getattr(self, "relax_convention", "blume")
+        # El globo de I rel dice si es razón de alturas o de áreas.
+        for cp in getattr(self, "components_panels", []) or []:
+            cp._apply_tooltips()
 
     def set_convention(self, kind: str, value: str, *, persist: bool = True) -> None:
         """Cambia un convenio (``kind`` es una clave de ``_CONVENTIONS``)."""

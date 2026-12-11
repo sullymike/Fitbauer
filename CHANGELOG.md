@@ -2,6 +2,15 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Globo de ayuda de «I rel» y Γ del doblete** (pregunta de usuarios sobre
+  dobletes asimétricos y WMOSS). En el doblete, I rel y Γ L1/Γ L2 mostraban
+  el globo del sextete (líneas 1,6 / 2,5 / 3,4). Ahora tienen texto propio, e
+  I rel dice si es razón de alturas o de áreas según *Razones de intensidad*:
+  por profundidad, la razón de áreas es I rel × Γ L2/Γ₁, así que I rel = 1 no
+  da áreas iguales; para el modelo de WMOSS (áreas iguales, anchuras
+  distintas) indica la ruta del menú. En el sextete se añade de qué razón se
+  trata. Cambia al cambiar el convenio; nombres de menú tomados de sus claves.
+  Test en `tests/test_qt_fold_modes.py`.
 - **Modelos de WMOSS y WinNormos: el resultado ya no depende del orden**
   (aviso de usuarios: «a veces falta algo»). Importados antes de abrir el
   espectro, al abrirlo con *Cargar*, arrastrando, desde recientes o con

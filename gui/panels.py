@@ -110,7 +110,41 @@ def attach_help_menu(panel, ctl, chapter: str) -> None:
         w.customContextMenuRequested.connect(_menu)
 
 
-def param_tooltip(name: str, prefijo: str = "p") -> str:
+def _component_tooltip(name: str, kind: str, convention: str | None) -> str:
+    """Globo que depende del tipo y del convenio de intensidades.
+
+    En el doblete, Γ e I rel se refieren a sus dos líneas (no a las 1,6/2,5
+    del sextete), e I rel es razón de ALTURAS («por profundidad») o de ÁREAS
+    («por área»): con anchuras distintas, I rel = 1 por profundidad NO da
+    áreas iguales. En el sextete se añade de qué razón se trata.
+    """
+    if convention is None:
+        from core import physics
+        convention = physics.INTENSITY_CONVENTION
+    conv = "area" if convention == "area" else "depth"
+    # Nombres de menú y de convenio tomados de sus propias claves: el globo
+    # dice exactamente lo que se ve en el menú, en cualquier idioma.
+    mode = (f"{tr('conventions.intensity_title')}: "
+            + tr("conventions.intensity_area_opt" if conv == "area"
+                 else "conventions.intensity_depth"))
+    path = " › ".join(tr(k) for k in ("menu.fit", "options.advanced_fit", "conventions.menu",
+                                      "conventions.intensity_title",
+                                      "conventions.intensity_area_opt"))
+    if kind == "Doblete":
+        if name == "int2":
+            return tr(f"tooltip.p_int2_doblete_{conv}", default="", mode=mode, path=path)
+        if name in ("gamma1", "gamma2"):
+            return tr(f"tooltip.p_{name}_doblete", default="")
+        return ""
+    if kind == "Sextete" and name in ("int1", "int2"):
+        base = tr(f"tooltip.p_{name}", default="")
+        nota = tr(f"tooltip.int_ratio_{conv}", default="", mode=mode)
+        return f"{base} {nota}".strip() if base else ""
+    return ""
+
+
+def param_tooltip(name: str, prefijo: str = "p", kind: str = "",
+                  convention: str | None = None) -> str:
     """Texto del globo de ayuda de un parámetro, con su pista de menú.
 
     ``prefijo`` es ``p`` para los parámetros de componente y ``c`` para los de
@@ -120,6 +154,8 @@ def param_tooltip(name: str, prefijo: str = "p") -> str:
     español a quien no lo lee.
     """
     texto = tr(f"tooltip.{prefijo}_{name}", default="")
+    if prefijo == "p":
+        texto = _component_tooltip(name, kind, convention) or texto
     pista = CONTEXT_HINTS.get(name)
     if not pista and prefijo == "p":
         pista = "tooltip.more_limits"
@@ -651,7 +687,7 @@ class ComponentPanel(QtWidgets.QWidget):
         decir lo mismo que la etiqueta que hay al lado.
         """
         for nombre, ctl in self.params.items():
-            texto = param_tooltip(nombre, "p")
+            texto = param_tooltip(nombre, "p", kind=getattr(self, "kind", ""))
             if texto:
                 ctl.set_help(texto)
 
