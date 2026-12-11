@@ -9,7 +9,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from mossbauer_i18n import tr, get_language
 from mossbauer_help import get_help_sections, get_help_groups
 from core.constants import (APP_ACKNOWLEDGMENTS, APP_AUTHORS, APP_DEPARTMENT, APP_NAME,
-                            APP_NEWS_URL, APP_REPO_URL, APP_VERSION, app_web_url)
+                            APP_NEWS_URL, APP_REPO_URL, app_web_url)
 from core.data_io import SETTINGS_PATH
 from gui.branding import _logo_pixmap
 
@@ -760,7 +760,9 @@ class HelpMixin:
         web del programa y al repositorio. Se cierra con «Cerrar» (no al pulsar, por los enlaces)."""
         dlg = QtWidgets.QDialog(self)
         dlg.setObjectName("AboutDialog")
-        dlg.setWindowTitle(tr("help.about_title", version=APP_VERSION))
+        from core.build_info import build_info
+        info = build_info()
+        dlg.setWindowTitle(tr("help.about_title", version=info.version))
         dlg.setMinimumWidth(460)
         v = QtWidgets.QVBoxLayout(dlg); v.setContentsMargins(24, 20, 24, 16)
         _pix = _logo_pixmap(96)
@@ -779,9 +781,16 @@ class HelpMixin:
             v.addWidget(lb)
             return lb
 
+        # Commit del código (Python no se compila: no hay «número de build»).
+        commit = ""
+        if info.commit:
+            commit = esc(tr("help.about_commit", commit=info.commit, date=info.date or "—"))
+            if info.local_changes:
+                commit += " · " + esc(tr("help.about_local_changes"))
+            commit = f"<small>{commit}</small><br>"
         label(f"<h2 style='margin:0'>{esc(APP_NAME)}</h2>"
-              f"{esc(tr('splash.version', version=APP_VERSION))}<br>"
-              f"<i>{esc(tr('main.subtitle'))}</i>")
+              f"{esc(tr('splash.version', version=info.version))}<br>"
+              f"{commit}<i>{esc(tr('main.subtitle'))}</i>")
         v.addSpacing(10)
         autores = "<br>".join(f"<b>{esc(a)}</b>" for a in APP_AUTHORS)
         label(f"<p style='margin:0'><u>{esc(tr('help.about_authors'))}</u></p>"

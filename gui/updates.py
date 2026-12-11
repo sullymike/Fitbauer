@@ -8,7 +8,8 @@ from pathlib import Path
 from PySide6 import QtCore, QtWidgets
 
 from mossbauer_i18n import tr
-from core.constants import APP_VERSION
+from core.build_info import full_version
+from core.constants import APP_VERSION  # noqa: F401  (reexport histórico)
 from core.data_io import CONFIG_DIR, load_settings, update_settings
 from gui.compat import frontend_attr
 from mossbauer_updater import (
@@ -114,7 +115,7 @@ class UpdateMixin:
         def worker() -> None:
             try:
                 release = frontend_attr("latest_release", latest_release)(include_prereleases=include_prereleases)
-                newer = frontend_attr("is_newer", is_newer)(release.tag, APP_VERSION)
+                newer = frontend_attr("is_newer", is_newer)(release.tag, full_version())
             except Exception as exc:
                 if not silent:
                     self._run_in_ui_thread(
@@ -128,7 +129,7 @@ class UpdateMixin:
                     if not silent:
                         QtWidgets.QMessageBox.information(
                             self, tr("help.check_updates"),
-                            tr("updates.up_to_date", version=APP_VERSION, channel=channel_txt))
+                            tr("updates.up_to_date", version=full_version(), channel=channel_txt))
                     return
                 self._show_update_available_dialog(release, channel_txt, verify_checksum)
 
@@ -145,7 +146,7 @@ class UpdateMixin:
                         else tr("updates.kind_stable"))
         msg = (
             tr("updates.new_version_msg", kind=release_kind, channel=channel_txt,
-               current=APP_VERSION, new=release.tag)
+               current=full_version(), new=release.tag)
             + (("─" * 60) + "\n\n" + body + "\n\n" if body else "")
             + tr("updates.download_now_q")
         )

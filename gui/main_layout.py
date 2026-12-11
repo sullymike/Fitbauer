@@ -5,8 +5,9 @@ from PySide6 import QtCore, QtWidgets
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 
 from mossbauer_i18n import tr
+from core.build_info import full_version
 from core.constants import (APP_NAME, APP_AUTHOR, APP_DEPARTMENT,
-                            APP_VERSION, LINE_POS_33T)
+                            LINE_POS_33T)
 from gui.branding import _logo_pixmap
 from gui.canvas import SpectrumCanvas
 from gui.controls import CodeComboBox
@@ -71,7 +72,7 @@ class MainLayoutMixin:
         self.header_title = QtWidgets.QLabel(APP_NAME)
         self.header_title.setObjectName("AppHeaderTitle")
         self.header_title.setWordWrap(True)
-        self.header_version = QtWidgets.QLabel(f"v{APP_VERSION}")
+        self.header_version = QtWidgets.QLabel(f"v{full_version()}")
         self.header_version.setObjectName("AppHeaderVersion")
         _title_row.addWidget(self.header_title, 0, QtCore.Qt.AlignVCenter)
         _title_row.addWidget(self.header_version, 0, QtCore.Qt.AlignVCenter)

@@ -270,6 +270,8 @@
   "help.about_news": "Ankündigungsliste",
   "app.department": "Abteilung für Physikalische Chemie · UAM",
   "help.about_title": "Über Fitbauer v{version}",
+  "help.about_commit": "Commit {commit} · {date}",
+  "help.about_local_changes": "mit lokalen Änderungen",
   "help.about_license": "Fitbauer wird unter der Apache-2.0-Lizenz vertrieben.<br>Es verwendet Qt über PySide6 unter der LGPLv3-Lizenz.",
   "main.subtitle": "Software zum Anpassen und Analysieren von Mößbauer-Spektren",
   "language.restart_title": "Sprache geändert",

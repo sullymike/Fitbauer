@@ -270,6 +270,8 @@
   "help.about_news": "Lista de anúncios",
   "app.department": "Departamento de Química Física · UAM",
   "help.about_title": "Acerca do Fitbauer v{version}",
+  "help.about_commit": "Commit {commit} · {date}",
+  "help.about_local_changes": "com alterações locais",
   "help.about_license": "O Fitbauer é distribuído sob a licença Apache 2.0.<br>Usa Qt através do PySide6 sob a licença LGPLv3.",
   "main.subtitle": "Software de ajuste e análise de espetros Mössbauer",
   "language.restart_title": "Idioma alterado",

@@ -270,6 +270,8 @@
   "help.about_news": "お知らせリスト",
   "app.department": "物理化学科 · UAM",
   "help.about_title": "Fitbauer v{version} について",
+  "help.about_commit": "コミット {commit} · {date}",
+  "help.about_local_changes": "ローカルの変更あり",
   "help.about_license": "Fitbauer は Apache 2.0 ライセンスで配布されています。<br>PySide6 を介して Qt を LGPLv3 ライセンスのもとで使用しています。",
   "main.subtitle": "メスバウアースペクトルのフィットと解析のためのソフトウェア",
   "language.restart_title": "言語を変更しました",

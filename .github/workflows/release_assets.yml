@@ -22,6 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Versión exacta (_build_info.json)
+        # APP_VERSION es igual en todas las candidatas: el tag y el commit
+        # dicen cuál es (Ayuda › Acerca de, informes, actualizaciones).
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          printf '{"tag": "%s", "commit": "%s", "date": "%s"}\n' \
+            "$TAG" "$(git rev-parse HEAD)" "$(git log -1 --format=%cs)" > _build_info.json
+          cat _build_info.json
+
       - name: Crear ZIP
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
@@ -60,7 +69,8 @@ jobs:
             NOTICE \
             THIRD-PARTY-LICENSES.md \
             licenses \
-            data_sample
+            data_sample \
+            _build_info.json
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
           echo "NOTES=$NOTES" >> "$GITHUB_ENV"
 

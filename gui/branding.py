@@ -6,7 +6,8 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from mossbauer_i18n import tr
-from core.constants import APP_NAME, APP_VERSION
+from core.build_info import full_version
+from core.constants import APP_NAME
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,7 +41,7 @@ def _show_splash(app: QtWidgets.QApplication, duration_ms: int = 1800) -> None:
     title.setAlignment(QtCore.Qt.AlignCenter)
     v.addWidget(title)
     ver = QtWidgets.QLabel(
-        f"<center><b>{tr('splash.version', version=APP_VERSION)}</b><br>"
+        f"<center><b>{tr('splash.version', version=full_version())}</b><br>"
         f"<i>{tr('main.subtitle')}</i></center>")
     v.addWidget(ver)
     v.addStretch(1)

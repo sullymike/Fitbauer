@@ -2,6 +2,15 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Versión exacta y commit en Acerca de** (aviso de usuarios: la 6.1.0-rc2
+  decía 6.1.0). Las copias publicadas (ejecutables y ZIP del código) llevan
+  `_build_info.json` con el tag, el commit y su fecha, que escriben los
+  workflows; desde un clon de git se miran el repositorio y sus cambios
+  locales (`core/build_info.py`). Se ven en Acerca de, el título, la cabecera,
+  la pantalla de inicio y los informes. Python no se compila, así que se da
+  el commit en lugar de un número de build. Además, una candidata instalada ya
+  se reconoce como tal y la búsqueda de actualizaciones le ofrece la versión
+  final, que antes daba por instalada. Test en `tests/test_build_info.py`.
 - **Color de componente: desmarcar «Automático (paleta)» funciona** (aviso de
   usuarios). Desmarcarla volvía a poner el color de la paleta, así que la
   casilla reaparecía marcada y el espectro seguía con la paleta. Ahora abre el

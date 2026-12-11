@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from mossbauer_i18n import tr  # noqa: E402
-from core.constants import APP_NAME, APP_VERSION  # noqa: E402
+from core.constants import APP_NAME, APP_VERSION  # noqa: E402,F401
+from core.build_info import full_version  # noqa: E402
 from core.folding import EDGE_TRIM_DEFAULT as _EDGE_TRIM_DEFAULT  # noqa: E402
 from core.data_io import load_credentials, save_credentials  # noqa: E402,F401
 from mossbauer_updater import (  # noqa: E402,F401 - compatibilidad pública
@@ -89,7 +90,7 @@ class MossbauerQtWindow(WindowMixins, QtWidgets.QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME}  v{APP_VERSION}  (Qt)")
+        self.setWindowTitle(f"{APP_NAME}  v{full_version()}  (Qt)")
         # Icono de la app (mismo que la GUI Tk)
         icon_png = ROOT / "assets" / "fitbauer_icon.png"
         if icon_png.exists():

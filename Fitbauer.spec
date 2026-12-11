@@ -38,7 +38,8 @@ def _datas():
     ]
     # Leídos en tiempo de ejecución: «Novedades» (CHANGELOG), la base de fases
     # de referencia (data_sample/reference) y los ejemplos de Archivo → Cargar.
-    for name in ('README.md', 'CHANGELOG.md'):
+    # _build_info.json: tag y commit exactos (lo escribe el workflow).
+    for name in ('README.md', 'CHANGELOG.md', '_build_info.json'):
         if os.path.exists(name):
             items.append((name, '.'))
     if os.path.isdir('data_sample'):

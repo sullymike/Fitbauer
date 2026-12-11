@@ -73,6 +73,16 @@ jobs:
         shell: bash
         run: cp wf/Fitbauer.spec src/Fitbauer.spec
 
+      - name: Versión exacta (_build_info.json)
+        # APP_VERSION es igual en todas las candidatas: el tag y el commit
+        # dicen cuál es (Ayuda › Acerca de, informes, actualizaciones).
+        working-directory: src
+        shell: bash
+        run: |
+          printf '{"tag": "%s", "commit": "%s", "date": "%s"}\n' \
+            "$TAG" "$(git rev-parse HEAD)" "$(git log -1 --format=%cs)" > _build_info.json
+          cat _build_info.json
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

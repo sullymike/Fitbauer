@@ -11,7 +11,8 @@ from gui import file_dialogs
 
 from core.fit_mask import describe_ranges
 from mossbauer_i18n import tr
-from core.constants import APP_NAME, APP_VERSION
+from core.build_info import full_version
+from core.constants import APP_NAME
 from core.params import USED_BY
 from core.result_views import discrete_result_view, distribution_result_view
 
@@ -627,7 +628,7 @@ class ReportMixin:
         lines.append(
             f"**{_r('file')}:** `{file_name}` · **{_r('date')}:** "
             f"{datetime.now().strftime('%Y-%m-%d %H:%M')} · **{_r('program')}:** "
-            f"{APP_NAME} v{APP_VERSION} (Qt)"
+            f"{APP_NAME} v{full_version()} (Qt)"
         )
         lines.append("")
 
@@ -1276,7 +1277,7 @@ class ReportMixin:
                     va="center", ha="center", family="monospace")
             ax.text(0.5, 0.685, datetime.now().strftime("%Y-%m-%d %H:%M"),
                     color=TEXT_MUTED, fontsize=10, va="center", ha="center")
-            ax.text(0.5, 0.655, f"{APP_NAME} v{APP_VERSION} (Qt)",
+            ax.text(0.5, 0.655, f"{APP_NAME} v{full_version()} (Qt)",
                     color="#94a3b8", fontsize=9, va="center", ha="center")
 
             boxes: list[tuple[str, str]] = []
@@ -1445,7 +1446,7 @@ class ReportMixin:
 
         lines: list[str] = []
         lines.append(f"# Mössbauer Fe-57 — {file_name}")
-        lines.append(f"_{datetime.now().strftime('%Y-%m-%d %H:%M')} · {APP_NAME} v{APP_VERSION}_")
+        lines.append(f"_{datetime.now().strftime('%Y-%m-%d %H:%M')} · {APP_NAME} v{full_version()}_")
         lines.append("")
 
         # En modo distribución, el resumen del ajuste de distribución (los
@@ -1649,7 +1650,7 @@ class ReportMixin:
                 metrics_parts.append(f"AIC={st['aic']:.4g}")
             if st.get("bic") is not None:
                 metrics_parts.append(f"BIC={st['bic']:.4g}")
-        hdr = f"{file_name}   {datetime.now().strftime('%Y-%m-%d %H:%M')}   {APP_NAME} v{APP_VERSION}"
+        hdr = f"{file_name}   {datetime.now().strftime('%Y-%m-%d %H:%M')}   {APP_NAME} v{full_version()}"
         if metrics_parts:
             hdr += "     " + "  ·  ".join(metrics_parts)
         if iso_ref is not None:

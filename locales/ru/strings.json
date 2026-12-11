@@ -270,6 +270,8 @@
   "help.about_news": "Рассылка объявлений",
   "app.department": "Кафедра физической химии · UAM",
   "help.about_title": "О программе Fitbauer v{version}",
+  "help.about_commit": "Коммит {commit} · {date}",
+  "help.about_local_changes": "с локальными изменениями",
   "help.about_license": "Fitbauer распространяется по лицензии Apache 2.0.<br>Использует Qt через PySide6 по лицензии LGPLv3.",
   "main.subtitle": "Программа для подгонки и анализа мёссбауэровских спектров",
   "language.restart_title": "Язык изменён",

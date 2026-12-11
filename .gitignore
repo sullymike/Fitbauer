@@ -91,3 +91,6 @@ docs/svglov3.clo
 docs/spphys.bst
 docs/img/fig_*
 
+
+# Versión exacta de una copia publicada (la escriben los workflows)
+_build_info.json
