@@ -80,7 +80,6 @@ def _remember(context: str, folder: Path, keys: list[str]) -> None:
         data_io.update_settings(**{_SETTINGS_KEY: data})
     except Exception:
         pass
-    file_dialogs.remember(folder)
 
 
 def safe_base(text: str) -> str:
@@ -180,7 +179,7 @@ class ExportAllDialog(QtWidgets.QDialog):
 
     def _pick_folder(self) -> None:
         folder = file_dialogs.get_existing_directory(
-            self, tr("export_all.folder", default="Carpeta"), str(self.folder))
+            self, tr("export_all.folder", default="Carpeta"), str(self.folder), exact=True)
         if folder:
             self.folder = Path(folder)
             self.folder_label.setText(folder)
@@ -224,9 +223,9 @@ def export_all(parent, context: str, items: list[ExportItem], default_base: str,
                status: Callable[[str], None] | None = None) -> list[Path]:
     """Archivo › Exportar todo…: elige carpeta, nombre y qué; lo recuerda."""
     last = _remembered(context)
-    folder = Path(last.get("folder") or "")
-    if not str(last.get("folder") or "") or not folder.is_dir():
-        folder = file_dialogs.last_dir() or Path.home()
+    # Junto a los datos (o donde se exportaron la última vez), no en la
+    # carpeta de la última exportación de otros datos.
+    folder = file_dialogs.save_dir(parent) or Path.home()
     keys = last.get("keys")
     dlg = ExportAllDialog(parent, items, folder=folder, base=default_base,
                           checked=set(keys) if isinstance(keys, list) else None)
@@ -238,6 +237,7 @@ def export_all(parent, context: str, items: list[ExportItem], default_base: str,
     unavailable = {it.key for it in items if not it.available}
     remembered = [it.key for it in chosen] + sorted(prev & unavailable)
     _remember(context, dlg.folder, remembered)
+    file_dialogs.remember_save(parent, dlg.folder)
     written, failed = write_items(chosen, dlg.folder, dlg.base())
     _report(parent, dlg.windowTitle(), written, failed, status)
     return written
@@ -249,9 +249,11 @@ def export_like_last(parent, context: str, items: list[ExportItem], default_base
     nombre del análisis actual, tras confirmar la lista."""
     title = tr("export_all.last_title", default="Exportar como la última vez")
     last = _remembered(context)
-    folder = Path(last.get("folder") or "")
+    # Los mismos ficheros que la última vez, junto a los datos actuales (o
+    # donde se exportaron ellos), no en la carpeta de otros datos.
+    folder = file_dialogs.save_dir(parent) or Path(last.get("folder") or "")
     keys = last.get("keys") if isinstance(last.get("keys"), list) else []
-    if not keys or not str(last.get("folder") or "") or not folder.is_dir():
+    if not keys or not str(folder) or not folder.is_dir():
         QtWidgets.QMessageBox.information(
             parent, title, tr("export_all.no_last",
                               default="Todavía no hay una exportación anterior (o su "
@@ -283,6 +285,7 @@ def export_like_last(parent, context: str, items: list[ExportItem], default_base
         QtWidgets.QMessageBox.StandardButton.Yes)
     if ans != QtWidgets.QMessageBox.StandardButton.Yes:
         return []
+    file_dialogs.remember_save(parent, folder)
     written, failed = write_items(chosen, folder, base)
     _report(parent, title, written, failed, status)
     return written

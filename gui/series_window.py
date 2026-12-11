@@ -363,6 +363,11 @@ class SeriesWindow(QtWidgets.QDialog):
         self._apply_metadata(quiet=True)
         self._refresh_all()
 
+    def export_data_path(self):
+        """Primer fichero de la serie: lo que se guarde se propone en su
+        carpeta (``gui.file_dialogs.save_dir``)."""
+        return self.entries[0]["path"] if self.entries else None
+
     def _add_files(self) -> None:
         paths, _ = file_dialogs.get_open_file_names(
             self, tr("batch.add_files"), self._start_dir(), tr("series.file_filter"))

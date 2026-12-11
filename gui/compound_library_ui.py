@@ -616,7 +616,7 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
                 compounds = self.library.list()
         path, _ = file_dialogs.get_save_file_name(
             self, tr("compound.export", default="Exportar…"),
-            str(Path.home() / "fitbauer_compounds.json"), "JSON (*.json)")
+            str(Path.home() / "fitbauer_compounds.json"), "JSON (*.json)", near_data=False)
         if not path:
             return
         from core.data_io import load_settings, update_settings

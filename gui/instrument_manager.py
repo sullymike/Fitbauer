@@ -109,7 +109,7 @@ def export_instruments_interactive(parent, library: InstrumentLibrary,
     default = f"fitbauer_{'instruments' if len(chosen) > 1 else chosen[0]}_{dt.date.today():%Y%m%d}.zip"
     path, _ = file_dialogs.get_save_file_name(
         parent, tr("instr.export", default="Exportar equipos…"),
-        str(Path.home() / default.replace(" ", "_")), "ZIP (*.zip)")
+        str(Path.home() / default.replace(" ", "_")), "ZIP (*.zip)", near_data=False)
     if not path:
         return None
     try:

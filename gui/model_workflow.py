@@ -1999,6 +1999,11 @@ class ModelWorkflowMixin:
         self._update_info_panel()
         self._refresh_minima_overlay()
 
+    def export_data_path(self):
+        """Espectro cargado: lo que se guarde se propone en su carpeta
+        (``gui.file_dialogs.save_dir``)."""
+        return getattr(getattr(self, "file", None), "path", None)
+
     def _render_has_current_sharps(self, render) -> bool:
         """¿El ajuste de distribución dibujado tiene las nítidas activas de
         ahora? Al bajar el número de componentes (o desactivar una) seguía

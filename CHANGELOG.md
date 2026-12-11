@@ -2,6 +2,14 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Exportar y guardar se proponen junto a los datos** (aviso de usuarios).
+  Antes se proponía la carpeta de la última exportación, aunque fuera de otro
+  espectro. Ahora informes, figuras, sesiones, *Exportar todo…* y *como la
+  última vez* se proponen en la carpeta del espectro cargado (en la serie, la
+  de su primer fichero), o en la que se eligió antes para ese mismo espectro
+  durante la sesión. Equipos y compuestos siguen en la última carpeta.
+  `gui/file_dialogs.py` (`save_dir`, `export_data_path()` de cada ventana);
+  test en `tests/test_file_dialogs.py`.
 - **Versión exacta y commit en Acerca de** (aviso de usuarios: la 6.1.0-rc2
   decía 6.1.0). Las copias publicadas (ejecutables y ZIP del código) llevan
   `_build_info.json` con el tag, el commit y su fecha, que escriben los
