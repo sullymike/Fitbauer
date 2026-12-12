@@ -1988,7 +1988,7 @@ def test_panel_distribucion_rotula_la_variable_activa(win):
     win.mode_combo.setCurrentIndex(2)                     # P(ΔEQ)
     assert "P(ΔEQ)" in d.title()
     if win._using_tabs:
-        assert "P(ΔEQ)" in win.comp_tabs.tabText(win.comp_tabs.indexOf(d))
+        assert "P(ΔEQ)" in win.comp_tabs.tabText(0)
     win.mode_combo.setCurrentIndex(5)                     # P(IS, ΔEQ) 2D
     assert "P(IS, ΔEQ)" in d.title()
     assert d.log_alpha.label.text().endswith("IS")

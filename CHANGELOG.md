@@ -2,6 +2,14 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **El panel de distribución ya no se aplasta en pestañas** (aviso del
+  autor). Con la simulación debajo del gráfico (diseño «Estándar») el área de
+  componentes va en pestañas con la altura del hueco, y el panel de
+  distribución, mucho más alto que el de una componente, se comprimía hasta
+  montar unas filas sobre otras (Kernel, fuente polarizada). Ahora va dentro
+  de un área con barra de desplazamiento (`_dist_scroll`) y conserva su
+  altura mínima. *Abrir con equipo*: los desplegables de equipo y calibración
+  ocupan el ancho (mín. 360 px) en vez de cortar los nombres.
 - **Editar los sitios de una entrada de la biblioteca; errores de la
   calibración en su rótulo** (comentarios del autor). Al editar una entrada de
   varios sitios, estos se ven en una tabla (`SitesTable`: nombre, tipo, % de

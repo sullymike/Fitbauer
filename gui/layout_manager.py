@@ -707,6 +707,9 @@ class LayoutSettingsMixin:
         if use_tabs == self._using_tabs:
             return
         # Saca todos los paneles de su contenedor actual.
+        scroll = getattr(self, "_dist_scroll", None)
+        if scroll is not None and scroll.widget() is self.dist_panel:
+            scroll.takeWidget()
         self.dist_panel.setParent(None)
         for cp in self.components_panels:
             cp.setParent(None)
@@ -723,7 +726,18 @@ class LayoutSettingsMixin:
         self._comp_stack_frames.clear()
 
         if use_tabs:
-            self.comp_tabs.addTab(self.dist_panel, self.dist_panel.title())
+            # En pestañas (p. ej. la simulación debajo del gráfico) la altura
+            # es la del hueco: el panel de distribución, mucho más alto que
+            # el de una componente, se aplastaba hasta montar unas filas sobre
+            # otras. Dentro de un área con barra conserva su altura mínima.
+            if scroll is None:
+                scroll = self._dist_scroll = QtWidgets.QScrollArea()
+                scroll.setWidgetResizable(True)
+                scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+                scroll.setHorizontalScrollBarPolicy(
+                    QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            scroll.setWidget(self.dist_panel)
+            self.comp_tabs.addTab(scroll, self.dist_panel.title())
             for i, cp in enumerate(self.components_panels, start=1):
                 self.comp_tabs.addTab(cp, tr("tab.component", idx=i))
             self.comp_tabs.setVisible(True)

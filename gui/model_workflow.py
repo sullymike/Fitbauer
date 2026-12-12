@@ -195,6 +195,8 @@ class ModelWorkflowMixin:
         if tabs is None:
             return
         idx = tabs.indexOf(self.dist_panel)
+        if idx < 0 and getattr(self, "_dist_scroll", None) is not None:
+            idx = tabs.indexOf(self._dist_scroll)      # dentro de su área con barra
         if idx >= 0:
             tabs.setTabText(idx, self.dist_panel.title())
 
