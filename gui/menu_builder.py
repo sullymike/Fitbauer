@@ -18,8 +18,8 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                    "file.save_session", "file.load_session", "-",
                    "file.export_all", "file.export_last", "-", "@other_programs", "-",
                    "file.exit"]),
-    ("menu.data", ["file.instruments", "data.calibration_guide", "file.use_as_calibration",
-                   "fit.find_center", "-",
+    ("menu.data", ["file.instruments", "data.ask_instrument", "data.calibration_guide",
+                   "file.use_as_calibration", "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
     ("menu.model", ["fit.init_from_minima", "fit.auto_from_minima", "fit.auto_residual",
                     "fit.edit_minima", "-",
@@ -56,6 +56,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("file.exit", "menu.file", "file.exit", "Ctrl+Q"),
     # ── Datos ──
     ("file.instruments", "menu.data", "file.instruments", ""),
+    ("data.ask_instrument", "menu.data", "openinstr.menu", ""),
     ("data.calibration_guide", "menu.data", "calguide.menu", ""),
     ("file.use_as_calibration", "menu.data", "file.use_as_calibration", ""),
     ("fit.find_center", "menu.data", "fit.find_center", ""),
@@ -189,6 +190,12 @@ class MenuBuilderMixin:
         self.act_clear_comparison.setEnabled(False)
         file_menu.addAction(self.act_clear_comparison)
         self._reg("file.clear_comparison", self.act_clear_comparison)
+        self.act_ask_instrument = QtGui.QAction(tr("openinstr.menu"), self, checkable=True)
+        self.act_ask_instrument.setChecked(getattr(self, "ask_instrument_on_open", True))
+        self.act_ask_instrument.setToolTip(tr("openinstr.ask_tip"))
+        self.act_ask_instrument.toggled.connect(self._set_ask_instrument_on_open)
+        file_menu.addAction(self.act_ask_instrument)
+        self._reg("data.ask_instrument", self.act_ask_instrument)
         self.act_calibration_guide = QtGui.QAction(tr("calguide.menu"), self)
         self.act_calibration_guide.setToolTip(tr("calguide.menu_tip"))
         self.act_calibration_guide.triggered.connect(self.on_calibration_guide)

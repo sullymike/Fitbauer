@@ -163,6 +163,11 @@ para confirmarla. Lo mismo vale en la ventana del ajuste en serie.
 
 ## Equipos y calibraciones
 
+- **Preguntar equipo y calibración al abrir.** Con algún equipo dado de alta,
+  *Cargar*, arrastrar y recientes preguntan con qué equipo y calibración,
+  proponen el que reconoce el fichero y enseñan la forma de onda, el plegado y
+  el sentido que se aplicarán. Se desactiva en la propia ventana o en
+  *Datos › Preguntar equipo y calibración al abrir*.
 - **Calibración guiada con α-Fe** (*Datos › Calibración guiada (α-Fe)…*, también
   desde el modo guiado): una pestaña a la izquierda la hace paso a paso.
   Comprueba que el espectro es el sextete del α-Fe, propone una Vmax nominal y

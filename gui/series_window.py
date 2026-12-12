@@ -943,7 +943,7 @@ class SeriesWindow(QtWidgets.QDialog):
                 win._apply_session_payload(payload)
                 win._refresh_plot()
             else:
-                win._open_spectrum(e["path"])
+                win._open_spectrum(e["path"], ask=False)
         except Exception as exc:
             QtWidgets.QMessageBox.warning(self, tr("msg.batch_title"),
                                           f"{type(exc).__name__}: {exc}")

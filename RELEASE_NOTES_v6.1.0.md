@@ -155,6 +155,11 @@ The same works from the batch-fit window.
 
 ## Instruments and calibrations
 
+- **Ask instrument and calibration when opening.** With an instrument
+  registered, *Load*, drag and drop and recent files ask which instrument and
+  calibration to use, propose the one that recognises the file and show the
+  drive, folding and direction that will be applied. Turn it off in the window
+  itself or in *Data › Ask instrument and calibration when opening*.
 - **Guided calibration with α-Fe** (*Data › Guided calibration (α-Fe)…*, also
   from guided mode): a tab on the left takes you through it step by step. It
   checks that the spectrum is the α-Fe sextet, proposes a nominal Vmax and shows

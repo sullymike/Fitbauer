@@ -2,6 +2,19 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Preguntar equipo y calibración al abrir** (petición de usuarios). Con
+  algún equipo dado de alta, *Cargar*, arrastrar y recientes abren antes
+  «Abrir con equipo» (`gui/open_instrument_dialog.py`): propone el que
+  reconoce el fichero en exclusiva (los que lo reconocen, primero y con ✓),
+  la calibración según su regla (o cualquiera de la lista) y enseña forma de
+  onda, plegado y sentido que se aplicarán; «sin equipo» abre con la
+  calibración fijada y su sentido. Cancelar no abre. Casilla en la ventana y
+  en *Datos › Preguntar equipo y calibración al abrir* (preferencia
+  `ask_instrument_on_open`, activa por defecto). Al abrir un fichero desde la
+  serie no se pregunta (ya trae su calibración). Antes el equipo se aplicaba
+  sin preguntar y, si lo reconocían varios o ninguno, se abría sin equipo.
+  En los tests, un fixture acepta lo propuesto (el comportamiento anterior).
+  Ayuda (8 idiomas), manuales. Tests en `tests/test_open_instrument_dialog.py`.
 - **Calibración guiada con α-Fe** (petición de usuarios; completa la
   calibración por equipos de la 6.1.0). *Datos › Calibración guiada (α-Fe)…*,
   y botón en el paso «Calibración» del modo guiado: pestaña en la columna

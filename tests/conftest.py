@@ -96,6 +96,22 @@ def _convenios_del_nucleo_por_defecto():
     physics.RELAX_CONVENTION = "blume"
 
 
+@pytest.fixture(autouse=True)
+def _abrir_sin_preguntar_equipo(monkeypatch):
+    """«Abrir con equipo» es modal y colgaría la suite: en los tests acepta lo
+    propuesto (el equipo que reconoce el fichero en exclusiva, o ninguno), que
+    es lo que se hacía antes sin preguntar. Sus propios tests lo sustituyen."""
+    try:
+        from PySide6 import QtWidgets
+        from gui.open_instrument_dialog import OpenInstrumentDialog
+    except Exception:      # noqa: BLE001
+        yield
+        return
+    monkeypatch.setattr(OpenInstrumentDialog, "exec",
+                        lambda self: QtWidgets.QDialog.DialogCode.Accepted)
+    yield
+
+
 def pytest_sessionfinish(session, exitstatus):
     """Guarda el código de salida para :func:`pytest_unconfigure`."""
     session.config._fitbauer_exitstatus = int(exitstatus)

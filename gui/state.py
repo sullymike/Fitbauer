@@ -676,6 +676,7 @@ class UiPreferencesState:
     compact_params: bool = False
     # δ de los paneles de componente respecto al α-Fe de la calibración.
     delta_vs_alpha: bool = False
+    ask_instrument_on_open: bool = True
     # Profundidad de los paneles de componente vista como área absoluta.
     depth_as_area: bool = False
     # Casillas mín/máx de las cotas de ajuste por componente.
@@ -714,6 +715,7 @@ class UiPreferencesState:
             auto_global=bool(data.get("auto_global", True)),
             compact_params=bool(data.get("compact_params", False)),
             delta_vs_alpha=bool(data.get("delta_vs_alpha", False)),
+            ask_instrument_on_open=bool(data.get("ask_instrument_on_open", True)),
             depth_as_area=bool(data.get("depth_as_area", False)),
             show_fit_limits=bool(data.get("show_fit_limits", False)),
             guided_mode=bool(data.get("guided_mode", False)),
@@ -741,6 +743,7 @@ class UiPreferencesState:
             "auto_global": bool(self.auto_global),
             "compact_params": bool(self.compact_params),
             "delta_vs_alpha": bool(self.delta_vs_alpha),
+            "ask_instrument_on_open": bool(self.ask_instrument_on_open),
             "depth_as_area": bool(self.depth_as_area),
             "show_fit_limits": bool(self.show_fit_limits),
             "guided_mode": bool(self.guided_mode),

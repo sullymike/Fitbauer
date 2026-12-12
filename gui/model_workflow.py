@@ -1680,17 +1680,35 @@ class ModelWorkflowMixin:
             QtWidgets.QMessageBox.critical(self, tr("file.import", default="Importar…"),
                                            f"{type(exc).__name__}: {exc}")
 
-    def _open_spectrum(self, path: Path) -> None:
+    def _open_spectrum(self, path: Path, *, ask: bool = True) -> None:
         """Abre un espectro sin ventana de importación (Cargar, arrastrar,
         recientes). Si un equipo de la biblioteca lo reconoce en exclusiva
         (por su nombre o su cabecera), se abre con ese equipo: correcciones de
-        lectura, forma de onda, plegado y calibración por fecha."""
+        lectura, forma de onda, plegado y calibración por fecha.
+
+        Con *Preguntar equipo y calibración al abrir* (y algún equipo dado de
+        alta), antes se pregunta: se ve lo que se aplicaría y se puede elegir
+        otro equipo, otra calibración o ninguno."""
         path = Path(path)
+        lib = self._instrument_library()
         try:
-            found = self._instrument_library().recognize(path)
+            found = lib.recognize(path)
         except OSError:
             found = []
-        if len(found) != 1:
+        profile = found[0] if len(found) == 1 else None
+        calibration_id = None
+        if ask and getattr(self, "ask_instrument_on_open", True) and lib.names():
+            from gui.open_instrument_dialog import OpenInstrumentDialog
+            dlg = OpenInstrumentDialog(self, path, lib, found)
+            accepted = dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted
+            if not dlg.ask_again():
+                self._set_ask_instrument_on_open(False)
+            if not accepted:
+                return
+            name = dlg.instrument_name()
+            profile = lib.get(name) if name else None
+            calibration_id = dlg.calibration_id()
+        if profile is None:
             self._apply_calibration_reverse()
             self._load_file(path)
             if len(found) > 1:
@@ -1699,12 +1717,21 @@ class ModelWorkflowMixin:
                     default="Varios equipos reconocen este fichero ({names}); "
                             "se ha abierto sin equipo. Elige uno en Importar…"), 15000)
             return
-        profile = found[0]
-        self._load_with_profile(path, profile)
+        self._load_with_profile(path, profile, calibration_id=calibration_id)
         msg = tr("instr.recognized", name=profile.name,
                  default="Equipo reconocido: {name}")
         current = self.statusBar().currentMessage()
         self.statusBar().showMessage(f"{msg} · {current}" if current else msg, 15000)
+
+    def _set_ask_instrument_on_open(self, on: bool) -> None:
+        self.ask_instrument_on_open = bool(on)
+        act = getattr(self, "act_ask_instrument", None)
+        if act is not None and act.isChecked() != bool(on):
+            act.blockSignals(True)
+            act.setChecked(bool(on))
+            act.blockSignals(False)
+        if hasattr(self, "_save_settings"):
+            self._save_settings()
 
     def _calibration_reverse(self) -> bool | None:
         """Sentido del eje guardado con la calibración fijada (``None`` si no
