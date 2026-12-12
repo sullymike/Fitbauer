@@ -800,7 +800,8 @@ def test_importar_suelta_el_equipo_anterior_si_no_lee_el_fichero(qapp, tmp_path)
 def test_distribucion_no_dibuja_nitidas_quitadas(make_window, monkeypatch):
     """Al bajar el número de componentes en modo distribución, el último
     ajuste (con la nítida que se quitó) dejaba de corresponder pero seguía
-    dibujado: ahora se ven solo los datos hasta volver a ajustar."""
+    dibujado: ahora se ven los datos y, en vista previa, la nítida que queda
+    (con los valores de su panel) hasta volver a ajustar."""
     win = make_window()
     monkeypatch.setattr(win, "_show_distribution_dialog", lambda *_a, **_k: None)
     win._load_file(DATA / "sintetico_dist_bhf_nitido.adt")
@@ -815,7 +816,7 @@ def test_distribucion_no_dibuja_nitidas_quitadas(make_window, monkeypatch):
                 if not ln.get_label().startswith("_")]
     assert len(dibujadas()) == 5                       # datos, P, 2 nítidas, modelo
     win.n_components_spin.setValue(1)
-    assert len(dibujadas()) == 1                       # solo los datos
+    assert len(dibujadas()) == 2                       # datos y la nítida que queda
     win.on_fit()
     assert len(dibujadas()) == 4
 

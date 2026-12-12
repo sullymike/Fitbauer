@@ -2,6 +2,13 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Las nítidas se dibujan en distribución antes de ajustar** (petición del
+  autor). Sin ajuste de distribución solo se veían los datos; ahora, si se
+  suman nítidas, cada una se dibuja con los valores de su panel (como la
+  simulación del discreto), para colocarlas antes de ajustar
+  (`_sharp_preview_render`). Sin modelo total ni residuo: la distribución aún
+  no existe. Tras ajustar se sigue dibujando el ajuste. Test en
+  `tests/test_qt_app.py`.
 - **El panel de distribución ya no se aplasta en pestañas** (aviso del
   autor). Con la simulación debajo del gráfico (diseño «Estándar») el área de
   componentes va en pestañas con la altura del hueco, y el panel de

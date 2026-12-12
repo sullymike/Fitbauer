@@ -2002,7 +2002,7 @@ class ModelWorkflowMixin:
                       if self.runtime_results.active_mode == "distribution" else None)
             if (render is None or np.shape(render.y_data) != np.shape(y)
                     or not self._render_has_current_sharps(render)):
-                render = GuiFitRenderState(velocity=v, y_data=y)
+                render = self._sharp_preview_render(v, y)
             self._render_fit_result(render)
             self._update_info_panel()
             self._refresh_minima_overlay()
@@ -2039,6 +2039,31 @@ class ModelWorkflowMixin:
         ))
         self._update_info_panel()
         self._refresh_minima_overlay()
+
+    def _sharp_preview_render(self, v, y) -> GuiFitRenderState:
+        """Sin ajuste de distribución: los datos y, si se suman nítidas, cada
+        una con los valores de su panel (como la simulación del discreto),
+        para colocarlas antes de ajustar. Sin modelo total ni residuo: la
+        distribución aún no existe."""
+        _comps, active = self._active_sharp_components_for_distribution()
+        state = self._build_state() if active else None
+        if state is None or not state.components:
+            return GuiFitRenderState(velocity=v, y_data=y)
+        try:
+            rec = reconstruct_discrete_model(
+                v, y, state.values, state.components, state.constraints,
+                absorber_model=state.absorber_model, line_profile_kind=state.line_profile,
+                voigt_sigma=state.voigt_sigma)
+        except Exception:      # noqa: BLE001 (parámetros a medio escribir)
+            return GuiFitRenderState(velocity=v, y_data=y)
+        curves = [(c.idx, c.kind, c.y) for c in rec.components if c.idx in set(active)]
+        if not curves:
+            # Con un solo componente no se separan curvas: el modelo es él.
+            comp = next((c for c in state.components if getattr(c, "enabled", False)), None)
+            if comp is not None and int(comp.idx) in set(active):
+                curves = [(int(comp.idx), str(comp.kind), rec.model_dense)]
+        return GuiFitRenderState(velocity=v, y_data=y, components=curves,
+                                 model_v=rec.model_v)
 
     def export_data_path(self):
         """Espectro cargado: lo que se guarde se propone en su carpeta

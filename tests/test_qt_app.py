@@ -5758,3 +5758,20 @@ def test_sesion_no_hereda_nada_de_la_ventana_que_la_carga(win, make_window):
     assert ms["sextet_enabled"] == guardado["sextet_enabled"]
     assert ms["dist_kernel_treatment"] == guardado["dist_kernel_treatment"] != "polarized"
     assert ms["vars"]["slope"] == pytest.approx(guardado["vars"]["slope"])
+
+
+def test_distribucion_dibuja_las_nitidas_antes_de_ajustar(win, monkeypatch):
+    """Sin ajuste de distribución, las nítidas activas se dibujan con los
+    valores de su panel (para colocarlas); sin nítidas, solo los datos."""
+    win._load_file(ROOT / "data_sample" / "Fe3O4.adt")
+    win.n_components_spin.setValue(1)
+    win.mode_combo.setCurrentIndex(1)                       # P(BHF)
+    dibujado = []
+    monkeypatch.setattr(win, "_render_fit_result", lambda r: dibujado.append(r))
+    win.dist_panel.use_sharp.setChecked(True)
+    win._refresh_plot()
+    r = dibujado[-1]
+    assert [c[0] for c in r.components] == [1] and r.model is None
+    win.dist_panel.use_sharp.setChecked(False)
+    win._refresh_plot()
+    assert not dibujado[-1].components
