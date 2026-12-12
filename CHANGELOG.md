@@ -2,6 +2,18 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Editar entradas de la biblioteca y calibraciones; medio «otro» escrito;
+  sin «disolución»** (comentarios de usuarios). *Editar entrada…* (o doble
+  clic) corrige valores y condiciones de una entrada (`CompoundLibrary.update_entry`;
+  en las de varios sitios o de tipos de relajación, solo las condiciones; la
+  σ de un valor cambiado a mano se descarta). *Editar calibración…* (o doble
+  clic) corrige fecha, Vmax, patrón, IS, muestra y notas conservando su copia
+  del espectro (`InstrumentLibrary.update_calibration`). El medio «otro» abre
+  un campo para escribirlo (`CompoundEntry.medium_other`). Se quita
+  «disolución»: en un líquido la fracción sin retroceso es prácticamente nula
+  (se mide congelada); las entradas antiguas con ella, o con un medio
+  desconocido, se leen como «otro» con ese texto. Ayuda (8 idiomas) y manuales.
+  Tests en `tests/test_qt_fold_modes.py`.
 - **Globo de ayuda de «I rel» y Γ del doblete** (pregunta de usuarios sobre
   dobletes asimétricos y WMOSS). En el doblete, I rel y Γ L1/Γ L2 mostraban
   el globo del sextete (líneas 1,6 / 2,5 / 3,4). Ahora tienen texto propio, e

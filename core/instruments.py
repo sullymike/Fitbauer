@@ -352,6 +352,18 @@ class InstrumentLibrary:
         self._write_calibrations(name, records)
         return record
 
+    def update_calibration(self, name: str, record: CalibrationRecord) -> bool:
+        """Sustituye la calibración del mismo ``id`` (conserva su copia del
+        espectro: ``file_name`` no se toca)."""
+        records = self.calibrations(name)
+        for i, r in enumerate(records):
+            if r.id == record.id:
+                record.file_name = r.file_name
+                records[i] = record
+                self._write_calibrations(name, records)
+                return True
+        return False
+
     def remove_calibration(self, name: str, record_id: str) -> bool:
         records = self.calibrations(name)
         keep = [r for r in records if r.id != record_id]

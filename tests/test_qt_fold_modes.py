@@ -882,3 +882,67 @@ def test_globo_de_i_rel_del_doblete_sigue_el_convenio(make_window):
     area = cp.params["int2"]._help
     assert area != profundidad and tr("conventions.intensity_area_opt") in area
     win.set_convention("intensity_convention", "depth", persist=False)
+
+
+def test_editar_calibracion_conserva_id_y_copia(qapp, tmp_path, monkeypatch):
+    """«Editar calibración…» corrige los datos de la seleccionada sin
+    perder su id ni su copia del espectro."""
+    from PySide6 import QtWidgets
+    from gui.instrument_manager import CalibrationEntryDialog, InstrumentManagerDialog
+    lib = _lab(tmp_path)
+    antes = lib.calibrations("Lab B")[0]
+    dlg = InstrumentManagerDialog(None, lib, "Lab B")
+    dlg.table.selectRow(0)
+    assert dlg.btn_edit_cal.isEnabled()
+
+    def aceptar(self):
+        assert self.vmax_spin.value() == pytest.approx(antes.vmax)   # parte de lo guardado
+        self.vmax_spin.setValue(11.111)
+        self.notes_edit.setText("corregida")
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(CalibrationEntryDialog, "exec", aceptar)
+    dlg._on_edit_calibration()
+    despues = next(r for r in lib.calibrations("Lab B") if r.id == antes.id)
+    assert despues.vmax == pytest.approx(11.111) and despues.notes == "corregida"
+    assert despues.file_name == antes.file_name
+    dlg.deleteLater()
+
+
+def test_editar_entrada_y_medio_otro(qapp, tmp_path, monkeypatch):
+    """«Editar entrada…» corrige valores y condiciones de una entrada; el
+    medio «otro» guarda su texto; ya no se ofrece «disolución» (líquida: sin
+    espectro Mössbauer) y las entradas antiguas con ella se leen como «otro»."""
+    from PySide6 import QtWidgets
+    from core.compound_library import MEDIA, CompoundEntry, CompoundLibrary
+    from gui.compound_library_ui import AddToLibraryDialog, CompoundLibraryDialog
+    assert "solution" not in MEDIA
+    vieja = CompoundEntry.from_dict({"kind": "Doblete", "params": {"delta": 0.4},
+                                     "medium": "solution"})
+    assert vieja.medium == "other" and vieja.medium_other == "solution"
+    lib = CompoundLibrary(tmp_path)
+    lib.add_entry("FeX", CompoundEntry(kind="Doblete",
+                                       params={"delta": 0.40, "quad": 1.0, "gamma1": 0.3},
+                                       errors={"delta": 0.01, "quad": 0.02},
+                                       temperature_k=80.0, medium="solid"))
+    comp = lib.find("FeX")
+    dlg = CompoundLibraryDialog(None, lib)
+    top = dlg.tree.topLevelItem(0)
+    dlg.tree.setCurrentItem(top.child(0))
+    assert dlg.btn_edit.isEnabled()
+
+    def aceptar(self):
+        assert self.param_spins["quad"].value() == pytest.approx(1.0)
+        self.param_spins["quad"].setValue(1.25)
+        self.medium_combo.setCurrentIndex(self.medium_combo.findData("other"))
+        assert self.medium_other_edit.isEnabled()
+        self.medium_other_edit.setText("vidrio")
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(AddToLibraryDialog, "exec", aceptar)
+    dlg._on_edit()
+    e = lib.find("FeX").entries[0]
+    assert len(lib.find("FeX").entries) == 1 and e.id == comp.entries[0].id
+    assert e.params["quad"] == pytest.approx(1.25) and e.temperature_k == 80.0
+    assert e.errors == {"delta": 0.01}                  # la σ de ΔEQ ya no vale
+    assert (e.medium, e.medium_other) == ("other", "vidrio")
+    assert "vidrio" in e.conditions_text()
+    dlg.deleteLater()

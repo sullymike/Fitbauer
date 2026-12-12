@@ -130,6 +130,10 @@ class CompoundTree(QtWidgets.QTreeWidget):
         return items[0].data(0, QtCore.Qt.UserRole)
 
 
+#: Lo que el diálogo de la entrada da además de los parámetros.
+ENTRY_CONDITION_KEYS = ("temperature_k", "field_t", "medium", "medium_other", "solvent",
+                        "reference", "notes")
+
 #: Tipos y parámetros que se pueden escribir a mano (los de la bibliografía).
 MANUAL_KINDS = ("Singlete", "Doblete", "Sextete")
 MANUAL_PARAMS = (("delta", "δ (mm/s)", -5.0, 5.0, 0.30),
@@ -207,7 +211,16 @@ class AddToLibraryDialog(QtWidgets.QDialog):
         self.medium_combo = QtWidgets.QComboBox()
         for code in MEDIA:
             self.medium_combo.addItem(medium_label(code), code)
-        form.addRow(tr("compound.medium", default="Medio"), self.medium_combo)
+        self.medium_combo.setToolTip(tr("compound.medium_tip"))
+        # «Otro»: el medio se escribe (p. ej. «vidrio», «matriz de Ar»).
+        self.medium_other_edit = QtWidgets.QLineEdit()
+        self.medium_other_edit.setPlaceholderText(tr("compound.medium_other_ph"))
+        mrow = QtWidgets.QHBoxLayout()
+        mrow.addWidget(self.medium_combo)
+        mrow.addWidget(self.medium_other_edit, stretch=1)
+        form.addRow(tr("compound.medium", default="Medio"), mrow)
+        self.medium_combo.currentIndexChanged.connect(self._sync_medium)
+        self._sync_medium()
         self.solvent_edit = QtWidgets.QLineEdit()
         self.solvent_edit.setPlaceholderText(tr("compound.solvent_ph", default="p. ej. THF"))
         form.addRow(tr("compound.solvent", default="Disolvente"), self.solvent_edit)
@@ -239,6 +252,30 @@ class AddToLibraryDialog(QtWidgets.QDialog):
         form.addRow(self.bb)
         self.name_combo.currentTextChanged.connect(self._on_name)
         self._on_name(self.name_combo.currentText())
+
+    def _sync_medium(self) -> None:
+        other = self.medium_combo.currentData() == "other"
+        self.medium_other_edit.setEnabled(other)
+        if other:
+            self.medium_other_edit.setFocus()
+
+    def load_entry(self, entry: CompoundEntry) -> None:
+        """Rellena el diálogo con una entrada existente (para editarla)."""
+        if self.manual:
+            self.kind_combo.setCurrentIndex(max(0, self.kind_combo.findData(entry.kind)))
+            for name, sp in self.param_spins.items():
+                if name in entry.params:
+                    sp.setValue(float(entry.params[name]))
+            self.ref_combo.setCurrentIndex(
+                max(0, self.ref_combo.findData(entry.delta_reference)))
+        for ed, value in ((self.temp_edit, entry.temperature_k),
+                          (self.field_edit, entry.field_t)):
+            ed.setText("" if value is None else f"{value:g}")
+        self.medium_combo.setCurrentIndex(max(0, self.medium_combo.findData(entry.medium)))
+        self.medium_other_edit.setText(entry.medium_other)
+        self.solvent_edit.setText(entry.solvent)
+        self.reference_edit.setText(entry.reference)
+        self.notes_edit.setText(entry.notes)
 
     def _sync_manual(self) -> None:
         kind = self.kind_combo.currentData()
@@ -289,6 +326,8 @@ class AddToLibraryDialog(QtWidgets.QDialog):
                 "temperature_k": self._number(self.temp_edit),
                 "field_t": self._number(self.field_edit),
                 "medium": self.medium_combo.currentData() or "",
+                "medium_other": (self.medium_other_edit.text().strip()
+                                 if self.medium_combo.currentData() == "other" else ""),
                 "solvent": self.solvent_edit.text().strip(),
                 "reference": self.reference_edit.text().strip(),
                 "notes": self.notes_edit.text().strip()}
@@ -497,12 +536,15 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self.btn_manual.setToolTip(tr("compound.manual_tip",
                                       default="Escribir una entrada (p. ej. de la bibliografía) "
                                               "sin pasar por una componente."))
+        self.btn_edit = QtWidgets.QPushButton(tr("compound.edit_entry"))
+        self.btn_edit.setToolTip(tr("compound.edit_entry_tip"))
         self.btn_rename = QtWidgets.QPushButton(tr("compound.rename", default="Renombrar…"))
         self.btn_color = QtWidgets.QPushButton(tr("compound.color_btn", default="Color…"))
         self.btn_delete = QtWidgets.QPushButton(tr("compound.delete", default="Eliminar"))
         self.btn_export = QtWidgets.QPushButton(tr("compound.export", default="Exportar…"))
         self.btn_import = QtWidgets.QPushButton(tr("compound.import", default="Importar compuestos…"))
-        for b in (self.btn_manual, self.btn_rename, self.btn_color, self.btn_delete):
+        for b in (self.btn_manual, self.btn_edit, self.btn_rename, self.btn_color,
+                  self.btn_delete):
             row.addWidget(b)
         row.addStretch(1)
         row.addWidget(self.btn_export)
@@ -513,6 +555,8 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         row.addWidget(close)
         v.addLayout(row)
         self.btn_manual.clicked.connect(self._on_manual)
+        self.btn_edit.clicked.connect(self._on_edit)
+        self.tree.itemDoubleClicked.connect(lambda *_: self._on_edit())
         self.btn_rename.clicked.connect(self._on_rename)
         self.btn_color.clicked.connect(self._on_color)
         self.btn_delete.clicked.connect(self._on_delete)
@@ -526,9 +570,10 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self._refresh_buttons()
 
     def _refresh_buttons(self) -> None:
-        cid, _eid = self.tree.selected_ids()
+        cid, eid = self.tree.selected_ids()
         for b in (self.btn_rename, self.btn_color, self.btn_delete):
             b.setEnabled(cid is not None)
+        self.btn_edit.setEnabled(eid is not None)
         self.btn_export.setEnabled(bool(self.library.list()))
 
     def _compound(self) -> Compound | None:
@@ -545,10 +590,50 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
             return
         vals = dlg.values()
         entry = dlg.manual_entry()
-        for key in ("temperature_k", "field_t", "medium", "solvent", "reference", "notes"):
+        for key in ENTRY_CONDITION_KEYS:
             setattr(entry, key, vals[key])
         try:
             self.library.add_entry(vals["name"], entry, color=vals["color"])
+        except (OSError, ValueError) as exc:
+            QtWidgets.QMessageBox.critical(self, dlg.windowTitle(), str(exc))
+            return
+        self._reload()
+
+    def _on_edit(self) -> None:
+        """Editar la entrada seleccionada: valores (si es de un sitio de tipo
+        básico) y condiciones. El compuesto no cambia: para eso, Renombrar."""
+        cid, eid = self.tree.selected_ids()
+        comp = self.library.get(cid) if cid else None
+        entry = next((e for e in comp.entries if e.id == eid), None) if comp else None
+        if entry is None:
+            return
+        editable = entry.n_sites == 1 and entry.kind in MANUAL_KINDS
+        dlg = AddToLibraryDialog(
+            self, self.library, entry.kind, dict(entry.params),
+            delta_reference=entry.delta_reference, color=comp.color,
+            calibration=entry.calibration, manual=editable, sites=entry.sites())
+        dlg.setWindowTitle(tr("compound.edit_title", name=comp.name))
+        dlg.name_combo.setCurrentText(comp.name)
+        dlg.name_combo.setEnabled(False)
+        dlg.load_entry(entry)
+        if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        vals = dlg.values()
+        if editable:
+            new = dlg.manual_entry()
+            entry.kind, entry.delta_reference = new.kind, new.delta_reference
+            # σ de un valor cambiado a mano ya no vale; la de los demás, sí.
+            entry.errors = {k: s for k, s in entry.errors.items()
+                            if k in new.params and entry.params.get(k) == new.params[k]}
+            entry.params = new.params
+        for key in ENTRY_CONDITION_KEYS:
+            setattr(entry, key, vals[key])
+        try:
+            self.library.update_entry(comp.id, entry)
+            if vals["color"] and vals["color"] != comp.color:
+                comp = self.library.get(comp.id)
+                comp.color = vals["color"]
+                self.library.update_compound(comp)
         except (OSError, ValueError) as exc:
             QtWidgets.QMessageBox.critical(self, dlg.windowTitle(), str(exc))
             return
@@ -735,7 +820,7 @@ class CompoundLibraryMixin:
         if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return None
         vals = dlg.values()
-        for key in ("temperature_k", "field_t", "medium", "solvent", "reference", "notes"):
+        for key in ENTRY_CONDITION_KEYS:
             setattr(entry, key, vals[key])
         try:
             lib.add_entry(vals["name"], entry, color=vals["color"])
@@ -833,7 +918,7 @@ class CompoundLibraryMixin:
             return None
         vals = dlg.values()
         entry = CompoundEntry.from_sites(sites, delta_reference=ref, calibration=cal)
-        for key in ("temperature_k", "field_t", "medium", "solvent", "reference", "notes"):
+        for key in ENTRY_CONDITION_KEYS:
             setattr(entry, key, vals[key])
         try:
             lib.add_entry(vals["name"], entry, color=vals["color"])

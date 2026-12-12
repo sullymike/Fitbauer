@@ -244,7 +244,8 @@ class CalibrationEntryDialog(QtWidgets.QDialog):
                  pattern: str = "normos", isomer_shift: float | None = None,
                  sample: str = "", file_name: str | None = None,
                  vmax_uncertainty: float | None = None,
-                 isomer_shift_uncertainty: float | None = None):
+                 isomer_shift_uncertainty: float | None = None,
+                 notes: str = ""):
         super().__init__(parent)
         self.setWindowTitle(tr("instr.add_calibration", default="Añadir calibración"))
         form = QtWidgets.QFormLayout(self)
@@ -287,7 +288,7 @@ class CalibrationEntryDialog(QtWidgets.QDialog):
         form.addRow("IS (mm/s)", iso_row)
         self.sample_edit = QtWidgets.QLineEdit(sample)
         form.addRow(tr("label.calib_sample_name", default="Muestra"), self.sample_edit)
-        self.notes_edit = QtWidgets.QLineEdit()
+        self.notes_edit = QtWidgets.QLineEdit(notes)
         form.addRow(tr("instr.notes", default="Notas"), self.notes_edit)
         if file_name:
             form.addRow(tr("instr.file", default="Fichero"), QtWidgets.QLabel(file_name))
@@ -413,6 +414,8 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             tr("instr.add_current", default="Añadir el espectro actual…"))
         self.btn_add_manual = QtWidgets.QPushButton(
             tr("instr.add_manual", default="Añadir a mano…"))
+        self.btn_edit_cal = QtWidgets.QPushButton(tr("instr.edit_calibration"))
+        self.btn_edit_cal.setToolTip(tr("instr.edit_calibration_tip"))
         self.btn_remove = QtWidgets.QPushButton(
             tr("instr.remove_calibration", default="Eliminar calibración"))
         self.btn_apply = QtWidgets.QPushButton(
@@ -428,8 +431,8 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             "calibración, con su equipo y esta calibración, para revisarla o reajustarla."))
         self.btn_open.setVisible(open_calibration is not None)
         btn_close = QtWidgets.QPushButton(tr("button.close", default="Cerrar"))
-        for b in (self.btn_add_current, self.btn_add_manual, self.btn_remove, self.btn_apply,
-                  self.btn_open):
+        for b in (self.btn_add_current, self.btn_add_manual, self.btn_edit_cal,
+                  self.btn_remove, self.btn_apply, self.btn_open):
             row.addWidget(b)
         row.addStretch(1)
         row.addWidget(btn_close)
@@ -443,6 +446,8 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         self.btn_import.clicked.connect(self._on_import)
         self.btn_add_current.clicked.connect(self._on_add_current)
         self.btn_add_manual.clicked.connect(self._on_add_manual)
+        self.btn_edit_cal.clicked.connect(self._on_edit_calibration)
+        self.table.itemDoubleClicked.connect(lambda *_: self._on_edit_calibration())
         self.btn_remove.clicked.connect(self._on_remove)
         self.btn_apply.clicked.connect(self._on_apply)
         self.btn_open.clicked.connect(self._on_open)
@@ -576,6 +581,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             and self.current_calibration() is not None)
         selected = has and bool(self.table.selectedItems())
         self.btn_remove.setEnabled(selected)
+        self.btn_edit_cal.setEnabled(selected)
         self.btn_apply.setEnabled(
             selected and self.apply_calibration is not None
             and self.current_calibration is not None
@@ -632,6 +638,29 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             return
         if self.open_calibration(self.instrument_name(), record.id):
             self.accept()
+
+    def _on_edit_calibration(self) -> None:
+        """Corregir los datos de una calibración (fecha, Vmax, IS, muestra,
+        notas…). Conserva su copia del espectro."""
+        r = self._selected_record()
+        if r is None:
+            return
+        dlg = CalibrationEntryDialog(
+            self, date=r.date, vmax=r.vmax, pattern=r.sextet_pattern,
+            isomer_shift=r.isomer_shift, sample=r.sample, file_name=r.file_name,
+            vmax_uncertainty=r.vmax_uncertainty,
+            isomer_shift_uncertainty=r.isomer_shift_uncertainty, notes=r.notes)
+        dlg.setWindowTitle(tr("instr.edit_calibration_title"))
+        if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        new = dlg.record()
+        new.id = r.id
+        try:
+            self.library.update_calibration(self.instrument_name(), new)
+        except (OSError, KeyError, ValueError) as exc:
+            QtWidgets.QMessageBox.critical(self, dlg.windowTitle(), str(exc))
+            return
+        self._refresh()
 
     def _on_remove(self) -> None:
         items = self.table.selectedItems()

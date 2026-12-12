@@ -43,7 +43,11 @@ LIBRARY_FILE = "compounds.json"
 LIBRARY_FORMAT = "fitbauer-compounds"
 LIBRARY_VERSION = 1
 #: Medios de medida (código guardado; la GUI los traduce). "" = sin indicar.
-MEDIA = ("", "solid", "frozen_solution", "solution", "other")
+#: «other» lleva su texto en ``CompoundEntry.medium_other``. No hay
+#: «disolución»: en un líquido la fracción sin retroceso es prácticamente
+#: nula y no hay espectro (se mide congelada). Las entradas antiguas con
+#: "solution" (o con un medio desconocido) se leen como «other» con ese texto.
+MEDIA = ("", "solid", "frozen_solution", "other")
 DELTA_REFERENCES = ("alpha_fe", "source")
 
 
@@ -94,6 +98,8 @@ class CompoundEntry:
     medium: str = ""
     solvent: str = ""
     errors: dict[str, float] = field(default_factory=dict)
+    #: Texto del medio cuando ``medium == "other"`` (p. ej. «vidrio»).
+    medium_other: str = ""
     calibration: str = ""
     reference: str = ""
     notes: str = ""
@@ -138,6 +144,8 @@ class CompoundEntry:
         if self.field_t is not None:
             parts.append(f"{self.field_t:g} T")
         med = medium_label(self.medium) if self.medium else ""
+        if self.medium == "other" and self.medium_other:
+            med = self.medium_other
         if self.solvent:
             med = f"{med} ({self.solvent})" if med else self.solvent
         if med:
@@ -151,6 +159,8 @@ class CompoundEntry:
                 "delta_reference": self.delta_reference,
                 "temperature_k": self.temperature_k, "field_t": self.field_t,
                 "medium": self.medium, "solvent": self.solvent,
+                **({"medium_other": self.medium_other}
+                   if self.medium == "other" and self.medium_other else {}),
                 "calibration": self.calibration, "reference": self.reference,
                 "notes": self.notes, "created": self.created,
                 **({"site_label": self.site_label} if self.site_label else {}),
@@ -167,12 +177,16 @@ class CompoundEntry:
                   if _opt_float(v) is not None}
         ref = data.get("delta_reference")
         medium = str(data.get("medium") or "")
+        medium_other = str(data.get("medium_other") or "")
+        if medium not in MEDIA:             # "solution" antigua o desconocido
+            medium_other = medium_other or medium
+            medium = "other"
         return cls(
             kind=str(data["kind"]), params=params, errors=errors,
             delta_reference=ref if ref in DELTA_REFERENCES else "alpha_fe",
             temperature_k=_opt_float(data.get("temperature_k")),
             field_t=_opt_float(data.get("field_t")),
-            medium=medium if medium in MEDIA else "other",
+            medium=medium, medium_other=medium_other if medium == "other" else "",
             solvent=str(data.get("solvent") or ""),
             calibration=str(data.get("calibration") or ""),
             reference=str(data.get("reference") or ""),
@@ -188,9 +202,11 @@ class CompoundEntry:
     def same_conditions(self, other: "CompoundEntry") -> bool:
         """Mismo tipo de sitios y mismas condiciones de medida."""
         return ((tuple(x.kind for x in self.sites()), self.delta_reference,
-                 self.temperature_k, self.field_t, self.medium, self.solvent)
+                 self.temperature_k, self.field_t, self.medium, self.medium_other,
+                 self.solvent)
                 == (tuple(x.kind for x in other.sites()), other.delta_reference,
-                    other.temperature_k, other.field_t, other.medium, other.solvent))
+                    other.temperature_k, other.field_t, other.medium, other.medium_other,
+                    other.solvent))
 
     def param_differences(self, other: "CompoundEntry", tol: float = 1e-9) -> list[tuple]:
         """``(sitio, parámetro, mío, suyo)`` de lo que difiere (mismos sitios)."""
@@ -393,6 +409,18 @@ class CompoundLibrary:
         if not any(c.id == compound.id for c in compounds):
             compounds.append(compound)
         self._write(compounds)
+
+    def update_entry(self, compound_id: str, entry: CompoundEntry) -> bool:
+        """Sustituye la entrada del mismo ``id`` en el compuesto ``compound_id``."""
+        compounds = self.list()
+        for c in compounds:
+            if c.id == compound_id:
+                for i, e in enumerate(c.entries):
+                    if e.id == entry.id:
+                        c.entries[i] = entry
+                        self._write(compounds)
+                        return True
+        return False
 
     def remove_entry(self, compound_id: str, entry_id: str) -> bool:
         compounds = self.list()
