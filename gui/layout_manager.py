@@ -14,6 +14,19 @@ from gui.state import UiPreferencesState
 from gui.themes import COLOR_THEMES
 
 from core.params import MAX_COMPONENTS as MAX_QT_COMPONENTS
+class _FullHintScrollArea(QtWidgets.QScrollArea):
+    """Área con barra que pide la altura entera de su panel: así la pestaña
+    ocupa el sitio libre y solo se desplaza si de verdad no cabe."""
+
+    def sizeHint(self) -> QtCore.QSize:  # noqa: N802 (API de Qt)
+        w = self.widget()
+        if w is None:
+            return super().sizeHint()
+        hint = w.sizeHint()
+        bar = self.verticalScrollBar().sizeHint().width()
+        return QtCore.QSize(hint.width() + bar, hint.height() + 2 * self.frameWidth())
+
+
 _COMP_STACK_H = 300
 _DIST_STACK_H = 340
 _COMP_OVERHEAD_H = 120
@@ -731,11 +744,9 @@ class LayoutSettingsMixin:
             # el de una componente, se aplastaba hasta montar unas filas sobre
             # otras. Dentro de un área con barra conserva su altura mínima.
             if scroll is None:
-                scroll = self._dist_scroll = QtWidgets.QScrollArea()
+                scroll = self._dist_scroll = _FullHintScrollArea()
                 scroll.setWidgetResizable(True)
                 scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
-                scroll.setHorizontalScrollBarPolicy(
-                    QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             scroll.setWidget(self.dist_panel)
             self.comp_tabs.addTab(scroll, self.dist_panel.title())
             for i, cp in enumerate(self.components_panels, start=1):
@@ -797,7 +808,12 @@ class LayoutSettingsMixin:
         else:
             n_visible = sum(1 for v in vis if v)
             comp_h = n_visible * _COMP_STACK_H
-        stacked_h = (_COMP_OVERHEAD_H + (_DIST_STACK_H if is_dist else 0) + comp_h)
+        # La distribución, con su altura real: la estimada (_DIST_STACK_H) se
+        # quedaba en la mitad y se apilaba sin caber, aplastando el panel
+        # (filas montadas unas sobre otras) en «Tres columnas» y «Análisis».
+        dist_h = (max(_DIST_STACK_H, self.dist_panel.minimumSizeHint().height())
+                  if is_dist else 0)
+        stacked_h = _COMP_OVERHEAD_H + dist_h + comp_h
         self._in_layout_check = True
         try:
             if self._using_tabs:

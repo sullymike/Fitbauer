@@ -241,6 +241,10 @@ class MainLayoutMixin:
         sim_lay.addWidget(self.comp_area)
 
         self.dist_panel.paramChanged.connect(self._on_model_param_changed)
+        # La altura del panel cambia con la forma (VBF, 2D…): ¿sigue cabiendo
+        # apilado? (después de que Qt recoloque el panel).
+        self.dist_panel.paramChanged.connect(
+            lambda *_: QtCore.QTimer.singleShot(0, self._check_layout))
         self.dist_panel.loadFixedRequested.connect(self._on_load_fixed_distribution)
         self.dist_panel.lcurve_link.clicked.connect(self.on_lcurve)
         self.dist_panel.use_sharp.toggled.connect(self._set_dist_use_sharp)

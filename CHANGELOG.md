@@ -15,7 +15,12 @@
   distribución, mucho más alto que el de una componente, se comprimía hasta
   montar unas filas sobre otras (Kernel, fuente polarizada). Ahora va dentro
   de un área con barra de desplazamiento (`_dist_scroll`) y conserva su
-  altura mínima. *Abrir con equipo*: los desplegables de equipo y calibración
+  altura mínima; el área pide la altura entera del panel, así que la pestaña
+  ocupa el sitio libre y solo se desplaza si no cabe. Además, en «Tres
+  columnas» y «Análisis» se apilaba sin caber: la decisión entre apilar y
+  pestañas estimaba la distribución en 340 px (mide ~740); ahora usa su
+  altura real y se recalcula al cambiar la forma (VBF, 2D…). *Abrir con
+  equipo*: los desplegables de equipo y calibración
   ocupan el ancho (mín. 360 px) en vez de cortar los nombres.
 - **Editar los sitios de una entrada de la biblioteca; errores de la
   calibración en su rótulo** (comentarios del autor). Al editar una entrada de
