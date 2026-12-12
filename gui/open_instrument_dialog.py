@@ -52,6 +52,9 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
         lay.addWidget(label)
 
         form = QtWidgets.QFormLayout()
+        # Que los campos ocupen el ancho (los desplegables salían estrechos
+        # y cortaban el nombre del equipo y la calibración).
+        form.setFieldGrowthPolicy(QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self.instrument_combo = QtWidgets.QComboBox()
         self.instrument_combo.addItem(tr("openinstr.no_instrument"), None)
         # Los que lo reconocen, primero.
@@ -63,6 +66,11 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
             self.instrument_combo.setCurrentIndex(1)
         form.addRow(tr("openinstr.instrument"), self.instrument_combo)
         self.calibration_combo = QtWidgets.QComboBox()
+        for combo in (self.instrument_combo, self.calibration_combo):
+            combo.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToContents)
+            combo.setMinimumWidth(360)
+            combo.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
+                                QtWidgets.QSizePolicy.Policy.Fixed)
         form.addRow(tr("openinstr.calibration"), self.calibration_combo)
         lay.addLayout(form)
         self.summary = QtWidgets.QLabel()
@@ -82,6 +90,7 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
         self.instrument_combo.currentIndexChanged.connect(self._reload)
         self.calibration_combo.currentIndexChanged.connect(lambda *_: self._refresh_summary())
         self._reload()
+        self.setMinimumWidth(520)
 
     # ── Lo elegido ───────────────────────────────────────────────────────
     def instrument_name(self) -> str | None:
