@@ -74,3 +74,33 @@ def test_cancelar_no_abre(win, lib, monkeypatch):
     antes = win.file.path
     win._open_spectrum(SPECTRUM)
     assert win.file.path == antes and win.file.instrument is None
+
+
+def test_en_la_calibracion_guiada_no_pregunta(win, lib, monkeypatch):
+    """Se está midiendo la calibración: se abre con el equipo que lo reconoce
+    (plegado y sentido) sin preguntar."""
+    monkeypatch.setattr(win, "_instrument_library", lambda: lib)
+    visto = []
+    monkeypatch.setattr(OpenInstrumentDialog, "exec",
+                        lambda self: visto.append(1) or QtWidgets.QDialog.DialogCode.Accepted)
+    win.set_calibration_guide(True)
+    win._open_spectrum(SPECTRUM)
+    assert visto == [] and win.file.instrument == "Lab R"
+    assert win.calib.reverse_velocity.isChecked()
+    win.set_calibration_guide(False)
+    win._open_spectrum(SPECTRUM)
+    assert visto == [1]
+
+
+def test_en_el_modo_guiado_no_pregunta(win, lib, monkeypatch):
+    """En el modo guiado la calibración se elige en el paso 1."""
+    monkeypatch.setattr(win, "_instrument_library", lambda: lib)
+    visto = []
+    monkeypatch.setattr(OpenInstrumentDialog, "exec",
+                        lambda self: visto.append(1) or QtWidgets.QDialog.DialogCode.Accepted)
+    win.set_guided_mode(True)
+    try:
+        win._open_spectrum(SPECTRUM)
+        assert visto == []
+    finally:
+        win.set_guided_mode(False)       # la preferencia se guarda

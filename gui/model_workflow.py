@@ -1688,8 +1688,14 @@ class ModelWorkflowMixin:
 
         Con *Preguntar equipo y calibración al abrir* (y algún equipo dado de
         alta), antes se pregunta: se ve lo que se aplicaría y se puede elegir
-        otro equipo, otra calibración o ninguno."""
+        otro equipo, otra calibración o ninguno. No se pregunta en la
+        calibración guiada (se está midiendo la calibración, no eligiéndola)
+        ni en el modo guiado (la calibración se elige en su paso 1): se abre
+        como sin la pregunta."""
         path = Path(path)
+        if (getattr(self, "guided_mode", False)
+                or getattr(self, "calibration_guide_active", lambda: False)()):
+            ask = False
         lib = self._instrument_library()
         try:
             found = lib.recognize(path)

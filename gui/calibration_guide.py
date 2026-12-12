@@ -323,5 +323,11 @@ class CalibrationGuideMixin:
             if act is not None and act.isChecked() != prev:
                 act.setChecked(prev)
 
+    def calibration_guide_active(self) -> bool:
+        """¿Está abierta la pestaña de la calibración guiada?"""
+        panel = getattr(self, "calibration_guide", None)
+        tabs = getattr(self, "_left_tabs", None)
+        return bool(panel is not None and tabs is not None and tabs.indexOf(panel) >= 0)
+
     def on_calibration_guide(self) -> None:
         self.set_calibration_guide(True)

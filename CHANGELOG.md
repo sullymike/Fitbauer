@@ -11,7 +11,11 @@
   calibración fijada y su sentido. Cancelar no abre. Casilla en la ventana y
   en *Datos › Preguntar equipo y calibración al abrir* (preferencia
   `ask_instrument_on_open`, activa por defecto). Al abrir un fichero desde la
-  serie no se pregunta (ya trae su calibración). Antes el equipo se aplicaba
+  serie no se pregunta (ya trae su calibración), ni con la calibración
+  guiada abierta (se está midiendo la calibración, no eligiéndola) ni en el
+  modo guiado (la calibración se elige en su paso 1); ahí se abre como antes:
+  con el equipo que lo reconoce en exclusiva o, si no, con la calibración
+  fijada (aviso del autor). Antes el equipo se aplicaba
   sin preguntar y, si lo reconocían varios o ninguno, se abría sin equipo.
   En los tests, un fixture acepta lo propuesto (el comportamiento anterior).
   Ayuda (8 idiomas), manuales. Tests en `tests/test_open_instrument_dialog.py`.

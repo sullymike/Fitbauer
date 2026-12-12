@@ -25,18 +25,18 @@
 \contentsline {paragraph}{How Fitbauer folds.}{19}{section*.8}%
 \contentsline {paragraph}{Geometry effect.}{19}{section*.9}%
 \contentsline {paragraph}{Noise of a folded point.}{19}{section*.10}%
-\contentsline {paragraph}{WMOSS folding.}{19}{section*.11}%
+\contentsline {paragraph}{WMOSS folding.}{20}{section*.11}%
 \contentsline {subsection}{\numberline {3.5.1}Waveform: triangular or sinusoidal}{20}{subsection.3.5.1}%
 \contentsline {subsection}{\numberline {3.5.2}Folding: fold or not}{21}{subsection.3.5.2}%
 \contentsline {section}{\numberline {3.6}Normalisation and noise}{21}{section.3.6}%
 \contentsline {section}{\numberline {3.7}Visualisation}{21}{section.3.7}%
-\contentsline {section}{\numberline {3.8}Comparing spectra}{23}{section.3.8}%
-\contentsline {paragraph}{Files processed by other programs.}{23}{section*.14}%
-\contentsline {section}{\numberline {3.9}Saving, exporting and reusing}{23}{section.3.9}%
-\contentsline {paragraph}{Exporting everything at once.}{23}{section*.15}%
+\contentsline {section}{\numberline {3.8}Comparing spectra}{22}{section.3.8}%
+\contentsline {paragraph}{Files processed by other programs.}{22}{section*.14}%
+\contentsline {section}{\numberline {3.9}Saving, exporting and reusing}{22}{section.3.9}%
+\contentsline {paragraph}{Exporting everything at once.}{22}{section*.15}%
 \contentsline {section}{\numberline {3.10}NORMOS interoperability: \texttt {.JOB} files}{24}{section.3.10}%
-\contentsline {paragraph}{The NORMOS conventions.}{24}{section*.19}%
-\contentsline {section}{\numberline {3.11}WMOSS and WinNormos models}{25}{section.3.11}%
+\contentsline {paragraph}{The NORMOS conventions.}{25}{section*.19}%
+\contentsline {section}{\numberline {3.11}WMOSS and WinNormos models}{26}{section.3.11}%
 \contentsline {chapter}{\numberline {4}Simulating and fitting}{27}{chapter.4}%
 \contentsline {section}{\numberline {4.1}The forward model}{27}{section.4.1}%
 \contentsline {subsection}{\numberline {4.1.1}The mathematics of the model}{28}{subsection.4.1.1}%
