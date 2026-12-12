@@ -297,11 +297,19 @@ class CalibrationActionsMixin:
         escala = self._calibration_scale()
         if vmax is not None:
             try:
-                vmax_txt = f"{float(vmax) * escala:.4f}"
+                vmax_txt, vmax_ok = f"{float(vmax) * escala:.4f}", True
             except (TypeError, ValueError):
-                vmax_txt = str(vmax)
+                vmax_txt, vmax_ok = str(vmax), False
+            # Con su error, si la calibración lo guarda (ajuste del α-Fe,
+            # equipo o web): antes solo se veía en el gestor de equipos.
+            s_v = self._calibration_sigma_vmax()
+            if s_v and vmax_ok:
+                vmax_txt += f" ± {s_v * escala:.4f}"
             iso_ref = self.calibration_iso_ref()
             iso_txt = f"{iso_ref:.4f}" if iso_ref is not None else "—"
+            s_i = self.calibration_iso_sigma() if iso_ref is not None else None
+            if s_i:
+                iso_txt += f" ± {s_i:.4f}"
             txt += f"Vmax = {vmax_txt} mm/s · IS = {iso_txt} mm/s"
             if info.get("source") == "instrument":
                 txt += "<br>" + self._instrument_calib_text(info)

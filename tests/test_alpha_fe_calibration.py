@@ -110,3 +110,21 @@ def test_panel_calibra_y_guarda_en_el_equipo(make_window, monkeypatch, tmp_path)
     assert win.delta_vs_alpha                           # se restaura
     win.act_delta_vs_alpha.setChecked(False)            # la preferencia se guarda
     assert win._main_splitter.indexOf(win._left_scroll) >= 0
+
+
+def test_rotulo_de_calibracion_con_errores(make_window):
+    """El rótulo de la calibración da Vmax e IS con su error si lo guarda."""
+    win = make_window()
+    win._load_file(Path("data_sample/calibration.adt"))
+    win.calibration_info = {"source": "local", "calibration_sample": "afe",
+                            "calibration_file_name": "afe.adt",
+                            "velocity_calibrated": 12.0084, "isomer_shift": -0.1092,
+                            "vmax_uncertainty": 0.0018, "isomer_shift_uncertainty": 0.0006,
+                            "sextet_pattern": win.sextet_pattern}
+    win._refresh_calib_label()
+    txt = win.calib_label.text()
+    assert "± 0.0018" in txt and "± 0.0006" in txt
+    win.calibration_info = dict(win.calibration_info, vmax_uncertainty=None,
+                                isomer_shift_uncertainty=None)
+    win._refresh_calib_label()
+    assert "±" not in win.calib_label.text()
