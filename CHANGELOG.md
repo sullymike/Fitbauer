@@ -2,6 +2,24 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Calibración guiada con α-Fe** (petición de usuarios; completa la
+  calibración por equipos de la 6.1.0). *Datos › Calibración guiada (α-Fe)…*,
+  y botón en el paso «Calibración» del modo guiado: pestaña en la columna
+  izquierda (`gui/calibration_guide.py`; las pestañas extra se generalizan en
+  `GuidedModeMixin._set_left_tab`). Pasos, cada uno a la vista en los paneles
+  de siempre: (1) espectro y equipo reconocido; δ se muestra respecto a la
+  fuente mientras dura y se restaura al cerrar; (2) comprobar el sextete
+  (`core.alpha_fe_calibration.check_alpha_fe`: seis mínimos refinados con
+  parábola, tres parejas con el mismo centro y razones de separación del
+  patrón activo a 33.0 T) y proponer la Vmax nominal enseñando la cuenta;
+  aviso si se aleja más de un 15 % de la actual; (3) primer ajuste con B =
+  33.0 T, ΔEQ = 0, 3:2:1 y anchuras iguales fijos; (4) liberar intensidades y
+  anchuras; (5) ajustar Vmax con B fijo; (6) guardar en el equipo reconocido
+  (`CalibrationEntryDialog` + `add_calibration`, y se aplica) o solo en la
+  sesión. Los ficheros con eje propio no se pueden usar. Con
+  `data_sample/calibration.adt` y la Vmax desajustada a 11.5: nominal 12.018,
+  final 12.008 ± 0.002, χ²ᵣ 1.74. Ayuda (8 idiomas), notas de la versión.
+  Tests en `tests/test_alpha_fe_calibration.py`.
 - **Editar entradas de la biblioteca y calibraciones; medio «otro» escrito;
   sin «disolución»** (comentarios de usuarios). *Editar entrada…* (o doble
   clic) corrige valores y condiciones de una entrada (`CompoundLibrary.update_entry`;

@@ -71,6 +71,8 @@ can hold several entries, one per condition, and an entry can have **several
 sites** (saved from several components, with their area %).
 
 - *Load from the library…* fills a component, or all the sites at once.
+- *Edit entry…* (or a double click) corrects a saved entry. The medium can be
+  solid, frozen solution or *other* (type it in).
 - Phase identification also searches your library. It corrects δ for the
   second-order Doppler shift when the temperatures differ, and it penalises a
   different medium.
@@ -153,6 +155,14 @@ The same works from the batch-fit window.
 
 ## Instruments and calibrations
 
+- **Guided calibration with α-Fe** (*Data › Guided calibration (α-Fe)…*, also
+  from guided mode): a tab on the left takes you through it step by step. It
+  checks that the spectrum is the α-Fe sextet, proposes a nominal Vmax and shows
+  the calculation, fits the sextet with B = 33.0 T, ΔEQ = 0 and 3:2:1
+  intensities fixed, then relaxes intensities and widths, then fits Vmax, and
+  finally saves the calibration to the recognised instrument. Every step uses
+  the usual panels, so you see what is fixed and what is fitted.
+- *Edit calibration…* (or a double click) corrects a saved calibration.
 - *Export instruments…* / *Import instruments…* move instruments with their
   calibrations to another computer as a `.zip`; *Open the folder* shows where they
   live.

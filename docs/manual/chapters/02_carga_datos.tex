@@ -114,6 +114,26 @@ que vale. En \menu{Datos > Equipos y calibraciones…} (o con el botón
 \noindent\textbf{Editar calibración…} (o doble clic en la tabla) corrige los datos
 de una ya guardada sin perder su copia del espectro.
 
+\textbf{Calibración guiada ($\alpha$-Fe).} \menu{Datos > Calibración guiada ($\alpha$-Fe)…}
+(también desde el paso «Calibración» del modo guiado) abre una pestaña en la
+columna izquierda que lleva la calibración paso a paso. Cada paso usa los
+paneles de siempre, así que se ve qué se fija y qué se ajusta; mientras dura,
+$\delta$ se muestra respecto a la fuente.
+\begin{enumerate}
+  \item \textbf{Espectro de $\alpha$-Fe}: se reconoce el equipo si está dado de alta.
+  \item \textbf{Comprobar el sextete}: seis líneas, tres parejas con el mismo
+    centro y las razones de separación del patrón. Propone la \param{Vmax}
+    nominal y enseña la cuenta (separación de las líneas 1-6 frente a la de
+    33.0~T); avisa si se aleja más de un 15\,\% de la actual.
+  \item \textbf{Primer ajuste}: B = 33.0~T, $\Delta E_Q$ = 0, intensidades 3:2:1 y
+    anchuras iguales, fijos; se ajustan $\delta$, $\Gamma$ y la profundidad.
+  \item \textbf{Relajar}: se liberan intensidades y anchuras.
+  \item \textbf{Ajustar \param{Vmax}} con B fijo en 33.0~T (\param{Vmax} y B
+    escalan igual el espectro, no se pueden ajustar a la vez).
+  \item \textbf{Guardar} en el equipo (con fecha, patrón, errores y copia del
+    fichero; se aplica) o usarla solo en esta sesión.
+\end{enumerate}
+
 \textbf{Asignación por fecha.} Al importar un espectro con un equipo elegido,
 Fitbauer toma la fecha de medida de la cabecera o del pie del fichero y le aplica
 la \textbf{última calibración con fecha igual o anterior}, es decir, la vigente

@@ -18,7 +18,8 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                    "file.save_session", "file.load_session", "-",
                    "file.export_all", "file.export_last", "-", "@other_programs", "-",
                    "file.exit"]),
-    ("menu.data", ["file.instruments", "file.use_as_calibration", "fit.find_center", "-",
+    ("menu.data", ["file.instruments", "data.calibration_guide", "file.use_as_calibration",
+                   "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
     ("menu.model", ["fit.init_from_minima", "fit.auto_from_minima", "fit.auto_residual",
                     "fit.edit_minima", "-",
@@ -55,6 +56,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("file.exit", "menu.file", "file.exit", "Ctrl+Q"),
     # ── Datos ──
     ("file.instruments", "menu.data", "file.instruments", ""),
+    ("data.calibration_guide", "menu.data", "calguide.menu", ""),
     ("file.use_as_calibration", "menu.data", "file.use_as_calibration", ""),
     ("fit.find_center", "menu.data", "fit.find_center", ""),
     ("file.compare_spectrum", "menu.data", "file.compare_spectrum", ""),
@@ -187,6 +189,11 @@ class MenuBuilderMixin:
         self.act_clear_comparison.setEnabled(False)
         file_menu.addAction(self.act_clear_comparison)
         self._reg("file.clear_comparison", self.act_clear_comparison)
+        self.act_calibration_guide = QtGui.QAction(tr("calguide.menu"), self)
+        self.act_calibration_guide.setToolTip(tr("calguide.menu_tip"))
+        self.act_calibration_guide.triggered.connect(self.on_calibration_guide)
+        file_menu.addAction(self.act_calibration_guide)
+        self._reg("data.calibration_guide", self.act_calibration_guide)
         self.act_use_as_calib = QtGui.QAction(tr("file.use_as_calibration"), self)
         self.act_use_as_calib.triggered.connect(self._use_as_calibration_detailed)
         self.act_use_as_calib.setEnabled(False)

@@ -173,6 +173,7 @@ class GuidedPanel(QtWidgets.QWidget):
         self.s_cal = _Step(1, tr("guided.s0_title"), tr("guided.s0_hint"))
         self.s_cal.add_button(tr("guided.s0_instruments"), lambda: w.on_instruments(),
                               primary=True)
+        self.s_cal.add_button(tr("calguide.menu"), lambda: w.on_calibration_guide())
         self.s_cal.add_button(tr("guided.s0_web"),
                               lambda: w._open_web_dialog("calibrations"))
         self.btn_use_calib = self.s_cal.add_button(
@@ -617,30 +618,43 @@ class GuidedModeMixin:
             tabs.setMinimumWidth(self._left_scroll.minimumWidth())
             tabs.setMaximumWidth(self._left_scroll.maximumWidth())
 
-    def _show_guided_tabs(self, on: bool) -> None:
+    def _set_left_tab(self, panel: QtWidgets.QWidget, title: str, on: bool) -> None:
+        """Pone o quita ``panel`` como pestaña de la columna izquierda.
+
+        Con alguna pestaña extra (modo guiado, calibración guiada) la columna
+        es un QTabWidget con «Paneles» primero; sin ninguna, vuelve a ser la
+        columna de siempre."""
         splitter, scroll = self._main_splitter, self._left_scroll
         tabs = self._ensure_guided_tabs()
         en_splitter = splitter.indexOf(tabs) >= 0
-        if on and not en_splitter:
-            idx = splitter.indexOf(scroll)
-            sizes = splitter.sizes()
-            splitter.replaceWidget(idx, tabs)
-            # «Paneles» primero (lo de siempre) y «Guiado» después; al entrar
-            # en el modo se abre «Guiado».
-            tabs.addTab(scroll, tr("guided.tab_panels"))
-            tabs.addTab(self.guided_panel, tr("guided.tab"))
-            self._sync_left_width()
-            tabs.setCurrentWidget(self.guided_panel)
-            tabs.show()
-            splitter.setSizes(sizes)
-        elif not on and en_splitter:
+        if on:
+            if not en_splitter:
+                idx = splitter.indexOf(scroll)
+                sizes = splitter.sizes()
+                splitter.replaceWidget(idx, tabs)
+                tabs.addTab(scroll, tr("guided.tab_panels"))
+                self._sync_left_width()
+                tabs.show()
+                splitter.setSizes(sizes)
+            if tabs.indexOf(panel) < 0:
+                tabs.addTab(panel, title)
+            tabs.setCurrentWidget(panel)
+            return
+        if tabs.indexOf(panel) >= 0:
+            tabs.removeTab(tabs.indexOf(panel))
+        if en_splitter and tabs.count() <= 1:
             idx = splitter.indexOf(tabs)
             sizes = splitter.sizes()
-            tabs.removeTab(tabs.indexOf(scroll))
+            if tabs.indexOf(scroll) >= 0:
+                tabs.removeTab(tabs.indexOf(scroll))
             splitter.replaceWidget(idx, scroll)
             scroll.show()
             tabs.hide()
             splitter.setSizes(sizes)
+
+    def _show_guided_tabs(self, on: bool) -> None:
+        self._ensure_guided_tabs()
+        self._set_left_tab(self.guided_panel, tr("guided.tab"), on)
 
     def set_guided_mode(self, enabled: bool) -> None:
         self.guided_mode = bool(enabled)

@@ -117,6 +117,26 @@ it applies. In \menu{Data > Instruments and calibrations…} (or with the
 \noindent\textbf{Edit calibration…} (or a double click on the table) corrects a
 saved one without losing its copy of the spectrum.
 
+\textbf{Guided calibration ($\alpha$-Fe).} \menu{Data > Guided calibration ($\alpha$-Fe)…}
+(also from the ``Calibration'' step of guided mode) opens a tab in the left
+column that takes you through the calibration step by step. Each step uses the
+usual panels, so you see what is fixed and what is fitted; meanwhile, $\delta$ is shown
+relative to the source.
+\begin{enumerate}
+  \item \textbf{$\alpha$-Fe spectrum}: the instrument is recognised if it is registered.
+  \item \textbf{Check the sextet}: six lines, three pairs with the same centre and
+    the separation ratios of the pattern. It proposes the nominal \param{Vmax}
+    and shows the calculation (separation of lines 1-6 against that at
+    33.0~T); it warns if it differs by more than 15\,\% from the current one.
+  \item \textbf{First fit}: B = 33.0~T, $\Delta E_Q$ = 0, intensities 3:2:1 and equal
+    widths, fixed; $\delta$, $\Gamma$ and the depth are fitted.
+  \item \textbf{Relax}: intensities and widths are released.
+  \item \textbf{Fit \param{Vmax}} with B fixed at 33.0~T (\param{Vmax} and B scale
+    the spectrum in the same way and cannot be fitted together).
+  \item \textbf{Save} it to the instrument (with date, pattern, errors and a copy
+    of the file; it is applied) or use it only in this session.
+\end{enumerate}
+
 \textbf{Assignment by date.} When a spectrum is imported with an instrument
 selected, Fitbauer takes the measurement date from the header or footer of the
 file and applies the \textbf{latest calibration dated on or before it}, that is,

@@ -17,6 +17,7 @@ from gui.model_workflow import ModelWorkflowMixin
 from gui.fit_workflow import FitWorkflowMixin
 from gui.fit_diagnostics import FitDiagnosticsMixin
 from gui.advanced_options_dialog import AdvancedOptionsMixin
+from gui.calibration_guide import CalibrationGuideMixin
 from gui.guided_mode import GuidedModeMixin
 from gui.discrete_fit import DiscreteFitMixin
 from gui.distribution_fit import DistributionFitMixin
@@ -51,6 +52,7 @@ class WindowMixins(
     FitDiagnosticsMixin,
     AdvancedOptionsMixin,
     GuidedModeMixin,
+    CalibrationGuideMixin,
     # Ajustes y herramientas científicas
     DiscreteFitMixin,
     DistributionFitMixin,

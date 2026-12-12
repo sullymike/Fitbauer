@@ -75,6 +75,8 @@ componentes, con su % de área).
 
 - *Cargar de la biblioteca…* rellena una componente, o todos los sitios a la
   vez.
+- *Editar entrada…* (o doble clic) corrige una entrada guardada. El medio puede
+  ser sólido, disolución congelada u *otro* (se escribe).
 - La identificación de fases busca también en tu biblioteca. Corrige δ por el
   desplazamiento Doppler de segundo orden cuando las temperaturas son
   distintas y penaliza otro medio.
@@ -161,6 +163,14 @@ para confirmarla. Lo mismo vale en la ventana del ajuste en serie.
 
 ## Equipos y calibraciones
 
+- **Calibración guiada con α-Fe** (*Datos › Calibración guiada (α-Fe)…*, también
+  desde el modo guiado): una pestaña a la izquierda la hace paso a paso.
+  Comprueba que el espectro es el sextete del α-Fe, propone una Vmax nominal y
+  enseña la cuenta, ajusta el sextete con B = 33.0 T, ΔEQ = 0 e intensidades
+  3:2:1 fijos, luego libera intensidades y anchuras, después ajusta Vmax y al
+  final guarda la calibración en el equipo reconocido. Cada paso usa los
+  paneles de siempre: se ve qué se fija y qué se ajusta.
+- *Editar calibración…* (o doble clic) corrige una calibración guardada.
 - *Exportar equipos…* / *Importar equipos…* llevan los equipos con sus
   calibraciones a otro ordenador en un `.zip`; *Abrir la carpeta* enseña dónde
   están.
