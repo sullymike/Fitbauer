@@ -2,6 +2,16 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Editar los sitios de una entrada de la biblioteca; errores de la
+  calibración en su rótulo** (comentarios del autor). Al editar una entrada de
+  varios sitios, estos se ven en una tabla (`SitesTable`: nombre, tipo, % de
+  área, δ, ΔEQ, B, Γ) en vez de una línea de texto por sitio que no cabía, y se
+  pueden corregir (el tipo no; un parámetro que el sitio no tiene, tampoco).
+  Un aviso recuerda que los sitios suelen venir de un ajuste, y el error de
+  un valor cambiado se quita. Al guardar varias componentes la tabla solo se
+  ve. El rótulo de la calibración (panel del fichero) da Vmax e IS con su
+  error si la calibración lo guarda (ajuste del α-Fe, equipo o web); antes
+  solo se veía en el gestor de equipos. Tests en `tests/test_qt_fold_modes.py`.
 - **Preguntar equipo y calibración al abrir** (petición de usuarios). Con
   algún equipo dado de alta, *Cargar*, arrastrar y recientes abren antes
   «Abrir con equipo» (`gui/open_instrument_dialog.py`): propone el que
@@ -40,7 +50,7 @@
 - **Editar entradas de la biblioteca y calibraciones; medio «otro» escrito;
   sin «disolución»** (comentarios de usuarios). *Editar entrada…* (o doble
   clic) corrige valores y condiciones de una entrada (`CompoundLibrary.update_entry`;
-  en las de varios sitios o de tipos de relajación, solo las condiciones; la
+  en las de tipos de relajación, solo las condiciones; la
   σ de un valor cambiado a mano se descarta). *Editar calibración…* (o doble
   clic) corrige fecha, Vmax, patrón, IS, muestra y notas conservando su copia
   del espectro (`InstrumentLibrary.update_calibration`). El medio «otro» abre

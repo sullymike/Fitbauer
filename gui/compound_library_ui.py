@@ -142,6 +142,69 @@ MANUAL_PARAMS = (("delta", "δ (mm/s)", -5.0, 5.0, 0.30),
                  ("gamma1", "Γ (mm/s)", 0.05, 5.0, 0.30))
 
 
+class SitesTable(QtWidgets.QTableWidget):
+    """Los sitios de una entrada, uno por fila: nombre, tipo, % de área y los
+    parámetros básicos (δ, ΔEQ, B, Γ). Con ``editable``, todo menos el tipo
+    se puede cambiar (al editar una entrada); si no, solo se ve."""
+
+    PARAMS = tuple((name, label) for name, label, *_ in MANUAL_PARAMS)
+
+    def __init__(self, sites: list, editable: bool = False, parent=None):
+        super().__init__(len(sites), 3 + len(self.PARAMS), parent)
+        self._sites = sites
+        self.setHorizontalHeaderLabels(
+            [tr("compound.site_col", default="Sitio"), tr("compound.col_kind", default="Tipo"),
+             tr("compound.area_col", default="Área (%)")] + [lab for _, lab in self.PARAMS])
+        self.verticalHeader().setVisible(False)
+        flags_ro = QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable
+        flags_rw = flags_ro | QtCore.Qt.ItemFlag.ItemIsEditable
+        for r, site in enumerate(sites):
+            cells = [site_name(site, r + 1), tr(f"kind.{site.kind}", default=site.kind),
+                     "" if site.area_pct is None else f"{site.area_pct:.1f}"]
+            cells += ["" if name not in site.params else _fmt(site.params[name], 1 if name == "bhf" else 3)
+                      for name, _ in self.PARAMS]
+            for c, text in enumerate(cells):
+                it = QtWidgets.QTableWidgetItem(text)
+                # Tipo: no se cambia; un parámetro que el sitio no tiene, tampoco.
+                rw = editable and c != 1 and not (c >= 3 and text == "")
+                it.setFlags(flags_rw if rw else flags_ro)
+                self.setItem(r, c, it)
+        self.resizeColumnsToContents()
+        self.horizontalHeader().setStretchLastSection(True)
+        h = self.horizontalHeader().height() + sum(self.rowHeight(r) for r in range(len(sites)))
+        self.setMinimumHeight(min(h + 2 * self.frameWidth() + 4, 260))
+        self.setMinimumWidth(min(self.horizontalHeader().length() + 2 * self.frameWidth() + 4, 720))
+
+    @staticmethod
+    def _float(text: str) -> float | None:
+        try:
+            return float(text.strip().replace(",", ".")) if text.strip() else None
+        except ValueError:
+            return None
+
+    def edited_sites(self) -> list:
+        """Los sitios con lo escrito en la tabla. El error de un valor que se
+        ha cambiado a mano ya no vale y se quita; el de los demás se queda."""
+        out = []
+        for r, site in enumerate(self._sites):
+            params, errors = dict(site.params), dict(site.errors)
+            for c, (name, _) in enumerate(self.PARAMS, start=3):
+                if name not in params:
+                    continue
+                v = self._float(self.item(r, c).text())
+                if v is not None and _fmt(v, 1 if name == "bhf" else 3) != _fmt(
+                        params[name], 1 if name == "bhf" else 3):
+                    params[name] = v
+                    errors.pop(name, None)
+            label = self.item(r, 0).text().strip()
+            if label == site_name(CompoundSite(kind=site.kind, params={}), r + 1):
+                label = site.label
+            area = self._float(self.item(r, 2).text())
+            out.append(CompoundSite(kind=site.kind, params=params, errors=errors,
+                                    label=label, area_pct=area))
+        return out
+
+
 class AddToLibraryDialog(QtWidgets.QDialog):
     """Guardar una componente como entrada de un compuesto.
 
@@ -152,7 +215,7 @@ class AddToLibraryDialog(QtWidgets.QDialog):
     def __init__(self, parent, library: CompoundLibrary, kind: str, params: dict,
                  *, delta_reference: str, color: str | None = None,
                  calibration: str = "", manual: bool = False,
-                 sites: list | None = None):
+                 sites: list | None = None, edit_sites: bool = False):
         super().__init__(parent)
         self.manual = manual
         self.setWindowTitle(tr("compound.manual_title", default="Añadir a mano")
@@ -189,12 +252,13 @@ class AddToLibraryDialog(QtWidgets.QDialog):
             self.kind_combo.currentIndexChanged.connect(self._sync_manual)
             self._sync_manual()
         elif sites and len(sites) > 1:
-            text = "\n".join(
-                f"{site_name(x, n)}"
-                + (f" ({x.area_pct:.0f} %)" if x.area_pct is not None else "")
-                + f" — {tr(f'kind.{x.kind}', default=x.kind)}: {site_summary(x.kind, x.params)}"
-                for n, x in enumerate(sites, start=1))
-            form.addRow(tr("compound.sites", default="Sitios"), QtWidgets.QLabel(text))
+            # Tabla (antes, texto en una línea por sitio que no cabía).
+            self.sites_table = SitesTable(sites, editable=edit_sites)
+            form.addRow(tr("compound.sites", default="Sitios"), self.sites_table)
+            if edit_sites:
+                warn = QtWidgets.QLabel(tr("compound.edit_sites_note"))
+                warn.setWordWrap(True)
+                form.addRow(warn)
         else:
             summary = entry_summary(CompoundEntry(kind=kind, params=params))
             form.addRow(tr("compound.col_kind", default="Tipo"),
@@ -611,7 +675,8 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         dlg = AddToLibraryDialog(
             self, self.library, entry.kind, dict(entry.params),
             delta_reference=entry.delta_reference, color=comp.color,
-            calibration=entry.calibration, manual=editable, sites=entry.sites())
+            calibration=entry.calibration, manual=editable, sites=entry.sites(),
+            edit_sites=entry.n_sites > 1)
         dlg.setWindowTitle(tr("compound.edit_title", name=comp.name))
         dlg.name_combo.setCurrentText(comp.name)
         dlg.name_combo.setEnabled(False)
@@ -626,6 +691,11 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
             entry.errors = {k: s for k, s in entry.errors.items()
                             if k in new.params and entry.params.get(k) == new.params[k]}
             entry.params = new.params
+        elif getattr(dlg, "sites_table", None) is not None:
+            first, *rest = dlg.sites_table.edited_sites()
+            entry.params, entry.errors = first.params, first.errors
+            entry.site_label, entry.area_pct = first.label, first.area_pct
+            entry.extra_sites = rest
         for key in ENTRY_CONDITION_KEYS:
             setattr(entry, key, vals[key])
         try:

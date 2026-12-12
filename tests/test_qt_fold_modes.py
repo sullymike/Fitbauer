@@ -946,3 +946,43 @@ def test_editar_entrada_y_medio_otro(qapp, tmp_path, monkeypatch):
     assert (e.medium, e.medium_other) == ("other", "vidrio")
     assert "vidrio" in e.conditions_text()
     dlg.deleteLater()
+
+
+def test_editar_entrada_de_varios_sitios(qapp, tmp_path, monkeypatch):
+    """Los sitios se ven en una tabla y se pueden corregir (nombre, % de área,
+    δ/ΔEQ/B/Γ); el tipo no. El error de un valor cambiado se quita."""
+    from PySide6 import QtWidgets
+    from core.compound_library import CompoundEntry, CompoundLibrary, CompoundSite
+    from gui.compound_library_ui import AddToLibraryDialog, CompoundLibraryDialog
+    lib = CompoundLibrary(tmp_path)
+    sitios = [CompoundSite(kind="Sextete", params={"delta": 0.28, "quad": -0.01, "bhf": 49.0,
+                                                   "gamma1": 0.3},
+                           errors={"delta": 0.01, "bhf": 0.1}, label="A", area_pct=34.0),
+              CompoundSite(kind="Sextete", params={"delta": 0.66, "quad": 0.0, "bhf": 46.0,
+                                                   "gamma1": 0.35},
+                           errors={"bhf": 0.2}, label="B", area_pct=66.0),
+              CompoundSite(kind="Doblete", params={"delta": 0.4, "quad": 0.7, "gamma1": 0.3},
+                           area_pct=None)]
+    lib.add_entry("Fe3O4", CompoundEntry.from_sites(sitios, delta_reference="alpha_fe"))
+    dlg = CompoundLibraryDialog(None, lib)
+    dlg.tree.setCurrentItem(dlg.tree.topLevelItem(0).child(0))
+
+    def aceptar(self):
+        t = self.sites_table
+        assert t.rowCount() == 3
+        assert not (t.item(0, 1).flags() & QtCore.Qt.ItemFlag.ItemIsEditable)   # tipo
+        assert not (t.item(2, 5).flags() & QtCore.Qt.ItemFlag.ItemIsEditable)   # B del doblete
+        t.item(1, 5).setText("45.6")          # B del sitio B
+        t.item(0, 0).setText("tetra")
+        t.item(0, 2).setText("33")
+        return QtWidgets.QDialog.DialogCode.Accepted
+    from PySide6 import QtCore
+    monkeypatch.setattr(AddToLibraryDialog, "exec", aceptar)
+    dlg._on_edit()
+    e = lib.find("Fe3O4").entries[0]
+    s = e.sites()
+    assert len(s) == 3 and s[0].label == "tetra" and s[0].area_pct == pytest.approx(33)
+    assert s[0].errors == {"delta": 0.01, "bhf": 0.1}           # sin tocar
+    assert s[1].params["bhf"] == pytest.approx(45.6) and s[1].errors == {}
+    assert s[2].kind == "Doblete" and "bhf" not in s[2].params and s[2].label == ""
+    dlg.deleteLater()
