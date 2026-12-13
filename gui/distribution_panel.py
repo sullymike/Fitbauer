@@ -145,6 +145,25 @@ VBF_SIGMA_HELP = "distributions.2#vbf-sigma"
 WARNINGS_HELP_CHAPTER = "distributions.8"
 
 
+#: Globo de cada parámetro: control → (clave ``tooltip.dist_*``, capítulo de la
+#: ayuda de «Más información»). Los ejes X e Y comparten texto.
+DIST_PARAM_HELP = {
+    **{k: (k, "distributions.2") for k in (
+        "delta", "quad", "gamma", "d23", "nbins", "log_alpha",
+        "kernel_eta", "source_bhf", "source_theta", "absorber_theta")},
+    "bmin": ("min", "distributions.2"), "bmax": ("max", "distributions.2"),
+    "qmin": ("min", "distributions.6"), "qmax": ("max", "distributions.6"),
+    "qbins": ("nbins", "distributions.6"),
+    "log_alpha_q": ("log_alpha", "distributions.6"),
+    "fixed_bhf": ("fixed_bhf", "distributions.5"),
+    **{k: (k, "distributions.1") for k in (
+        "delta_slope", "quad_slope", "binom_conc", "binom_start", "binom_step",
+        "czjzek_sigma", "czjzek_delta0")},
+    **{k: ("vbf_sigma", VBF_SIGMA_HELP) for k in (
+        "vbf_sigma_min", "vbf_sigma_max", "vbf_sigma_min_y", "vbf_sigma_max_y")},
+}
+
+
 class DistributionPanel(QtWidgets.QGroupBox):
     """Panel para modo distribución P(BHF) / P(ΔEQ) / P(IS) / 2D.
 
@@ -183,7 +202,8 @@ class DistributionPanel(QtWidgets.QGroupBox):
 
         # Columna 1 — forma, regulación y parámetros globales.
         shape_row = QtWidgets.QHBoxLayout()
-        shape_row.addWidget(QtWidgets.QLabel(tr("bhf.shape_label") + ":"))
+        self.shape_label_w = QtWidgets.QLabel(tr("bhf.shape_label") + ":")
+        shape_row.addWidget(self.shape_label_w)
         self.shape_combo = QtWidgets.QComboBox()
         # 1D o 2D lo fija el modo de ajuste; el combo ofrece las formas de
         # ese modo (_set_shape_choices).
@@ -214,7 +234,8 @@ class DistributionPanel(QtWidgets.QGroupBox):
         left_v.addWidget(self.var_warning)
 
         reg_row = QtWidgets.QHBoxLayout()
-        reg_row.addWidget(QtWidgets.QLabel(tr("bhf.reg_mode_label") + ":"))
+        self.reg_mode_label = QtWidgets.QLabel(tr("bhf.reg_mode_label") + ":")
+        reg_row.addWidget(self.reg_mode_label)
         self.reg_mode_combo = QtWidgets.QComboBox()
         self.reg_mode_combo.addItems(["tikhonov", "tv", "maxent"])
         self.reg_mode_combo.currentIndexChanged.connect(lambda *_: self.paramChanged.emit())
@@ -225,8 +246,9 @@ class DistributionPanel(QtWidgets.QGroupBox):
         # de polvo del Hamiltoniano completo (análogo del EXACT de
         # NORMOS-DIST; con él, ΔEQ es el módulo del EFG aleatorio).
         kt_row = QtWidgets.QHBoxLayout()
-        kt_row.addWidget(QtWidgets.QLabel(
-            tr("bhf.kernel_treatment_label", default="Kernel") + ":"))
+        self.kernel_label = QtWidgets.QLabel(
+            tr("bhf.kernel_treatment_label", default="Kernel") + ":")
+        kt_row.addWidget(self.kernel_label)
         self.kernel_combo = QtWidgets.QComboBox()
         for code, key in (("1st_order", "bhf.kernel_1st_order"),
                           ("hamiltonian", "bhf.kernel_hamiltonian")):
@@ -273,7 +295,9 @@ class DistributionPanel(QtWidgets.QGroupBox):
 
         # Nº de gaussianas para la forma VBF (Rancourt–Ping). Oculto salvo VBF.
         self.vbf_row = QtWidgets.QHBoxLayout()
-        self.vbf_row.addWidget(QtWidgets.QLabel(tr("bhf.vbf_ncomp", default="Componentes VBF") + ":"))
+        self.vbf_ncomp_label = QtWidgets.QLabel(
+            tr("bhf.vbf_ncomp", default="Componentes VBF") + ":")
+        self.vbf_row.addWidget(self.vbf_ncomp_label)
         self.vbf_ncomp = QtWidgets.QSpinBox()
         self.vbf_ncomp.setRange(1, 6)
         self.vbf_ncomp.setValue(2)
@@ -298,8 +322,9 @@ class DistributionPanel(QtWidgets.QGroupBox):
         binom_v.setContentsMargins(0, 0, 0, 0)
         binom_v.setSpacing(2)
         nrow = QtWidgets.QHBoxLayout()
-        nrow.addWidget(QtWidgets.QLabel(
-            tr("bhf.binom_neighbors", default="Vecinos") + ":"))
+        self.binom_neighbors_label = QtWidgets.QLabel(
+            tr("bhf.binom_neighbors", default="Vecinos") + ":")
+        nrow.addWidget(self.binom_neighbors_label)
         self.binom_neighbors = QtWidgets.QSpinBox()
         self.binom_neighbors.setRange(1, 24)
         self.binom_neighbors.setValue(BINOMIAL_NEIGHBORS_NORMOS)
@@ -355,8 +380,6 @@ class DistributionPanel(QtWidgets.QGroupBox):
         self.vbf_sigma_max_y = ParamControl("", *astuple(_ds["vbf_sigma_max_y"]), with_fixed=False)
         for w in self._vbf_sigma_controls():
             w.spin.setSpecialValueText(tr("bhf.vbf_sigma_auto", default="auto"))
-            w.set_help(tr("tooltip.dist_vbf_sigma", default=""))
-            attach_help_menu(self, w, VBF_SIGMA_HELP)
             self._vbf_sigma_v.addWidget(w)
             w.valueChanged.connect(lambda *_: self.paramChanged.emit())
         # Variable de cada eje a la que pertenecen los σ (al cambiar, vuelven a auto).
@@ -380,7 +403,6 @@ class DistributionPanel(QtWidgets.QGroupBox):
         # sextetes; desmarcar «Fijo» la refina en la capa externa.
         self.d23 = ParamControl(tr("slider.dist_d23", default="D23 razón líneas 2-5/3-4"),
                                 2.0, 0.0, 4.0, 0.01, 3)
-        self.d23.set_help(tr("tooltip.dist_d23", default=""))
         self.d23.set_fixed(True)
         # Opción avanzada de P(ΔEQ): sextetes con campo fijo en vez de dobletes.
         self.field_enabled = QtWidgets.QCheckBox(
@@ -388,7 +410,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
         self.field_enabled.setToolTip(tr("bhf.field_advanced_tip", default=""))
         self.field_enabled.toggled.connect(
             lambda *_: (self._sync_field_controls(), self.paramChanged.emit()))
-        self.fixed_bhf.label.setText(
+        self.fixed_bhf.set_label(
             tr("slider.dist_fixed_bhf_active", default="BHF fijo (T)"))
         for w in (self.delta, self.quad, self.field_enabled, self.fixed_bhf,
                   self.gamma, self.d23, self.delta_slope, self.quad_slope):
@@ -466,7 +488,28 @@ class DistributionPanel(QtWidgets.QGroupBox):
         self._spans: dict[tuple[str, str], tuple[float, float]] = {}
         self._span_owner: dict[str, str | None] = {"x": "bhf", "y": None}
         self._slope_owner: str | None = "bhf"
+        self._apply_tooltips()
         self._sync_2d_controls()
+
+    def _apply_tooltips(self) -> None:
+        """Globo y «Más información» de cada parámetro, como en los paneles de
+        componente y calibración."""
+        mas = tr("tooltip.more_help", default="")
+        for nombre, (clave, capitulo) in DIST_PARAM_HELP.items():
+            ctl = getattr(self, nombre)
+            ctl.set_help(f"{tr(f'tooltip.dist_{clave}')}\n\n{mas}".strip())
+            attach_help_menu(self, ctl, capitulo)
+        # Desplegables y casillas: el globo va también en su rótulo.
+        for nombre, widgets in (
+                ("shape", (self.shape_label_w, self.shape_combo)),
+                ("reg_mode", (self.reg_mode_label, self.reg_mode_combo)),
+                ("kernel", (self.kernel_label, self.kernel_combo)),
+                ("vbf_ncomp", (self.vbf_ncomp_label, self.vbf_ncomp)),
+                ("binom_neighbors", (self.binom_neighbors_label, self.binom_neighbors)),
+                ("source_polarized", (self.source_polarized,)),
+                ("use_sharp", (self.use_sharp,))):
+            for w in widgets:
+                w.setToolTip(tr(f"tooltip.dist_{nombre}"))
 
     _SHAPES_1D = (("Histograma", "shape.Histograma"),
                   ("Gaussiana", "shape.Gaussiana"),
@@ -615,21 +658,21 @@ class DistributionPanel(QtWidgets.QGroupBox):
                          default=f"Distribución {self.variable_label()}"))
         if is_2d:
             x_var, y_var = getattr(self, "_distribution_pair", ("bhf", "quad"))
-            self.log_alpha.label.setText(
+            self.log_alpha.set_label(
                 f"{tr('slider.dist_log_alpha')} {self._VAR_SHORT.get(x_var, x_var)}"
                 if self.shape == "2D" else tr("slider.dist_log_alpha"))
-            self.log_alpha_q.label.setText(
+            self.log_alpha_q.set_label(
                 f"{tr('slider.dist_log_alpha')} {self._VAR_SHORT.get(y_var, y_var)}")
-            self.bmin.label.setText(self._dist_var_label(x_var, "bmin"))
-            self.bmax.label.setText(self._dist_var_label(x_var, "bmax"))
-            self.qmin.label.setText(
+            self.bmin.set_label(self._dist_var_label(x_var, "bmin"))
+            self.bmax.set_label(self._dist_var_label(x_var, "bmax"))
+            self.qmin.set_label(
                 tr("slider.dist2d_qmin", default="Eje Y mín 2D") if y_var == "quad"
                 else self._dist_var_label(y_var, "bmin"))
-            self.qmax.label.setText(
+            self.qmax.set_label(
                 tr("slider.dist2d_qmax", default="Eje Y máx 2D") if y_var == "quad"
                 else self._dist_var_label(y_var, "bmax"))
-            self.qbins.label.setText(tr("slider.dist2d_qbins", default="Bins eje Y 2D"))
-            self.quad.label.setText(
+            self.qbins.set_label(tr("slider.dist2d_qbins", default="Bins eje Y 2D"))
+            self.quad.set_label(
                 tr("slider.dist_quad_inactive_2d", default="ΔEQ global (no usado: eje 2D)")
                 if "quad" in (x_var, y_var) else tr("slider.dist_quad"))
             self.quad.setEnabled("quad" not in (x_var, y_var))
@@ -639,12 +682,12 @@ class DistributionPanel(QtWidgets.QGroupBox):
                 "y", "quad±" if (y_var == "quad" and x_var == "bhf") else y_var)
         else:
             var = getattr(self, "_distribution_variable", "bhf")
-            self.log_alpha.label.setText(tr("slider.dist_log_alpha"))
+            self.log_alpha.set_label(tr("slider.dist_log_alpha"))
             is_quad = var == "quad"
             is_delta = var == "delta"
-            self.bmin.label.setText(self._dist_var_label(var, "bmin"))
-            self.bmax.label.setText(self._dist_var_label(var, "bmax"))
-            self.quad.label.setText(
+            self.bmin.set_label(self._dist_var_label(var, "bmin"))
+            self.bmax.set_label(self._dist_var_label(var, "bmax"))
+            self.quad.set_label(
                 tr("slider.dist_quad_inactive", default="ΔEQ global (no usado: distribuido)")
                 if is_quad else tr("slider.dist_quad"))
             self.quad.setEnabled(not is_quad)
@@ -676,9 +719,9 @@ class DistributionPanel(QtWidgets.QGroupBox):
                 continue
             short = self._VAR_SHORT.get(var, var)
             unit = self._VAR_UNIT.get(var, "")
-            c_min.label.setText(tr("slider.dist_vbf_sigma_min", var=short, unit=unit,
+            c_min.set_label(tr("slider.dist_vbf_sigma_min", var=short, unit=unit,
                                    default=f"σ {short} mín ({unit})"))
-            c_max.label.setText(tr("slider.dist_vbf_sigma_max", var=short, unit=unit,
+            c_max.set_label(tr("slider.dist_vbf_sigma_max", var=short, unit=unit,
                                    default=f"σ {short} máx ({unit})"))
             lo, hi = self._dist_var_range(key)
             sufijo = "_y" if axis == "y" else ""
@@ -789,7 +832,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
         # δ global: en P(IS) (o un 2D con IS) es la variable distribuida.
         uses_delta = "delta" in self._variables(is_2d)
         self.delta.setEnabled(not uses_delta)
-        self.delta.label.setText(
+        self.delta.set_label(
             tr("slider.dist_delta_inactive", default="δ (no usado: distribuido)")
             if uses_delta else tr("slider.dist_delta"))
         # Pendientes de correlación: no existen en 2D; en 1D según la variable.
@@ -805,7 +848,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
             ctl.setVisible(spec is not None)
             if spec is not None:
                 key, default, half = spec
-                ctl.label.setText(tr(key, default=default))
+                ctl.set_label(tr(key, default=default))
                 ctl.set_range(-half, half)
         self._sync_field_controls()
         if not is_2d:
@@ -863,10 +906,10 @@ class DistributionPanel(QtWidgets.QGroupBox):
 
     def _sync_binomial_controls(self, var: str) -> None:
         unit = self._VAR_UNIT.get(var, "")
-        self.binom_start.label.setText(tr(
+        self.binom_start.set_label(tr(
             "slider.dist_binom_start", var=self._VAR_SHORT.get(var, var), unit=unit,
             default=f"{self._VAR_SHORT.get(var, var)} sin vecinos ({unit})"))
-        self.binom_step.label.setText(tr(
+        self.binom_step.set_label(tr(
             "slider.dist_binom_step", unit=unit,
             default=f"Cambio por vecino ({unit})"))
         if self._binom_owner == var:

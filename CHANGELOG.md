@@ -2,6 +2,12 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Globos de ayuda en el panel de distribución** (aviso del autor). Solo los
+  tenían D23 y los límites σ; ahora todos los parámetros (δ, ΔEQ, Γ, malla,
+  α, pendientes κ, kernel, fuente polarizada, binomial, Czjzek) y los
+  desplegables explican qué son al posar el ratón, y el clic derecho lleva a
+  su capítulo, como en las nítidas (`DIST_PARAM_HELP`, 8 idiomas). El globo
+  de D23 decía que solo lo usaba el histograma: también Gaussiana y VBF.
 - **Las nítidas se dibujan en distribución antes de ajustar** (petición del
   autor). Sin ajuste de distribución solo se veían los datos; ahora, si se
   suman nítidas, cada una se dibuja con los valores de su panel (como la

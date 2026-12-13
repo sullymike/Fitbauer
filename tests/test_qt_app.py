@@ -2813,6 +2813,37 @@ def test_todos_los_parametros_tienen_globo_de_ayuda(win):
     assert not sin_calib, f"parámetros de calibración sin globo: {sin_calib}"
 
 
+def test_los_parametros_de_la_distribucion_tienen_globo(win):
+    """Mismo trato que las nítidas: globo sobre el rótulo y todo el control, y
+    capítulo de ayuda existente; los rótulos por variable no lo pierden."""
+    from collections import Counter
+
+    from gui.controls import ParamControl
+    from gui.distribution_panel import DIST_PARAM_HELP
+    from mossbauer_help import get_help_groups
+    from mossbauer_i18n import tr
+
+    d = win.dist_panel
+    controles = {n: v for n, v in vars(d).items() if isinstance(v, ParamControl)}
+    assert set(controles) == set(DIST_PARAM_HELP)
+    grupos = Counter(get_help_groups("es"))
+    for nombre, ctl in controles.items():
+        clave, capitulo = DIST_PARAM_HELP[nombre]
+        texto = tr(f"tooltip.dist_{clave}")
+        for w in (ctl, ctl.label, ctl.spin, ctl.slider):
+            assert w.toolTip().startswith(texto), nombre
+        grupo, _, pos = capitulo.partition("#")[0].partition(".")
+        assert 0 <= int(pos) < grupos[grupo], nombre
+    for w in (d.shape_label_w, d.shape_combo, d.reg_mode_label, d.kernel_label,
+              d.vbf_ncomp_label, d.binom_neighbors_label, d.source_polarized, d.use_sharp):
+        assert w.toolTip()
+    d.set_distribution_variable("quad")
+    assert d.bmin.label.text() == tr("slider.dist_bmin_quad")
+    assert d.bmin.label.toolTip().startswith(tr("tooltip.dist_min"))
+    assert d.fixed_bhf.label.text() == tr("slider.dist_fixed_bhf_active")
+    d.set_distribution_variable("bhf")
+
+
 def test_el_globo_avisa_del_menu_contextual(win):
     """El clic derecho es invisible si nada lo insinúa: el globo lo dice."""
     cp = win.components_panels[0]
