@@ -9,8 +9,15 @@
   relajación—, la energía del γ y la masa del Doppler de 2.º orden. También
   fuera del ajuste (áreas, bootstrap, perfil, serie: `uses_model_isotope`).
   CLI `--isotope` y `"isotope"` en `--serve`. La sesión lo guarda solo si no
-  es ⁵⁷Fe: nada cambia en lo existente. Aún sin interfaz ni calibración
-  propia. Ver `docs/otros_isotopos.md`.
+  es ⁵⁷Fe: nada cambia en lo existente. Aún sin interfaz. Ver
+  `docs/otros_isotopos.md`.
+- **Cada calibración es de su isótopo.** El equipo (`InstrumentProfile.isotope`)
+  dice qué fuente lleva y cada `CalibrationRecord` guarda la suya. La elección
+  de calibración, también a mano, solo mira las del isótopo del equipo, y
+  `calibration_vmax` no da la Vmax de una calibración de otro: una de α-Fe no
+  vale para ¹¹⁹Sn. Sin GUI, el equipo fija el isótopo del modelo; si
+  `--isotope` pide otro, se avisa y no se aplica su calibración. Igual en la
+  serie. Equipos y calibraciones sin marca son de ⁵⁷Fe.
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 

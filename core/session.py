@@ -533,7 +533,7 @@ class HeadlessSession:
     def use_instrument(self, name: str, library=None) -> None:
         """Trabaja con un equipo de la biblioteca (opcional).
 
-        Aplica su forma de onda, plegado y sentido al modelo (lo que se fije
+        Aplica su isótopo, forma de onda, plegado y sentido al modelo (lo que se fije
         después, p. ej. por línea de comandos, manda) y, al cargar cada
         espectro, sus correcciones de lectura y la calibración vigente en la
         fecha de medida.
@@ -549,6 +549,7 @@ class HeadlessSession:
         self.model.drive_form = profile.drive_form
         self.model.fold_mode = profile.fold_mode
         self.model.reverse_velocity = bool(profile.reverse_velocity)
+        self.model.isotope = profile.isotope
 
     def recognize_instrument(self, path, library=None) -> str:
         """Usa el único equipo que reconoce ``path`` (sus criterios de nombre y
@@ -587,10 +588,17 @@ class HeadlessSession:
                     f"{path.name}: '{name}' has no calibration on or before "
                     f"{choice.date.isoformat()}")
             return
+        vmax = calibration_vmax(opened.calibration, self.model.sextet_pattern,
+                                self.model.isotope)
+        if vmax is None:
+            # --isotope distinto del del equipo: su calibración no vale.
+            self.calibration_warning = (
+                f"{path.name}: '{name}' is calibrated for {self.instrument.isotope}, "
+                f"not {self.model.isotope}; no calibration assigned")
+            return
         self.calibration_warning = None
         self.calibration_info = opened.calibration
-        self.model.vars["vmax"] = calibration_vmax(opened.calibration,
-                                                   self.model.sextet_pattern)
+        self.model.vars["vmax"] = vmax
 
     def load_counts(self, counts, *, vmax: float | None = None,
                     name: str = "counts") -> None:
@@ -847,7 +855,8 @@ class HeadlessSession:
             drive_form=self.model.drive_form, fold_mode=self.model.fold_mode,
             reverse=bool(self.model.reverse_velocity),
             vmax=float(self.model.vars.get("vmax", 12.0)), edge_trim=int(_EDGE_TRIM),
-            sextet_pattern=str(self.model.sextet_pattern))
+            sextet_pattern=str(self.model.sextet_pattern),
+            isotope=str(self.model.isotope))
 
     def fit_series(self, files, metadata_list=None, *, chain: str = "previous",
                    stop_on_bad: bool = False, progress_cb=None) -> tuple[list[dict], list[dict]]:

@@ -42,7 +42,8 @@ from pathlib import Path
 
 from core.data_io import CONFIG_DIR
 from core.folding import canonical_fold_mode
-from core.constants import canonical_sextet_pattern
+from core.constants import canonical_isotope, canonical_sextet_pattern
+from core.isotopes import DEFAULT_ISOTOPE
 from core.spectrum_import import (
     DATE_ORDERS, ImportedSpectrum, ImportHints, read_spectrum_file, read_text,
 )
@@ -72,6 +73,9 @@ class InstrumentProfile:
     # Reconocimiento automático de sus ficheros (vacías = no se reconoce).
     match_text: list[str] = field(default_factory=list)
     match_name: list[str] = field(default_factory=list)
+    # Isótopo de su fuente (core.isotopes). Un espectrómetro que alterna
+    # fuentes lleva un equipo por fuente: cada cambio reinicia el transductor.
+    isotope: str = DEFAULT_ISOTOPE
 
     @property
     def recognizable(self) -> bool:
@@ -89,6 +93,8 @@ class InstrumentProfile:
             "calibration_rule": self.calibration_rule,
             "match_text": list(self.match_text),
             "match_name": list(self.match_name),
+            # Solo si no es ⁵⁷Fe: los perfiles de siempre no cambian.
+            **({"isotope": self.isotope} if self.isotope != DEFAULT_ISOTOPE else {}),
         }
 
     @classmethod
@@ -107,6 +113,7 @@ class InstrumentProfile:
                               if data.get("calibration_rule") in CALIBRATION_RULES else "date"),
             match_text=_str_list(data.get("match_text")),
             match_name=_str_list(data.get("match_name")),
+            isotope=canonical_isotope(data.get("isotope")),
         )
 
 
@@ -175,13 +182,18 @@ class CalibrationRecord:
     file_name: str | None = None
     notes: str = ""
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    #: Isótopo con cuya fuente se midió; ``""`` = el del equipo, que se
+    #: anota al guardarla (:meth:`InstrumentLibrary.add_calibration`).
+    isotope: str = ""
 
     def to_dict(self) -> dict:
         return {"id": self.id, "date": self.date.isoformat(), "vmax": float(self.vmax),
                 "sextet_pattern": self.sextet_pattern, "isomer_shift": self.isomer_shift,
                 "vmax_uncertainty": self.vmax_uncertainty,
                 "isomer_shift_uncertainty": self.isomer_shift_uncertainty,
-                "sample": self.sample, "file_name": self.file_name, "notes": self.notes}
+                "sample": self.sample, "file_name": self.file_name, "notes": self.notes,
+                **({"isotope": self.isotope}
+                   if self.isotope not in ("", DEFAULT_ISOTOPE) else {})}
 
     @classmethod
     def from_dict(cls, data: dict) -> "CalibrationRecord":
@@ -204,6 +216,7 @@ class CalibrationRecord:
             file_name=data.get("file_name") or None,
             notes=str(data.get("notes", "")),
             id=str(data.get("id") or uuid.uuid4().hex[:12]),
+            isotope=canonical_isotope(data.get("isotope")),
         )
 
 
@@ -328,6 +341,13 @@ class InstrumentLibrary:
                 continue
         return sorted(out, key=lambda r: r.date)
 
+    def usable_calibrations(self, name: str) -> list[CalibrationRecord]:
+        """Las del isótopo del equipo: las únicas que se pueden aplicar."""
+        profile = self.get(name)
+        if profile is None:
+            return []
+        return [r for r in self.calibrations(name) if r.isotope == profile.isotope]
+
     def _write_calibrations(self, name: str, records: list[CalibrationRecord]) -> None:
         path = self._folder(name) / CALIBRATIONS_FILE
         tmp = path.with_suffix(".json.tmp")
@@ -338,8 +358,10 @@ class InstrumentLibrary:
     def add_calibration(self, name: str, record: CalibrationRecord,
                         source_file: str | Path | None = None) -> CalibrationRecord:
         """Añade una calibración; si se da ``source_file``, guarda una copia."""
-        if self.get(name) is None:
+        profile = self.get(name)
+        if profile is None:
             raise KeyError(name)
+        record.isotope = canonical_isotope(record.isotope or profile.isotope)
         if source_file is not None:
             src = Path(source_file)
             folder = self.calibrations_folder(name)
@@ -359,6 +381,7 @@ class InstrumentLibrary:
         for i, r in enumerate(records):
             if r.id == record.id:
                 record.file_name = r.file_name
+                record.isotope = record.isotope or r.isotope
                 records[i] = record
                 self._write_calibrations(name, records)
                 return True
@@ -382,7 +405,7 @@ class InstrumentLibrary:
         return path if path.is_file() else None
 
     def calibration_for(self, name: str, date: dt.date) -> CalibrationRecord | None:
-        return calibration_for_date(self.calibrations(name), date)
+        return calibration_for_date(self.usable_calibrations(name), date)
 
     def choose_calibration(self, name: str, spectrum: ImportedSpectrum | None = None,
                            path: str | Path | None = None, *,
@@ -392,6 +415,10 @@ class InstrumentLibrary:
         Con ``record_id``, esa calibración (elegida a mano). Si no, la regla
         del equipo: ``"latest"`` o ``"date"`` (fecha de medida del fichero:
         cabecera/pie o, si no hay, fecha del fichero).
+
+        Solo cuentan las calibraciones del isótopo del equipo, tampoco a mano:
+        una de α-Fe no vale para ¹¹⁹Sn (otra fuente, y cambiarla obliga a
+        parar el transductor).
         """
         from core.spectrum_import import measurement_date
         profile = self.get(name)
@@ -400,7 +427,7 @@ class InstrumentLibrary:
         date = origin = None
         if spectrum is not None:
             date, origin = measurement_date(spectrum, path, profile.date_order)
-        records = self.calibrations(name)
+        records = self.usable_calibrations(name)
         if record_id:
             record = next((r for r in records if r.id == record_id), None)
             return CalibrationChoice(record, date, origin, "manual")
@@ -426,6 +453,8 @@ class InstrumentLibrary:
             "vmax_uncertainty": record.vmax_uncertainty,
             "isomer_shift_uncertainty": record.isomer_shift_uncertainty,
             "sextet_pattern": record.sextet_pattern,
+            **({"isotope": record.isotope}
+               if record.isotope not in ("", DEFAULT_ISOTOPE) else {}),
             "calibration_id": record.id,
             "calibration_date": record.date.isoformat(),
             "calibration_rule": choice.rule,
@@ -516,7 +545,9 @@ def _safe_file_name(name: str | None) -> str | None:
 
 
 def _same_calibration(a: CalibrationRecord, b: CalibrationRecord) -> bool:
-    return a.id == b.id or (a.date == b.date and a.sextet_pattern == b.sextet_pattern
+    return a.id == b.id or (a.date == b.date
+                            and (a.isotope or DEFAULT_ISOTOPE) == (b.isotope or DEFAULT_ISOTOPE)
+                            and a.sextet_pattern == b.sextet_pattern
                             and abs(float(a.vmax) - float(b.vmax)) < 1e-6)
 
 

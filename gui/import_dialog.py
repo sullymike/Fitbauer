@@ -373,6 +373,7 @@ class ImportDialog(QtWidgets.QDialog):
             date_order=old.date_order if old else "dmy",
             notes=old.notes if old else "",
             calibration_rule=old.calibration_rule if old else "date",
+            isotope=old.isotope if old else "Fe57",
             match_text=list(old.match_text) if old else [],
             match_name=list(old.match_name) if old else [])
         try:

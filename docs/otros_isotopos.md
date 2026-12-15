@@ -155,6 +155,9 @@ externa, el bloque se queda en ~1 día.
   el CLI (`--isotope`) y `--serve` lo aceptan. Lo que evalúa el modelo fuera
   del ajuste (áreas, bootstrap, perfil, serie) usa el isótopo del modelo
   (`uses_model_isotope`). El ⁵⁷Fe no cambia en nada.
+- **2026-12-15 (rama `isotopos`):** isótopo en el equipo y en cada calibración
+  (§3.2); solo se eligen y aplican las del mismo isótopo (ventana aún no: la
+  GUI sigue en ⁵⁷Fe). **Por decidir:** la referencia de calibración del Sn (§3.1).
 - **2026-12-06:** `core/isotopes.py` con `Isotope`, `FE57` y la fórmula Zeeman
   1/2 → 3/2 (`zeeman_lines_half_to_three_halves`); `core/constants.py` y
   `core/params.py` toman de ahí energía, factores g, anchura natural, campo de

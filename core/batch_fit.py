@@ -284,6 +284,7 @@ class SeriesReading:
     vmax: float | None = None
     edge_trim: int = 0
     sextet_pattern: str = "normos"
+    isotope: str = "Fe57"
     sigma_vmax: float | None = None
     source: str = ""            # fichero del que se tomó (solo informativo)
 
@@ -331,7 +332,9 @@ def series_calibration(path, imported, reading: SeriesReading, library=None):
     if record is None:
         return None, ({"measured": measured, "date": "", "vmax": ""} if date else None)
     info = library.calibration_info(reading.instrument, choice)
-    vmax = calibration_vmax(info, reading.sextet_pattern)
+    vmax = calibration_vmax(info, reading.sextet_pattern, reading.isotope)
+    if vmax is None:        # calibración de otro isótopo: no se aplica
+        return None, {"measured": measured, "date": "", "vmax": ""}
     return vmax, {"measured": measured, "date": record.date.isoformat(),
                   "vmax": vmax, "date_source": choice.origin}
 
