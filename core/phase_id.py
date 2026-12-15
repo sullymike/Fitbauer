@@ -29,6 +29,9 @@ from core.constants import APP_ROOT
 
 #: Ruta por defecto de la base de datos de referencia.
 DEFAULT_DB_PATH = APP_ROOT / "data_sample" / "reference" / "mossbauer_reference.json"
+#: Fases de otros isótopos: mismos campos más ``isotope``, con δ respecto a la
+#: referencia de cada uno (SnO₂ en ¹¹⁹Sn).
+ISOTOPE_DB_PATHS = (DEFAULT_DB_PATH.with_name("mossbauer_reference_sn119.json"),)
 
 #: Umbral de campo hiperfino para considerar una componente "magnética" (sextete).
 MAGNETIC_BHF_MIN_T = 5.0
@@ -126,11 +129,9 @@ class PhaseMatch:
 @lru_cache(maxsize=4)
 def load_reference_db(path: str | None = None) -> tuple[dict, ...]:
     """Carga (y cachea) la base de datos de referencia como tupla de dicts."""
-    p = Path(path) if path else DEFAULT_DB_PATH
-    if not p.exists():
-        return ()
-    data = json.loads(p.read_text(encoding="utf-8"))
-    return tuple(data)
+    paths = (Path(path),) if path else (DEFAULT_DB_PATH, *ISOTOPE_DB_PATHS)
+    return tuple(e for p in paths if p.exists()
+                 for e in json.loads(p.read_text(encoding="utf-8")))
 
 
 def _infer_kind(delta: float | None, quad: float | None, bhf: float | None) -> str:

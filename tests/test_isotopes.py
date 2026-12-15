@@ -208,7 +208,7 @@ def test_fuera_del_ajuste_tambien_manda_el_isotopo_del_modelo():
 
 # ── Rangos, detección y fases por isótopo ───────────────────────────────────
 
-def _base_sn(comps, *, vmax=8.0, ruido=0.0008):
+def _base_sn(comps, *, vmax=8.0, ruido=0.0008, semilla=11):
     """``FitState`` de un espectro sintético de ¹¹⁹Sn, con el modelo de fábrica."""
     from core.fit_engine import Component, model_from_values
     from core.session import ModelState
@@ -224,7 +224,7 @@ def _base_sn(comps, *, vmax=8.0, ruido=0.0008):
         cs.append(Component(idx=i, enabled=True, kind=kind))
     with constants.isotope("Sn119"):
         y = model_from_values(v, vals, cs, [])
-    y = y + np.random.default_rng(11).normal(0, ruido, v.size)
+    y = y + np.random.default_rng(semilla).normal(0, ruido, v.size)
     ms = ModelState.defaults()
     ms.set_isotope("Sn119")
     return ms.build_fit_state(velocity=v, y_data=y, sigma_data=np.full_like(v, ruido),
@@ -300,3 +300,69 @@ def test_normos_solo_con_fe57():
     ms.set_isotope("Sn119")
     with pytest.raises(ValueError):
         model_state_to_job(ms.to_model_state_dict())
+
+
+# ── Validación ──────────────────────────────────────────────────────────────
+
+def _ocho_transiciones(iso, b, deq, theta):
+    """Cálculo aparte, sin nada de ``core.hamiltonian``: H_e = −g_e·μN·B·I_z +
+    (ΔEQ/6)(3·I_z'² − 15/4), con z' a ``theta`` del campo, menos ±g_g·μN·B/2."""
+    k = 3.152452e-11 * 2.99792458e11 / (iso.e_gamma_ev / 1e3) * b
+    m = np.array([1.5, 0.5, -0.5, -1.5])
+    iz = np.diag(m)
+    up = np.diag(np.sqrt(15 / 4 - m[1:] * (m[1:] + 1)), 1)
+    ix = (up + up.T) / 2
+    izp = np.cos(theta) * iz + np.sin(theta) * ix
+    he = -iso.g_excited * k * iz + deq / 6 * (3 * izp @ izp - 15 / 4 * np.eye(4))
+    e = np.linalg.eigvalsh(he)
+    return np.sort([x - s * iso.g_ground * k / 2 for x in e for s in (-1, 1)])
+
+
+@pytest.mark.parametrize("theta", [0.0, 0.6, 1.2, np.pi / 2])
+@pytest.mark.parametrize("b,deq", [(8.1, 0.5), (3.0, -2.5), (15.0, 1.5)])
+def test_hamiltoniano_del_sn_contra_un_calculo_aparte(b, deq, theta):
+    from core.hamiltonian import full_hamiltonian_lines
+    with constants.isotope("Sn119"):
+        pos, *_ = full_hamiltonian_lines(b, 0.0, deq, theta=theta)
+    assert np.allclose(np.sort(pos), _ocho_transiciones(SN119, b, deq, theta), atol=2e-4)
+
+
+@pytest.mark.parametrize("kind,real", [
+    ("Singlete", {"delta": 1.48}),
+    ("Doblete", {"delta": 2.7, "quad": 1.4}),
+    ("Doblete", {"delta": 0.0, "quad": 0.5}),       # SnO₂: sin resolver
+    ("Sextete", {"delta": 1.5, "bhf": 8.1}),
+])
+def test_banco_sintetico_de_sn_sin_sesgo_y_con_errores_correctos(kind, real):
+    """Los tirones (ajustado − real)/σ tienen media 0 y desviación 1."""
+    from core.fit_engine import fit_discrete
+    n = 24
+    tirones = {k: [] for k in real}
+    for seed in range(n):
+        st = _base_sn([(kind, real)], semilla=seed)
+        c = st.components[0]
+        c.kind = kind
+        for k, x in real.items():
+            st.values[f"s1_{k}"] = x + {"delta": 0.1, "quad": 0.15, "bhf": 0.6}[k]
+        st.values["s1_gamma1"] = 1.0
+        if kind == "Doblete":               # fijas: las dos líneas iguales
+            st.values.update(s1_int1=1.0, s1_int2=1.0)
+        st.multistart_n = 0
+        libres = {"baseline", "slope", "s1_gamma1", "s1_depth", *(f"s1_{k}" for k in real)}
+        st.fixed.update({k: k not in libres for k in st.fixed})
+        res = fit_discrete(st)
+        for k, x in real.items():
+            tirones[k].append((res.values[f"s1_{k}"] - x) / res.errors[f"s1_{k}"])
+    for k, t in tirones.items():
+        assert abs(np.mean(t)) < 4 / np.sqrt(n), (k, np.mean(t))
+        assert 0.5 < np.std(t) < 1.6, (k, np.std(t))
+
+
+def test_fases_de_sn_del_programa():
+    from core.phase_id import load_reference_db, suggest_phases
+    sn = [e for e in load_reference_db() if e.get("isotope") == "Sn119"]
+    assert sn and all(e["reference_url"].startswith("https://") for e in sn)
+    with constants.isotope("Sn119"):
+        assert "SnO₂" in suggest_phases(0.0, quad=0.52, kind="Doblete")[0].sample
+        assert suggest_phases(3.9, quad=0.15, kind="Doblete")[0].sample == "CsSnBr₃"
+    assert all("Sn" not in m.sample for m in suggest_phases(0.0, quad=0.52, kind="Doblete"))

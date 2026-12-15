@@ -40,6 +40,13 @@
   cero de δ y no la Vmax. Serie, informes, distribución, biblioteca de
   compuestos y modo guiado siguen el isótopo. 8 idiomas. Tests en
   `tests/test_isotope_gui.py`.
+- **Primeras fases de referencia de ¹¹⁹Sn y validación.** SnO₂ y seis haluros
+  de estaño, con δ respecto al SnO₂ (arXiv:1705.01565, tabla S1), en
+  `data_sample/reference/mossbauer_reference_sn119.json`. Validación: las ocho
+  transiciones del Hamiltoniano completo coinciden con una diagonalización
+  aparte hecha con los momentos nucleares, y un banco sintético recupera los
+  parámetros de singletes, dobletes y sextetes sin sesgo y con errores
+  correctos.
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 

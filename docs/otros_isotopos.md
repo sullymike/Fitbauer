@@ -167,8 +167,11 @@ externa, el bloque se queda en ~1 día.
   biblioteca de compuestos y fases por isótopo, y SnO₂ como referencia de δ.
 - **2026-12-15 (rama `isotopos`):** interfaz (§3.3): `gui/isotope_ui.py`
   (selector, rótulos, avisos), isótopo en *Equipos y calibraciones*, sesión,
-  serie e informes. **Falta:** fases de referencia de Sn en la base del
-  programa, validación (§3.4), y manuales y ayuda.
+  serie e informes.
+- **2026-12-15 (rama `isotopos`):** validación sintética (§3.4) y siete fases de
+  Sn en la base (SnO₂ y haluros). **Falta:** más fases con fuente comprobada
+  (β-Sn, SnO, SnS–SnTe, intermetálicos y magnéticos), comparar con espectros
+  medidos, y manuales y ayuda.
 - **2026-12-06:** `core/isotopes.py` con `Isotope`, `FE57` y la fórmula Zeeman
   1/2 → 3/2 (`zeeman_lines_half_to_three_halves`); `core/constants.py` y
   `core/params.py` toman de ahí energía, factores g, anchura natural, campo de
