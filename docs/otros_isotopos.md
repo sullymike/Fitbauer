@@ -1,8 +1,8 @@
 # Otros isótopos Mössbauer (aparcado)
 
-Estado: **aparcado** (decidido 2026-12-06). Proyecto para ampliar Fitbauer más
-allá del ⁵⁷Fe; solo está hecho el primer paso (objeto `Isotope`, ver §5). Lo
-demás es diseño: nada está implementado.
+Estado: **en curso en la rama `isotopos`** (desde 2026-12-15; no entra en la
+6.1.0). Proyecto para ampliar Fitbauer más allá del ⁵⁷Fe. Lo hecho está en §5;
+lo demás es diseño.
 
 ## 1. Qué ya vale para cualquier isótopo
 
@@ -100,23 +100,30 @@ pares de líneas (`int1–3`, `gamma1–3`) y el tipo «Sextete».
 
 ## 4. ¹¹⁹Sn: datos y estimación
 
-Datos nucleares (**a verificar** con una tabla de referencia, p. ej. Stone,
-*At. Data Nucl. Data Tables* 2016, y el MEDC):
+Datos nucleares: ENSDF (evaluación de 2008 para A = 119), leídos de la base
+LiveChart del OIEA (nds.iaea.org/relnsd) el 2026-12-15:
 
 | Dato | Valor |
 |---|---|
-| E_γ | 23,871 keV |
-| Espines | fundamental 1/2, excitado 3/2 (M1) |
-| μ_g | −1,0473 μN |
-| μ_e | ≈ +0,67 μN |
-| Q_e | ≈ −0,13 b |
-| Γ natural | 0,323 mm/s (mínima observada 2Γ ≈ 0,65) |
-| Masa | 118,903 u |
+| E_γ | 23,871(8) keV |
+| Espines | fundamental 1/2⁺, excitado 3/2⁺ (M1) |
+| μ_g | −1,0459(5) μN |
+| μ_e | +0,633(3) μN |
+| Q_e | −0,132(1) b |
+| T½ del excitado | 18,03 ns |
+| Γ natural | 0,318 mm/s (ħ·ln2/T½; mínima observada 2Γ ≈ 0,64) |
+| Masa | 118,903311 u |
 | Referencia de δ | CaSnO₃ o BaSnO₃ (fuente Ca¹¹⁹ᵐSnO₃) |
 
-Con μ_g negativo la razón g_e/g_g ≈ −0,21: el sextete es mucho más estrecho
-que el del Fe para el mismo campo (≈ 6,8 mm/s de anchura total a 10 T) y el
-orden de los subniveles se invierte.
+La razón g_e/g_g es −0,202. Como el momento del fundamental es ~11 veces el
+del Fe, el sextete del Sn es **~4 veces más ancho** que el del Fe para el
+mismo campo: a 10 T las líneas exteriores caen en ±6,6 mm/s (Sn en α-Fe,
+8,1 T: ±5,4 mm/s). Con μ_g < 0 el orden de los subniveles se invierte, pero,
+ordenadas por velocidad, las líneas siguen siendo 3:2:1:1:2:3 y las
+exteriores tienen |m_e| = 3/2: el mismo patrón cuadrupolar y las mismas
+intensidades valen para los dos isótopos, y el Hamiltoniano completo
+(ω_e > 0 > ω_g) también, porque invertir el sentido del campo no cambia el
+espectro.
 
 Estimación, en días de trabajo con revisión:
 
@@ -139,6 +146,15 @@ externa, el bloque se queda en ~1 día.
 
 ## 5. Hecho
 
+- **2026-12-15 (rama `isotopos`):** ¹¹⁹Sn registrado (`SN119`) con datos de
+  ENSDF; isótopo activo (`core.constants.isotope`, `set_isotope`,
+  `active_isotope`) que fija el patrón del sextete (y con él el Hamiltoniano,
+  la distribución y Blume-Tjon), la energía del γ de la relajación y la masa
+  del Doppler de 2.º orden. `FitState.isotope` / `ModelState.isotope`: el
+  ajuste lo impone como el patrón; la sesión lo guarda solo si no es ⁵⁷Fe, y
+  el CLI (`--isotope`) y `--serve` lo aceptan. Lo que evalúa el modelo fuera
+  del ajuste (áreas, bootstrap, perfil, serie) usa el isótopo del modelo
+  (`uses_model_isotope`). El ⁵⁷Fe no cambia en nada.
 - **2026-12-06:** `core/isotopes.py` con `Isotope`, `FE57` y la fórmula Zeeman
   1/2 → 3/2 (`zeeman_lines_half_to_three_halves`); `core/constants.py` y
   `core/params.py` toman de ahí energía, factores g, anchura natural, campo de

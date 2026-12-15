@@ -24,8 +24,9 @@ from __future__ import annotations
 import math
 import time
 
-from core.constants import (DEFAULT_SEXTET_PATTERN, SEXTET_PATTERN_ALIASES,
+from core.constants import (DEFAULT_SEXTET_PATTERN, SEXTET_PATTERN_ALIASES, isotope,
                             SEXTET_PATTERNS, sextet_pattern)
+from core.isotopes import ISOTOPES
 
 #: Opciones de la petición → clave de ``apply_model_overrides`` y valores
 #: admitidos (None = cualquiera del tipo). Son las banderas del CLI.
@@ -34,6 +35,7 @@ OPTION_KEYS: dict[str, tuple[str, object]] = {
     "relax_convention": ("relax_convention", ("blume", "normos")),
     "sextet_pattern": ("sextet_pattern",
                        tuple(sorted(set(SEXTET_PATTERNS) | set(SEXTET_PATTERN_ALIASES)))),
+    "isotope": ("isotope", tuple(sorted(ISOTOPES))),
     "fold": ("fold_mode", ("fold", "single_sweep", "two_branches")),
     "reverse_velocity": ("reverse_velocity", bool),
     "line_asym": ("line_asym", float),
@@ -56,7 +58,7 @@ def apply_model_overrides(session_engine, overrides: dict | None) -> None:
         return
     model = session_engine.model
     for key in ("intensity_convention", "relax_convention", "sextet_pattern",
-                "fold_mode", "fit_strategy"):
+                "isotope", "fold_mode", "fit_strategy"):
         if overrides.get(key):
             setattr(model, key, str(overrides[key]))
     if overrides.get("reverse_velocity") is not None:
@@ -174,7 +176,8 @@ def fit_request(req: dict) -> dict:
         engine = HeadlessSession()
         engine.apply_template_model_state(template_state(req["template"]))
         apply_model_overrides(engine, overrides)
-        with sextet_pattern(engine.model.sextet_pattern or DEFAULT_SEXTET_PATTERN):
+        with sextet_pattern(engine.model.sextet_pattern or DEFAULT_SEXTET_PATTERN), \
+                isotope(engine.model.isotope):
             vmax = req.get("vmax")
             if req.get("velocity") is not None:
                 # Eje de velocidad propio (mm/s): se usa tal cual, sin doblar

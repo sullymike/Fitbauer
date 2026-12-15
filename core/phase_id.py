@@ -44,8 +44,22 @@ DEBYE_THETA_K = 450.0
 #: Penalización (en unidades de distancia) cuando el medio no coincide.
 MEDIUM_PENALTY = 0.5
 
-# k_B/(M c) del ⁵⁷Fe en mm/s por K.
+# k_B/(M c) del ⁵⁷Fe en mm/s por K (valor histórico; ver _kb_over_mc).
 _KB_OVER_MC = 1.380649e-23 / (56.935 * 1.66053907e-27 * 2.99792458e8) * 1e3
+
+
+def _kb_over_mc() -> float:
+    """k_B/(M c) en mm/s por K con la masa del isótopo activo.
+
+    El ⁵⁷Fe conserva el valor de siempre (masa 56.935 u; con la masa exacta
+    cambiaría en 7·10⁻⁶ relativo, muy por debajo de lo que resuelve el δ).
+    """
+    from core.constants import active_isotope
+    from core.isotopes import FE57
+    iso = active_isotope()
+    if iso.key == FE57.key:
+        return _KB_OVER_MC
+    return 1.380649e-23 / (iso.mass_u * 1.66053907e-27 * 2.99792458e8) * 1e3
 
 
 def second_order_doppler(temperature_k: float, theta_k: float = DEBYE_THETA_K) -> float:
@@ -62,7 +76,7 @@ def second_order_doppler(temperature_k: float, theta_k: float = DEBYE_THETA_K) -
     integrand = x ** 3 / np.expm1(x)
     integral = float(np.trapezoid(integrand, x)) if hasattr(np, "trapezoid") \
         else float(np.trapz(integrand, x))
-    return -_KB_OVER_MC * (9.0 / 16.0 * th + 4.5 * t * (t / th) ** 3 * integral)
+    return -_kb_over_mc() * (9.0 / 16.0 * th + 4.5 * t * (t / th) ** 3 * integral)
 
 
 def temperature_shift(t_ref: float | None, t_meas: float | None,

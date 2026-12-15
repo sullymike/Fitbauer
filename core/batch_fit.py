@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Iterable
 
+from core.constants import uses_model_isotope
+
 
 def extract_metadata(name: str, pattern: str) -> float | str | None:
     """Extrae un valor numérico (o de texto) del nombre del fichero.
@@ -198,6 +200,7 @@ class _AreaComponent:
         return {k: float(v) for k, v in self._values.items() if k.startswith(p)}
 
 
+@uses_model_isotope
 def component_areas(model, values: dict, velocity, free_keys=(), cov=None) -> dict[int, dict]:
     """Área de cada componente activa: absoluta (mm/s, sobre la base
     normalizada) y relativa (%), con sus errores propagados con la covarianza
@@ -346,6 +349,7 @@ def prepare_series_spectrum(path, reading: SeriesReading, library=None):
     return vmax, cal, prep
 
 
+@uses_model_isotope
 def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
                         norm_factor=None, center=None, vmax=None,
                         sigma_vmax=None, progress_cb=None,

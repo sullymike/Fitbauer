@@ -58,6 +58,7 @@ from pathlib import Path
 import core.blas_threads  # noqa: F401  (antes de numpy: BLAS con un hilo)
 from core.constants import (DEFAULT_SEXTET_PATTERN, SEXTET_PATTERN_ALIASES,
                             SEXTET_PATTERNS, sextet_pattern)
+from core.isotopes import ISOTOPES
 
 
 # Las opciones del modelo y el bloque de resultado son comunes al modo por
@@ -290,6 +291,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--profile-likelihood", action="store_true",
                    help="Intervalos asimétricos 1σ/2σ por verosimilitud "
                         "perfilada (solo con un espectro).")
+    p.add_argument("--isotope", choices=sorted(ISOTOPES), default=None,
+                   help="Isótopo Mössbauer: 'Fe57' o 'Sn119'. Por defecto, el de la "
+                        "plantilla (sin él, Fe57). Con otro isótopo, "
+                        "--sextet-pattern no interviene y la Vmax tiene que venir "
+                        "de una calibración hecha con su propia fuente.")
     p.add_argument("--sextet-pattern",
                    choices=sorted(set(SEXTET_PATTERNS) | set(SEXTET_PATTERN_ALIASES)),
                    default=None,
@@ -481,6 +487,7 @@ def _overrides_from_args(args) -> dict:
             "intensity_convention": args.intensity_convention,
             "relax_convention": args.relax_convention,
             "sextet_pattern": args.sextet_pattern,
+            "isotope": args.isotope,
             "fold_mode": args.fold_mode,
             "reverse_velocity": args.reverse_velocity,
             "line_asym": args.line_asym,

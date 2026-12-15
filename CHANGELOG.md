@@ -1,5 +1,17 @@
 # Changelog
 
+## Sin versión — Otros isótopos (rama `isotopos`, posterior a la 6.1.0)
+
+- **¹¹⁹Sn en el núcleo.** `core/isotopes.py` registra el ¹¹⁹Sn (datos de
+  ENSDF) y el isótopo pasa a ser un dato del modelo (`ModelState.isotope`,
+  `FitState.isotope`, gestor `core.constants.isotope`): fija el patrón del
+  sextete —y con él el Hamiltoniano completo, la distribución y la
+  relajación—, la energía del γ y la masa del Doppler de 2.º orden. También
+  fuera del ajuste (áreas, bootstrap, perfil, serie: `uses_model_isotope`).
+  CLI `--isotope` y `"isotope"` en `--serve`. La sesión lo guarda solo si no
+  es ⁵⁷Fe: nada cambia en lo existente. Aún sin interfaz ni calibración
+  propia. Ver `docs/otros_isotopos.md`.
+
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
 - **Globos de ayuda en el panel de distribución** (aviso del autor). Solo los

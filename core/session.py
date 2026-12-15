@@ -115,6 +115,8 @@ class ModelState:
     # Patrón de posiciones del sexteto: "normos" (defecto desde v5.2.5) o
     # "legacy" (el histórico de Fitbauer; "alpha_fe" es su alias).
     sextet_pattern: str = "normos"
+    # Isótopo Mössbauer (core.isotopes): "Fe57" (defecto) o "Sn119".
+    isotope: str = "Fe57"
     drive_form: str = "triangular"      # "triangular" (aceleración cte) / "sine"
     # Plegado de las cuentas por canal (core.folding.FOLD_MODES) y sentido del
     # eje de velocidad (equipos que barren de + a −).
@@ -246,6 +248,9 @@ class ModelState:
                      "drive_form"):
             if skey in state:
                 setattr(self, skey, str(state[skey]))
+        if "isotope" in state:
+            from core.constants import canonical_isotope
+            self.isotope = canonical_isotope(state["isotope"])
         if "fold_mode" in state:
             self.fold_mode = canonical_fold_mode(state["fold_mode"])
         if "reverse_velocity" in state:
@@ -361,6 +366,7 @@ class ModelState:
             intensity_convention=self.intensity_convention,
             relax_convention=self.relax_convention,
             sextet_pattern=self.sextet_pattern,
+            isotope=self.isotope,
             drive_form=self.drive_form,
             fold_mode=canonical_fold_mode(self.fold_mode),
             reverse_velocity=bool(self.reverse_velocity),
@@ -429,6 +435,8 @@ class ModelState:
             # Solo si hay: las sesiones sin máscara no cambian.
             **({"fit_mask": [[lo, hi] for lo, hi in self.fit_mask]}
                if self.fit_mask else {}),
+            # Solo si no es el ⁵⁷Fe: las sesiones de Fe no cambian.
+            **({"isotope": self.isotope} if self.isotope != "Fe57" else {}),
         }
 
 
