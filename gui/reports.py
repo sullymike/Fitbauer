@@ -10,6 +10,7 @@ from PySide6 import QtWidgets
 from gui import file_dialogs
 
 from core.fit_mask import describe_ranges
+from gui.isotope_ui import in_active_isotope, plain_name
 from mossbauer_i18n import tr
 from core.build_info import full_version
 from core.constants import APP_NAME
@@ -21,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _r(key: str, **kwargs) -> str:
     """Texto del informe en el idioma activo (claves ``rep.*``)."""
-    return tr(f"rep.{key}", **kwargs)
+    return in_active_isotope(tr(f"rep.{key}", **kwargs))
 
 
 def correlation_table_lines(pairs: list[dict], *, threshold: float = 0.5,
@@ -623,7 +624,7 @@ class ReportMixin:
             return f"± {v:.3g}" if v is not None and v > 0 else "—"
 
         lines: list[str] = []
-        lines.append(f"# 📊 Mössbauer Fe-57 — {_r('title')}")
+        lines.append(f"# 📊 Mössbauer {plain_name()} — {_r('title')}")
         lines.append("")
         lines.append(
             f"**{_r('file')}:** `{file_name}` · **{_r('date')}:** "
@@ -1268,7 +1269,7 @@ class ReportMixin:
             ax.set_xlim(0, 1); ax.set_ylim(0, 1)
             ax.add_patch(Rectangle((0.0, 0.78), 1.0, 0.16,
                                    facecolor=SECTION_COLOR, edgecolor="none"))
-            ax.text(0.5, 0.88, "Mössbauer Fe-57", color="white",
+            ax.text(0.5, 0.88, f"Mössbauer {plain_name()}", color="white",
                     fontsize=22, fontweight="bold", va="center", ha="center")
             ax.text(0.5, 0.82, _r("title"), color=ACCENT,
                     fontsize=14, va="center", ha="center")
@@ -1445,7 +1446,7 @@ class ReportMixin:
         ]
 
         lines: list[str] = []
-        lines.append(f"# Mössbauer Fe-57 — {file_name}")
+        lines.append(f"# Mössbauer {plain_name()} — {file_name}")
         lines.append(f"_{datetime.now().strftime('%Y-%m-%d %H:%M')} · {APP_NAME} v{full_version()}_")
         lines.append("")
 

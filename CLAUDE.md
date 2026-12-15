@@ -38,6 +38,10 @@ del código de la GUI.**
 - `constants.py` — constantes físicas + metadatos (`APP_VERSION` está aquí).
 - `isotopes.py` — isótopos Mössbauer (`Isotope`, `FE57`): datos nucleares en un solo sitio;
   `constants.py` los toma de aquí. Primer paso de `docs/otros_isotopos.md` (aparcado).
+  El isótopo ACTIVO (`core.constants.isotope`, `uses_model_isotope`) fija patrón, energía y masa;
+  rangos por isótopo en `params.py` (`ISOTOPE_SPECS`). En la GUI, `gui/isotope_ui.py`
+  (`ref_tr` = textos con «α-Fe»/«Fe-57» leídos con la referencia del isótopo). Una calibración
+  solo vale para su isótopo.
 - `physics.py` — funciones puras de física Mössbauer (forma de línea, absorción de componentes).
 - `hamiltonian.py` — tratamiento Kündig del Hamiltoniano magnético+cuadrupolar.
 - `params.py` — registro único de parámetros del modelo (nombres canónicos, p.ej. `SEXTET_PARAM_NAMES`).

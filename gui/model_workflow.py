@@ -9,7 +9,7 @@ from PySide6 import QtWidgets
 from gui import file_dialogs
 
 from mossbauer_i18n import tr
-from core.constants import GLOBAL_PARAM_NAMES, SEXTET_PARAM_NAMES
+from core.constants import GLOBAL_PARAM_NAMES, SEXTET_PARAM_NAMES, active_isotope
 from core.folding import channel_velocity_axis, detect_fold_center, fold_center_window
 from core.spectrum_import import ImportedSpectrum, ImportHints, read_spectrum_file
 from core.instruments import is_instrument_bundle
@@ -32,6 +32,7 @@ from core.validation import format_validation_issues, validate_fit_state
 from gui.controls import ParamControl
 from gui.panels import ComponentPanel
 from gui.fit_workflow import GuiFitRenderState
+from gui.isotope_ui import ref_tr
 from gui.state import FileState, FitOptionsState, PlotViewState, UiActionState
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -347,11 +348,11 @@ class ModelWorkflowMixin:
             return
         iso, state = self.delta_reference()
         if state == "alpha":
-            tip = tr("delta_ref.tip_alpha", iso=f"{iso:+.4f}")
+            tip = ref_tr("delta_ref.tip_alpha", iso=f"{iso:+.4f}")
         elif state == "missing":
-            tip = tr("delta_ref.tip_missing")
+            tip = ref_tr("delta_ref.tip_missing")
         else:
-            tip = tr("delta_ref.tip_source")
+            tip = ref_tr("delta_ref.tip_source")
         key = (iso, state, tip)
         if key == getattr(self, "_delta_ref_applied", None):
             return
@@ -699,6 +700,7 @@ class ModelWorkflowMixin:
             reverse=bool(st.reverse_velocity), vmax=float(st.vmax),
             edge_trim=int(getattr(self, "_edge_trim", 0)),
             sextet_pattern=str(getattr(self, "sextet_pattern", "normos")),
+            isotope=self.isotope,
             sigma_vmax=self._calibration_sigma_vmax(),
             source=Path(path).name if path else "")
 
@@ -931,7 +933,7 @@ class ModelWorkflowMixin:
     def calibration_iso_ref(self) -> float | None:
         """δ del α-Fe de la calibración, en la escala de velocidad del patrón
         activo (se convierte igual que su Vmax)."""
-        info = self.calibration_info
+        info = self.applied_calibration()
         if not info:
             return None
         value = info.get("isomer_shift")
@@ -960,7 +962,7 @@ class ModelWorkflowMixin:
 
     def calibration_iso_sigma(self) -> float | None:
         """σ del δ(α-Fe) de la calibración, en la escala del patrón activo."""
-        info = self.calibration_info or {}
+        info = self.applied_calibration()
         for key in ("isomer_shift_uncertainty", "isomer_shift_error", "sigma_isomer_shift"):
             try:
                 v = float(info.get(key))
@@ -991,6 +993,8 @@ class ModelWorkflowMixin:
     def calibration_uncertainty_text(self) -> str | None:
         if not self.calibration_info:
             return None
+        if not self.applied_calibration():
+            return self.other_isotope_calibration() or None
         for key in ("velocity_uncertainty", "vmax_uncertainty", "velocity_error", "vmax_error", "sigma_vmax"):
             val = self.calibration_info.get(key)
             if val not in (None, ""):
@@ -1102,6 +1106,8 @@ class ModelWorkflowMixin:
 
         lines = [
             tr("info.file", name=self.file.path.name if self.file.path else "-"),
+            *([] if self.isotope == "Fe57" else
+              [f"{tr('isotope.label')} {active_isotope().label}"]),
             tr("info.channels_read", n=self.file.counts.size),
             tr("info.folding_center", center=f"{center:.5f}"),
             tr("info.folding_normos", value=f"{2.0 * center:.5f}"),
@@ -1255,6 +1261,7 @@ class ModelWorkflowMixin:
             sextet_pattern=getattr(self, "sextet_pattern", "normos"),
             intensity_convention=getattr(self, "intensity_convention", "depth"),
             relax_convention=getattr(self, "relax_convention", "blume"),
+            isotope=self.isotope,
         )
 
     # ── Convenios de compatibilidad con NORMOS ────────────────────────────
@@ -1274,7 +1281,8 @@ class ModelWorkflowMixin:
         FitState (``fit_discrete`` los fija durante el ajuste).
         """
         from core import physics
-        from core.constants import set_sextet_pattern
+        from core.constants import set_isotope, set_sextet_pattern
+        set_isotope(getattr(self, "isotope", "Fe57"))
         set_sextet_pattern(getattr(self, "sextet_pattern", "normos"))
         physics.INTENSITY_CONVENTION = getattr(self, "intensity_convention", "depth")
         physics.RELAX_CONVENTION = getattr(self, "relax_convention", "blume")
@@ -1404,7 +1412,7 @@ class ModelWorkflowMixin:
 
     def _calibration_sigma_vmax(self) -> float | None:
         """σ(vmax) numérica de la calibración asociada, si consta."""
-        info = self.calibration_info
+        info = self.applied_calibration()
         if not info:
             return None
         for key in ("velocity_uncertainty", "vmax_uncertainty", "velocity_error",
@@ -1586,6 +1594,9 @@ class ModelWorkflowMixin:
                 default="El espectro activo trae su propio eje de velocidad: "
                         "no se le aplica una calibración."), 8000)
             return False
+        profile = self._instrument_profile(instrument)
+        if profile is not None:          # la calibración es de la fuente del equipo
+            self.set_isotope(profile.isotope, quiet=True)
         before = self.calibration_info
         self._assign_instrument_calibration(path, imported, instrument, record_id)
         if self.calibration_info is before:
@@ -1636,6 +1647,7 @@ class ModelWorkflowMixin:
             "vmax_uncertainty": sv, "isomer_shift_uncertainty": si,
             "sample": Path(path).stem, "path": str(path), "date": date,
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
+            "isotope": self.isotope,
         }
 
     def on_import(self, path: Path | None = None) -> None:
@@ -1814,6 +1826,12 @@ class ModelWorkflowMixin:
         # Avisos de antes de abrir (p. ej. el sentido de la calibración).
         self._load_notes = list(getattr(self, "_pre_load_notes", None) or [])
         self._pre_load_notes = None
+        # El isótopo es el de la fuente del equipo.
+        profile = self._instrument_profile(instrument)
+        if profile is not None and self.set_isotope(profile.isotope, quiet=True):
+            iso = active_isotope()
+            self._load_notes.append(tr("isotope.changed", label=iso.label,
+                                       ref=iso.delta_reference))
         # Una máscara es de un espectro: con otro se quita, y se dice.
         if getattr(self, "fit_mask", None):
             self.set_fit_mask([], announce=False, dirty=False)

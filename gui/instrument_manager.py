@@ -16,6 +16,9 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from gui import file_dialogs
 
+from core.constants import active_isotope_name
+from core.isotopes import DEFAULT_ISOTOPE, get_isotope
+from gui.isotope_ui import fill_isotope_combo, isotope_label
 from mossbauer_i18n import tr
 from core.instruments import (
     CalibrationRecord, InstrumentLibrary, InstrumentProfile, export_instruments,
@@ -245,7 +248,7 @@ class CalibrationEntryDialog(QtWidgets.QDialog):
                  sample: str = "", file_name: str | None = None,
                  vmax_uncertainty: float | None = None,
                  isomer_shift_uncertainty: float | None = None,
-                 notes: str = ""):
+                 notes: str = "", isotope: str = DEFAULT_ISOTOPE):
         super().__init__(parent)
         self.setWindowTitle(tr("instr.add_calibration", default="Añadir calibración"))
         form = QtWidgets.QFormLayout(self)
@@ -270,6 +273,13 @@ class CalibrationEntryDialog(QtWidgets.QDialog):
         self.pattern_combo.setCurrentIndex(max(0, self.pattern_combo.findData(pattern)))
         form.addRow(tr("conventions.sextet_title", default="Patrón de líneas del sextete"),
                     self.pattern_combo)
+        # El patrón es un convenio del ⁵⁷Fe; en otro isótopo, qué da su muestra.
+        form.setRowVisible(self.pattern_combo, isotope == DEFAULT_ISOTOPE)
+        if isotope != DEFAULT_ISOTOPE:
+            note = QtWidgets.QLabel(tr("isotope.calib_note",
+                                       ref=get_isotope(isotope).delta_reference))
+            note.setWordWrap(True)
+            form.addRow(note)
         self.iso_check = QtWidgets.QCheckBox()
         self.iso_spin = QtWidgets.QDoubleSpinBox()
         self.iso_spin.setRange(-5.0, 5.0)
@@ -366,6 +376,18 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         top.addWidget(self.date_order_combo)
         v.addLayout(top)
 
+        # Isótopo de la fuente: solo valen las calibraciones del mismo.
+        iso_row = QtWidgets.QHBoxLayout()
+        iso_row.addWidget(QtWidgets.QLabel(tr("isotope.label")))
+        self.isotope_combo = QtWidgets.QComboBox()
+        fill_isotope_combo(self.isotope_combo)
+        self.isotope_combo.setToolTip(tr("isotope.instr_tip"))
+        iso_row.addWidget(self.isotope_combo)
+        self.isotope_hint = QtWidgets.QLabel(tr("isotope.instr_tip"))
+        self.isotope_hint.setWordWrap(True)
+        iso_row.addWidget(self.isotope_hint, stretch=1)
+        v.addLayout(iso_row)
+
         # Reconocimiento automático (Cargar / arrastrar sin elegir equipo).
         match = QtWidgets.QHBoxLayout()
         match.addWidget(QtWidgets.QLabel(tr("instr.match", default="Reconocer sus ficheros por:")))
@@ -454,6 +476,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         self.instrument_combo.currentIndexChanged.connect(lambda *_: self._refresh())
         self.date_order_combo.currentIndexChanged.connect(self._on_date_order)
         self.rule_combo.currentIndexChanged.connect(self._on_rule)
+        self.isotope_combo.currentIndexChanged.connect(self._on_isotope)
         self.table.itemSelectionChanged.connect(self._refresh_buttons)
         self._reload(instrument)
 
@@ -480,7 +503,8 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             return
         if self.library.get(name) is None:
             try:
-                self.library.save(InstrumentProfile(name=name))
+                self.library.save(InstrumentProfile(name=name,
+                                                    isotope=active_isotope_name()))
             except (OSError, ValueError) as exc:
                 QtWidgets.QMessageBox.critical(self, tr("instr.new", default="Nuevo equipo…"),
                                                str(exc))
@@ -502,6 +526,18 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             return
         profile.date_order = self.date_order_combo.currentData()
         self.library.save(profile)
+
+    def _on_isotope(self) -> None:
+        profile = self.library.get(self.instrument_name() or "")
+        if profile is None:
+            return
+        profile.isotope = self.isotope_combo.currentData()
+        self.library.save(profile)
+        self._refresh()
+
+    def _instrument_isotope(self) -> str:
+        profile = self.library.get(self.instrument_name() or "")
+        return profile.isotope if profile else DEFAULT_ISOTOPE
 
     def _on_rule(self) -> None:
         profile = self.library.get(self.instrument_name() or "")
@@ -551,6 +587,11 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         self.rule_combo.blockSignals(False)
         self.rule_combo.setEnabled(profile is not None)
         self._refresh_rule_hint()
+        own = profile.isotope if profile else DEFAULT_ISOTOPE
+        self.isotope_combo.blockSignals(True)
+        self.isotope_combo.setCurrentIndex(max(0, self.isotope_combo.findData(own)))
+        self.isotope_combo.blockSignals(False)
+        self.isotope_combo.setEnabled(profile is not None)
         for edit, values in ((self.match_text_edit, profile.match_text if profile else []),
                              (self.match_name_edit, profile.match_name if profile else [])):
             edit.blockSignals(True)
@@ -561,12 +602,18 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         self.table.setRowCount(len(records))
         for i, r in enumerate(records):
             cells = (r.date.isoformat(), with_sigma(r.vmax, r.vmax_uncertainty),
-                     pattern_label(r.sextet_pattern),
+                     (pattern_label(r.sextet_pattern) if r.isotope == DEFAULT_ISOTOPE
+                      else isotope_label(r.isotope)),
                      with_sigma(r.isomer_shift, r.isomer_shift_uncertainty),
                      r.sample, r.file_name or "", r.notes)
             for j, text in enumerate(cells):
                 item = QtWidgets.QTableWidgetItem(text)
                 item.setData(QtCore.Qt.UserRole, r.id)
+                if r.isotope != own:            # de otra fuente: no se usa
+                    item.setForeground(self.palette().brush(
+                        QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Text))
+                    item.setToolTip(tr("isotope.calib_other", cal=isotope_label(r.isotope),
+                                       label=isotope_label(own)))
                 self.table.setItem(i, j, item)
         self.table.resizeColumnsToContents()
         self._refresh_buttons()
@@ -576,16 +623,19 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         self.btn_delete.setEnabled(has)
         self.btn_export.setEnabled(has)
         self.btn_add_manual.setEnabled(has)
-        self.btn_add_current.setEnabled(
-            has and self.current_calibration is not None
-            and self.current_calibration() is not None)
+        cur = self.current_calibration() if self.current_calibration else None
+        own = self._instrument_isotope()
+        cur_iso = (cur or {}).get("isotope") or DEFAULT_ISOTOPE
+        self.btn_add_current.setEnabled(has and cur is not None and cur_iso == own)
+        self.btn_add_current.setToolTip(
+            "" if cur is None or cur_iso == own else
+            tr("isotope.current_other", label=isotope_label(cur_iso), instr=isotope_label(own)))
         selected = has and bool(self.table.selectedItems())
         self.btn_remove.setEnabled(selected)
         self.btn_edit_cal.setEnabled(selected)
         self.btn_apply.setEnabled(
-            selected and self.apply_calibration is not None
-            and self.current_calibration is not None
-            and self.current_calibration() is not None)
+            selected and self.apply_calibration is not None and cur is not None
+            and (self._selected_record() or CalibrationRecord).isotope == own)
         record = self._selected_record()
         self.btn_open.setEnabled(
             record is not None and self.open_calibration is not None
@@ -609,7 +659,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
         self._refresh()
 
     def _on_add_manual(self) -> None:
-        self._add(CalibrationEntryDialog(self), None)
+        self._add(CalibrationEntryDialog(self, isotope=self._instrument_isotope()), None)
 
     def _on_add_current(self) -> None:
         cur = self.current_calibration() if self.current_calibration else None
@@ -622,6 +672,7 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             isomer_shift=cur.get("isomer_shift"), sample=cur.get("sample", ""),
             vmax_uncertainty=cur.get("vmax_uncertainty"),
             isomer_shift_uncertainty=cur.get("isomer_shift_uncertainty"),
+            isotope=self._instrument_isotope(),
             file_name=path.name if path else None),
             path if path and path.is_file() else None)
 
@@ -649,7 +700,8 @@ class InstrumentManagerDialog(QtWidgets.QDialog):
             self, date=r.date, vmax=r.vmax, pattern=r.sextet_pattern,
             isomer_shift=r.isomer_shift, sample=r.sample, file_name=r.file_name,
             vmax_uncertainty=r.vmax_uncertainty,
-            isomer_shift_uncertainty=r.isomer_shift_uncertainty, notes=r.notes)
+            isomer_shift_uncertainty=r.isomer_shift_uncertainty, notes=r.notes,
+            isotope=r.isotope)
         dlg.setWindowTitle(tr("instr.edit_calibration_title"))
         if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return

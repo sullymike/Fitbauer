@@ -197,15 +197,22 @@ class ModelState:
                    component_kind=ck, intensity_mode=im, quad_treatment=qt,
                    n_components=1)
 
-    def set_isotope(self, key: str | None, *, keep_source_width: bool = False) -> None:
-        """Cambia el isótopo; la anchura de la fuente, si era la natural del
-        anterior, pasa a la del nuevo (salvo ``keep_source_width``)."""
-        from core.isotopes import get_isotope
-        old, new = get_isotope(self.isotope), get_isotope(key)
-        if (not keep_source_width
-                and abs(self.vars.get("src_fwhm", 0.0) - old.natural_width) < 1e-9):
-            self.vars["src_fwhm"] = new.natural_width
-        self.isotope = new.key
+    def set_isotope(self, key: str | None, *, keep: tuple = ()) -> None:
+        """Cambia el isótopo. Los valores que seguían en el defecto del anterior
+        (anchura de la fuente, B y Γ de las componentes…) pasan al del nuevo;
+        los demás, y los de ``keep``, no se tocan."""
+        from core.constants import canonical_isotope
+        from core.params import isotope_default_changes
+        new = canonical_isotope(key)
+        for cat, pattern in (("component", r"s\d+_(\w+)"), ("calibration", r"(\w+)")):
+            changes = isotope_default_changes(cat, self.isotope, new)
+            for name, value in self.vars.items():
+                m = re.fullmatch(pattern, name)
+                if m and name not in keep and m[1] in changes:
+                    old, default = changes[m[1]]
+                    if abs(float(value) - old) < 1e-9:
+                        self.vars[name] = default
+        self.isotope = new
 
     def apply_template(self, state: dict) -> None:
         """Vuelca un ``model_state`` de plantilla sobre el estado actual.
@@ -259,8 +266,7 @@ class ModelState:
             if skey in state:
                 setattr(self, skey, str(state[skey]))
         if "isotope" in state:
-            self.set_isotope(state["isotope"],
-                             keep_source_width="src_fwhm" in state.get("vars", {}))
+            self.set_isotope(state["isotope"], keep=tuple(state.get("vars", {})))
         if "fold_mode" in state:
             self.fold_mode = canonical_fold_mode(state["fold_mode"])
         if "reverse_velocity" in state:

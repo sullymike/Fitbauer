@@ -2334,5 +2334,15 @@
   "progress.distribution_delta_scan": "開始 δ を走査中…",
   "status.dist_blocks": "{n} ブロック",
   "status.delta_scan": "開始 δ：{d0:.3f} → {chosen:.3f}（{n} 点走査）",
-  "status.delta_scan_kept_given": "指定の δ から精密化：χ² が小さい"
+  "status.delta_scan_kept_given": "指定の δ から精密化：χ² が小さい",
+  "isotope.label": "同位体:",
+  "isotope.tip": "スペクトルの測定に使った線源の同位体です。六重線の位置、範囲と初期値、δ の基準を決めます。装置を登録しておくと、そのファイルを開いたときに自動で設定されます。",
+  "isotope.changed": "同位体: {label}。その線位置・範囲・初期値を使います（変更済みの値は保持）。δ の基準は {ref}",
+  "isotope.calib_other": "この校正は {cal} 用です。{label} には適用しません",
+  "isotope.only_fe57": "{label} 専用です。",
+  "isotope.calib_note": "{ref} で決まるのは δ のゼロ点だけで、速度スケールは決まりません。Vmax は別の測定（干渉計または装置の校正）から求め、手で入力します。",
+  "isotope.vmax_tip": "トランスデューサーの最大速度 (mm/s)。軸のスケールを決めます。",
+  "isotope.instr_tip": "装置の線源の同位体です。その同位体の校正だけを使い、ほかは灰色で表示します。",
+  "isotope.current_other": "現在のスペクトルは {label}、装置は {instr} なので、この装置の校正にはできません。",
+  "isotope.limits_note": "これらの制限は {fe} 用です。{label} では δ、ΔEQ、B、Γ に専用の値を使います。"
 }

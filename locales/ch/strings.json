@@ -2334,5 +2334,15 @@
   "progress.distribution_delta_scan": "正在扫描初始 δ…",
   "status.dist_blocks": "{n} 个分布块",
   "status.delta_scan": "初始 δ：{d0:.3f} → {chosen:.3f}（扫描 {n} 点）",
-  "status.delta_scan_kept_given": "从给定 δ 精修：χ² 更小"
+  "status.delta_scan_kept_given": "从给定 δ 精修：χ² 更小",
+  "isotope.label": "同位素：",
+  "isotope.tip": "测量谱图所用放射源的同位素。它决定六线谱的位置、参数范围与初始值以及 δ 的参考。打开某仪器的文件时会自动设定。",
+  "isotope.changed": "同位素：{label}。使用其谱线、范围和初始值（您改过的值保留）；δ 相对于 {ref}",
+  "isotope.calib_other": "该校准属于 {cal}：不应用于 {label}",
+  "isotope.only_fe57": "仅适用于 {label}。",
+  "isotope.calib_note": "{ref} 只能确定 δ 的零点，不能确定速度标度：Vmax 须来自其他测量（干涉仪或仪器校准），并手动输入。",
+  "isotope.vmax_tip": "换能器的最大速度 (mm/s)，决定坐标轴标度。",
+  "isotope.instr_tip": "仪器放射源的同位素。只使用该同位素的校准；其他的以灰色显示。",
+  "isotope.current_other": "当前谱图为 {label}，仪器为 {instr}：不能作为其校准。",
+  "isotope.limits_note": "这些限值适用于 {fe}。{label} 的 δ、ΔEQ、B 和 Γ 使用其自身的限值。"
 }

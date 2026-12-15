@@ -27,6 +27,19 @@
   de compuestos guardan su isótopo y la identificación de fases solo compara
   con las del activo (la base del programa es de ⁵⁷Fe). El `.JOB` de NORMOS
   solo se exporta para ⁵⁷Fe, y se dice. Referencia de δ del Sn: SnO₂.
+- **Isótopo en la ventana** (`gui/isotope_ui.py`). Selector en el cuadro
+  *Referencia*, con las líneas del isótopo; también lo ponen el equipo al abrir
+  sus ficheros y la sesión. Al cambiar, solo se mueven los valores que seguían
+  en el defecto del isótopo anterior (lo tocado se respeta) y la barra de
+  estado dice qué ha cambiado. Una calibración de otro isótopo no se borra,
+  pero no se aplica, y su rótulo lo avisa. δ se rotula respecto al SnO₂ en el
+  ¹¹⁹Sn; la calibración guiada y el patrón histórico, solo de ⁵⁷Fe, quedan
+  desactivados con su motivo. *Equipos y calibraciones* tiene el isótopo del
+  equipo, deja en gris las calibraciones de otro y no admite como calibración
+  un espectro de otro isótopo. Al calibrar con SnO₂ se recuerda que fija el
+  cero de δ y no la Vmax. Serie, informes, distribución, biblioteca de
+  compuestos y modo guiado siguen el isótopo. 8 idiomas. Tests en
+  `tests/test_isotope_gui.py`.
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 

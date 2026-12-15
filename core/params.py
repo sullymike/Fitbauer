@@ -374,6 +374,10 @@ ISOTOPE_SPECS: dict[str, dict[str, dict[str, ParamSpec]]] = {
             "quad":  ParamSpec(0.0, -6.0, 6.0, 0.001, 4),
             "gamma": ParamSpec(0.90, 0.30, 4.0, 0.001, 4),
             "bmax":  ParamSpec(20.0, -10.0, 60.0, 0.1, 4),
+            "is_lo": ParamSpec(-3.0, -10.0, 0.0, 0.1, 2),
+            "is_hi": ParamSpec(6.0, 0.0, 10.0, 0.1, 2),
+            "qmin":  ParamSpec(-1.0, -6.0, 6.0, 0.01, 3),
+            "qmax":  ParamSpec(1.0, -6.0, 6.0, 0.01, 3),
         },
         "fit_init": {
             "sextet_bhf_min":     ParamSpec(2.0, 0.0, 60.0, 0.5, 1),
@@ -417,16 +421,26 @@ def dist_var_range(var: str, isotope: str | None = None) -> tuple[float, float]:
     return own.get(var) or DIST_VAR_RANGE.get(var, DIST_VAR_RANGE["bhf"])
 
 
-def dist_default_span(var: str, isotope: str | None = None) -> tuple[float, float]:
+def dist_default_span(var: str, isotope: str | None = None) -> tuple[float, float] | None:
     own = ISOTOPE_DIST_SPAN.get(_iso_key(isotope), {})
-    return own.get(var) or DIST_VAR_DEFAULT_SPAN[var]
+    return own.get(var) or DIST_VAR_DEFAULT_SPAN.get(var)
 
 
-def component_default_value(name: str, idx: int = 1) -> float:
+def isotope_default_changes(category: str, old: str, new: str) -> dict[str, tuple[float, float]]:
+    """``{parámetro: (defecto del isótopo old, defecto de new)}`` de los que cambian."""
+    base = {"component": COMPONENT_PARAM_SPECS, "calibration": CALIBRATION_PARAM_SPECS,
+            "distribution": DISTRIBUTION_PARAM_SPECS}[category]
+    a = {**base, **ISOTOPE_SPECS.get(old, {}).get(category, {})}
+    b = {**base, **ISOTOPE_SPECS.get(new, {}).get(category, {})}
+    return {n: (a[n].default, b[n].default) for n in base if a[n].default != b[n].default}
+
+
+def component_default_value(name: str, idx: int = 1, isotope: str | None = None) -> float:
     """Valor por defecto de un parámetro de componente (``depth`` depende del índice)."""
     if name == "depth":
         return DEPTH_DEFAULT_FIRST if idx == 1 else DEPTH_DEFAULT_OTHERS
-    return COMPONENT_PARAM_SPECS[name].default
+    own = ISOTOPE_SPECS.get(_iso_key(isotope), {}).get("component", {})
+    return (own.get(name) or COMPONENT_PARAM_SPECS[name]).default
 
 
 def component_defaults(idx: int) -> dict[str, float]:

@@ -138,6 +138,7 @@ class MossbauerQtWindow(WindowMixins, QtWidgets.QMainWindow):
         if getattr(self, "guided_mode", False):
             self.set_guided_mode(True)
         self._refresh_delta_reference()
+        self._sync_isotope_ui()
         self._apply_color_theme(self.color_theme, persist=False)
         # Reserva (o no) el espacio de la subgráfica de diferencia desde el
         # arranque, según la preferencia guardada.

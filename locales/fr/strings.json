@@ -2334,5 +2334,15 @@
   "progress.distribution_delta_scan": "Balayage du δ de départ…",
   "status.dist_blocks": "{n} blocs",
   "status.delta_scan": "δ de départ : {d0:.3f} → {chosen:.3f} (balayage de {n})",
-  "status.delta_scan_kept_given": "affiné depuis le δ donné : χ² plus faible"
+  "status.delta_scan_kept_given": "affiné depuis le δ donné : χ² plus faible",
+  "isotope.label": "Isotope :",
+  "isotope.tip": "Isotope de la source utilisée pour mesurer le spectre. Il fixe les raies du sextuplet, les plages et valeurs de départ et la référence de δ. Un appareil le choisit à l'ouverture de ses fichiers.",
+  "isotope.changed": "Isotope : {label}. Ses raies, plages et valeurs de départ sont utilisées (vos valeurs modifiées sont conservées) ; δ par rapport à {ref}",
+  "isotope.calib_other": "L'étalonnage est pour {cal} : il n'est pas appliqué à {label}",
+  "isotope.only_fe57": "Uniquement pour {label}.",
+  "isotope.calib_note": "{ref} fixe le zéro de δ, pas l'échelle de vitesse : Vmax doit venir d'une autre mesure (interféromètre ou étalonnage de l'appareil) et se saisit à la main.",
+  "isotope.vmax_tip": "Vitesse maximale du transducteur (mm/s). Elle définit l'échelle de l'axe.",
+  "isotope.instr_tip": "Isotope de la source de l'appareil. Seuls ses étalonnages pour cet isotope sont utilisés ; les autres sont grisés.",
+  "isotope.current_other": "Le spectre actuel est de {label} et l'appareil de {instr} : il ne peut pas être son étalonnage.",
+  "isotope.limits_note": "Ces limites sont celles de {fe}. {label} utilise les siennes pour δ, ΔEQ, B et Γ."
 }

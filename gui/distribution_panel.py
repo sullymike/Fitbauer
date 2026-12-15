@@ -9,7 +9,8 @@ from PySide6 import QtCore, QtWidgets
 from dataclasses import astuple
 
 from mossbauer_i18n import tr
-from core.params import (DIST_VAR_DEFAULT_SPAN, DIST_VAR_RANGE, DIST_RANGE_RESOLUTION,
+from core.params import (component_default_value, dist_default_span, dist_var_range,
+                         DIST_RANGE_RESOLUTION,
                          CZJZEK_SHAPES, EFG_SIGMA_SHAPES, GAUSSIAN_DISTRIBUTION_SHAPES,
                          LECAER_SHAPE, is_2d_shape)
 from core.param_overrides import effective_distribution_specs
@@ -587,7 +588,33 @@ class DistributionPanel(QtWidgets.QGroupBox):
             return s["quad_lo"].default, s["quad_hi"].default
         if var == "quad±":
             return s["qmin"].lo, s["qmax"].hi
-        return DIST_VAR_RANGE.get(var, DIST_VAR_RANGE["bhf"])
+        return dist_var_range(var)
+
+    def change_isotope(self, old: str, new: str) -> None:
+        """Rangos del isótopo ``new``; los valores y mallas que seguían en el
+        defecto de ``old`` pasan al suyo (los demás se respetan)."""
+        from core.params import isotope_default_changes
+        from gui.isotope_ui import move_defaults
+        self._dist_eff_specs = specs = effective_distribution_specs()
+        own = {n: getattr(self, n) for n in ("delta", "quad", "gamma")}
+        move_defaults(own, isotope_default_changes("distribution", old, new))
+        for name, ctl in own.items():
+            ctl.apply_spec(specs[name])
+        field = tuple(component_default_value("bhf", isotope=k) for k in (old, new))
+        move_defaults({"a": self.fixed_bhf, "b": self.binom_start}, {"a": field, "b": field})
+
+        def is_default(span, key) -> bool:
+            ref = dist_default_span(key, old)
+            return ref is not None and all(abs(a - b) < 5e-4 for a, b in zip(span, ref))
+
+        self._spans = {k: s for k, s in self._spans.items() if not is_default(s, k[1])}
+        for axis, key in list(self._span_owner.items()):
+            if key is None:
+                continue
+            lo, hi = (self.bmin, self.bmax) if axis == "x" else (self.qmin, self.qmax)
+            if is_default((lo.value(), hi.value()), key):
+                self._span_owner[axis] = None
+            self._switch_axis_range(axis, key)
 
     def _switch_axis_range(self, axis: str, key: str) -> None:
         """Pone en el eje ``x`` (bmin/bmax) o ``y`` (qmin/qmax) el rango de ``key``.
@@ -605,7 +632,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
             return
         if owner is not None:
             self._spans[(axis, owner)] = (lo_ctl.value(), hi_ctl.value())
-        a, b = self._spans.get((axis, key), DIST_VAR_DEFAULT_SPAN.get(key, (lo, hi)))
+        a, b = self._spans.get((axis, key)) or dist_default_span(key) or (lo, hi)
         for ctl, val in ((lo_ctl, a), (hi_ctl, b)):
             ctl.set_range(lo, hi, DIST_RANGE_RESOLUTION)
             ctl.set_value(min(hi, max(lo, float(val))))
@@ -873,7 +900,7 @@ class DistributionPanel(QtWidgets.QGroupBox):
         try:
             self.field_enabled.setChecked(quiere)
             if quiere and self.fixed_bhf.value() <= 0.0:
-                self.fixed_bhf.set_value(33.0)
+                self.fixed_bhf.set_value(component_default_value("bhf"))
         finally:
             for w in (self.field_enabled, self.fixed_bhf):
                 w.blockSignals(False)
@@ -916,6 +943,8 @@ class DistributionPanel(QtWidgets.QGroupBox):
             return
         (lo, hi), (slo, shi) = BINOMIAL_BOUNDS.get(var, BINOMIAL_BOUNDS["bhf"])
         start, step = self._BINOM_DEFAULTS.get(var, (lo, (hi - lo) / 12))
+        if var == "bhf":
+            start = component_default_value("bhf")
         for ctl, a, b, val in ((self.binom_start, lo, hi, start),
                                (self.binom_step, slo, shi, step)):
             ctl.set_range(a, b)

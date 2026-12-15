@@ -151,6 +151,16 @@ def calibration_isotope(info: dict | None) -> str | None:
         return str(info.get("isotope"))      # de una versión posterior: no casa con ninguno
 
 
+def reference_isotope(info: dict | None) -> str | None:
+    """Isótopo al que vale el δ de referencia (y la σ) de una calibración: el
+    suyo o, con eje propio del fichero, el de la calibración de donde salió."""
+    if not info:
+        return None
+    if info.get("source") == "embedded":
+        return str(info.get("isotope") or DEFAULT_ISOTOPE)
+    return calibration_isotope(info)
+
+
 def calibration_pattern(info: dict | None) -> str | None:
     """Patrón del sextete con que se obtuvo una calibración.
 
@@ -206,8 +216,10 @@ def embedded_calibration_info(path: str | Path, file_vmax: float,
         vmax_before = previous.get("replaced_vmax", vmax_before)
     else:
         replaced = dict(previous) if previous else None
+    iso = reference_isotope(previous) or DEFAULT_ISOTOPE
     return {
         "source": "embedded",
+        **({"isotope": iso} if iso != DEFAULT_ISOTOPE else {}),
         "calibration_sample": path.stem,
         "velocity_calibrated": float(file_vmax),
         "isomer_shift": (previous or {}).get("isomer_shift"),
