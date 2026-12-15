@@ -157,7 +157,9 @@ FE57 = Isotope(
 #: el orden de los subniveles se invierte respecto al Fe, pero el sextete,
 #: ordenado por velocidad, conserva intensidades 3:2:1:1:2:3 y el signo del
 #: cuadrupolo de cada línea: el núcleo lo trata con el mismo código.
-#: δ respecto a CaSnO₃ (o BaSnO₃), la matriz de la fuente habitual. La
+#: δ respecto al SnO₂ (decisión del autor, 2026-12-15), que da el CERO con
+#: mucha precisión pero no la ESCALA: su doblete (~0.5 mm/s) no está resuelto y
+#: se conoce a un ~10 %, así que la Vmax viene de otra parte (a mano). La
 #: calibración de velocidad NO puede ser la del α-Fe (otra fuente: hay que
 #: calibrar con ella montada); ``calibration_field_t`` es solo la escala del
 #: patrón interno, igual que en el Fe.
@@ -171,7 +173,7 @@ SN119 = Isotope(
     mu_excited=0.633,
     natural_width=round(natural_width_mm_s(23.871e3, 18.03e-9), 4),
     calibration_field_t=33.0,
-    delta_reference="CaSnO₃",
+    delta_reference="SnO₂",
     mass_u=118.903311,
     half_life_s=18.03e-9,
     quadrupole_excited_b=-0.132,

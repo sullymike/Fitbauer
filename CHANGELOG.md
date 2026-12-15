@@ -18,6 +18,15 @@
   vale para ¹¹⁹Sn. Sin GUI, el equipo fija el isótopo del modelo; si
   `--isotope` pide otro, se avisa y no se aplica su calibración. Igual en la
   serie. Equipos y calibraciones sin marca son de ⁵⁷Fe.
+- **Rangos, detección de mínimos y fases por isótopo.** El ¹¹⁹Sn tiene sus
+  cotas, valores de partida y umbrales (`ISOTOPE_SPECS` en `core/params.py`:
+  δ −3…6, ΔEQ ±6, Γ 0.85, BHF de pocos teslas…); los límites que el usuario
+  cambió son de ⁵⁷Fe y no los pisan. La detección usa las líneas del isótopo
+  y encuentra sextetes de 8 T y dobletes de Sn(II) con δ > 3. La anchura de
+  la fuente sigue al isótopo si era la natural. Las entradas de la biblioteca
+  de compuestos guardan su isótopo y la identificación de fases solo compara
+  con las del activo (la base del programa es de ⁵⁷Fe). El `.JOB` de NORMOS
+  solo se exporta para ⁵⁷Fe, y se dice. Referencia de δ del Sn: SnO₂.
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 

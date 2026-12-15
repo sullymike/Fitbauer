@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core.isotopes import FE57
+from core.isotopes import FE57, SN119
 
 BHF_DEFAULT_T = FE57.calibration_field_t
 # Máximo de componentes discretos en la GUI. El motor headless no tiene límite
@@ -350,6 +350,76 @@ DIST_VAR_DEFAULT_SPAN: dict[str, tuple[float, float]] = {
     "quad±": (-1.0, 1.0),
     "delta": (-1.0, 2.0),
 }
+
+
+# ── Rangos y valores de partida de otros isótopos ─────────────────────────────
+# Solo lo que cambia respecto al ⁵⁷Fe (las tablas de arriba). ¹¹⁹Sn, con δ
+# respecto al SnO₂: Sn(IV) ≈ −0.5…2, β-Sn ≈ 2.6, Sn(II) ≈ 2.5…4.5 mm/s; ΔEQ hasta
+# ~5 en organoestánnicos; anchura mínima observable 2Γ ≈ 0.64 mm/s; campos
+# transferidos de pocos teslas (Sn en α-Fe, 8.1 T) a algunas decenas.
+_SN119_WIDTH = round(2.0 * SN119.natural_width, 2)
+ISOTOPE_SPECS: dict[str, dict[str, dict[str, ParamSpec]]] = {
+    SN119.key: {
+        "component": {
+            "delta":  ParamSpec(0.0, -3.0, 6.0, 0.001, 4),
+            "quad":   ParamSpec(0.0, -6.0, 6.0, 0.001, 4),
+            "bhf":    ParamSpec(8.0, 0.0, 60.0, 0.01, 3),
+            "gamma1": ParamSpec(0.85, 0.30, 6.0, 0.001, 4),
+        },
+        "calibration": {
+            "src_fwhm": ParamSpec(SN119.natural_width, 0.0, 1.0, 0.001, 4),
+        },
+        "distribution": {
+            "delta": ParamSpec(0.0, -3.0, 6.0, 0.001, 4),
+            "quad":  ParamSpec(0.0, -6.0, 6.0, 0.001, 4),
+            "gamma": ParamSpec(0.90, 0.30, 4.0, 0.001, 4),
+            "bmax":  ParamSpec(20.0, -10.0, 60.0, 0.1, 4),
+        },
+        "fit_init": {
+            "sextet_bhf_min":     ParamSpec(2.0, 0.0, 60.0, 0.5, 1),
+            "sextet_2pk_bhf_min": ParamSpec(4.0, 0.0, 60.0, 0.5, 1),
+            "init_bhf_min":       ParamSpec(2.0, 0.0, 60.0, 0.5, 1),
+            "init_gamma_min":     ParamSpec(_SN119_WIDTH, 0.30, 2.0, 0.01, 3),
+            "init_gamma_max":     ParamSpec(3.0, 0.5, 6.0, 0.1, 2),
+            "init_delta_lo":      ParamSpec(-2.5, -5.0, 0.0, 0.1, 2),
+            "init_delta_hi":      ParamSpec(5.0, 0.0, 8.0, 0.1, 2),
+            "doublet_sep_min":    ParamSpec(0.35, 0.05, 1.0, 0.01, 3),
+            "doublet_sep_max":    ParamSpec(6.0, 1.0, 10.0, 0.1, 2),
+        },
+    },
+}
+ISOTOPE_FIT_BOUNDS: dict[str, dict[str, tuple[float, float]]] = {
+    SN119.key: {"delta": (-3.0, 6.0), "quad": (-6.0, 6.0), "gamma1": (0.30, 6.0)},
+}
+ISOTOPE_DIST_SPAN: dict[str, dict[str, tuple[float, float]]] = {
+    SN119.key: {"bhf": (0.0, 20.0), "quad": (0.0, 5.0), "delta": (-1.0, 5.0)},
+}
+ISOTOPE_DIST_RANGE: dict[str, dict[str, tuple[float, float]]] = {
+    SN119.key: {"delta": (-3.0, 6.0)},
+}
+
+
+def _iso_key(isotope: str | None) -> str:
+    if isotope:
+        return isotope
+    from core.constants import active_isotope_name
+    return active_isotope_name()
+
+
+def component_fit_bounds(isotope: str | None = None) -> dict[str, tuple[float, float]]:
+    """Cotas del ajuste del isótopo (``None`` = el activo)."""
+    own = ISOTOPE_FIT_BOUNDS.get(_iso_key(isotope))
+    return {**COMPONENT_FIT_BOUNDS, **own} if own else COMPONENT_FIT_BOUNDS
+
+
+def dist_var_range(var: str, isotope: str | None = None) -> tuple[float, float]:
+    own = ISOTOPE_DIST_RANGE.get(_iso_key(isotope), {})
+    return own.get(var) or DIST_VAR_RANGE.get(var, DIST_VAR_RANGE["bhf"])
+
+
+def dist_default_span(var: str, isotope: str | None = None) -> tuple[float, float]:
+    own = ISOTOPE_DIST_SPAN.get(_iso_key(isotope), {})
+    return own.get(var) or DIST_VAR_DEFAULT_SPAN[var]
 
 
 def component_default_value(name: str, idx: int = 1) -> float:

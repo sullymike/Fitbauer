@@ -35,7 +35,7 @@ from mossbauer_i18n import tr
 from core.params import (
     ACTIVE_PARAM_ORDER as _ACTIVE_PARAM_ORDER,
     COMPONENT_KINDS as _COMPONENT_KINDS,
-    COMPONENT_FIT_BOUNDS as _PARAM_BOUNDS,
+    component_fit_bounds,
     COMPONENT_SOFT_BOUNDS as _SOFT_BOUNDS,
     GLOBAL_FIT_BOUNDS as _GLOBAL_BOUNDS,
     INTENSITY_MODES as _INTENSITY_MODES_TUPLE,
@@ -197,6 +197,16 @@ class ModelState:
                    component_kind=ck, intensity_mode=im, quad_treatment=qt,
                    n_components=1)
 
+    def set_isotope(self, key: str | None, *, keep_source_width: bool = False) -> None:
+        """Cambia el isótopo; la anchura de la fuente, si era la natural del
+        anterior, pasa a la del nuevo (salvo ``keep_source_width``)."""
+        from core.isotopes import get_isotope
+        old, new = get_isotope(self.isotope), get_isotope(key)
+        if (not keep_source_width
+                and abs(self.vars.get("src_fwhm", 0.0) - old.natural_width) < 1e-9):
+            self.vars["src_fwhm"] = new.natural_width
+        self.isotope = new.key
+
     def apply_template(self, state: dict) -> None:
         """Vuelca un ``model_state`` de plantilla sobre el estado actual.
 
@@ -249,8 +259,8 @@ class ModelState:
             if skey in state:
                 setattr(self, skey, str(state[skey]))
         if "isotope" in state:
-            from core.constants import canonical_isotope
-            self.isotope = canonical_isotope(state["isotope"])
+            self.set_isotope(state["isotope"],
+                             keep_source_width="src_fwhm" in state.get("vars", {}))
         if "fold_mode" in state:
             self.fold_mode = canonical_fold_mode(state["fold_mode"])
         if "reverse_velocity" in state:
@@ -294,7 +304,7 @@ class ModelState:
         bounds = dict(_GLOBAL_BOUNDS)
         soft_bounds: dict[str, tuple[float, float]] = {}
         for idx in self.sextet_enabled:
-            for name, rng in _PARAM_BOUNDS.items():
+            for name, rng in component_fit_bounds(self.isotope).items():
                 bounds[f"s{idx}_{name}"] = rng
             for name, rng in _SOFT_BOUNDS.items():
                 soft_bounds[f"s{idx}_{name}"] = rng
@@ -549,7 +559,7 @@ class HeadlessSession:
         self.model.drive_form = profile.drive_form
         self.model.fold_mode = profile.fold_mode
         self.model.reverse_velocity = bool(profile.reverse_velocity)
-        self.model.isotope = profile.isotope
+        self.model.set_isotope(profile.isotope)
 
     def recognize_instrument(self, path, library=None) -> str:
         """Usa el único equipo que reconoce ``path`` (sus criterios de nombre y

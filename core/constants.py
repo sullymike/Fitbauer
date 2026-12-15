@@ -250,6 +250,15 @@ def isotope(key: str | None):
         set_isotope(previous)
 
 
+def reference_line_positions() -> np.ndarray:
+    """Líneas a 33 T para rótulos, detección de mínimos y diagnóstico: en ⁵⁷Fe,
+    siempre el patrón por defecto (:data:`LINE_POS_33T`), no el del convenio
+    activo; en otro isótopo, el suyo."""
+    if _ACTIVE_ISOTOPE != FE57.key:
+        return _isotope_pattern_33t(_ACTIVE_ISOTOPE)
+    return LINE_POS_33T
+
+
 def uses_model_isotope(func):
     """Decorador: ejecuta ``func(modelo, …)`` con el isótopo de ``modelo``.
 

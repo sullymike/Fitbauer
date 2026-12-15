@@ -20,20 +20,38 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.constants import BHF_DEFAULT_T, LINE_POS_33T
+from core.constants import (BHF_DEFAULT_T, active_isotope_name, reference_line_positions,
+                            uses_model_isotope)
 from core.param_overrides import (effective_fit_init_specs as _eff_fi,
                                   effective_peak_detection_specs as _eff_pd)
-from core.params import COMPONENT_FIT_BOUNDS, MAX_COMPONENTS, SEXTET_WEIGHTS
+from core.params import component_fit_bounds, MAX_COMPONENTS, SEXTET_WEIGHTS
 
-_FI = _eff_fi()
-_PD = _eff_pd()
+
+
+class _ActiveSpecs:
+    """Límites del isótopo activo, leídos una vez por isótopo."""
+
+    def __init__(self, load):
+        self._load, self._by_isotope = load, {}
+
+    def __getitem__(self, name):
+        key = active_isotope_name()
+        if key not in self._by_isotope:
+            self._by_isotope[key] = self._load()
+        return self._by_isotope[key][name]
+
+    def clear(self) -> None:
+        self._by_isotope.clear()
+
+
+_FI = _ActiveSpecs(_eff_fi)
+_PD = _ActiveSpecs(_eff_pd)
 
 
 def reload_param_specs() -> None:
     """Relee los límites de inicialización y detección (diálogo de límites)."""
-    global _FI, _PD
-    _FI = _eff_fi()
-    _PD = _eff_pd()
+    _FI.clear()
+    _PD.clear()
 
 
 # Calibración del estimador de anchura CWT: para una Lorentziana de FWHM Γ, la
@@ -287,11 +305,11 @@ def _best_sextet_from_peaks(peaks: list[dict[str, float]]
         sub = sorted(subset, key=lambda p: p["pos"])
         pos = np.array([p["pos"] for p in sub], dtype=float)
         if len(sub) == 6:
-            ref = LINE_POS_33T
+            ref = reference_line_positions()
         else:
             local_best = None
             for missing in range(6):
-                ref5 = np.delete(LINE_POS_33T, missing)
+                ref5 = np.delete(reference_line_positions(), missing)
                 A5 = np.column_stack([np.ones(ref5.size), ref5])
                 delta5, scale5 = np.linalg.lstsq(A5, pos, rcond=None)[0]
                 pred5 = delta5 + scale5 * ref5
@@ -358,7 +376,7 @@ def _sextet_sharing_lines(remaining: list[dict[str, float]], peaks: list[dict[st
             pos = np.array([p["pos"] for p in sub], dtype=float)
             missing_opts = [None] if n == 6 else range(6)
             for missing in missing_opts:
-                ref = LINE_POS_33T if missing is None else np.delete(LINE_POS_33T, missing)
+                ref = reference_line_positions() if missing is None else np.delete(reference_line_positions(), missing)
                 A = np.column_stack([np.ones(ref.size), ref])
                 delta, scale = np.linalg.lstsq(A, pos, rcond=None)[0]
                 rms = float(np.sqrt(np.mean((pos - (delta + scale * ref)) ** 2)))
@@ -405,15 +423,15 @@ def _try_split_peaks_for_sextet(peaks: list[dict[str, float]]) -> tuple | None:
             continue
         for la in range(6):
             for lb in range(la + 1, 6):
-                span_ref = LINE_POS_33T[lb] - LINE_POS_33T[la]
+                span_ref = reference_line_positions()[lb] - reference_line_positions()[la]
                 if abs(span_ref) < 0.3:
                     continue
                 scale = span_obs / span_ref
                 bhf_est = scale * BHF_DEFAULT_T
                 if not (_FI["sextet_bhf_min"].default <= bhf_est <= _FI["sextet_bhf_max"].default):
                     continue
-                delta = pk_a["pos"] - scale * LINE_POS_33T[la]
-                pred_all = delta + scale * LINE_POS_33T
+                delta = pk_a["pos"] - scale * reference_line_positions()[la]
+                pred_all = delta + scale * reference_line_positions()
                 if max(abs(pk_a["pos"] - pred_all[la]),
                        abs(pk_b["pos"] - pred_all[lb])) > _PD["match_tol"].default:
                     continue
@@ -448,7 +466,7 @@ def _try_split_peaks_for_sextet(peaks: list[dict[str, float]]) -> tuple | None:
                     continue
                 _, delta_r, bhf_r, _, _ = result
                 scale_r = bhf_r / BHF_DEFAULT_T
-                pred_r = delta_r + scale_r * LINE_POS_33T
+                pred_r = delta_r + scale_r * reference_line_positions()
                 score = sum(
                     1 for pk in peaks if not is_normal(pk)
                     and sum(1 for pp in pred_r if abs(pk["pos"] - pp) < pk["width"] * 0.65) >= 2
@@ -466,18 +484,18 @@ def _try_2peak_sextet_estimate(peaks: list[dict[str, float]]
     obs_spacing = p[1]["pos"] - p[0]["pos"]
     if obs_spacing < 0.5:
         return None
-    spacing_ref = float(LINE_POS_33T[1] - LINE_POS_33T[0])
+    spacing_ref = float(reference_line_positions()[1] - reference_line_positions()[0])
     scale = obs_spacing / spacing_ref
     bhf = scale * BHF_DEFAULT_T
     if not (_FI["sextet_2pk_bhf_min"].default <= bhf <= _FI["sextet_bhf_max"].default):
         return None
     best: tuple | None = None
     if p[0]["pos"] < 0 and p[1]["pos"] < 0:
-        delta_01 = p[0]["pos"] - scale * float(LINE_POS_33T[0])
+        delta_01 = p[0]["pos"] - scale * float(reference_line_positions()[0])
         if abs(delta_01) <= 1.5:
             best = (delta_01, bhf, (3.0, 2.0))
     if p[0]["pos"] > 0 and p[1]["pos"] > 0:
-        delta_45 = p[0]["pos"] - scale * float(LINE_POS_33T[4])
+        delta_45 = p[0]["pos"] - scale * float(reference_line_positions()[4])
         if abs(delta_45) <= 1.5:
             best = (delta_45, bhf, (2.0, 3.0))
     if best is None:
@@ -562,8 +580,8 @@ def components_from_peaks(peaks: list[dict], baseline: float, slope: float,
                  if int(p["i"]) not in used_ids]
     # Centros admisibles para un componente nuevo: rango de inicialización
     # dentro de las cotas de δ del ajuste.
-    delta_lo = max(_FI["init_delta_lo"].default, COMPONENT_FIT_BOUNDS["delta"][0])
-    delta_hi = min(_FI["init_delta_hi"].default, COMPONENT_FIT_BOUNDS["delta"][1])
+    delta_lo = max(_FI["init_delta_lo"].default, component_fit_bounds()["delta"][0])
+    delta_hi = min(_FI["init_delta_hi"].default, component_fit_bounds()["delta"][1])
     next_idx = 2 if components else 1
     while next_idx <= min(3, MAX_COMPONENTS) and remaining:
         if len(remaining) >= 5:
@@ -778,7 +796,7 @@ def _line_positions(kind: str, params: dict, idx: int) -> list[tuple[float, floa
     eps = float(params.get(p + "quad", 0.0)) / 2.0
     shift = (eps, -eps, -eps, -eps, -eps, eps)
     return [(d + scale * float(x) + s, float(w))
-            for x, w, s in zip(LINE_POS_33T, SEXTET_WEIGHTS, shift)]
+            for x, w, s in zip(reference_line_positions(), SEXTET_WEIGHTS, shift)]
 
 
 def _basis(v: np.ndarray, kind: str, params: dict, idx: int) -> np.ndarray:
@@ -851,8 +869,8 @@ def _component_params(idx: int, kind: str, *, delta: float, gamma: float,
 
 
 def _delta_range() -> tuple[float, float]:
-    return (max(_FI["init_delta_lo"].default, COMPONENT_FIT_BOUNDS["delta"][0]),
-            min(_FI["init_delta_hi"].default, COMPONENT_FIT_BOUNDS["delta"][1]))
+    return (max(_FI["init_delta_lo"].default, component_fit_bounds()["delta"][0]),
+            min(_FI["init_delta_hi"].default, component_fit_bounds()["delta"][1]))
 
 
 def _candidate_pool(peaks: list[dict], rules: Proposal) -> list[dict]:
@@ -1037,7 +1055,7 @@ def _proposal_state(base, prop: Proposal):
     for idx, kind, _g in prop.components:
         p = f"s{idx}_"
         relevant = relevant_params(kind, "free", "1st_order")
-        for name, rng in COMPONENT_FIT_BOUNDS.items():
+        for name, rng in component_fit_bounds().items():
             key = p + name
             if key not in values:
                 values[key] = float(np.clip(1.0, *rng)) if name.startswith("int") else float(rng[0])
@@ -1215,6 +1233,7 @@ def choose(evaluated: list[Proposal]) -> Proposal:
     return min(cerca, key=lambda p: (len(p.components), p.bic))
 
 
+@uses_model_isotope
 def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | None = None,
                        slope: float | None = None, *, max_fits: int = MAX_FITS,
                        residual_rounds: int = 2, progress=None) -> DetectionReport | None:

@@ -58,9 +58,11 @@ def apply_model_overrides(session_engine, overrides: dict | None) -> None:
         return
     model = session_engine.model
     for key in ("intensity_convention", "relax_convention", "sextet_pattern",
-                "isotope", "fold_mode", "fit_strategy"):
+                "fold_mode", "fit_strategy"):
         if overrides.get(key):
             setattr(model, key, str(overrides[key]))
+    if overrides.get("isotope"):
+        model.set_isotope(overrides["isotope"])
     if overrides.get("reverse_velocity") is not None:
         # En el CLI la bandera solo puede activarlo (None = la plantilla).
         if overrides["reverse_velocity"]:

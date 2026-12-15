@@ -182,6 +182,11 @@ def suggest_phases(
         Escala de normalización por dimensión (mm/s y T).
     """
     entries = db if db is not None else load_reference_db()
+    # Solo las del isótopo activo (sin marca, ⁵⁷Fe: toda la base del programa).
+    from core.constants import active_isotope_name
+    from core.isotopes import DEFAULT_ISOTOPE
+    active = active_isotope_name()
+    entries = [e for e in entries if (e.get("isotope") or DEFAULT_ISOTOPE) == active]
     if not entries:
         return []
     if kind is None:

@@ -30,7 +30,7 @@ es común.
 | Anchura natural | `NATURAL_WIDTH` (fuente), defectos de Γ en `core/params.py` | 0,097 mm/s en Fe; 0,323 en Sn |
 | Rangos y defectos | `core/params.py` (BHF 0–60 T, Γ 0,3, δ y ΔEQ), `DIST_BHF_RANGE` | rangos típicos muy distintos |
 | Heurísticas | `core/component_detection.py` (23 usos de `LINE_POS_33T`), `core/component_drawing.py` | separaciones de líneas del Fe |
-| Referencia de δ | etiquetas, `core/compound_library.py` (α-Fe o fuente), `core/phase_id.py` | α-Fe ↔ CaSnO₃/BaSnO₃ |
+| Referencia de δ | etiquetas, `core/compound_library.py` (α-Fe o fuente), `core/phase_id.py` | α-Fe ↔ SnO₂ |
 | Fases de referencia | `core/phase_id.py`, biblioteca de compuestos | base solo de Fe |
 | Textos | locales, ayuda, manuales, informes | «⁵⁷Fe», «α-Fe», «33 T» |
 
@@ -49,11 +49,15 @@ pares de líneas (`int1–3`, `gamma1–3`) y el tipo «Sextete».
   conserva `normos`/`legacy`; los demás, uno derivado de sus datos nucleares
   con `zeeman_lines_half_to_three_halves`, ordenado por velocidad.
 - **Calibración por isótopo.** El patrón de calibración es el del isótopo
-  de la medida: α-Fe a 33 T para el ⁵⁷Fe; para el ¹¹⁹Sn, una referencia de Sn
-  medida con la misma fuente y el transductor en el mismo estado (por decidir
-  con el autor: absorbentes de Sn con δ/ΔEQ conocidos, p. ej. SnO₂ y β-Sn, o un
-  compuesto de Sn con campo transferido conocido), o una Vmax externa
-  (interferómetro) introducida a mano. Las referencias de Sn, **a verificar**.
+  de la medida: α-Fe a 33 T para el ⁵⁷Fe y, para el ¹¹⁹Sn, **SnO₂** medido con
+  la misma fuente y el transductor en el mismo estado (decisión del autor,
+  2026-12-15). El SnO₂ fija muy bien el **cero** (en una simulación con los
+  datos habituales, δ con ±0,0003 mm/s) pero no la **escala**: la Vmax saldría
+  de su ΔEQ, que está sin resolver y se conoce con ~10 % de error (0,49 ± 0,06
+  mm/s), y ese error pasaría entero a la velocidad. Por eso la Vmax del Sn se
+  introduce a mano (interferómetro o la del equipo). Un segundo absorbente con
+  δ conocido (p. ej. β-Sn) permitiría sacar la escala de la separación entre
+  los dos: posible ampliación.
   Cada `CalibrationRecord` guarda su isótopo y `choose_calibration` filtra por
   él: nunca se aplica una calibración de Fe a un espectro de Sn.
 - `Isotope` añade: `mass_u`, `quadrupole_excited_b`, rangos y defectos
@@ -83,7 +87,7 @@ pares de líneas (`int1–3`, `gamma1–3`) y el tipo «Sextete».
 
 - Selector de isótopo en el panel de calibración/modelo (o lo pone el equipo),
   visible en la barra de estado y en los informes.
-- Etiquetas: «δ (vs CaSnO₃)», rango de BHF, unidades iguales (mm/s, T).
+- Etiquetas: «δ (SnO₂)», rango de BHF, unidades iguales (mm/s, T).
 - Se ocultan, para isótopos distintos del Fe, las opciones que solo tienen
   sentido en Fe (patrón `legacy`, importar `.JOB` de NORMOS si no aplica).
 - Textos en los 8 idiomas.
@@ -113,7 +117,7 @@ LiveChart del OIEA (nds.iaea.org/relnsd) el 2026-12-15:
 | T½ del excitado | 18,03 ns |
 | Γ natural | 0,318 mm/s (ħ·ln2/T½; mínima observada 2Γ ≈ 0,64) |
 | Masa | 118,903311 u |
-| Referencia de δ | CaSnO₃ o BaSnO₃ (fuente Ca¹¹⁹ᵐSnO₃) |
+| Referencia de δ | SnO₂ (decisión del autor; la fuente habitual es Ca¹¹⁹ᵐSnO₃) |
 
 La razón g_e/g_g es −0,202. Como el momento del fundamental es ~11 veces el
 del Fe, el sextete del Sn es **~4 veces más ancho** que el del Fe para el
@@ -157,7 +161,10 @@ externa, el bloque se queda en ~1 día.
   (`uses_model_isotope`). El ⁵⁷Fe no cambia en nada.
 - **2026-12-15 (rama `isotopos`):** isótopo en el equipo y en cada calibración
   (§3.2); solo se eligen y aplican las del mismo isótopo (ventana aún no: la
-  GUI sigue en ⁵⁷Fe). **Por decidir:** la referencia de calibración del Sn (§3.1).
+  GUI sigue en ⁵⁷Fe).
+- **2026-12-15 (rama `isotopos`):** rangos, valores de partida y umbrales del Sn
+  (`ISOTOPE_SPECS`), detección de mínimos con las líneas del isótopo activo,
+  biblioteca de compuestos y fases por isótopo, y SnO₂ como referencia de δ.
 - **2026-12-06:** `core/isotopes.py` con `Isotope`, `FE57` y la fórmula Zeeman
   1/2 → 3/2 (`zeeman_lines_half_to_three_halves`); `core/constants.py` y
   `core/params.py` toman de ahí energía, factores g, anchura natural, campo de

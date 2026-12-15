@@ -204,3 +204,99 @@ def test_fuera_del_ajuste_tambien_manda_el_isotopo_del_modelo():
     bs = bootstrap_errors(st, n_rep=12, base=base)
     assert np.mean(bs.samples["s1_bhf"]) == pytest.approx(base.values["s1_bhf"], abs=0.05)
     assert constants.active_isotope_name() == "Fe57"
+
+
+# ── Rangos, detección y fases por isótopo ───────────────────────────────────
+
+def _base_sn(comps, *, vmax=8.0, ruido=0.0008):
+    """``FitState`` de un espectro sintético de ¹¹⁹Sn, con el modelo de fábrica."""
+    from core.fit_engine import Component, model_from_values
+    from core.session import ModelState
+    v = np.linspace(-vmax, vmax, 400)
+    vals = {"baseline": 1.0, "slope": 0.0}
+    cs = []
+    for i, (kind, p) in enumerate(comps, start=1):
+        base = {"delta": 0.0, "quad": 0.0, "bhf": 0.0, "gamma1": 0.85, "gamma2": 1.0,
+                "gamma3": 1.0, "depth": 0.05, "int1": 3.0, "int2": 2.0, "int3": 1.0}
+        if kind == "Doblete":
+            base.update(int1=1.0, int2=1.0)
+        vals.update({f"s{i}_{k}": float(x) for k, x in {**base, **p}.items()})
+        cs.append(Component(idx=i, enabled=True, kind=kind))
+    with constants.isotope("Sn119"):
+        y = model_from_values(v, vals, cs, [])
+    y = y + np.random.default_rng(11).normal(0, ruido, v.size)
+    ms = ModelState.defaults()
+    ms.set_isotope("Sn119")
+    return ms.build_fit_state(velocity=v, y_data=y, sigma_data=np.full_like(v, ruido),
+                              counts=None, norm_factor=None)
+
+
+def test_rangos_del_isotopo_y_los_del_fe_intactos(monkeypatch):
+    from core import param_overrides as po
+    from core.params import COMPONENT_FIT_BOUNDS, COMPONENT_PARAM_SPECS, component_fit_bounds
+    assert component_fit_bounds() is COMPONENT_FIT_BOUNDS
+    assert component_fit_bounds("Sn119")["delta"] == (-3.0, 6.0)
+    # Un límite cambiado por el usuario es de ⁵⁷Fe: no pisa al del Sn.
+    monkeypatch.setattr(po, "load_raw", lambda: {"component": {"delta": {"hi": 2.0}}})
+    assert po.effective_component_specs()["delta"].hi == 2.0
+    assert po.component_fit_bound_overrides() == {"delta": (None, 2.0)}
+    with constants.isotope("Sn119"):
+        assert po.effective_component_specs()["delta"].hi == 6.0
+        assert po.component_fit_bound_overrides() == {}
+        # Lo que el Sn no redefine es lo de siempre.
+        assert po.effective_component_specs()["int1"] == COMPONENT_PARAM_SPECS["int1"]
+
+
+def test_la_anchura_de_la_fuente_sigue_al_isotopo():
+    from core.session import ModelState
+    ms = ModelState.defaults()
+    ms.set_isotope("Sn119")
+    assert ms.vars["src_fwhm"] == SN119.natural_width
+    ms.set_isotope("Fe57")
+    assert ms.vars["src_fwhm"] == FE57.natural_width
+    ms.vars["src_fwhm"] = 0.2              # elegida a mano: se respeta
+    ms.set_isotope("Sn119")
+    assert ms.vars["src_fwhm"] == 0.2
+    ms = ModelState.defaults()
+    ms.apply_template({"isotope": "Sn119", "vars": {"src_fwhm": 0.097}})
+    assert ms.vars["src_fwhm"] == 0.097    # la plantilla manda
+
+
+@pytest.mark.parametrize("comps,esperado", [
+    ([("Sextete", {"delta": 1.8, "bhf": 8.0})], {"bhf": 8.0, "delta": 1.8}),
+    # SnS-like: Sn(II), δ = 3.3: fuera del rango de δ del ⁵⁷Fe (≤ 3, inicio ≤ 2.5).
+    ([("Doblete", {"delta": 3.3, "quad": 1.6})], {"quad": 1.6, "delta": 3.3}),
+])
+def test_deteccion_automatica_en_sn(comps, esperado):
+    """Detectar y proponer sin decir nada: tipo y parámetros, llamando con el
+    ⁵⁷Fe activo (manda el isótopo del ``FitState``)."""
+    from core.component_detection import evaluate_detection
+    rep = evaluate_detection(_base_sn(comps))
+    assert [k for _i, k, _g in rep.final.components] == [comps[0][0]]
+    for k, x in esperado.items():
+        assert abs(rep.final.values[f"s1_{k}"]) == pytest.approx(x, abs=0.05)
+    assert rep.final.red_chi2 < 1.4
+
+
+def test_las_fases_son_las_del_isotopo():
+    from core.compound_library import CompoundEntry
+    from core.phase_id import suggest_phases
+    assert suggest_phases(0.37, quad=-0.2, bhf=51.5, kind="Sextete")      # hematita
+    sn = {"sample": "SnO₂", "IS_mm_s": 0.0, "QS_mm_s": 0.5, "isotope": "Sn119"}
+    assert not suggest_phases(0.0, quad=0.5, kind="Doblete", db=(sn,))
+    with constants.isotope("Sn119"):
+        assert suggest_phases(0.37, quad=-0.2, bhf=51.5, kind="Sextete") == []
+        assert suggest_phases(0.0, quad=0.5, kind="Doblete", db=(sn,))[0].sample == "SnO₂"
+        e = CompoundEntry(kind="Doblete", params={"delta": 0.0})
+    assert e.to_dict()["isotope"] == "Sn119"
+    assert CompoundEntry.from_dict(e.to_dict()).isotope == "Sn119"
+    assert "isotope" not in CompoundEntry(kind="Doblete", params={}).to_dict()
+
+
+def test_normos_solo_con_fe57():
+    from core.normos_job import model_state_to_job
+    from core.session import ModelState
+    ms = ModelState.defaults()
+    ms.set_isotope("Sn119")
+    with pytest.raises(ValueError):
+        model_state_to_job(ms.to_model_state_dict())

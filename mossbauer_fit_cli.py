@@ -626,12 +626,15 @@ def _run(args) -> int:
     if args.export_job is not None:
         from core.normos_job import model_state_to_job
         estado = session.get("model_state", {})
+        try:
+            job = model_state_to_job(
+                estado, stem=args.export_job.stem[:8].upper() or "FITBAUER",
+                titles=("Exportado de Fitbauer", args.spectrum[0].name[:70]))
+        except ValueError as exc:       # otro isótopo que el ⁵⁷Fe
+            print(f"FAIL  --export-job: {exc}", file=sys.stderr)
+            return 1
         args.export_job.parent.mkdir(parents=True, exist_ok=True)
-        args.export_job.write_text(
-            model_state_to_job(estado, stem=args.export_job.stem[:8].upper() or "FITBAUER",
-                               titles=("Exportado de Fitbauer",
-                                       args.spectrum[0].name[:70])),
-            encoding="ascii", errors="replace")
+        args.export_job.write_text(job, encoding="ascii", errors="replace")
         if not args.quiet:
             print(f"  .JOB de NORMOS escrito en {args.export_job}")
     return 0

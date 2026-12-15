@@ -414,8 +414,8 @@ def check_edge(ratio: float) -> Check:
 
 def line_shift_per_unit(variable: str) -> float:
     if variable == "bhf":
-        from core.constants import LINE_POS_33T
-        return abs(float(LINE_POS_33T[0])) / 33.0
+        from core.constants import reference_line_positions
+        return abs(float(reference_line_positions()[0])) / 33.0
     return _LINE_SHIFT.get(variable, float("nan"))
 
 
