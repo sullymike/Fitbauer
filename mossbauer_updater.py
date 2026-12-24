@@ -87,6 +87,11 @@ def _is_prerelease_tag(tag: str) -> bool:
     return _suffix_is_prerelease(suffix)
 
 
+def is_prerelease_version(version: str) -> bool:
+    """¿Es una candidata/beta («6.1.0-rc3», «v4.15.0-beta.1»)?"""
+    return _is_prerelease_tag(version)
+
+
 def _release_from_json(data: dict) -> ReleaseInfo:
     return ReleaseInfo(
         tag=str(data.get("tag_name") or ""),
@@ -713,7 +718,33 @@ def load_update_settings(config_dir: Path) -> dict:
                 return data
         except Exception:
             pass
-    return {"channel": "stable"}
+    # Sin fichero: el canal no se ha elegido nunca (ver ``update_channel``).
+    return {}
+
+
+def update_channel(settings: dict, current_version: str) -> str:
+    """Canal de actualizaciones que vale: ``"stable"`` o ``"all"`` (con betas).
+
+    El que eligió el usuario, si lo eligió. Si no, el de la copia que corre:
+    quien instaló una beta (rc) recibe la siguiente beta además de la final;
+    quien tiene una versión final, solo finales.
+    """
+    channel = settings.get("channel") if isinstance(settings, dict) else None
+    if channel in ("stable", "all"):
+        return channel
+    return "all" if is_prerelease_version(current_version) else "stable"
+
+
+def update_offer(latest_tag: str, current_version: str) -> str:
+    """Qué decir tras comprobar: ``"newer"`` (hay una más nueva que ofrecer),
+    ``"beta_ahead"`` (esta copia es una beta más nueva que lo último del canal,
+    p. ej. la 6.2.0-rc1 con la estable en la 6.1.0: no se vuelve atrás, llegará
+    la próxima final) o ``"up_to_date"``."""
+    if is_newer(latest_tag, current_version):
+        return "newer"
+    if is_prerelease_version(current_version) and is_newer(current_version, latest_tag):
+        return "beta_ahead"
+    return "up_to_date"
 
 
 def save_update_settings(config_dir: Path, data: dict, parent=None) -> None:

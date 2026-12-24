@@ -16,7 +16,7 @@ from mossbauer_updater import (
     download_file, find_release_checksum,
     install_zip_update, is_newer, is_zip_update, latest_release,
     _pip_install_requirements, _update_pip_stamp, check_requirements_if_needed,
-    load_update_settings, save_update_settings,
+    load_update_settings, save_update_settings, update_channel, update_offer,
     INSTALL_APPIMAGE, INSTALL_DEB, INSTALL_MACOS_APP, INSTALL_SOURCE,
     INSTALL_WINDOWS_PORTABLE, INSTALL_WINDOWS_SETUP,
     choose_update_download, cleanup_previous_update, current_executable,
@@ -68,7 +68,7 @@ class UpdateMixin:
         v.addWidget(QtWidgets.QLabel(tr("updates.channel_label")))
         rb_stable = QtWidgets.QRadioButton(tr("updates.channel_stable"))
         rb_all = QtWidgets.QRadioButton(tr("updates.channel_all"))
-        if update_cfg.get("channel", "stable") == "all":
+        if update_channel(update_cfg, full_version()) == "all":
             rb_all.setChecked(True)
         else:
             rb_stable.setChecked(True)
@@ -105,7 +105,7 @@ class UpdateMixin:
     def check_for_updates(self, silent: bool = False) -> None:
         """Comprueba GitHub Releases en segundo plano (sin bloquear la GUI)."""
         update_settings = load_update_settings(CONFIG_DIR)
-        include_prereleases = update_settings.get("channel", "stable") == "all"
+        include_prereleases = update_channel(update_settings, full_version()) == "all"
         verify_checksum = bool(self._qt_update_prefs().get("verify_update_checksum", True))
         channel_txt = (tr("updates.channel_txt_all") if include_prereleases
                        else tr("updates.channel_txt_stable"))
@@ -116,6 +116,7 @@ class UpdateMixin:
             try:
                 release = frontend_attr("latest_release", latest_release)(include_prereleases=include_prereleases)
                 newer = frontend_attr("is_newer", is_newer)(release.tag, full_version())
+                offer = "newer" if newer else update_offer(release.tag, full_version())
             except Exception as exc:
                 if not silent:
                     self._run_in_ui_thread(
@@ -127,9 +128,11 @@ class UpdateMixin:
             def finish() -> None:
                 if not newer:
                     if not silent:
-                        QtWidgets.QMessageBox.information(
-                            self, tr("help.check_updates"),
-                            tr("updates.up_to_date", version=full_version(), channel=channel_txt))
+                        msg = (tr("updates.beta_ahead", version=full_version(),
+                                  latest=release.tag.lstrip("v"), channel=channel_txt)
+                               if offer == "beta_ahead" else
+                               tr("updates.up_to_date", version=full_version(), channel=channel_txt))
+                        QtWidgets.QMessageBox.information(self, tr("help.check_updates"), msg)
                     return
                 self._show_update_available_dialog(release, channel_txt, verify_checksum)
 

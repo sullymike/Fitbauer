@@ -2,6 +2,17 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Actualizaciones entre betas y versiones finales** (petición de un
+  usuario). Revisados todos los saltos (final → beta, beta → beta siguiente,
+  beta → final, final → beta de la siguiente) en los dos canales; funcionaban,
+  y ahora un test los cubre (`tests/test_updater_channels.py`). Dos cambios:
+  quien tiene una beta y nunca eligió canal recibe también la beta siguiente,
+  no solo la final (`update_channel`); y con una beta más nueva que lo último
+  del canal (la 6.2.0-rc1 con la estable en la 6.1.0) el aviso ya no dice «al
+  día»: explica que no se vuelve atrás y que llegará la próxima final
+  (`update_offer`, 8 idiomas). Ojo: las rc1 y rc2 de la 6.1.0 se identifican
+  como «6.1.0» (la versión exacta entró en la rc3), así que no recibirán la
+  6.1.0 final por sí solas; hay que decirlo al anunciarla.
 - **El parámetro que queda en su cota se ve en el panel** (petición de un
   usuario). Hasta ahora solo lo decían la línea de estado, el panel de
   información y el diagnóstico. Tras un ajuste discreto, la casilla de cada
