@@ -313,7 +313,7 @@ class CalibrationActionsMixin:
             txt += f"Vmax = {vmax_txt} mm/s · IS = {iso_txt} mm/s"
             if info.get("source") == "instrument":
                 txt += "<br>" + self._instrument_calib_text(info)
-            if code == "local" and info.get("reverse_velocity"):
+            if code in ("local", "instrument") and info.get("reverse_velocity"):
                 txt += "<br>" + tr("calib.reversed")
             if abs(escala - 1.0) > 1e-12:
                 txt += "<br>" + tr(

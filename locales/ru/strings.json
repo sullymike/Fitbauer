@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "Перебор начального δ…",
   "status.dist_blocks": "блоков: {n}",
   "status.delta_scan": "начальное δ: {d0:.3f} → {chosen:.3f} (перебор {n})",
-  "status.delta_scan_kept_given": "уточнено от заданного δ: меньше χ²"
+  "status.delta_scan_kept_given": "уточнено от заданного δ: меньше χ²",
+  "instr.details_valid": "действует с {date}",
+  "openinstr.cal_details": "<b>Калибровка:</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "Выбрана вручную.",
+  "openinstr.why_latest": "По правилу прибора: самая последняя.",
+  "openinstr.why_date": "По правилу прибора: последняя с датой не позже даты измерения ({date}).",
+  "openinstr.why_date_file": "По правилу прибора: последняя с датой не позже даты измерения ({date}, дата файла).",
+  "status.reverse_from_instrument": "Направление оси обращено, как задано для прибора «{name}»",
+  "status.forward_from_instrument": "Направление оси не обращено, как задано для прибора «{name}»"
 }

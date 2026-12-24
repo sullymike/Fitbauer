@@ -520,6 +520,9 @@ class ImportDialog(QtWidgets.QDialog):
                         "import.calibration", date=when, cal=record.date.isoformat(),
                         vmax=f"{self.preview_vmax():.4f}",
                         default="Medida {date} → calibración del {cal}, Vmax = {vmax} mm/s"))
+            if record is not None:
+                from gui.instrument_manager import calibration_details
+                parts.append("&nbsp;&nbsp;" + calibration_details(record))
         return "<br>".join(parts)
 
     def _highlight(self, r: ImportedSpectrum | None) -> None:

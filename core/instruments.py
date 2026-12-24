@@ -417,7 +417,11 @@ class InstrumentLibrary:
         if record is None:
             return None
         cal_file = self.calibration_file(name, record)
-        return {
+        try:
+            profile = self.get(name)
+        except (OSError, ValueError, KeyError):
+            profile = None
+        info = {
             "source": "instrument",
             "instrument": name,
             "calibration_sample": record.sample or record.date.isoformat(),
@@ -434,6 +438,11 @@ class InstrumentLibrary:
             "calibration_file_name": record.file_name,
             "calibration_file_path": str(cal_file) if cal_file else None,
         }
+        if profile is not None:
+            # Sentido del eje del equipo: como en una calibración local, se
+            # aplica a lo que se abra después con esta calibración fijada.
+            info["reverse_velocity"] = bool(profile.reverse_velocity)
+        return info
 
     @property
     def trash_folder(self) -> Path:

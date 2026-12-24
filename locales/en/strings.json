@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "Scanning the starting δ…",
   "status.dist_blocks": "{n} blocks",
   "status.delta_scan": "starting δ: {d0:.3f} → {chosen:.3f} (scan of {n})",
-  "status.delta_scan_kept_given": "refined from the given δ: lower χ²"
+  "status.delta_scan_kept_given": "refined from the given δ: lower χ²",
+  "instr.details_valid": "valid from {date}",
+  "openinstr.cal_details": "<b>Calibration:</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "Chosen by hand.",
+  "openinstr.why_latest": "By the instrument's rule: the most recent one.",
+  "openinstr.why_date": "By the instrument's rule: the latest one dated on or before the measurement ({date}).",
+  "openinstr.why_date_file": "By the instrument's rule: the latest one dated on or before the measurement ({date}, file date).",
+  "status.reverse_from_instrument": "Velocity axis reversed, as set for instrument “{name}”",
+  "status.forward_from_instrument": "Velocity axis not reversed, as set for instrument “{name}”"
 }

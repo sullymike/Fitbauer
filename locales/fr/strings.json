@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "Balayage du δ de départ…",
   "status.dist_blocks": "{n} blocs",
   "status.delta_scan": "δ de départ : {d0:.3f} → {chosen:.3f} (balayage de {n})",
-  "status.delta_scan_kept_given": "affiné depuis le δ donné : χ² plus faible"
+  "status.delta_scan_kept_given": "affiné depuis le δ donné : χ² plus faible",
+  "instr.details_valid": "valable depuis le {date}",
+  "openinstr.cal_details": "<b>Étalonnage :</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "Choisi à la main.",
+  "openinstr.why_latest": "Selon la règle de l'appareil : le plus récent.",
+  "openinstr.why_date": "Selon la règle de l'appareil : le dernier daté au plus tard du jour de la mesure ({date}).",
+  "openinstr.why_date_file": "Selon la règle de l'appareil : le dernier daté au plus tard du jour de la mesure ({date}, date du fichier).",
+  "status.reverse_from_instrument": "Sens de l'axe inversé, comme pour l'appareil « {name} »",
+  "status.forward_from_instrument": "Sens de l'axe non inversé, comme pour l'appareil « {name} »"
 }

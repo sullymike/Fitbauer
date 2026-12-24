@@ -2,6 +2,20 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Equipos: el sentido del eje acompaña a su calibración** (aviso de un
+  usuario). Una calibración de equipo no guardaba el sentido del eje: al abrir
+  después un fichero sin equipo con esa calibración fijada, el espectro se
+  quedaba con el sentido que tuviera el panel. Ahora `calibration_info` lleva
+  el `reverse_velocity` del equipo, se aplica igual que el de una calibración
+  local y la etiqueta de calibración lo dice. Además, *Equipos y
+  calibraciones › Aplicar al espectro actual* pone la forma de onda, el
+  plegado y el sentido del equipo y vuelve a preparar el espectro; antes solo
+  cambiaba la Vmax.
+- **Se ve qué calibración da «Según la regla del equipo»** (petición de un
+  usuario). En *Abrir con equipo* e *Importar…* aparecen su título (muestra),
+  la fecha de validez, Vmax e IS con sus errores, el patrón y las notas, y por
+  qué es esa (fecha de medida, la más reciente o elegida a mano), para
+  comprobarla antes de aceptar (`calibration_details`, 8 idiomas).
 - **Globos de ayuda en el panel de distribución** (aviso del autor). Solo los
   tenían D23 y los límites σ; ahora todos los parámetros (δ, ΔEQ, Γ, malla,
   α, pendientes κ, kernel, fuente polarizada, binomial, Czjzek) y los

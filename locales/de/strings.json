@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "Start-δ wird abgetastet…",
   "status.dist_blocks": "{n} Blöcke",
   "status.delta_scan": "Start-δ: {d0:.3f} → {chosen:.3f} (Abtastung von {n})",
-  "status.delta_scan_kept_given": "vom gegebenen δ verfeinert: kleineres χ²"
+  "status.delta_scan_kept_given": "vom gegebenen δ verfeinert: kleineres χ²",
+  "instr.details_valid": "gültig ab {date}",
+  "openinstr.cal_details": "<b>Kalibrierung:</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "Von Hand gewählt.",
+  "openinstr.why_latest": "Nach der Regel des Geräts: die neueste.",
+  "openinstr.why_date": "Nach der Regel des Geräts: die letzte mit Datum am oder vor dem Messtag ({date}).",
+  "openinstr.why_date_file": "Nach der Regel des Geräts: die letzte mit Datum am oder vor dem Messtag ({date}, Dateidatum).",
+  "status.reverse_from_instrument": "Achsenrichtung umgekehrt, wie für das Gerät „{name}“ festgelegt",
+  "status.forward_from_instrument": "Achsenrichtung nicht umgekehrt, wie für das Gerät „{name}“ festgelegt"
 }

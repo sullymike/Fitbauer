@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "A varrer o δ inicial…",
   "status.dist_blocks": "{n} blocos",
   "status.delta_scan": "δ inicial: {d0:.3f} → {chosen:.3f} (varrimento de {n})",
-  "status.delta_scan_kept_given": "refinado a partir do δ dado: menor χ²"
+  "status.delta_scan_kept_given": "refinado a partir do δ dado: menor χ²",
+  "instr.details_valid": "válida desde {date}",
+  "openinstr.cal_details": "<b>Calibração:</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "Escolhida à mão.",
+  "openinstr.why_latest": "Pela regra do equipamento: a mais recente.",
+  "openinstr.why_date": "Pela regra do equipamento: a última com data igual ou anterior à da medida ({date}).",
+  "openinstr.why_date_file": "Pela regra do equipamento: a última com data igual ou anterior à da medida ({date}, data do ficheiro).",
+  "status.reverse_from_instrument": "Sentido do eixo invertido, como no equipamento «{name}»",
+  "status.forward_from_instrument": "Sentido do eixo não invertido, como no equipamento «{name}»"
 }

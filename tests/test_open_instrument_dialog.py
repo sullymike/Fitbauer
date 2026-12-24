@@ -11,7 +11,10 @@ pytest.importorskip("PySide6")
 from PySide6 import QtWidgets  # noqa: E402
 
 import mossbauer_qt as mq  # noqa: E402
+import numpy as np  # noqa: E402
+
 from core.instruments import CalibrationRecord, InstrumentLibrary, InstrumentProfile  # noqa: E402
+from mossbauer_i18n import tr  # noqa: E402
 from gui.open_instrument_dialog import OpenInstrumentDialog  # noqa: E402
 
 SPECTRUM = Path("data_sample/calibration.adt")
@@ -104,3 +107,76 @@ def test_en_el_modo_guiado_no_pregunta(win, lib, monkeypatch):
         assert visto == []
     finally:
         win.set_guided_mode(False)       # la preferencia se guarda
+
+
+# ── Datos de la calibración a la vista y sentido del equipo ─────────────────
+def _lib_con_datos(tmp_path):
+    lib = InstrumentLibrary(tmp_path / "instr2")
+    lib.save(InstrumentProfile(name="Lab R", reverse_velocity=True,
+                               match_name=["calibration*"]))
+    rec = CalibrationRecord(date=dt.date(2000, 1, 1), vmax=11.111, vmax_uncertainty=0.002,
+                            isomer_shift=-0.1096, sample="alfa-Fe FC01", notes="lámina nueva")
+    lib.add_calibration("Lab R", rec)
+    return lib, rec
+
+
+def test_dialogo_muestra_los_datos_de_la_calibracion(qapp, tmp_path):
+    """Con «según la regla del equipo» se ve qué calibración es (título,
+    fecha, Vmax, IS) y por qué, para comprobarla antes de abrir."""
+    lib, rec = _lib_con_datos(tmp_path)
+    dlg = OpenInstrumentDialog(None, SPECTRUM, lib, lib.recognize(SPECTRUM))
+    assert dlg.calibration_id() is None
+    txt = dlg.summary.text()
+    for trozo in ("alfa-Fe FC01", "2000-01-01", "11.1110 ± 0.00200", "-0.1096", "lámina nueva"):
+        assert trozo in txt
+    assert tr("openinstr.why_latest") in txt or "2000" in txt
+    dlg.calibration_combo.setCurrentIndex(1)                     # elegida a mano
+    assert tr("openinstr.why_manual") in dlg.summary.text()
+
+
+def test_importar_muestra_los_datos_de_la_calibracion(qapp, tmp_path):
+    from gui.import_dialog import ImportDialog
+    lib, rec = _lib_con_datos(tmp_path)
+    dlg = ImportDialog(None, SPECTRUM, library=lib)
+    assert dlg.instrument_name() == "Lab R"
+    txt = dlg.summary.text()
+    assert "alfa-Fe FC01" in txt and "-0.1096" in txt
+
+
+def test_sin_equipo_tras_calibracion_de_equipo_aplica_su_sentido(win, lib, monkeypatch):
+    """La calibración fijada de un equipo lleva su sentido del eje: al abrir
+    después sin equipo, el espectro se invierte igual."""
+    monkeypatch.setattr(win, "_instrument_library", lambda: lib)
+    eleccion = ["Lab R"]
+
+    def elegir(self):
+        self.instrument_combo.setCurrentIndex(self.instrument_combo.findData(eleccion[0]))
+        return QtWidgets.QDialog.DialogCode.Accepted
+    monkeypatch.setattr(OpenInstrumentDialog, "exec", elegir)
+    win._open_spectrum(SPECTRUM)
+    assert win.calibration_info["reverse_velocity"] is True
+    assert tr("calib.reversed") in win.calib_label.text()
+    win.calib.set_fold_mode(win.calib.fold_mode, False)          # alguien lo cambia
+    eleccion[0] = None
+    win._open_spectrum(SPECTRUM)
+    assert win.file.instrument is None
+    assert win.calib.reverse_velocity.isChecked()
+
+
+def test_aplicar_calibracion_del_equipo_aplica_su_sentido(win, lib, monkeypatch):
+    """Gestor → «Aplicar al espectro actual»: además de la Vmax, la forma de
+    onda, el plegado y el sentido del equipo; los datos se vuelven a preparar."""
+    monkeypatch.setattr(win, "_instrument_library", lambda: lib)
+    win._set_ask_instrument_on_open(False)
+    monkeypatch.setattr(lib, "recognize", lambda *a, **k: [])
+    win._open_spectrum(SPECTRUM, ask=False)
+    assert win.file.instrument is None and not win.calib.reverse_velocity.isChecked()
+    antes = np.array(win.file.velocity, dtype=float).copy()
+    rec = lib.calibrations("Lab R")[0]
+    assert win._apply_instrument_calibration("Lab R", rec.id)
+    assert win.calib.reverse_velocity.isChecked()
+    assert win.calib.vmax.value() == pytest.approx(11.111)
+    despues = np.array(win.file.velocity, dtype=float)
+    # El eje se invierte (y la Vmax cambia de escala): v(canal) cambia de signo.
+    assert np.sign(despues[0]) == -np.sign(antes[0])
+    assert tr("status.reverse_from_instrument", name="Lab R") in win.statusBar().currentMessage()

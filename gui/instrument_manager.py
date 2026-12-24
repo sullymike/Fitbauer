@@ -237,6 +237,23 @@ def with_sigma(value: float | None, sigma: float | None, nd: int = 4) -> str:
     return f"{value:.{nd}f}" + (f" ± {sigma:.{nd + 1}f}" if sigma else "")
 
 
+def calibration_details(record) -> str:
+    """Una calibración en una línea, para revisarla antes de aplicarla:
+    título (muestra), fecha de validez, Vmax, IS, patrón y notas, con sus
+    errores si los guarda. Es texto enriquecido (muestra y notas, escapadas)."""
+    from html import escape
+    parts = [f"<b>{escape(record.sample)}</b>"] if record.sample else []
+    parts.append(tr("instr.details_valid", date=record.date.isoformat(),
+                    default="válida desde {date}"))
+    parts.append(f"Vmax = {with_sigma(record.vmax, record.vmax_uncertainty)} mm/s")
+    iso = with_sigma(record.isomer_shift, record.isomer_shift_uncertainty)
+    parts.append(f"IS = {iso or '—'} mm/s")
+    parts.append(f"{tr('instr.pattern', default='Patrón')}: {pattern_label(record.sextet_pattern)}")
+    if record.notes:
+        parts.append(f"{tr('instr.notes', default='Notas')}: {escape(record.notes)}")
+    return " · ".join(parts)
+
+
 class CalibrationEntryDialog(QtWidgets.QDialog):
     """Datos de una calibración: fecha, Vmax, patrón, IS, muestra y notas."""
 

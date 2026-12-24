@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "正在扫描初始 δ…",
   "status.dist_blocks": "{n} 个分布块",
   "status.delta_scan": "初始 δ：{d0:.3f} → {chosen:.3f}（扫描 {n} 点）",
-  "status.delta_scan_kept_given": "从给定 δ 精修：χ² 更小"
+  "status.delta_scan_kept_given": "从给定 δ 精修：χ² 更小",
+  "instr.details_valid": "自 {date} 起有效",
+  "openinstr.cal_details": "<b>校准：</b>{details}<br><i>{why}</i>",
+  "openinstr.why_manual": "手动选择。",
+  "openinstr.why_latest": "按仪器规则：最新的一个。",
+  "openinstr.why_date": "按仪器规则：日期不晚于测量日期（{date}）的最新一个。",
+  "openinstr.why_date_file": "按仪器规则：日期不晚于测量日期（{date}，文件日期）的最新一个。",
+  "status.reverse_from_instrument": "速度轴已反向，与仪器“{name}”的设置一致",
+  "status.forward_from_instrument": "速度轴未反向，与仪器“{name}”的设置一致"
 }

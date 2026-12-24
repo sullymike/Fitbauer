@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from core.folding import FOLD_MODES
 from core.instruments import InstrumentLibrary, InstrumentProfile
@@ -37,6 +37,7 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
         self.path = Path(path)
         self.library = library
         self._spectrum = None
+        self._read = None          # lectura del fichero con el equipo elegido
         self.setWindowTitle(tr("openinstr.title"))
         lay = QtWidgets.QVBoxLayout(self)
         names = [p.name for p in recognized]
@@ -75,6 +76,7 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
         lay.addLayout(form)
         self.summary = QtWidgets.QLabel()
         self.summary.setWordWrap(True)
+        self.summary.setTextFormat(QtCore.Qt.TextFormat.RichText)
         lay.addWidget(self.summary)
 
         self.ask_check = QtWidgets.QCheckBox(tr("openinstr.ask"))
@@ -116,7 +118,8 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
         self.calibration_combo.clear()
         if name:
             profile = self.library.get(name)
-            choice = self.library.choose_calibration(name, self._imported(profile), self.path)
+            self._read = self._imported(profile)
+            choice = self.library.choose_calibration(name, self._read, self.path)
             rec = choice.record
             auto = (tr("openinstr.auto_rule", record=self._record_text(rec)) if rec
                     else tr("openinstr.auto_none"))
@@ -138,4 +141,23 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
             self.summary.setText(tr("openinstr.summary_none"))
             return
         profile = self.library.get(name)
-        self.summary.setText(_profile_text(profile) if profile else "")
+        lines = [self._calibration_text(name)] if profile else []
+        lines.append(_profile_text(profile) if profile else "")
+        self.summary.setText("<br>".join(l for l in lines if l))
+
+    def _calibration_text(self, name: str) -> str:
+        """La calibración que se aplicará (la de la regla o la elegida), con
+        sus datos y el porqué, para comprobarla antes de abrir."""
+        from gui.instrument_manager import calibration_details
+        choice = self.library.choose_calibration(name, self._read, self.path,
+                                                 record_id=self.calibration_id())
+        if choice.record is None:
+            return ""
+        if choice.rule == "manual":
+            why = tr("openinstr.why_manual")
+        elif choice.rule == "latest":
+            why = tr("openinstr.why_latest")
+        else:
+            why = tr("openinstr.why_date_file" if choice.origin == "file" else "openinstr.why_date",
+                     date=choice.date.isoformat() if choice.date else "")
+        return tr("openinstr.cal_details", details=calibration_details(choice.record), why=why)

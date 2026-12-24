@@ -1591,12 +1591,40 @@ class ModelWorkflowMixin:
         if self.calibration_info is before:
             return False
         self._reapply_fixed_calibration()
+        # Con la calibración, cómo se midió en ese equipo: forma de onda,
+        # plegado y sentido del eje. Antes solo cambiaba la Vmax y el espectro
+        # seguía con el sentido que tuviera.
+        notes = self._apply_instrument_acquisition(instrument)
         self.mark_dirty()
         info = self.calibration_info
-        self.statusBar().showMessage(tr(
-            "instr.applied", name=instrument, cal=info.get("calibration_date", ""),
-            default="Aplicada la calibración del {cal} de «{name}» al espectro actual."), 8000)
+        msg = tr("instr.applied", name=instrument, cal=info.get("calibration_date", ""),
+                 default="Aplicada la calibración del {cal} de «{name}» al espectro actual.")
+        self.statusBar().showMessage(" · ".join([msg, *notes]), 8000)
         return True
+
+    def _apply_instrument_acquisition(self, instrument: str) -> list[str]:
+        """Pone en el panel la forma de onda, el plegado y el sentido del equipo
+        y, si algo cambia, vuelve a preparar el espectro activo. Devuelve los
+        avisos (p. ej. que el sentido del eje se ha invertido)."""
+        profile = self._instrument_profile(instrument)
+        if profile is None:
+            return []
+        st = self.calib.to_view_state()
+        same = (st.drive_form == profile.drive_form and st.fold_mode == profile.fold_mode
+                and bool(st.reverse_velocity) == bool(profile.reverse_velocity))
+        if same:
+            return []
+        prev, self._building = self._building, True
+        try:
+            self.calib.set_drive_form(profile.drive_form)
+            self.calib.set_fold_mode(profile.fold_mode, profile.reverse_velocity)
+        finally:
+            self._building = prev
+        self._on_drive_form_changed()
+        if bool(st.reverse_velocity) == bool(profile.reverse_velocity):
+            return []
+        return [tr("status.reverse_from_instrument" if profile.reverse_velocity
+                   else "status.forward_from_instrument", name=instrument)]
 
     def _active_imported(self):
         """Lo leído del espectro activo; si no se guardó (p. ej. una sesión
@@ -1742,10 +1770,11 @@ class ModelWorkflowMixin:
             self._save_settings()
 
     def _calibration_reverse(self) -> bool | None:
-        """Sentido del eje guardado con la calibración fijada (``None`` si no
-        lo guarda: web, sesiones o calibraciones anteriores)."""
+        """Sentido del eje guardado con la calibración fijada: el de la
+        calibración local o el del equipo de una calibración de equipo
+        (``None`` si no lo guarda: web, sesiones o calibraciones anteriores)."""
         info = self.calibration_info or {}
-        if info.get("source") != "local" or "reverse_velocity" not in info:
+        if info.get("source") not in ("local", "instrument") or "reverse_velocity" not in info:
             return None
         return bool(info["reverse_velocity"])
 

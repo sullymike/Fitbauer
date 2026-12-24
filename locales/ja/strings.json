@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "開始 δ を走査中…",
   "status.dist_blocks": "{n} ブロック",
   "status.delta_scan": "開始 δ：{d0:.3f} → {chosen:.3f}（{n} 点走査）",
-  "status.delta_scan_kept_given": "指定の δ から精密化：χ² が小さい"
+  "status.delta_scan_kept_given": "指定の δ から精密化：χ² が小さい",
+  "instr.details_valid": "{date} から有効",
+  "openinstr.cal_details": "<b>校正:</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "手動で選択。",
+  "openinstr.why_latest": "装置のルールによる: 最新のもの。",
+  "openinstr.why_date": "装置のルールによる: 測定日 ({date}) 以前で最も新しいもの。",
+  "openinstr.why_date_file": "装置のルールによる: 測定日 ({date}、ファイルの日付) 以前で最も新しいもの。",
+  "status.reverse_from_instrument": "装置「{name}」の設定どおり速度軸を反転",
+  "status.forward_from_instrument": "装置「{name}」の設定どおり速度軸を反転しない"
 }

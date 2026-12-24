@@ -2333,5 +2333,13 @@
   "progress.distribution_delta_scan": "Barriendo δ de arranque…",
   "status.dist_blocks": "{n} bloques",
   "status.delta_scan": "δ de arranque: {d0:.3f} → {chosen:.3f} (barrido de {n})",
-  "status.delta_scan_kept_given": "refinado desde el δ dado: menor χ²"
+  "status.delta_scan_kept_given": "refinado desde el δ dado: menor χ²",
+  "instr.details_valid": "válida desde {date}",
+  "openinstr.cal_details": "<b>Calibración:</b> {details}<br><i>{why}</i>",
+  "openinstr.why_manual": "Elegida a mano.",
+  "openinstr.why_latest": "Según la regla del equipo: la más reciente.",
+  "openinstr.why_date": "Según la regla del equipo: la última con fecha anterior o igual a la de medida ({date}).",
+  "openinstr.why_date_file": "Según la regla del equipo: la última con fecha anterior o igual a la de medida ({date}, fecha del fichero).",
+  "status.reverse_from_instrument": "Sentido del eje invertido, como en el equipo «{name}»",
+  "status.forward_from_instrument": "Sentido del eje sin invertir, como en el equipo «{name}»"
 }
