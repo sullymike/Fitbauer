@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "装置のルールによる: 測定日 ({date}) 以前で最も新しいもの。",
   "openinstr.why_date_file": "装置のルールによる: 測定日 ({date}、ファイルの日付) 以前で最も新しいもの。",
   "status.reverse_from_instrument": "装置「{name}」の設定どおり速度軸を反転",
-  "status.forward_from_instrument": "装置「{name}」の設定どおり速度軸を反転しない"
+  "status.forward_from_instrument": "装置「{name}」の設定どおり速度軸を反転しない",
+  "data.clear_calibration": "校正を解除",
+  "data.clear_calibration_tip": "開いているスペクトルは未校正になります（既定の Vmax、δ(α-Fe) なし）。次に読み込むものも同様です。",
+  "status.calib_none_to_clear": "解除する校正はありません。",
+  "status.calib_cleared": "校正を解除しました：Vmax = {vmax} mm/s（既定）、δ(α-Fe) なし。次のスペクトルでも使いません。",
+  "status.calib_cleared_axis": "校正を解除しました：ファイルは独自の軸を保ちます。δ(α-Fe) なし。次のスペクトルでも使いません。",
+  "calib.own_axis_tip": "このファイルは独自の速度軸を持っています（処理済みデータ）：駆動波形・折り返し・向きは適用されません。",
+  "calib.none_label": "未校正：パネルの Vmax を使用します。",
+  "calib.embedded_label": "ファイル「{name}」の軸：校正は適用されません。",
+  "calib.embedded_iso": "δ は α-Fe 基準（IS = {iso} mm/s、校正「{cal}」から）。"
 }

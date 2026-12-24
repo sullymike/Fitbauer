@@ -77,18 +77,17 @@ class CalibrationActionsMixin:
         menu = QtWidgets.QMenu(self)
         act_quick = menu.addAction(tr("context.use_as_calibration_quick"))
         act_detail = menu.addAction(tr("context.use_as_calibration_detailed"))
-        act_release = None
+        act_clear = None
         if self.calibration_info:
             menu.addSeparator()
-            act_release = menu.addAction(
-                tr("context.release_calibration", default="Liberar calibración fijada"))
+            act_clear = menu.addAction(tr("data.clear_calibration"))
         chosen = menu.exec(self.file_box.mapToGlobal(pos))
         if chosen == act_quick:
             self._use_as_calibration_quick()
         elif chosen == act_detail:
             self._use_as_calibration_detailed()
-        elif act_release is not None and chosen == act_release:
-            self._release_calibration()
+        elif act_clear is not None and chosen == act_clear:
+            self.on_clear_calibration()
 
     def _use_as_calibration_quick(self) -> None:
         if self.file.path is None:
@@ -247,6 +246,54 @@ class CalibrationActionsMixin:
         if vmax is not None:
             self._set_vmax_quiet(vmax)
 
+    def _has_own_velocity_axis(self) -> bool:
+        """¿El espectro abierto trae su propio eje de velocidad (procesado)?"""
+        imported = getattr(getattr(self, "file", None), "imported", None)
+        return getattr(imported, "x_kind", None) == "velocity"
+
+    def on_clear_calibration(self) -> None:
+        """*Datos › Quitar calibración*: el espectro abierto queda sin calibrar
+        y las cargas siguientes también (no vuelve la calibración anterior).
+
+        Unas cuentas en bruto vuelven a la Vmax por defecto (los ficheros no
+        declaran una nominal) y sin δ(α-Fe). Un fichero con eje propio no
+        cambia: su eje es el suyo; solo se olvidan el δ(α-Fe) que traía de la
+        calibración anterior y la calibración que volvería después.
+        """
+        if not self.calibration_info:
+            self.statusBar().showMessage(tr("status.calib_none_to_clear"), 5000)
+            return
+        self.calibration_info = None
+        msg = tr("status.calib_cleared_axis")
+        if getattr(self.file, "path", None) is not None and not self._has_own_velocity_axis():
+            from core.param_overrides import effective_calibration_specs
+            vmax = float(effective_calibration_specs()["vmax"].default)
+            self.calib.vmax.set_value(vmax)
+            msg = tr("status.calib_cleared", vmax=f"{vmax:.4f}")
+        self._refresh_calib_label()
+        if hasattr(self, "mark_dirty") and getattr(self.file, "path", None) is not None:
+            self.mark_dirty()
+        self._refresh_plot()
+        self.statusBar().showMessage(msg, 8000)
+
+    def _refresh_acquisition_enabled(self) -> None:
+        """Con un fichero de eje propio, forma de onda, plegado y sentido no
+        se aplican: se desactivan, con un globo que lo dice. Con cuentas por
+        canal vuelven a su estado normal."""
+        calib = getattr(self, "calib", None)
+        if calib is None:
+            return
+        own = self._has_own_velocity_axis()
+        for w in (calib.drive_combo, calib.fold_combo, calib.reverse_velocity):
+            orig = w.property("_tip_cuentas")
+            if orig is None:
+                orig = w.toolTip()
+                w.setProperty("_tip_cuentas", orig)
+            w.setToolTip(tr("calib.own_axis_tip") if own else orig)
+            w.setEnabled(not own)
+        if not own:
+            calib._refresh_fold_widgets()
+
     def _release_calibration(self) -> None:
         """Libera la calibración fijada (deja de aplicarse a cargas futuras)."""
         self.calibration_info = None
@@ -278,10 +325,25 @@ class CalibrationActionsMixin:
 
     def _refresh_calib_label(self) -> None:
         if not self.calibration_info:
-            self.calib_label.setText("")
+            loaded = getattr(getattr(self, "file", None), "path", None) is not None
+            self.calib_label.setText(
+                tr("calib.none_label") if loaded and not self._has_own_velocity_axis() else "")
             return
         info = self.calibration_info
         code = str(info.get("source") or "local")
+        if code == "embedded":
+            # Fichero procesado: su eje manda; se dice, y de dónde sale el
+            # δ(α-Fe) si se arrastró de la calibración anterior.
+            txt = tr("calib.embedded_label", name=info.get("calibration_file_name")
+                     or info.get("calibration_sample", ""))
+            iso_ref = self.calibration_iso_ref()
+            if iso_ref is not None:
+                prev = info.get("replaced_calibration") or {}
+                origen = (prev.get("calibration_file_name") or prev.get("calibration_sample")
+                          or "—")
+                txt += "<br>" + tr("calib.embedded_iso", iso=f"{iso_ref:.4f}", cal=origen)
+            self.calib_label.setText(txt)
+            return
         src = {"local": tr("calib.src_local"), "instrument": tr("calib.src_instrument"),
                "web_api": tr("calib.src_web_api"),
                "embedded": tr("calib.src_embedded")}.get(code, code)

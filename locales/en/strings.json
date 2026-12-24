@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "By the instrument's rule: the latest one dated on or before the measurement ({date}).",
   "openinstr.why_date_file": "By the instrument's rule: the latest one dated on or before the measurement ({date}, file date).",
   "status.reverse_from_instrument": "Velocity axis reversed, as set for instrument “{name}”",
-  "status.forward_from_instrument": "Velocity axis not reversed, as set for instrument “{name}”"
+  "status.forward_from_instrument": "Velocity axis not reversed, as set for instrument “{name}”",
+  "data.clear_calibration": "Clear calibration",
+  "data.clear_calibration_tip": "The open spectrum becomes uncalibrated (default Vmax, no α-Fe δ), and so do the next ones you load.",
+  "status.calib_none_to_clear": "There is no calibration to clear.",
+  "status.calib_cleared": "Calibration cleared: Vmax = {vmax} mm/s (default), no α-Fe δ. The next spectra will not use it either.",
+  "status.calib_cleared_axis": "Calibration cleared: the file keeps its own axis; no α-Fe δ. The next spectra will not use it either.",
+  "calib.own_axis_tip": "This file has its own velocity axis (processed data): drive waveform, folding and direction do not apply.",
+  "calib.none_label": "Uncalibrated: the panel's Vmax is used.",
+  "calib.embedded_label": "Axis of the file “{name}”: no calibration is applied.",
+  "calib.embedded_iso": "δ relative to α-Fe with IS = {iso} mm/s, taken from the calibration “{cal}”."
 }

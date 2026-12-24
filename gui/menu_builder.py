@@ -19,7 +19,7 @@ MENU_LAYOUT: list[tuple[str, list[str]]] = [
                    "file.export_all", "file.export_last", "-", "@other_programs", "-",
                    "file.exit"]),
     ("menu.data", ["file.instruments", "data.ask_instrument", "data.calibration_guide",
-                   "file.use_as_calibration", "fit.find_center", "-",
+                   "file.use_as_calibration", "data.clear_calibration", "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
     ("menu.model", ["fit.init_from_minima", "fit.auto_from_minima", "fit.auto_residual",
                     "fit.edit_minima", "-",
@@ -59,6 +59,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("data.ask_instrument", "menu.data", "openinstr.menu", ""),
     ("data.calibration_guide", "menu.data", "calguide.menu", ""),
     ("file.use_as_calibration", "menu.data", "file.use_as_calibration", ""),
+    ("data.clear_calibration", "menu.data", "data.clear_calibration", ""),
     ("fit.find_center", "menu.data", "fit.find_center", ""),
     ("file.compare_spectrum", "menu.data", "file.compare_spectrum", ""),
     ("file.clear_comparison", "menu.data", "file.clear_comparison", ""),
@@ -206,6 +207,12 @@ class MenuBuilderMixin:
         self.act_use_as_calib.setEnabled(False)
         file_menu.addAction(self.act_use_as_calib)
         self._reg("file.use_as_calibration", self.act_use_as_calib)
+        self.act_clear_calibration = QtGui.QAction(tr("data.clear_calibration"), self)
+        self.act_clear_calibration.setToolTip(tr("data.clear_calibration_tip"))
+        self.act_clear_calibration.triggered.connect(
+            lambda _checked=False: self.on_clear_calibration())
+        file_menu.addAction(self.act_clear_calibration)
+        self._reg("data.clear_calibration", self.act_clear_calibration)
         file_menu.addSeparator()
         web_menu = file_menu.addMenu(tr("file.web"))
         self._submenus["web"] = web_menu

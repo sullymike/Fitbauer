@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "Según la regla del equipo: la última con fecha anterior o igual a la de medida ({date}).",
   "openinstr.why_date_file": "Según la regla del equipo: la última con fecha anterior o igual a la de medida ({date}, fecha del fichero).",
   "status.reverse_from_instrument": "Sentido del eje invertido, como en el equipo «{name}»",
-  "status.forward_from_instrument": "Sentido del eje sin invertir, como en el equipo «{name}»"
+  "status.forward_from_instrument": "Sentido del eje sin invertir, como en el equipo «{name}»",
+  "data.clear_calibration": "Quitar calibración",
+  "data.clear_calibration_tip": "El espectro abierto queda sin calibrar (Vmax por defecto, sin δ(α-Fe)) y las cargas siguientes también.",
+  "status.calib_none_to_clear": "No hay calibración que quitar.",
+  "status.calib_cleared": "Calibración quitada: Vmax = {vmax} mm/s (por defecto), sin δ(α-Fe). Las cargas siguientes tampoco la usarán.",
+  "status.calib_cleared_axis": "Calibración quitada: el fichero conserva su propio eje; sin δ(α-Fe). Las cargas siguientes tampoco la usarán.",
+  "calib.own_axis_tip": "Este fichero trae su propio eje de velocidad (datos procesados): la forma de onda, el plegado y el sentido no se aplican.",
+  "calib.none_label": "Sin calibrar: se usa la Vmax del panel.",
+  "calib.embedded_label": "Eje del fichero «{name}»: no se aplica calibración.",
+  "calib.embedded_iso": "δ respecto al α-Fe con IS = {iso} mm/s, tomado de la calibración «{cal}»."
 }

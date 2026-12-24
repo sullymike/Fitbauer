@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "按仪器规则：日期不晚于测量日期（{date}）的最新一个。",
   "openinstr.why_date_file": "按仪器规则：日期不晚于测量日期（{date}，文件日期）的最新一个。",
   "status.reverse_from_instrument": "速度轴已反向，与仪器“{name}”的设置一致",
-  "status.forward_from_instrument": "速度轴未反向，与仪器“{name}”的设置一致"
+  "status.forward_from_instrument": "速度轴未反向，与仪器“{name}”的设置一致",
+  "data.clear_calibration": "清除校准",
+  "data.clear_calibration_tip": "打开的谱将变为未校准（默认 Vmax，无 δ(α-Fe)），之后加载的也一样。",
+  "status.calib_none_to_clear": "没有可清除的校准。",
+  "status.calib_cleared": "已清除校准：Vmax = {vmax} mm/s（默认），无 δ(α-Fe)。之后的谱也不会使用它。",
+  "status.calib_cleared_axis": "已清除校准：文件保留其自身的轴；无 δ(α-Fe)。之后的谱也不会使用它。",
+  "calib.own_axis_tip": "此文件自带速度轴（已处理数据）：驱动波形、折叠和方向不适用。",
+  "calib.none_label": "未校准：使用面板的 Vmax。",
+  "calib.embedded_label": "文件“{name}”的轴：不应用校准。",
+  "calib.embedded_iso": "δ 相对 α-Fe，IS = {iso} mm/s，取自校准“{cal}”。"
 }

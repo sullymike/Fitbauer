@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "Nach der Regel des Geräts: die letzte mit Datum am oder vor dem Messtag ({date}).",
   "openinstr.why_date_file": "Nach der Regel des Geräts: die letzte mit Datum am oder vor dem Messtag ({date}, Dateidatum).",
   "status.reverse_from_instrument": "Achsenrichtung umgekehrt, wie für das Gerät „{name}“ festgelegt",
-  "status.forward_from_instrument": "Achsenrichtung nicht umgekehrt, wie für das Gerät „{name}“ festgelegt"
+  "status.forward_from_instrument": "Achsenrichtung nicht umgekehrt, wie für das Gerät „{name}“ festgelegt",
+  "data.clear_calibration": "Kalibrierung entfernen",
+  "data.clear_calibration_tip": "Das offene Spektrum ist dann unkalibriert (Standard-Vmax, kein δ(α-Fe)), ebenso die nächsten.",
+  "status.calib_none_to_clear": "Es gibt keine Kalibrierung zum Entfernen.",
+  "status.calib_cleared": "Kalibrierung entfernt: Vmax = {vmax} mm/s (Standard), kein δ(α-Fe). Die nächsten Spektren verwenden sie auch nicht.",
+  "status.calib_cleared_axis": "Kalibrierung entfernt: die Datei behält ihre eigene Achse; kein δ(α-Fe). Die nächsten Spektren verwenden sie auch nicht.",
+  "calib.own_axis_tip": "Diese Datei hat eine eigene Geschwindigkeitsachse (verarbeitete Daten): Antriebsform, Faltung und Richtung gelten nicht.",
+  "calib.none_label": "Unkalibriert: die Vmax des Panels wird verwendet.",
+  "calib.embedded_label": "Achse der Datei „{name}“: es wird keine Kalibrierung angewendet.",
+  "calib.embedded_iso": "δ relativ zu α-Fe mit IS = {iso} mm/s, aus der Kalibrierung „{cal}“."
 }

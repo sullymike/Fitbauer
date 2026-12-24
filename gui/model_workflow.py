@@ -1912,6 +1912,8 @@ class ModelWorkflowMixin:
         self.file.import_hints = (hints.to_dict() or None) if hints else None
         self.file.instrument = instrument
         self.file.imported = imported
+        self._refresh_acquisition_enabled()
+        self._refresh_calib_label()
         # Avisos (calibración del equipo, lectura) delante del mensaje de
         # carga, en vez de taparse unos a otros.
         notes = self._load_notes + [tr(f"import.warn.{w}", default=w)

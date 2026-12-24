@@ -2,6 +2,19 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Quitar la calibración y datos procesados más claros** (petición de un
+  usuario). Probadas todas las secuencias de cargas (Cargar, arrastrar,
+  recientes, *Importar…*, cuentas en bruto y ficheros con eje propio): todas
+  pasan por la misma regla y los datos procesados nunca recibían la
+  calibración. Lo que sí se «heredaba»: «Liberar calibración fijada» (solo en
+  el clic derecho del fichero) dejaba la Vmax en el espectro abierto y en los
+  siguientes. Ahora *Datos › Quitar calibración* (también en ese clic derecho)
+  deja el espectro sin calibrar —Vmax por defecto, sin δ(α-Fe)— y las cargas
+  siguientes no la recuperan (`on_clear_calibration`). Con un fichero de eje
+  propio, la etiqueta dice «Eje del fichero: no se aplica calibración» y de
+  qué calibración sale el δ(α-Fe) si se arrastró; forma de onda, plegado y
+  sentido se desactivan, con un globo que lo explica. Sin calibración, la
+  etiqueta dice «Sin calibrar» (8 idiomas).
 - **Una componente añadida empieza con los valores por defecto de su tipo**
   (petición de un usuario). Al subir el número de componentes, la nueva
   aparecía con lo que quedara en su panel oculto (tipo y valores de una sesión

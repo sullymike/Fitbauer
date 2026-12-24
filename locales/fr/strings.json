@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "Selon la règle de l'appareil : le dernier daté au plus tard du jour de la mesure ({date}).",
   "openinstr.why_date_file": "Selon la règle de l'appareil : le dernier daté au plus tard du jour de la mesure ({date}, date du fichier).",
   "status.reverse_from_instrument": "Sens de l'axe inversé, comme pour l'appareil « {name} »",
-  "status.forward_from_instrument": "Sens de l'axe non inversé, comme pour l'appareil « {name} »"
+  "status.forward_from_instrument": "Sens de l'axe non inversé, comme pour l'appareil « {name} »",
+  "data.clear_calibration": "Retirer l'étalonnage",
+  "data.clear_calibration_tip": "Le spectre ouvert n'est plus étalonné (Vmax par défaut, sans δ(α-Fe)), ni les suivants.",
+  "status.calib_none_to_clear": "Aucun étalonnage à retirer.",
+  "status.calib_cleared": "Étalonnage retiré : Vmax = {vmax} mm/s (par défaut), sans δ(α-Fe). Les spectres suivants ne l'utiliseront pas non plus.",
+  "status.calib_cleared_axis": "Étalonnage retiré : le fichier garde son propre axe ; sans δ(α-Fe). Les spectres suivants ne l'utiliseront pas non plus.",
+  "calib.own_axis_tip": "Ce fichier a son propre axe de vitesse (données traitées) : forme d'onde, repliement et sens ne s'appliquent pas.",
+  "calib.none_label": "Non étalonné : la Vmax du panneau est utilisée.",
+  "calib.embedded_label": "Axe du fichier « {name} » : aucun étalonnage n'est appliqué.",
+  "calib.embedded_iso": "δ par rapport à α-Fe avec IS = {iso} mm/s, pris de l'étalonnage « {cal} »."
 }

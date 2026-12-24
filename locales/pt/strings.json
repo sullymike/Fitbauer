@@ -2343,5 +2343,14 @@
   "openinstr.why_date": "Pela regra do equipamento: a última com data igual ou anterior à da medida ({date}).",
   "openinstr.why_date_file": "Pela regra do equipamento: a última com data igual ou anterior à da medida ({date}, data do ficheiro).",
   "status.reverse_from_instrument": "Sentido do eixo invertido, como no equipamento «{name}»",
-  "status.forward_from_instrument": "Sentido do eixo não invertido, como no equipamento «{name}»"
+  "status.forward_from_instrument": "Sentido do eixo não invertido, como no equipamento «{name}»",
+  "data.clear_calibration": "Retirar calibração",
+  "data.clear_calibration_tip": "O espetro aberto fica sem calibração (Vmax por omissão, sem δ(α-Fe)), e os seguintes também.",
+  "status.calib_none_to_clear": "Não há calibração para retirar.",
+  "status.calib_cleared": "Calibração retirada: Vmax = {vmax} mm/s (por omissão), sem δ(α-Fe). Os espetros seguintes também não a usarão.",
+  "status.calib_cleared_axis": "Calibração retirada: o ficheiro mantém o seu próprio eixo; sem δ(α-Fe). Os espetros seguintes também não a usarão.",
+  "calib.own_axis_tip": "Este ficheiro tem o seu próprio eixo de velocidade (dados processados): forma de onda, dobragem e sentido não se aplicam.",
+  "calib.none_label": "Sem calibração: usa-se a Vmax do painel.",
+  "calib.embedded_label": "Eixo do ficheiro «{name}»: não se aplica calibração.",
+  "calib.embedded_iso": "δ relativo ao α-Fe com IS = {iso} mm/s, tirado da calibração «{cal}»."
 }
