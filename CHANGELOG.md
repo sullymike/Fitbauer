@@ -2,6 +2,16 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **Una componente añadida empieza con los valores por defecto de su tipo**
+  (petición de un usuario). Al subir el número de componentes, la nueva
+  aparecía con lo que quedara en su panel oculto (tipo y valores de una sesión
+  o un modelo anterior). Ahora parte siempre de lo mismo para su tipo
+  (`core.params.new_component_state`): sextete δ = 0.30 mm/s, B = 33 T;
+  doblete δ = 0.35 y ΔEQ = 0.70 mm/s (ΔEQ libre); singlete δ = 0.30 mm/s;
+  Γ = 0.30 mm/s, sin cotas propias. Si se cambia el tipo antes de tocarla,
+  toma los valores del tipo nuevo. Las sesiones, el dibujo, la biblioteca y
+  la detección siguen poniendo los suyos. Reordenar componentes, un botón
+  «Añadir componente» y trabajar sin componentes quedan para otra versión.
 - **Actualizaciones entre betas y versiones finales** (petición de un
   usuario). Revisados todos los saltos (final → beta, beta → beta siguiente,
   beta → final, final → beta de la siguiente) en los dos canales; funcionaban,

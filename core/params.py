@@ -364,6 +364,40 @@ def component_defaults(idx: int) -> dict[str, float]:
     return {name: component_default_value(name, idx) for name in PARAM_ORDER}
 
 
+#: Punto de partida de una componente NUEVA (la que el usuario añade subiendo
+#: el número de componentes), por tipo: siempre el mismo y con sentido físico,
+#: en vez de lo que quedara en el panel. δ respecto a la referencia del ajuste.
+#: El resto de parámetros, los de ``component_defaults``.
+NEW_COMPONENT_VALUES: dict[str, dict[str, float]] = {
+    "Sextete":  {"delta": 0.30, "quad": 0.0, "bhf": BHF_DEFAULT_T, "gamma1": 0.30},
+    "Doblete":  {"delta": 0.35, "quad": 0.70, "gamma1": 0.30},
+    "Singlete": {"delta": 0.30, "gamma1": 0.30},
+}
+#: Parámetros que empiezan fijos en una componente nueva (como el primer
+#: componente: razones de intensidad y anchuras relativas). ΔEQ va fijo en un
+#: sextete (corrimiento pequeño) y libre en un doblete, donde es lo que lo define.
+NEW_COMPONENT_FIXED: dict[str, tuple[str, ...]] = {
+    "Sextete":  ("int1", "int2", "int3", "gamma2", "gamma3", "quad", "texture", "relax_bext"),
+    "Doblete":  ("int1", "int2", "int3", "gamma2", "gamma3", "texture", "relax_bext"),
+    "Singlete": ("int1", "int2", "int3", "gamma2", "gamma3", "quad", "texture", "relax_bext"),
+}
+
+
+def new_component_state(kind: str, idx: int) -> tuple[dict[str, float], set[str]]:
+    """(valores, parámetros fijos) de una componente nueva de tipo ``kind``.
+
+    Los tipos sin entrada propia (relajación, Blume–Tjon, Néel) parten como un
+    sextete. En doblete y singlete las razones de intensidad valen 1.
+    """
+    base = kind if kind in NEW_COMPONENT_VALUES else "Sextete"
+    values = component_defaults(idx)
+    values.update(NEW_COMPONENT_VALUES[base])
+    if base in ("Doblete", "Singlete"):
+        values["int1"] = 1.0
+        values["int2"] = 1.0
+    return values, set(NEW_COMPONENT_FIXED[base])
+
+
 def relevant_params(kind: str, intensity_mode: str, quad_treatment: str) -> set[str]:
     """Parámetros realmente ajustables según tipo/modo de intensidad/cuadrupolo.
 

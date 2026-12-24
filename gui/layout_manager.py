@@ -661,7 +661,15 @@ class LayoutSettingsMixin:
 
     # ── Número de componentes ────────────────────────────────────────────
     def _on_n_components_changed(self, n_components: int) -> None:
+        # El usuario sube el número: las componentes que se activan empiezan
+        # con los valores por defecto de su tipo, no con lo que quedara en su
+        # panel oculto (otra sesión, un modelo anterior). Solo por este
+        # camino: sesiones, dibujo, biblioteca y detección ponen sus valores.
+        antes = [cp.enabled.isChecked() for cp in getattr(self, "components_panels", [])]
         self._sync_component_count(n_components)
+        for cp, estaba in zip(getattr(self, "components_panels", []), antes):
+            if not estaba and cp.enabled.isChecked():
+                cp.reset_to_defaults()
         self._check_layout()
         self._refresh_plot()
 

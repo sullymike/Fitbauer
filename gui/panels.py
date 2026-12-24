@@ -8,7 +8,7 @@ from dataclasses import astuple
 
 from core.params import (
     COMPONENT_KINDS, COMPONENT_PARAM_LAYOUT, INTENSITY_MODES, QUAD_TREATMENTS, USED_BY,
-    component_default_value, relevant_params as _relevant_params,
+    component_default_value, new_component_state, relevant_params as _relevant_params,
 )
 from core.folding import fold_center_window
 from core.param_overrides import effective_calibration_specs, effective_component_specs
@@ -972,7 +972,50 @@ class ComponentPanel(QtWidgets.QWidget):
             ctl.set_compact(compact)
         self.updateGeometry()
 
+    #: Valores y fijos con los que ``reset_to_defaults`` dejó la componente.
+    _fresh_snapshot: tuple[dict, dict] | None = None
+
+    def _snapshot(self) -> tuple[dict, dict]:
+        return ({k: c.value() for k, c in self.params.items()},
+                {k: c.is_fixed() for k, c in self.params.items()})
+
+    @property
+    def is_fresh(self) -> bool:
+        """Recién añadida y sin tocar: sigue exactamente como la dejó
+        ``reset_to_defaults``. Se compara con lo que hay (no con señales),
+        porque el dibujo, la biblioteca o una sesión escriben los valores sin
+        emitirlas; en cuanto algo cambia un valor o un «fijo», deja de serlo."""
+        return self._fresh_snapshot is not None and self._snapshot() == self._fresh_snapshot
+
+    def reset_to_defaults(self) -> None:
+        """Deja la componente como nueva para su tipo (``new_component_state``):
+        valores y fijos por defecto, sin cotas propias, intensidades libres y
+        ΔEQ de primer orden. Es lo que recibe una componente que el usuario
+        añade, en vez de lo que quedara en el panel oculto."""
+        values, fixed = new_component_state(self.kind, self.idx)
+        try:
+            self.intensity_mode = "free"
+            self.quad_treatment = "1st_order"
+            for name, ctl in self.params.items():
+                ctl.set_fit_limits(None, None)
+                ctl.set_bound_hit(None)
+                ctl.set_value(values.get(name, component_default_value(name, self.idx)),
+                              widen=True)
+                ctl.set_fixed(name in fixed)
+            self._last_initialized_kind = self.kind
+            self._relayout_params()
+            self.refresh_width_tips()
+            if hasattr(self, "lock_btn"):
+                self.lock_btn.refresh()
+        finally:
+            self._fresh_snapshot = self._snapshot()
+        self.paramChanged.emit()
+
     def _on_type_changed(self, kind: str) -> None:
+        if self.is_fresh:
+            # Recién añadida y sin tocar: los valores por defecto del tipo nuevo.
+            self.reset_to_defaults()
+            return
         prev = getattr(self, "_last_initialized_kind", None)
         if kind != prev:
             self._last_initialized_kind = kind
