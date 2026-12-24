@@ -477,6 +477,53 @@ class ModelWorkflowMixin:
                           default="{param} = {value} fuera de sus cotas (lo fija una restricción)"))
         return out
 
+    def _param_control(self, key: str):
+        """El ``ParamControl`` de una clave interna (``s2_gamma1``, ``vmax``…)."""
+        import re
+        from gui.controls import ParamControl
+        m = re.fullmatch(r"s(\d+)_(\w+)", key)
+        if m:
+            idx, name = int(m.group(1)), m.group(2)
+            panels = getattr(self, "components_panels", [])
+            return panels[idx - 1].params.get(name) if 0 < idx <= len(panels) else None
+        ctl = getattr(getattr(self, "calib", None), key, None)
+        return ctl if isinstance(ctl, ParamControl) else None
+
+    def _refresh_bound_marks(self) -> None:
+        """Marca en los paneles los parámetros que el último ajuste discreto
+        dejó en una cota (los mismos que avisa ``_bound_warnings``).
+
+        Solo mientras el control conserva el valor ajustado: si el usuario lo
+        cambia, o ya no hay ajuste vigente, la marca desaparece.
+        """
+        from core.fit_engine import parameters_at_bounds
+        from gui.controls import ParamControl
+        controls: list = []
+        for cp in getattr(self, "components_panels", []):
+            controls.extend(cp.params.values())
+        calib = getattr(self, "calib", None)
+        if calib is not None:
+            controls.extend(c for c in vars(calib).values() if isinstance(c, ParamControl))
+        hits: dict[int, str] = {}
+        runtime = getattr(self, "runtime_results", None)
+        result = runtime.fit_result if runtime is not None else None
+        if result is not None and getattr(result, "bounds", None):
+            accion = tr("diag.bounds_action")
+            for key, value, side, bound in parameters_at_bounds(result):
+                ctl = self._param_control(key)
+                if ctl is None:
+                    continue
+                tol = max(1e-9, 1e-6 * max(1.0, abs(value)))
+                if abs(ctl.value() - value) > tol:
+                    continue
+                kw = dict(param=self._param_display_name(key),
+                          value=f"{value:.5g}", bound=f"{bound:.5g}")
+                msg = tr("limits.at_bound_min", **kw) if side == "min" \
+                    else tr("limits.at_bound_max", **kw)
+                hits[id(ctl)] = f"{msg}\n{accion}"
+        for ctl in controls:
+            ctl.set_bound_hit(hits.get(id(ctl)))
+
     def _dependent_outside(self, result) -> list[tuple[str, float]]:
         """Dependientes de una restricción que quedan fuera de sus cotas propias."""
         from core.session import clean_user_bounds
@@ -1066,6 +1113,9 @@ class ModelWorkflowMixin:
         # Por si la calibración cambió por dentro o cambió el patrón (su δ(α-Fe)
         # se convierte al patrón activo): no cuesta nada si nada cambió.
         self._refresh_delta_reference()
+        self._refresh_bound_marks()
+        for cp in getattr(self, "components_panels", []):
+            cp.refresh_width_tips()
         if not hasattr(self, "info_panel"):
             return
         if self.file.counts is None or self.file.folded is None:

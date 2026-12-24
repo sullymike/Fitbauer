@@ -78,6 +78,8 @@ class ParamControl(QtWidgets.QWidget):
         #: Valor interno exacto, para no perder decimales al desplazarlo.
         self._raw: float | None = None
         self._extra_tip = ""
+        #: Aviso de «parámetro en su cota» del último ajuste ('' = ninguno).
+        self._bound_hit = ""
 
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(0, 2, 0, 2)
@@ -295,9 +297,12 @@ class ParamControl(QtWidgets.QWidget):
         self.set_range(min(lo, value), max(hi, value))
 
     def _update_limits_marker(self) -> None:
-        """Con cotas propias, la etiqueta lo indica («↔») y el globo las dice."""
-        mark = self.has_fit_limits()
-        self.label.setText(f"{self._label_text} ↔" if mark else self._label_text)
+        """Con cotas propias, la etiqueta lo indica («↔») y el globo las dice.
+        Si el último ajuste lo dejó en una cota, «⚠» y el aviso en el globo."""
+        text = f"{self._label_text} ↔" if self.has_fit_limits() else self._label_text
+        if self._bound_hit:
+            text = f"{text} ⚠"
+        self.label.setText(text)
         tip = getattr(self, "_help", "")
         if self._extra_tip:
             tip = f"{tip}\n\n{self._extra_tip}" if tip else self._extra_tip
@@ -308,7 +313,30 @@ class ParamControl(QtWidgets.QWidget):
                      hi="+∞" if hi is None else f"{self.to_display(hi):.6g}",
                      default="Cotas del ajuste: {lo} … {hi}")
             tip = f"{tip}\n\n{txt}" if tip else txt
+        if self._bound_hit:
+            tip = f"⚠ {self._bound_hit}\n\n{tip}" if tip else f"⚠ {self._bound_hit}"
+            self.spin.setToolTip(tip)
+        else:
+            self.spin.setToolTip(getattr(self, "_help", ""))
         self.label.setToolTip(tip)
+
+    @property
+    def bound_hit(self) -> str:
+        return self._bound_hit
+
+    def set_bound_hit(self, text: str | None) -> None:
+        """Marca el control como «pegado a su cota» tras un ajuste (borde
+        naranja en la casilla, «⚠» en el rótulo y el aviso en el globo), o la
+        quita con ``None``/''. No toca el valor ni emite señales; se quita sola
+        en cuanto el usuario cambia el valor."""
+        text = str(text or "")
+        if text == self._bound_hit:
+            return
+        self._bound_hit = text
+        self.spin.setStyleSheet(
+            "QDoubleSpinBox { border: 2px solid #d97706; border-radius: 3px; }"
+            if text else "")
+        self._update_limits_marker()
 
     def set_extra_tip(self, text: str) -> None:
         """Texto añadido al globo del rótulo (p. ej. la referencia de δ)."""
@@ -341,6 +369,7 @@ class ParamControl(QtWidgets.QWidget):
             return
         value = self.from_display(shown)
         self._raw = value
+        self.set_bound_hit(None)
         self._syncing = True
         self.slider.blockSignals(True)
         self.slider.setValue(self._value_to_slider(value))
@@ -359,6 +388,7 @@ class ParamControl(QtWidgets.QWidget):
         self._raw = value
         self.spin.blockSignals(False)
         self._syncing = False
+        self.set_bound_hit(None)
         self.valueChanged.emit(value)
 
     def is_fixed(self) -> bool:

@@ -2,6 +2,17 @@
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
+- **El parámetro que queda en su cota se ve en el panel** (petición de un
+  usuario). Hasta ahora solo lo decían la línea de estado, el panel de
+  información y el diagnóstico. Tras un ajuste discreto, la casilla de cada
+  parámetro pegado a una cota lleva borde naranja, su rótulo «⚠» y el globo el
+  aviso con qué hacer (`ParamControl.set_bound_hit`,
+  `_refresh_bound_marks`). La marca dura mientras el valor sea el ajustado: se
+  quita al cambiarlo a mano.
+- **Γ2/Γ3 se leen como cocientes** (misma petición: un «6» se leyó como una
+  anchura de 6 mm/s). Son anchuras relativas a Γ1: el globo da ahora la anchura
+  en mm/s que resulta (Γ1 × cociente) y en *Límites de parámetros* se llaman
+  «Γ₂ / Γ₁ (líneas 2,5; cociente)» (8 idiomas).
 - **Equipos: el sentido del eje acompaña a su calibración** (aviso de un
   usuario). Una calibración de equipo no guardaba el sentido del eje: al abrir
   después un fichero sin equipo con esa calibración fijada, el espectro se

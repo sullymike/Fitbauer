@@ -678,6 +678,20 @@ class ComponentPanel(QtWidgets.QWidget):
         v.addStretch(1)
         self._apply_tooltips()
         self._on_type_changed(self.type_combo.currentText())
+        for name in ("gamma1", "gamma2", "gamma3"):
+            self.params[name].valueChanged.connect(lambda *_: self.refresh_width_tips())
+        self.refresh_width_tips()
+
+    def refresh_width_tips(self) -> None:
+        """Γ2 y Γ3 son cocientes respecto a Γ1, no anchuras: el globo da la
+        anchura en mm/s que resulta, para que no se lean como tales."""
+        g1 = self.params["gamma1"].value()
+        for name in ("gamma2", "gamma3"):
+            ratio = self.params[name].value()
+            self.params[name].set_extra_tip(tr(
+                "tooltip.width_ratio_abs", ratio=f"{ratio:.4g}", g1=f"{g1:.4g}",
+                width=f"{g1 * ratio:.4g}",
+                default="Es un cociente, sin unidades: {ratio} × Γ₁ ({g1} mm/s) = {width} mm/s."))
 
     def _apply_tooltips(self) -> None:
         """Globo de ayuda en cada parámetro del componente.
@@ -1104,6 +1118,7 @@ class ComponentPanel(QtWidgets.QWidget):
             v = values.get(f"s{self.idx}_{k}")
             if v is not None:
                 ctl.set_value(v, widen=True)
+        self.refresh_width_tips()
 
 
 def _mezcla(c1: tuple[int, int, int], c2: tuple[int, int, int], t: float) -> str:

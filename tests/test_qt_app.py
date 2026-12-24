@@ -3879,6 +3879,44 @@ def test_limites_de_parametros_se_aplican_sin_reiniciar(win):
         minima_analysis.reload_param_specs()
 
 
+def test_parametro_en_su_cota_se_marca_en_el_panel(win):
+    """Tras un ajuste, el parámetro que queda en su cota se ve en el panel
+    (borde naranja, «⚠» y el aviso en el globo); los demás no. La marca se
+    quita en cuanto el usuario cambia el valor y no vuelve al refrescar."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    win._open_spectrum(root / "Fe3O4.adt")
+    win.load_session_file(root / "Fe3O4_session.json")
+    cp = win.components_panels[1]
+    ctl = cp.params["gamma1"]
+    ctl.set_value(0.45)
+    ctl.apply_fit_limits(None, 0.35)
+    win.on_fit()
+    assert any("comp. 2" in a for a in win._bound_warnings())
+    assert ctl.bound_hit and "0.35" in ctl.bound_hit
+    assert ctl.label.text().endswith("⚠")
+    assert "#d97706" in ctl.spin.styleSheet()
+    assert ctl.label.toolTip().startswith("⚠")
+    assert cp.params["delta"].bound_hit == ""
+    assert "#d97706" not in cp.params["delta"].spin.styleSheet()
+    ctl.spin.setValue(0.30)                                 # el usuario lo cambia
+    assert ctl.bound_hit == "" and not ctl.label.text().endswith("⚠")
+    assert ctl.spin.styleSheet() == ""
+    win._update_info_panel()
+    assert ctl.bound_hit == ""
+
+
+def test_gamma2_gamma3_son_cocientes_en_el_globo(win):
+    """Γ2/Γ3 son cocientes respecto a Γ1: el globo da la anchura en mm/s."""
+    cp = win.components_panels[0]
+    cp.params["gamma1"].spin.setValue(0.30)
+    cp.params["gamma2"].spin.setValue(2.0)
+    tip = cp.params["gamma2"].label.toolTip()
+    assert "0.6 mm/s" in tip and "Γ₁" in tip
+    cp.apply_values({"s1_gamma1": 0.25, "s1_gamma3": 1.5})  # volcado de un ajuste
+    assert "0.375 mm/s" in cp.params["gamma3"].label.toolTip()
+
+
 def test_cotas_de_ajuste_por_componente(win):
     """Cotas propias de un parámetro de una componente: sustituyen a la
     general en el lado dado, el valor de partida fuera de ellas se lleva a la
