@@ -1,5 +1,18 @@
 # Changelog
 
+## Sin publicar
+
+- **Bajar y volver a subir el número de componentes ya no borra el sitio.**
+  Desde la 6.1.0 una componente añadida empieza con los valores por defecto
+  de su tipo, y eso alcanzaba también a la que el usuario acababa de ocultar:
+  probar un modelo con un sitio menos (2 → 1 → 2) devolvía el segundo sitio
+  con B = 33 T y el ajuste caía en otro mínimo (lo enseñó el vídeo «¿es
+  fiable?»). Ahora la que se oculta al bajar el número queda aparcada
+  (`ComponentPanel.park`) y, al subirlo, recupera tipo, valores y fijos. Los
+  valores por defecto quedan para lo que viene de otro modelo: si se carga una
+  sesión, se renumeran componentes al borrar o algo escribe en el panel
+  oculto, deja de estar aparcada.
+
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 
 - **Quitar la calibración y datos procesados más claros** (petición de un

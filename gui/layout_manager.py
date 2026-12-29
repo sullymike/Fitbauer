@@ -661,15 +661,25 @@ class LayoutSettingsMixin:
 
     # ── Número de componentes ────────────────────────────────────────────
     def _on_n_components_changed(self, n_components: int) -> None:
-        # El usuario sube el número: las componentes que se activan empiezan
-        # con los valores por defecto de su tipo, no con lo que quedara en su
-        # panel oculto (otra sesión, un modelo anterior). Solo por este
-        # camino: sesiones, dibujo, biblioteca y detección ponen sus valores.
-        antes = [cp.enabled.isChecked() for cp in getattr(self, "components_panels", [])]
+        # El usuario cambia el número. Las que oculta al bajarlo quedan
+        # aparcadas: si lo vuelve a subir, recuperan sus valores (probar un
+        # modelo con un sitio menos no debe borrar el sitio). Las demás que se
+        # activan empiezan con los valores por defecto de su tipo, no con lo
+        # que quedara en su panel oculto (otra sesión, un modelo anterior).
+        # Solo por este camino: sesiones, dibujo, biblioteca y detección ponen
+        # sus valores.
+        paneles = list(getattr(self, "components_panels", []))
+        antes = [cp.enabled.isChecked() for cp in paneles]
         self._sync_component_count(n_components)
-        for cp, estaba in zip(getattr(self, "components_panels", []), antes):
-            if not estaba and cp.enabled.isChecked():
-                cp.reset_to_defaults()
+        for cp, estaba in zip(paneles, antes):
+            ahora = cp.enabled.isChecked()
+            if estaba and not ahora:
+                cp.park()
+            elif not estaba and ahora:
+                recupera = cp.is_parked
+                cp.unpark()
+                if not recupera:
+                    cp.reset_to_defaults()
         self._check_layout()
         self._refresh_plot()
 

@@ -476,6 +476,10 @@ class SessionIOMixin:
 
         Lo usan la carga de sesión y el borrado de componentes
         (gui/component_removal.py)."""
+        # Lo que se vuelca es otro modelo (o la componente renumerada): lo que
+        # el usuario aparcó al bajar el número ya no es de este panel.
+        if hasattr(cp, "unpark"):
+            cp.unpark()
         vmap = state.get("vars", {})
         # Orden: primero tipo y modos (cambiar el tipo resetea valores
         # vía _on_type_changed, y los setters de modo re-layoutan el

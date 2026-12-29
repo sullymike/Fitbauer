@@ -95,3 +95,55 @@ def test_la_sesion_no_pasa_por_los_valores_por_defecto(win):
     assert cp.enabled.isChecked()
     assert cp.params["bhf"].value() > 40                     # el de la sesión
     assert not cp.is_fresh
+
+
+def test_bajar_y_subir_el_numero_devuelve_el_sitio(win):
+    """Probar un modelo con un sitio menos no borra el sitio: al bajar el
+    número la componente queda aparcada y, al volver a subirlo, recupera sus
+    valores, tipo y fijos (caso del vídeo «¿es fiable?»)."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    win._open_spectrum(root / "Fe3O4.adt")
+    win.load_session_file(root / "Fe3O4_session.json")
+    cp = win.components_panels[1]
+    antes = (cp.kind, cp._snapshot())
+    assert antes[1][0]["bhf"] > 40
+    win.n_components_spin.setValue(1)
+    assert not cp.enabled.isChecked() and cp.is_parked
+    win.n_components_spin.setValue(2)
+    assert cp.enabled.isChecked()
+    assert (cp.kind, cp._snapshot()) == antes
+    assert not cp.is_parked
+
+
+def test_aparcada_y_luego_otra_sesion_empieza_de_cero(win):
+    """Si tras aparcarla se carga otro modelo, lo que queda en el panel ya no
+    es suyo: al subir el número vuelve a los valores por defecto."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data_sample"
+    win._open_spectrum(root / "Fe3O4.adt")
+    win.load_session_file(root / "Fe3O4_session.json")
+    win.n_components_spin.setValue(1)
+    otro = win._session_payload()                            # un modelo de un sitio
+    cp = win.components_panels[1]
+    assert cp.is_parked
+    win._apply_session_payload(otro)                         # otro modelo cargado
+    assert not cp.is_parked
+    win.n_components_spin.setValue(2)
+    assert cp.params["bhf"].value() == pytest.approx(NEW_COMPONENT_VALUES["Sextete"]["bhf"])
+    assert cp.is_fresh
+
+
+def test_aparcada_y_cambiada_por_codigo_empieza_de_cero(win):
+    """Si algo escribe en el panel oculto mientras está aparcada, ya no es la
+    que el usuario dejó: vuelve con los valores por defecto."""
+    cp = win.components_panels[1]
+    win.n_components_spin.setValue(2)
+    cp.params["delta"].spin.setValue(0.9)
+    win.n_components_spin.setValue(1)
+    assert cp.is_parked
+    cp.params["delta"].set_value(1.7, widen=True)            # resto de otro modelo
+    assert not cp.is_parked
+    win.n_components_spin.setValue(2)
+    assert cp.params["delta"].value() == pytest.approx(NEW_COMPONENT_VALUES[cp.kind]["delta"]
+                                                       if cp.kind in NEW_COMPONENT_VALUES else 0.30)

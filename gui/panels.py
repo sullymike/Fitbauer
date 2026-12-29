@@ -974,6 +974,26 @@ class ComponentPanel(QtWidgets.QWidget):
 
     #: Valores y fijos con los que ``reset_to_defaults`` dejó la componente.
     _fresh_snapshot: tuple[dict, dict] | None = None
+    #: Tipo, valores y fijos con que el usuario la ocultó al bajar el número
+    #: de componentes (``park``); ``None`` si no está aparcada.
+    _parked_snapshot: tuple | None = None
+
+    def park(self) -> None:
+        """El usuario baja el número de componentes y esta queda oculta: se
+        apunta cómo estaba para devolvérsela tal cual si lo vuelve a subir."""
+        self._parked_snapshot = (self.kind, self._snapshot())
+
+    def unpark(self) -> None:
+        """Deja de estar aparcada: lo que hay en el panel ya no es suyo
+        (sesión cargada, componentes renumeradas al borrar)."""
+        self._parked_snapshot = None
+
+    @property
+    def is_parked(self) -> bool:
+        """Oculta por el usuario y sin cambios desde entonces: al volver a
+        subir el número recupera sus valores en vez de los de por defecto."""
+        return (self._parked_snapshot is not None
+                and self._parked_snapshot == (self.kind, self._snapshot()))
 
     def _snapshot(self) -> tuple[dict, dict]:
         return ({k: c.value() for k, c in self.params.items()},
