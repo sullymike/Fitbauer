@@ -34,6 +34,8 @@ Each package has a `.sha256` checksum next to it.
 
 - **Coming from v6.0.0:** *Help › Check for updates…* downloads the package
   that matches your installation and restarts the program.
+- **Coming from 6.1.0-rc1 or rc2:** these test versions identify themselves as
+  6.1.0 and will not offer this update. Install a package from this page once.
 - **Coming from v5.3.0 or older:** install a package from this page once.
   After that, updates are automatic.
 - **Unsigned packages:** on first run, Windows SmartScreen needs *More info ›
@@ -139,6 +141,12 @@ The same works from the batch-fit window.
 - **The fit stops when χ² stops improving** (less than 0.01 in 50 iterations)
   instead of creeping for thousands of iterations on a degenerate model. The
   diagnostics say so.
+- **A parameter that ends at its bound is marked in its panel** after the fit
+  (orange border and ⚠; the tooltip says which bound) until you change it.
+- **Γ2 and Γ3 are ratios to Γ1**, not widths: their tooltip now gives the
+  width in mm/s, and *Parameter limits* calls them ratios.
+- **A new component starts from the default values of its type** (sextet,
+  doublet or singlet), not from whatever its hidden panel held before.
 - **Area with its error** for each component, in the panel header and in the
   CLI output. *View › Show component intensity as area (mm/s)* shows depth as
   area.
@@ -173,7 +181,26 @@ The same works from the batch-fit window.
   live.
 - *Delete instrument…* in the instrument manager moves the whole instrument to
   a recycle folder instead of deleting it.
-- A fixed calibration remembers whether the axis was reversed.
+- A fixed calibration remembers whether the axis was reversed, and an
+  instrument's calibration carries the instrument's direction: a reversed axis
+  is applied with it. *Apply to current spectrum* also applies the drive,
+  folding and direction.
+- *Open with instrument* and *Import…* show the calibration that will be used
+  (sample, validity date, Vmax and IS with errors, notes) and why it was chosen.
+- **Clear calibration** (*Data* menu and the file box's context menu) leaves
+  the spectrum uncalibrated, and the following loads do not bring it back.
+- **Processed data** (files with their own velocity axis) never receive the
+  calibration; the label says so, the drive, folding and direction controls
+  are disabled, and if the δ(α-Fe) of the previous calibration is kept, the
+  label says where it comes from.
+
+## Updates
+
+- With a test version (beta) installed and no channel chosen, *Check for
+  updates…* also offers the next beta, not only the final release.
+- With a beta newer than the latest release of your channel, it says so
+  instead of “up to date”: it never goes back, and the next final release
+  will arrive.
 
 ## Stay informed
 
@@ -207,6 +234,8 @@ can change when refitted:
 
 ## Fixes
 
+- Every parameter of the distribution panel has a tooltip, and right-click
+  opens its help chapter (before, only D23 and the σ limits).
 - Distribution CLI: a sharp doublet next to a histogram with D23 other than 2
   was fitted with two unequal lines. It is now 1:1 unless you give or refine
   its own ratio. The window was not affected.
@@ -235,5 +264,5 @@ can change when refitted:
 
 ---
 
-Full suite: **1207 tests passing**. Complete list of changes in
+Full suite: **1265 tests passing**. Complete list of changes in
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

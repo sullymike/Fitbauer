@@ -13,7 +13,8 @@
 \contentsline {section}{\numberline {2.3}La calibración queda \emph {fijada}}{11}{section.2.3}%
 \contentsline {subsection}{\numberline {2.3.1}Patrón de líneas y calibraciones anteriores a la v5.2.5}{13}{subsection.2.3.1}%
 \contentsline {subsection}{\numberline {2.3.2}Sustitución de la calibración}{13}{subsection.2.3.2}%
-\contentsline {subsection}{\numberline {2.3.3}Liberar la calibración}{13}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.3}Quitar la calibración}{13}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.4}Datos ya procesados}{14}{subsection.2.3.4}%
 \contentsline {section}{\numberline {2.4}Calibraciones desde la web}{14}{section.2.4}%
 \contentsline {section}{\numberline {2.5}Persistencia en la sesión}{14}{section.2.5}%
 \contentsline {chapter}{\numberline {3}Carga y visualización de datos}{15}{chapter.3}%

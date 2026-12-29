@@ -35,6 +35,9 @@ Cada paquete lleva al lado su suma `.sha256`.
 
 - **Desde la v6.0.0:** *Ayuda › Buscar actualizaciones…* descarga el paquete
   que corresponde a tu instalación y reinicia el programa.
+- **Desde la 6.1.0-rc1 o rc2:** esas versiones de prueba se identifican como
+  6.1.0 y no ofrecerán esta actualización. Instala una vez un paquete de esta
+  página.
 - **Desde la v5.3.0 o anteriores:** instala una vez un paquete de esta página.
   A partir de ahí, las actualizaciones son automáticas.
 - **Paquetes sin firmar:** la primera vez, en Windows SmartScreen pide *Más
@@ -146,6 +149,12 @@ para confirmarla. Lo mismo vale en la ventana del ajuste en serie.
 - **El ajuste para cuando el χ² deja de mejorar** (menos de 0,01 en 50
   iteraciones) en vez de arrastrarse miles de iteraciones con un modelo
   degenerado. El diagnóstico lo dice.
+- **El parámetro que acaba en su cota se marca en su panel** tras el ajuste
+  (borde naranja y ⚠; el globo dice qué cota) hasta que lo cambies.
+- **Γ2 y Γ3 son cocientes respecto a Γ1**, no anchuras: su globo da ahora la
+  anchura en mm/s, y *Límites de parámetros* los llama cocientes.
+- **Una componente nueva empieza con los valores por defecto de su tipo**
+  (sextete, doblete o singlete), no con lo que quedara en su panel oculto.
 - **Área con su error** en cada componente, en su cabecera y en la salida de
   la CLI. *Vista › Mostrar la intensidad de las componentes como área (mm/s)*
   enseña la profundidad como área.
@@ -181,7 +190,27 @@ para confirmarla. Lo mismo vale en la ventana del ajuste en serie.
   están.
 - *Eliminar equipo…* en el gestor de equipos lleva el equipo entero a una
   papelera en vez de borrarlo.
-- Una calibración fijada recuerda si el eje estaba invertido.
+- Una calibración fijada recuerda si el eje estaba invertido, y la
+  calibración de un equipo lleva el sentido del equipo: un eje invertido se
+  aplica con ella. *Aplicar al espectro actual* aplica también la forma de
+  onda, el plegado y el sentido.
+- *Abrir con equipo* e *Importar…* muestran la calibración que se usará
+  (muestra, fecha de validez, Vmax e IS con errores, notas) y por qué se
+  eligió.
+- **Quitar calibración** (menú *Datos* y clic derecho en el cuadro de
+  fichero) deja el espectro sin calibrar, y las cargas siguientes no la
+  recuperan.
+- **Datos procesados** (ficheros con eje de velocidad propio): nunca reciben
+  la calibración; la etiqueta lo dice, la forma de onda, el plegado y el
+  sentido se desactivan, y si se conserva el δ(α-Fe) de la calibración
+  anterior, la etiqueta dice de dónde sale.
+
+## Actualizaciones
+
+- Con una versión de prueba (beta) instalada y sin canal elegido, *Buscar
+  actualizaciones…* ofrece también la beta siguiente, no solo la final.
+- Con una beta más nueva que lo último de tu canal, lo dice en vez de «al
+  día»: nunca vuelve atrás, y llegará la próxima versión final.
 
 ## Mantente informado
 
@@ -217,6 +246,8 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ## Arreglos
 
+- Todos los parámetros del panel de distribución tienen globo de ayuda, y el
+  clic derecho abre su capítulo de la ayuda (antes, solo D23 y los límites σ).
 - CLI de distribuciones: un doblete nítido junto a un histograma con D23
   distinta de 2 se ajustaba con las dos líneas desiguales. Ahora es 1:1 salvo
   que des o refines su propia razón. La ventana no estaba afectada.
@@ -245,5 +276,5 @@ resultados de **distribuciones** pueden cambiar al reajustarlos:
 
 ---
 
-Batería completa: **1207 tests en verde**. Lista completa de cambios en
+Batería completa: **1265 tests en verde**. Lista completa de cambios en
 [`CHANGELOG.md`](https://github.com/sullymike/Fitbauer/blob/main/CHANGELOG.md).

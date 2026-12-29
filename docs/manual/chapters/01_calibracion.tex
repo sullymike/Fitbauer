@@ -188,12 +188,22 @@ Calibración sustituida por la del fichero datos.csv: Vmax 12.0070 $\to$ 11.5000
 Así queda constancia de que la \param{Vmax} activa ha cambiado. El
 desplazamiento isomérico de referencia se conserva.
 
-\subsection{Liberar la calibración}
+\subsection{Quitar la calibración}
 
-Para dejar de aplicar la calibración fijada, use \menu{Liberar calibración
-fijada} en el menú contextual del cuadro de fichero. A partir de entonces cada
-carga usará la \param{Vmax} que corresponda a su propio fichero (o el valor por
-defecto del control).
+\menu{Datos > Quitar calibración} (también en el menú contextual del cuadro de
+fichero) deja el espectro sin calibrar: con cuentas en bruto, la \param{Vmax}
+vuelve al valor por defecto del control y desaparece la referencia
+$\delta(\alpha\text{-Fe})$. Las cargas siguientes tampoco la recuperan. La
+etiqueta de calibración dice entonces «Sin calibrar».
+
+\subsection{Datos ya procesados}
+
+Un fichero con eje de velocidad propio (velocidad y transmisión, absorción o
+cuentas) nunca recibe la calibración: la etiqueta dice «Eje del fichero: no se
+aplica calibración», y la forma de onda, el plegado y el sentido quedan
+desactivados. Si se conserva el $\delta(\alpha\text{-Fe})$ de la calibración
+anterior, la etiqueta dice de cuál sale; \menu{Quitar calibración} lo
+elimina.
 
 \section{Calibraciones desde la web}
 

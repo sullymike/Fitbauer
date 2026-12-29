@@ -13,7 +13,8 @@
 \contentsline {section}{\numberline {2.3}The calibration remains \emph {fixed}}{11}{section.2.3}%
 \contentsline {subsection}{\numberline {2.3.1}Line pattern and calibrations made before v5.2.5}{13}{subsection.2.3.1}%
 \contentsline {subsection}{\numberline {2.3.2}Replacing the calibration}{14}{subsection.2.3.2}%
-\contentsline {subsection}{\numberline {2.3.3}Releasing the calibration}{14}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.3}Clearing the calibration}{14}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.4}Data already processed}{14}{subsection.2.3.4}%
 \contentsline {section}{\numberline {2.4}Calibrations from the web}{14}{section.2.4}%
 \contentsline {section}{\numberline {2.5}Persistence in the session}{14}{section.2.5}%
 \contentsline {chapter}{\numberline {3}Loading and visualising data}{15}{chapter.3}%

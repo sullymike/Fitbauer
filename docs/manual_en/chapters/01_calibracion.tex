@@ -188,11 +188,22 @@ Calibration replaced by the file's datos.csv: Vmax 12.0070 $\to$ 11.5000 mm/s
 This is a record that the active \param{Vmax} has changed. The reference isomer
 shift is preserved.
 
-\subsection{Releasing the calibration}
+\subsection{Clearing the calibration}
 
-To stop applying the fixed calibration, use \menu{Release fixed calibration} in
-the context menu of the file box. From then on each load will use the
-\param{Vmax} corresponding to its own file (or the control's default value).
+\menu{Data > Clear calibration} (also in the context menu of the file box)
+leaves the spectrum uncalibrated: with raw counts, \param{Vmax} goes back to the
+control's default and the $\delta(\alpha\text{-Fe})$ reference is removed. The
+following loads do not bring it back either. The calibration label then reads
+``Not calibrated''.
+
+\subsection{Data already processed}
+
+A file with its own velocity axis (velocity and transmission, absorption or
+counts) never receives the calibration: the label reads ``File axis: no
+calibration applied'', and the drive, folding and direction controls are
+disabled. If the $\delta(\alpha\text{-Fe})$ of the previous calibration is kept,
+the label says which calibration it comes from; \menu{Clear calibration}
+removes it.
 
 \section{Calibrations from the web}
 
