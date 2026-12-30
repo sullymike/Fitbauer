@@ -30,6 +30,8 @@ from core.params import (
     PEAK_DETECTION_SPECS,
     ParamSpec,
 )
+from core.constants import active_isotope_name
+from gui.isotope_ui import isotope_label
 from mossbauer_i18n import tr
 
 # Nombres de columna (índices)
@@ -100,7 +102,8 @@ class _ParamTable(QtWidgets.QWidget):
         btn_reset.clicked.connect(self._reset_to_defaults)
         layout.addWidget(btn_reset)
 
-        self._populate(effective_specs(category))
+        # Siempre los del ⁵⁷Fe, que son los que se guardan.
+        self._populate(effective_specs(category, "Fe57"))
 
     def _populate(self, specs: dict[str, ParamSpec]) -> None:
         self._table.setRowCount(0)
@@ -171,6 +174,9 @@ class ParamLimitsDialog(QtWidgets.QDialog):
                 ),
             )
         )
+        if active_isotope_name() != "Fe57":
+            note.setText(tr("isotope.limits_note", fe=isotope_label("Fe57"),
+                            label=isotope_label(active_isotope_name())) + "\n" + note.text())
         note.setWordWrap(True)
         note.setStyleSheet("color: gray; font-style: italic;")
         layout.addWidget(note)

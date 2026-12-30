@@ -6,11 +6,13 @@ capa headless (core.session) y las utilidades. No importa ninguna GUI.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
 
 import numpy as np
 
-from core.isotopes import FE57, FE57_NORMOS_SITE, zeeman_lines_half_to_three_halves
+from core.isotopes import (DEFAULT_ISOTOPE, FE57, FE57_NORMOS_SITE, Isotope, get_isotope,
+                           zeeman_lines_half_to_three_halves)
 
 # ── Metadatos de la aplicación ────────────────────────────────────────────────
 APP_NAME = "Fitbauer"
@@ -159,7 +161,13 @@ _ACTIVE_SEXTET_PATTERN = DEFAULT_SEXTET_PATTERN
 
 
 def active_sextet_pattern() -> np.ndarray:
-    """Patrón de posiciones a 33 T del convenio activo (mm/s, 6 líneas)."""
+    """Patrón de posiciones a 33 T del isótopo y convenio activos (mm/s, 6 líneas).
+
+    En ⁵⁷Fe, el del convenio («normos» / «legacy»). En otro isótopo, el de sus
+    datos nucleares: el convenio solo distingue patrones del Fe.
+    """
+    if _ACTIVE_ISOTOPE != FE57.key:
+        return _isotope_pattern_33t(_ACTIVE_ISOTOPE)
     return SEXTET_PATTERNS[_ACTIVE_SEXTET_PATTERN]
 
 
@@ -193,6 +201,79 @@ def sextet_pattern(name: str):
         yield
     finally:
         set_sextet_pattern(previous)
+
+
+# ── Isótopo activo ────────────────────────────────────────────────────────────
+# Mismo mecanismo que el convenio del patrón: fija la física de TODO el núcleo
+# (patrón del sextete y, con él, Hamiltoniano, distribución y Blume-Tjon;
+# energía del γ en la relajación; masa en el Doppler de 2.º orden).
+_ACTIVE_ISOTOPE = DEFAULT_ISOTOPE
+_PATTERN_CACHE: dict[str, np.ndarray] = {}
+
+
+def _isotope_pattern_33t(key: str) -> np.ndarray:
+    if key not in _PATTERN_CACHE:
+        pat = get_isotope(key).sextet_pattern(BHF_DEFAULT_T)
+        pat.setflags(write=False)
+        _PATTERN_CACHE[key] = pat
+    return _PATTERN_CACHE[key]
+
+
+def canonical_isotope(key: str | None) -> str:
+    """Clave registrada de un isótopo (``None``/«» → ⁵⁷Fe). Error si no existe."""
+    return get_isotope(key).key
+
+
+def active_isotope() -> Isotope:
+    return get_isotope(_ACTIVE_ISOTOPE)
+
+
+def active_isotope_name() -> str:
+    return _ACTIVE_ISOTOPE
+
+
+def set_isotope(key: str | None) -> str:
+    """Fija el isótopo activo y devuelve el anterior (ver :func:`isotope`)."""
+    global _ACTIVE_ISOTOPE
+    new = canonical_isotope(key)
+    previous, _ACTIVE_ISOTOPE = _ACTIVE_ISOTOPE, new
+    return previous
+
+
+@contextmanager
+def isotope(key: str | None):
+    """Fija el isótopo durante un bloque y lo restaura al salir."""
+    previous = set_isotope(key)
+    try:
+        yield
+    finally:
+        set_isotope(previous)
+
+
+def reference_line_positions() -> np.ndarray:
+    """Líneas a 33 T para rótulos, detección de mínimos y diagnóstico: en ⁵⁷Fe,
+    siempre el patrón por defecto (:data:`LINE_POS_33T`), no el del convenio
+    activo; en otro isótopo, el suyo."""
+    if _ACTIVE_ISOTOPE != FE57.key:
+        return _isotope_pattern_33t(_ACTIVE_ISOTOPE)
+    return LINE_POS_33T
+
+
+def uses_model_isotope(func):
+    """Decorador: ejecuta ``func(modelo, …)`` con el isótopo de ``modelo``.
+
+    Para lo que evalúa el modelo FUERA de ``fit_discrete`` (áreas, réplicas de
+    bootstrap, perfil, serie): sin él, una muestra de ¹¹⁹Sn se evaluaría con el
+    patrón del ⁵⁷Fe. Sin isótopo en el modelo (``None``), el activo.
+    """
+    @wraps(func)
+    def wrapper(model, *args, **kwargs):
+        key = getattr(model, "isotope", None)
+        if not key:
+            return func(model, *args, **kwargs)
+        with isotope(key):
+            return func(model, *args, **kwargs)
+    return wrapper
 
 
 def fe57_sextet_positions(bhf_t: float = BHF_DEFAULT_T) -> np.ndarray:

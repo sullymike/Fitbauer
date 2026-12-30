@@ -29,6 +29,9 @@ from core.constants import APP_ROOT
 
 #: Ruta por defecto de la base de datos de referencia.
 DEFAULT_DB_PATH = APP_ROOT / "data_sample" / "reference" / "mossbauer_reference.json"
+#: Fases de otros isótopos: mismos campos más ``isotope``, con δ respecto a la
+#: referencia de cada uno (SnO₂ en ¹¹⁹Sn).
+ISOTOPE_DB_PATHS = (DEFAULT_DB_PATH.with_name("mossbauer_reference_sn119.json"),)
 
 #: Umbral de campo hiperfino para considerar una componente "magnética" (sextete).
 MAGNETIC_BHF_MIN_T = 5.0
@@ -44,8 +47,22 @@ DEBYE_THETA_K = 450.0
 #: Penalización (en unidades de distancia) cuando el medio no coincide.
 MEDIUM_PENALTY = 0.5
 
-# k_B/(M c) del ⁵⁷Fe en mm/s por K.
+# k_B/(M c) del ⁵⁷Fe en mm/s por K (valor histórico; ver _kb_over_mc).
 _KB_OVER_MC = 1.380649e-23 / (56.935 * 1.66053907e-27 * 2.99792458e8) * 1e3
+
+
+def _kb_over_mc() -> float:
+    """k_B/(M c) en mm/s por K con la masa del isótopo activo.
+
+    El ⁵⁷Fe conserva el valor de siempre (masa 56.935 u; con la masa exacta
+    cambiaría en 7·10⁻⁶ relativo, muy por debajo de lo que resuelve el δ).
+    """
+    from core.constants import active_isotope
+    from core.isotopes import FE57
+    iso = active_isotope()
+    if iso.key == FE57.key:
+        return _KB_OVER_MC
+    return 1.380649e-23 / (iso.mass_u * 1.66053907e-27 * 2.99792458e8) * 1e3
 
 
 def second_order_doppler(temperature_k: float, theta_k: float = DEBYE_THETA_K) -> float:
@@ -62,7 +79,7 @@ def second_order_doppler(temperature_k: float, theta_k: float = DEBYE_THETA_K) -
     integrand = x ** 3 / np.expm1(x)
     integral = float(np.trapezoid(integrand, x)) if hasattr(np, "trapezoid") \
         else float(np.trapz(integrand, x))
-    return -_KB_OVER_MC * (9.0 / 16.0 * th + 4.5 * t * (t / th) ** 3 * integral)
+    return -_kb_over_mc() * (9.0 / 16.0 * th + 4.5 * t * (t / th) ** 3 * integral)
 
 
 def temperature_shift(t_ref: float | None, t_meas: float | None,
@@ -112,11 +129,9 @@ class PhaseMatch:
 @lru_cache(maxsize=4)
 def load_reference_db(path: str | None = None) -> tuple[dict, ...]:
     """Carga (y cachea) la base de datos de referencia como tupla de dicts."""
-    p = Path(path) if path else DEFAULT_DB_PATH
-    if not p.exists():
-        return ()
-    data = json.loads(p.read_text(encoding="utf-8"))
-    return tuple(data)
+    paths = (Path(path),) if path else (DEFAULT_DB_PATH, *ISOTOPE_DB_PATHS)
+    return tuple(e for p in paths if p.exists()
+                 for e in json.loads(p.read_text(encoding="utf-8")))
 
 
 def _infer_kind(delta: float | None, quad: float | None, bhf: float | None) -> str:
@@ -168,6 +183,11 @@ def suggest_phases(
         Escala de normalización por dimensión (mm/s y T).
     """
     entries = db if db is not None else load_reference_db()
+    # Solo las del isótopo activo (sin marca, ⁵⁷Fe: toda la base del programa).
+    from core.constants import active_isotope_name
+    from core.isotopes import DEFAULT_ISOTOPE
+    active = active_isotope_name()
+    entries = [e for e in entries if (e.get("isotope") or DEFAULT_ISOTOPE) == active]
     if not entries:
         return []
     if kind is None:

@@ -6,13 +6,13 @@ from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as Navigation
 
 from mossbauer_i18n import tr
 from core.build_info import full_version
-from core.constants import (APP_NAME, APP_AUTHOR, APP_DEPARTMENT,
-                            LINE_POS_33T)
+from core.constants import APP_NAME, APP_AUTHOR, APP_DEPARTMENT
 from gui.branding import _logo_pixmap
 from gui.canvas import SpectrumCanvas
 from gui.controls import CodeComboBox
 from gui.distribution_panel import DistributionPanel
 from gui.fix_lock import FixGroup, FixLockButton
+from gui.isotope_ui import fill_isotope_combo
 from gui.panels import CalibrationPanel, ComponentPanel, InfoPanel
 
 from core.params import MAX_COMPONENTS as MAX_QT_COMPONENTS
@@ -104,13 +104,23 @@ class MainLayoutMixin:
         self.file_label.customContextMenuRequested.connect(self._show_file_box_menu)
         lv.addWidget(self.file_box)
 
-        # Panel de referencia con las posiciones de las líneas Fe-57 a 33 T.
+        # Isótopo del análisis y posiciones de sus líneas a 33 T.
         ref_box = QtWidgets.QGroupBox(tr("controls.reference_box"))
         rb = QtWidgets.QVBoxLayout(ref_box)
-        pos_str = ", ".join(f"{x:+.3f}" for x in LINE_POS_33T)
-        ref_lbl = QtWidgets.QLabel(tr("controls.reference_lines", positions=pos_str))
-        ref_lbl.setWordWrap(True)
-        rb.addWidget(ref_lbl)
+        iso_row = QtWidgets.QHBoxLayout()
+        iso_row.addWidget(QtWidgets.QLabel(tr("isotope.label")))
+        self.isotope_combo = QtWidgets.QComboBox()
+        fill_isotope_combo(self.isotope_combo)
+        self.isotope_combo.setToolTip(tr("isotope.tip"))
+        self.isotope_combo.currentIndexChanged.connect(
+            lambda _i: self.set_isotope(self.isotope_combo.currentData()))
+        iso_row.addWidget(self.isotope_combo)
+        iso_row.addStretch(1)
+        rb.addLayout(iso_row)
+        # El texto lo pone _sync_isotope_ui.
+        self.reference_lines_label = QtWidgets.QLabel()
+        self.reference_lines_label.setWordWrap(True)
+        rb.addWidget(self.reference_lines_label)
         lv.addWidget(ref_box)
 
         # Selector de modo (discreto / P(BHF)) y controles de simulación.

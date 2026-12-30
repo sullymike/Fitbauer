@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
 
+from gui.isotope_ui import calibration_note
 from mossbauer_i18n import tr
 
 
@@ -108,12 +109,18 @@ class CalibrationActionsMixin:
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
             # Sentido del eje con que se midió: se aplica a lo que se abra.
             "reverse_velocity": bool(calib_state.reverse_velocity),
+            **self._calibration_isotope_mark(),
         }
         self._refresh_calib_label()
         QtWidgets.QMessageBox.information(
             self, tr("file.use_as_calibration"),
             tr("msg.use_as_calib_quick_ok",
-               name=name, vmax=f"{vmax:.4f}", iso=f"{iso:.4f}"))
+               name=name, vmax=f"{vmax:.4f}", iso=f"{iso:.4f}")
+            + (f"\n\n{calibration_note()}" if calibration_note() else ""))
+
+    def _calibration_isotope_mark(self) -> dict:
+        """Marca de isótopo de una calibración nueva (sin marca, ⁵⁷Fe)."""
+        return {} if self.isotope == "Fe57" else {"isotope": self.isotope}
 
     def _use_as_calibration_detailed(self) -> None:
         if self.file.path is None:
@@ -147,6 +154,10 @@ class CalibrationActionsMixin:
             form.addRow(label, row)
         bb = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        if calibration_note():
+            note = QtWidgets.QLabel(calibration_note())
+            note.setWordWrap(True)
+            form.addRow(note)
         bb.accepted.connect(dlg.accept); bb.rejected.connect(dlg.reject)
         form.addRow(bb)
         if dlg.exec() != QtWidgets.QDialog.Accepted:
@@ -162,6 +173,7 @@ class CalibrationActionsMixin:
             "calibration_file_path": str(self.file.path),
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
             "reverse_velocity": bool(calib_state.reverse_velocity),
+            **self._calibration_isotope_mark(),
         }
         self._refresh_calib_label()
 
@@ -183,7 +195,7 @@ class CalibrationActionsMixin:
         """
         from core.spectrum_loading import calibration_vmax
         return calibration_vmax(self.calibration_info,
-                                getattr(self, "sextet_pattern", "normos"))
+                                getattr(self, "sextet_pattern", "normos"), self.isotope)
 
     def _reapply_fixed_calibration(self) -> None:
         """Vuelve a imponer la Vmax de la calibración fijada (p. ej. al cambiar
@@ -382,4 +394,7 @@ class CalibrationActionsMixin:
                     "calib.converted", vmax=f"{float(vmax):.4f}",
                     default=("convertida desde el patrón histórico "
                              "(Vmax original {vmax} mm/s)").format(vmax=f"{float(vmax):.4f}"))
+        other = self.other_isotope_calibration()
+        if other:
+            txt += f"<br><span style='color:#b45309'>⚠ {other}</span>"
         self.calib_label.setText(txt)

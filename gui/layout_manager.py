@@ -641,6 +641,7 @@ class LayoutSettingsMixin:
         # otra en el mismo proceso.
         for kind, opciones in self._CONVENTIONS.items():
             setattr(self, kind, opciones[0])
+        self.isotope = "Fe57"      # el isótopo lo ponen el equipo, la sesión o el selector
         self._apply_conventions()
         try:
             if SETTINGS_PATH.exists():

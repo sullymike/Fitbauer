@@ -8,6 +8,9 @@ estos valores tabulados para proponer fases compatibles.
 ## Ficheros
 
 - `mossbauer_reference.json` — registros estructurados (un objeto por sitio/fase).
+- `mossbauer_reference_sn119.json` — fases de ¹¹⁹Sn (`isotope`), con δ respecto al
+  SnO₂. Solo entran valores con fuente comprobada y referida al SnO₂; de momento, la
+  tabla S1 de arXiv:1705.01565 (la temperatura de la muestra no consta en ella).
 - `mossbauer_reference.tsv` — misma información en tabla (velocidad/tabulador).
 
 ## Campos

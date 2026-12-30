@@ -325,3 +325,67 @@ def test_exportar_e_importar_equipos(tmp_path):
     import_instrument_bundle(other, read_instrument_bundle(evil, other))
     assert not (tmp_path / "fuera.txt").exists()
     assert all(p.is_relative_to(tmp_path / "c") for p in (tmp_path / "c").rglob("*"))
+
+
+# ── Isótopo del equipo y de sus calibraciones ───────────────────────────────
+
+def test_el_isotopo_del_equipo_se_guarda_solo_si_no_es_fe(tmp_path):
+    lib = InstrumentLibrary(tmp_path / "lib")
+    assert "isotope" not in InstrumentProfile(name="Fe").to_dict()
+    assert InstrumentProfile.from_dict({"name": "viejo"}).isotope == "Fe57"
+    lib.save(InstrumentProfile(name="Lab Sn", isotope="Sn119"))
+    assert lib.get("Lab Sn").isotope == "Sn119"
+    # La calibración nueva toma el del equipo y lo conserva al editarla.
+    rec = lib.add_calibration("Lab Sn", _cal("2025-01-10", 6.0))
+    assert rec.isotope == "Sn119" and lib.calibrations("Lab Sn")[0].isotope == "Sn119"
+    assert lib.update_calibration("Lab Sn", _cal("2025-01-11", 6.1, id=rec.id))
+    assert lib.calibrations("Lab Sn")[0].isotope == "Sn119"
+    assert "isotope" not in _cal("2025-01-10", 6.0, isotope="Fe57").to_dict()
+
+
+@pytest.mark.parametrize("rule", ["date", "latest"])
+def test_nunca_se_elige_una_calibracion_de_otro_isotopo(tmp_path, rule):
+    """La de Fe es más reciente, pero la fuente montada es de Sn."""
+    from core.spectrum_loading import calibration_isotope, calibration_vmax
+    lib = InstrumentLibrary(tmp_path / "lib")
+    lib.save(InstrumentProfile(name="Lab", isotope="Sn119", calibration_rule=rule))
+    lib.add_calibration("Lab", _cal("2025-01-10", 6.0))
+    fe = lib.add_calibration("Lab", _cal("2025-02-01", 12.0, isotope="Fe57"))
+    spec = parse_spectrum_text(_counts_text("Date: 2025-03-14\n"))
+    ch = lib.choose_calibration("Lab", spec)
+    assert ch.record.vmax == 6.0
+    assert lib.choose_calibration("Lab", spec, record_id=fe.id).record is None
+    info = lib.calibration_info("Lab", ch)
+    assert info["isotope"] == calibration_isotope(info) == "Sn119"
+    # Sin conversión de patrón (es solo del Fe) y nunca para otro isótopo.
+    assert calibration_vmax(info, "legacy", "Sn119") == 6.0
+    assert calibration_vmax(info, "normos", "Fe57") is None
+    assert calibration_vmax({"velocity_calibrated": 12.0, "sextet_pattern": "normos"},
+                            "normos", "Sn119") is None
+
+
+def test_sesion_sin_gui_y_serie_con_equipo_de_sn(tmp_path):
+    from core.batch_fit import prepare_series_spectrum
+    from core.session import HeadlessSession
+    lib = InstrumentLibrary(tmp_path / "lib")
+    lib.save(InstrumentProfile(name="Lab Sn", isotope="Sn119", calibration_rule="latest"))
+    lib.add_calibration("Lab Sn", _cal("2025-01-10", 6.0))
+    f = tmp_path / "m.txt"
+    f.write_text(_counts_text("Date: 2025-03-14\n"))
+    s = HeadlessSession()
+    s.use_instrument("Lab Sn", lib)
+    assert s.model.isotope == "Sn119"
+    s.load_ws5(f)
+    assert s.model.vars["vmax"] == 6.0 and s.calibration_warning is None
+    reading = s.series_reading()
+    assert reading.isotope == "Sn119"
+    assert prepare_series_spectrum(f, reading, lib)[0] == 6.0
+    # --isotope Fe57 con ese equipo: se avisa y no se aplica su Vmax.
+    s = HeadlessSession()
+    s.use_instrument("Lab Sn", lib)
+    s.model.isotope, antes = "Fe57", s.model.vars["vmax"]
+    s.load_ws5(f)
+    assert s.model.vars["vmax"] == antes and s.calibration_info is None
+    assert "Sn119" in s.calibration_warning
+    vmax, cal, _p = prepare_series_spectrum(f, s.series_reading(), lib)
+    assert vmax is None and cal["date"] == ""

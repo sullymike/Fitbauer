@@ -14,6 +14,7 @@ from core.spectrum_import import (
     with_intensity_column,
 )
 from core.reconstruction import reconstruct_discrete_model
+from gui.isotope_ui import plain_name, ref_tr
 from gui.state import ComparisonSpectrum
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,7 +164,7 @@ class FileActionsMixin:
         # ── Líneas de cabecera ──────────────────────────────────────────
         mode_label = "distribution" if is_dist else "discrete (sextet/doublet/singlet)"
         header = [
-            f"# Mossbauer Fe-57 — {file_name} — {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+            f"# Mossbauer {plain_name()} — {file_name} — {datetime.now().strftime('%Y-%m-%d %H:%M')}",
             f"# Mode: {mode_label}",
         ]
         if comp_curves:
@@ -362,11 +363,11 @@ class ComparisonOptionsDialog(QtWidgets.QDialog):
         form.addRow(tr("compare.intensity", default="Intensidad"), self.column_combo)
         self.shift_check = QtWidgets.QCheckBox()
         if iso_ref is None:
-            self.shift_check.setText(tr(
+            self.shift_check.setText(ref_tr(
                 "compare.no_iso", default="Sin δ(α-Fe) en la calibración: eje tal cual"))
             self.shift_check.setEnabled(False)
         else:
-            self.shift_check.setText(tr(
+            self.shift_check.setText(ref_tr(
                 "compare.shift", iso=f"{iso_ref:+.4f}",
                 default="Eje con el α-Fe en 0 (WMOSS, WinNormos): llevarlo a la fuente "
                         "sumando δ(α-Fe) = {iso} mm/s"))

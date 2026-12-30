@@ -952,8 +952,12 @@ def model_state_to_job(state: dict, stem: str = "FITBAUER",
     Aplica las conversiones inversas a :func:`job_to_model_state`. Lo que
     NORMOS no sabe representar (tratamientos hamiltonianos, relajación, formas
     de distribución) se omite: el ``.JOB`` es un punto de partida para NORMOS,
-    no una traducción exacta del modelo.
+    no una traducción exacta del modelo. Solo ⁵⁷Fe (``ValueError`` si no).
     """
+    if (state.get("isotope") or "Fe57") != "Fe57":
+        raise ValueError(tr("normos.only_fe57", isotope=state["isotope"],
+                            default="El .JOB solo se exporta para ⁵⁷Fe (este modelo es de "
+                                    "{isotope})."))
     v = dict(state.get("vars", {}))
     fijos = dict(state.get("fixed", {}))
     tipos = {int(k): x for k, x in (state.get("component_kind", {}) or {}).items()}

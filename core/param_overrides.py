@@ -25,8 +25,10 @@ from core.params import (
     COMPONENT_PARAM_SPECS,
     DISTRIBUTION_PARAM_SPECS,
     FIT_INIT_SPECS,
+    ISOTOPE_SPECS,
     PEAK_DETECTION_SPECS,
     ParamSpec,
+    _iso_key,
 )
 
 CONFIG_DIR = Path.home() / ".config" / "mossbauer_fe33_gui"
@@ -63,10 +65,14 @@ def save_raw(data: dict[str, dict[str, dict]]) -> None:
     )
 
 
-def effective_specs(category: Category) -> dict[str, ParamSpec]:
-    """Devuelve los specs efectivos para ``category``, mezclando overrides con defaults."""
-    defaults = _DEFAULTS[category]
-    raw = load_raw().get(category, {})
+def effective_specs(category: Category, isotope: str | None = None) -> dict[str, ParamSpec]:
+    """Devuelve los specs efectivos para ``category``, mezclando overrides con defaults.
+
+    Son los del isótopo dado (``None`` = el activo). Los límites que el usuario
+    cambió en la ventana son de ⁵⁷Fe: en otro isótopo no pisan a los suyos."""
+    own = ISOTOPE_SPECS.get(_iso_key(isotope), {}).get(category, {})
+    defaults = {**_DEFAULTS[category], **own}
+    raw = {k: v for k, v in load_raw().get(category, {}).items() if k not in own}
     result: dict[str, ParamSpec] = {}
     for name, spec in defaults.items():
         override = raw.get(name)
@@ -168,4 +174,6 @@ def component_fit_bound_overrides() -> dict[str, tuple[float | None, float | Non
     profundidad e intensidades es más amplia que el rango de la casilla.
     """
     from core.params import COMPONENT_FIT_BOUNDS
-    return _changed_sides("component", COMPONENT_FIT_BOUNDS, COMPONENT_PARAM_SPECS)
+    own = ISOTOPE_SPECS.get(_iso_key(None), {}).get("component", {})
+    names = [n for n in COMPONENT_FIT_BOUNDS if n not in own]
+    return _changed_sides("component", names, COMPONENT_PARAM_SPECS)

@@ -32,7 +32,8 @@ from pathlib import Path
 
 import numpy as np
 
-from core.constants import canonical_sextet_pattern, convert_vmax
+from core.constants import canonical_isotope, canonical_sextet_pattern, convert_vmax
+from core.isotopes import DEFAULT_ISOTOPE
 from core.folding import (
     EDGE_TRIM_DEFAULT,
     canonical_fold_mode,
@@ -139,6 +140,27 @@ def prepare_spectrum(counts: np.ndarray, acquisition: Acquisition,
 
 
 # ── Calibraciones ─────────────────────────────────────────────────────────
+def calibration_isotope(info: dict | None) -> str | None:
+    """Isótopo con que se hizo una calibración (sin marca, ⁵⁷Fe). ``None`` si no
+    depende de él (eje de velocidad propio del fichero)."""
+    if not info or info.get("source") == "embedded":
+        return None
+    try:
+        return canonical_isotope(info.get("isotope"))
+    except ValueError:
+        return str(info.get("isotope"))      # de una versión posterior: no casa con ninguno
+
+
+def reference_isotope(info: dict | None) -> str | None:
+    """Isótopo al que vale el δ de referencia (y la σ) de una calibración: el
+    suyo o, con eje propio del fichero, el de la calibración de donde salió."""
+    if not info:
+        return None
+    if info.get("source") == "embedded":
+        return str(info.get("isotope") or DEFAULT_ISOTOPE)
+    return calibration_isotope(info)
+
+
 def calibration_pattern(info: dict | None) -> str | None:
     """Patrón del sextete con que se obtuvo una calibración.
 
@@ -149,6 +171,8 @@ def calibration_pattern(info: dict | None) -> str | None:
     """
     if not info or info.get("source") == "embedded":
         return None
+    if calibration_isotope(info) != DEFAULT_ISOTOPE:
+        return None                          # los convenios son solo del ⁵⁷Fe
     defecto = "normos" if info.get("source") == "web_api" else "legacy"
     try:
         return canonical_sextet_pattern(info.get("sextet_pattern") or defecto)
@@ -156,9 +180,15 @@ def calibration_pattern(info: dict | None) -> str | None:
         return defecto
 
 
-def calibration_vmax(info: dict | None, active_pattern: str | None) -> float | None:
-    """Vmax de una calibración llevada al patrón activo (o ``None`` si no hay)."""
+def calibration_vmax(info: dict | None, active_pattern: str | None,
+                     isotope: str | None = None) -> float | None:
+    """Vmax de una calibración llevada al patrón activo (o ``None`` si no hay).
+
+    Con ``isotope``, ``None`` también si la calibración es de otro: la Vmax de
+    una fuente no vale para la de otra."""
     if not info:
+        return None
+    if isotope and calibration_isotope(info) not in (None, isotope):
         return None
     value = info.get("velocity_calibrated")
     try:
@@ -186,8 +216,10 @@ def embedded_calibration_info(path: str | Path, file_vmax: float,
         vmax_before = previous.get("replaced_vmax", vmax_before)
     else:
         replaced = dict(previous) if previous else None
+    iso = reference_isotope(previous) or DEFAULT_ISOTOPE
     return {
         "source": "embedded",
+        **({"isotope": iso} if iso != DEFAULT_ISOTOPE else {}),
         "calibration_sample": path.stem,
         "velocity_calibrated": float(file_vmax),
         "isomer_shift": (previous or {}).get("isomer_shift"),

@@ -13,6 +13,7 @@ from core.params import (
 from core.folding import fold_center_window
 from core.param_overrides import effective_calibration_specs, effective_component_specs
 from gui.fix_lock import FixGroup, FixLockButton
+from gui.isotope_ui import calibration_note, in_active_isotope, ref_tr
 from gui.controls import CodeComboBox, ParamControl
 from core.result_views import discrete_result_view
 from gui.state import CalibrationViewState, ComponentViewState
@@ -347,6 +348,8 @@ class CalibrationPanel(QtWidgets.QGroupBox):
             if ctl is None:
                 continue
             texto = param_tooltip(nombre, "c")
+            if nombre == "vmax" and calibration_note():
+                texto = tr("isotope.vmax_tip") + " " + calibration_note()
             if nombre == "voigt_sigma":
                 extra = tr("tooltip.more_profile", default="")
                 texto = f"{texto}\n\n{extra}" if texto and extra else (texto or extra)
@@ -702,6 +705,8 @@ class ComponentPanel(QtWidgets.QWidget):
         """
         for nombre, ctl in self.params.items():
             texto = param_tooltip(nombre, "p", kind=getattr(self, "kind", ""))
+            if nombre == "delta":
+                texto = in_active_isotope(texto)
             if texto:
                 ctl.set_help(texto)
 
@@ -809,10 +814,10 @@ class ComponentPanel(QtWidgets.QWidget):
             return
         ctl.set_display_offset(offset if state == "alpha" else 0.0)
         ctl.source_label = tr("delta_ref.short_source")
-        ctl.set_label(tr("delta_ref.short_alpha") if state == "alpha"
+        ctl.set_label(ref_tr("delta_ref.short_alpha") if state == "alpha"
                       else tr("delta_ref.short_source"))
         ctl.set_label_warning(state == "missing")
-        ctl.reference_note = tr("delta_ref.long_alpha" if state == "alpha"
+        ctl.reference_note = ref_tr("delta_ref.long_alpha" if state == "alpha"
                                 else "delta_ref.long_source")
         ctl.set_extra_tip(tip)
 

@@ -2352,5 +2352,16 @@
   "calib.own_axis_tip": "This file has its own velocity axis (processed data): drive waveform, folding and direction do not apply.",
   "calib.none_label": "Uncalibrated: the panel's Vmax is used.",
   "calib.embedded_label": "Axis of the file “{name}”: no calibration is applied.",
-  "calib.embedded_iso": "δ relative to α-Fe with IS = {iso} mm/s, taken from the calibration “{cal}”."
+  "calib.embedded_iso": "δ relative to α-Fe with IS = {iso} mm/s, taken from the calibration “{cal}”.",
+  "normos.only_fe57": "The NORMOS .JOB is only exported for ⁵⁷Fe (this model is for {isotope}).",
+  "isotope.label": "Isotope:",
+  "isotope.tip": "Isotope of the source used to measure the spectrum. It sets the sextet lines, the ranges and starting values, and the δ reference. An instrument sets it when its files are opened.",
+  "isotope.changed": "Isotope: {label}. Its lines, ranges and starting values are used (values you had changed are kept); δ relative to {ref}",
+  "isotope.calib_other": "The calibration is for {cal}: it is not applied to {label}",
+  "isotope.only_fe57": "Only for {label}.",
+  "isotope.calib_note": "{ref} fixes the zero of δ, not the velocity scale: Vmax must come from another measurement (interferometer or the instrument calibration) and is entered by hand.",
+  "isotope.vmax_tip": "Maximum velocity of the transducer (mm/s). It sets the axis scale.",
+  "isotope.instr_tip": "Isotope of the instrument's source. Only its calibrations for that isotope are used; others are shown in grey.",
+  "isotope.current_other": "The current spectrum is {label} and the instrument is {instr}: it cannot be its calibration.",
+  "isotope.limits_note": "These limits are for {fe}. {label} uses its own for δ, ΔEQ, B and Γ."
 }

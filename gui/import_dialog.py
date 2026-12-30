@@ -18,7 +18,7 @@ from matplotlib.figure import Figure
 
 from mossbauer_i18n import tr
 from core.folding import FOLD_MODES
-from core.constants import convert_vmax
+from core.constants import active_isotope_name, convert_vmax
 from core.instruments import CalibrationChoice, InstrumentLibrary, InstrumentProfile
 from core.spectrum_loading import Acquisition, prepare_spectrum
 from core.spectrum_import import (
@@ -373,6 +373,7 @@ class ImportDialog(QtWidgets.QDialog):
             date_order=old.date_order if old else "dmy",
             notes=old.notes if old else "",
             calibration_rule=old.calibration_rule if old else "date",
+            isotope=old.isotope if old else active_isotope_name(),
             match_text=list(old.match_text) if old else [],
             match_name=list(old.match_name) if old else [])
         try:

@@ -10,6 +10,7 @@ from matplotlib.figure import Figure
 
 from mossbauer_i18n import tr
 from core.fit_engine import profile_likelihood
+from gui.isotope_ui import plain_name
 from gui.dialogs import ConstraintsDialog, GlobalNeelFitDialog
 
 
@@ -200,7 +201,7 @@ class FitToolsMixin:
             "baseline_est": round(float(baseline), 5),
             "slope_est": round(float(slope), 7),
             "detected_minima": peaks,
-            "ask": "Suggest a discrete Mössbauer Fe-57 fit (sextet/doublet/singlet) with starting δ, ΔEQ, BHF, Γ, depth.",
+            "ask": f"Suggest a discrete Mössbauer {plain_name()} fit (sextet/doublet/singlet) with starting δ, ΔEQ, BHF, Γ, depth.",
         }
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(tr("ai_summary.title", default="Spectrum summary (for AI/LLM)"))

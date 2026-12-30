@@ -2352,5 +2352,16 @@
   "calib.own_axis_tip": "Diese Datei hat eine eigene Geschwindigkeitsachse (verarbeitete Daten): Antriebsform, Faltung und Richtung gelten nicht.",
   "calib.none_label": "Unkalibriert: die Vmax des Panels wird verwendet.",
   "calib.embedded_label": "Achse der Datei „{name}“: es wird keine Kalibrierung angewendet.",
-  "calib.embedded_iso": "δ relativ zu α-Fe mit IS = {iso} mm/s, aus der Kalibrierung „{cal}“."
+  "calib.embedded_iso": "δ relativ zu α-Fe mit IS = {iso} mm/s, aus der Kalibrierung „{cal}“.",
+  "normos.only_fe57": "Die NORMOS-Datei .JOB wird nur für ⁵⁷Fe exportiert (dieses Modell gilt für {isotope}).",
+  "isotope.label": "Isotop:",
+  "isotope.tip": "Isotop der Quelle, mit der das Spektrum gemessen wurde. Es legt die Sextettlinien, die Bereiche und Startwerte sowie die δ-Referenz fest. Ein Gerät setzt es beim Öffnen seiner Dateien.",
+  "isotope.changed": "Isotop: {label}. Seine Linien, Bereiche und Startwerte werden verwendet (von Ihnen geänderte Werte bleiben); δ relativ zu {ref}",
+  "isotope.calib_other": "Die Kalibrierung gilt für {cal}: Sie wird nicht auf {label} angewendet",
+  "isotope.only_fe57": "Nur für {label}.",
+  "isotope.calib_note": "{ref} legt den Nullpunkt von δ fest, nicht die Geschwindigkeitsskala: Vmax muss aus einer anderen Messung stammen (Interferometer oder Gerätekalibrierung) und wird von Hand eingegeben.",
+  "isotope.vmax_tip": "Maximale Geschwindigkeit des Antriebs (mm/s). Sie bestimmt die Achsenskala.",
+  "isotope.instr_tip": "Isotop der Quelle des Geräts. Nur seine Kalibrierungen für dieses Isotop werden verwendet; andere erscheinen grau.",
+  "isotope.current_other": "Das aktuelle Spektrum ist {label}, das Gerät {instr}: Es kann nicht seine Kalibrierung sein.",
+  "isotope.limits_note": "Diese Grenzen gelten für {fe}. {label} verwendet eigene für δ, ΔEQ, B und Γ."
 }

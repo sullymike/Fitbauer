@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from core.constants import NATURAL_WIDTH
+from core.constants import NATURAL_WIDTH, canonical_isotope
 from core.folding import canonical_fold_mode
 from core.param_overrides import effective_distribution_specs as _eff_dist_specs, effective_fit_init_specs as _eff_fi_specs
 _DSPEC = _eff_dist_specs()
@@ -319,6 +319,7 @@ class FitOptionsState:
     sextet_pattern: str = "normos"
     intensity_convention: str = "depth"
     relax_convention: str = "blume"
+    isotope: str = "Fe57"
 
     @classmethod
     def from_model_state(cls, state: dict[str, Any]) -> "FitOptionsState":
@@ -347,6 +348,7 @@ class FitOptionsState:
             intensity_convention=_choice(state.get("intensity_convention"),
                                          INTENSITY_CONVENTION_CHOICES),
             relax_convention=_choice(state.get("relax_convention"), RELAX_CONVENTION_CHOICES),
+            isotope=canonical_isotope(state.get("isotope")),
         )
 
     def apply_to_model_state(self, model_state) -> None:
@@ -373,6 +375,7 @@ class FitOptionsState:
         model_state.sextet_pattern = self.sextet_pattern
         model_state.intensity_convention = self.intensity_convention
         model_state.relax_convention = self.relax_convention
+        model_state.isotope = self.isotope
 
     def to_model_state_fragment(self) -> dict[str, Any]:
         return {
@@ -398,6 +401,7 @@ class FitOptionsState:
             "sextet_pattern": self.sextet_pattern,
             "intensity_convention": self.intensity_convention,
             "relax_convention": self.relax_convention,
+            **({"isotope": self.isotope} if self.isotope != "Fe57" else {}),
         }
 
 

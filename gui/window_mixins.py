@@ -19,6 +19,7 @@ from gui.fit_diagnostics import FitDiagnosticsMixin
 from gui.advanced_options_dialog import AdvancedOptionsMixin
 from gui.calibration_guide import CalibrationGuideMixin
 from gui.guided_mode import GuidedModeMixin
+from gui.isotope_ui import IsotopeMixin
 from gui.discrete_fit import DiscreteFitMixin
 from gui.distribution_fit import DistributionFitMixin
 from gui.minima_analysis import MinimaAnalysisMixin
@@ -54,6 +55,7 @@ class WindowMixins(
     GuidedModeMixin,
     CalibrationGuideMixin,
     # Ajustes y herramientas científicas
+    IsotopeMixin,
     DiscreteFitMixin,
     DistributionFitMixin,
     MinimaAnalysisMixin,

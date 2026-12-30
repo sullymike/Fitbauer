@@ -2352,5 +2352,16 @@
   "calib.own_axis_tip": "此文件自带速度轴（已处理数据）：驱动波形、折叠和方向不适用。",
   "calib.none_label": "未校准：使用面板的 Vmax。",
   "calib.embedded_label": "文件“{name}”的轴：不应用校准。",
-  "calib.embedded_iso": "δ 相对 α-Fe，IS = {iso} mm/s，取自校准“{cal}”。"
+  "calib.embedded_iso": "δ 相对 α-Fe，IS = {iso} mm/s，取自校准“{cal}”。",
+  "normos.only_fe57": "NORMOS 的 .JOB 仅支持导出 ⁵⁷Fe（此模型为 {isotope}）。",
+  "isotope.label": "同位素：",
+  "isotope.tip": "测量谱图所用放射源的同位素。它决定六线谱的位置、参数范围与初始值以及 δ 的参考。打开某仪器的文件时会自动设定。",
+  "isotope.changed": "同位素：{label}。使用其谱线、范围和初始值（您改过的值保留）；δ 相对于 {ref}",
+  "isotope.calib_other": "该校准属于 {cal}：不应用于 {label}",
+  "isotope.only_fe57": "仅适用于 {label}。",
+  "isotope.calib_note": "{ref} 只能确定 δ 的零点，不能确定速度标度：Vmax 须来自其他测量（干涉仪或仪器校准），并手动输入。",
+  "isotope.vmax_tip": "换能器的最大速度 (mm/s)，决定坐标轴标度。",
+  "isotope.instr_tip": "仪器放射源的同位素。只使用该同位素的校准；其他的以灰色显示。",
+  "isotope.current_other": "当前谱图为 {label}，仪器为 {instr}：不能作为其校准。",
+  "isotope.limits_note": "这些限值适用于 {fe}。{label} 的 δ、ΔEQ、B 和 Γ 使用其自身的限值。"
 }

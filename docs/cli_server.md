@@ -69,6 +69,7 @@ overrides the template) and the same values. When absent, the template decides.
 | `fold` | `--fold` | `fold`, `single_sweep`, `two_branches` |
 | `reverse_velocity` | `--reverse-velocity` | `true` / `false` |
 | `sextet_pattern` | `--sextet-pattern` | `normos`, `legacy` (alias `alpha_fe`) |
+| `isotope` | `--isotope` | `Fe57`, `Sn119` |
 | `intensity_convention` | `--intensity-convention` | `depth`, `area` |
 | `relax_convention` | `--relax-convention` | `blume`, `normos` |
 | `strategy` | `--strategy` | `local` (a single starting point), `explore` (multistart) |

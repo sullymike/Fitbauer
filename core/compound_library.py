@@ -35,7 +35,9 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.constants import active_isotope_name
 from core.data_io import CONFIG_DIR
+from core.isotopes import DEFAULT_ISOTOPE
 
 DEFAULT_COMPOUNDS_DIR = CONFIG_DIR / "compounds"
 LIBRARY_FILE = "compounds.json"
@@ -110,6 +112,9 @@ class CompoundEntry:
     area_pct: float | None = None
     #: Sitios 2…n.
     extra_sites: list[CompoundSite] = field(default_factory=list)
+    #: Isótopo de la medida: el activo al crearla. ``"alpha_fe"`` en
+    #: ``delta_reference`` se lee «la referencia del isótopo» (SnO₂ en ¹¹⁹Sn).
+    isotope: str = field(default_factory=active_isotope_name)
     #: De dónde vino al importarla («biblioteca de X · fecha»); vacío = propia.
     origin: str = ""
 
@@ -167,6 +172,7 @@ class CompoundEntry:
                 **({"area_pct": self.area_pct} if self.area_pct is not None else {}),
                 **({"extra_sites": [x.to_dict() for x in self.extra_sites]}
                    if self.extra_sites else {}),
+                **({"isotope": self.isotope} if self.isotope != DEFAULT_ISOTOPE else {}),
                 **({"origin": self.origin} if self.origin else {})}
 
     @classmethod
@@ -197,14 +203,15 @@ class CompoundEntry:
             area_pct=_opt_float(data.get("area_pct")),
             extra_sites=[CompoundSite.from_dict(x) for x in data.get("extra_sites") or []
                          if isinstance(x, dict) and x.get("kind")],
+            isotope=str(data.get("isotope") or DEFAULT_ISOTOPE),
             origin=str(data.get("origin") or ""))
 
     def same_conditions(self, other: "CompoundEntry") -> bool:
         """Mismo tipo de sitios y mismas condiciones de medida."""
-        return ((tuple(x.kind for x in self.sites()), self.delta_reference,
+        return ((self.isotope, tuple(x.kind for x in self.sites()), self.delta_reference,
                  self.temperature_k, self.field_t, self.medium, self.medium_other,
                  self.solvent)
-                == (tuple(x.kind for x in other.sites()), other.delta_reference,
+                == (other.isotope, tuple(x.kind for x in other.sites()), other.delta_reference,
                     other.temperature_k, other.field_t, other.medium, other.medium_other,
                     other.solvent))
 
@@ -559,7 +566,7 @@ class CompoundLibrary:
                         "site_total": len(sites) if multi else None,
                         "site_label": site.label,
                         "reference": e.reference, "reference_url": "",
-                        "source": "user", "kind": site.kind, "compound_id": comp.id,
+                        "source": "user", "isotope": e.isotope, "kind": site.kind, "compound_id": comp.id,
                         "entry_id": e.id, "color": comp.color,
                         "conditions": e.conditions_text(medium_label),
                         "delta_reference": e.delta_reference,

@@ -2352,5 +2352,16 @@
   "calib.own_axis_tip": "Este ficheiro tem o seu próprio eixo de velocidade (dados processados): forma de onda, dobragem e sentido não se aplicam.",
   "calib.none_label": "Sem calibração: usa-se a Vmax do painel.",
   "calib.embedded_label": "Eixo do ficheiro «{name}»: não se aplica calibração.",
-  "calib.embedded_iso": "δ relativo ao α-Fe com IS = {iso} mm/s, tirado da calibração «{cal}»."
+  "calib.embedded_iso": "δ relativo ao α-Fe com IS = {iso} mm/s, tirado da calibração «{cal}».",
+  "normos.only_fe57": "O .JOB do NORMOS só é exportado para ⁵⁷Fe (este modelo é de {isotope}).",
+  "isotope.label": "Isótopo:",
+  "isotope.tip": "Isótopo da fonte com que o espetro foi medido. Define as linhas do sexteto, os intervalos e valores iniciais e a referência de δ. Um equipamento define-o ao abrir os seus ficheiros.",
+  "isotope.changed": "Isótopo: {label}. Usam-se as suas linhas, intervalos e valores iniciais (o que alterou mantém-se); δ em relação a {ref}",
+  "isotope.calib_other": "A calibração é de {cal}: não se aplica a {label}",
+  "isotope.only_fe57": "Apenas para {label}.",
+  "isotope.calib_note": "O {ref} fixa o zero de δ, não a escala de velocidades: a Vmax tem de vir de outra medida (interferómetro ou calibração do equipamento) e introduz-se à mão.",
+  "isotope.vmax_tip": "Velocidade máxima do transdutor (mm/s). Define a escala do eixo.",
+  "isotope.instr_tip": "Isótopo da fonte do equipamento. Só se usam as calibrações desse isótopo; as de outro aparecem a cinzento.",
+  "isotope.current_other": "O espetro atual é de {label} e o equipamento de {instr}: não pode ser a sua calibração.",
+  "isotope.limits_note": "Estes limites são os de {fe}. {label} usa os seus para δ, ΔEQ, B e Γ."
 }
