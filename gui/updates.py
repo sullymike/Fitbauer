@@ -56,50 +56,8 @@ class UpdateMixin:
         QtCore.QTimer.singleShot(0, fn)
 
     def on_configure_updates(self) -> None:
-        """Configura el canal de releases y las opciones propias del front-end Qt."""
-        update_cfg = load_update_settings(CONFIG_DIR)
-        qt_cfg = self._qt_update_prefs()
-
-        dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle(tr("help.configure_updates"))
-        dlg.setModal(True)
-        v = QtWidgets.QVBoxLayout(dlg)
-
-        v.addWidget(QtWidgets.QLabel(tr("updates.channel_label")))
-        rb_stable = QtWidgets.QRadioButton(tr("updates.channel_stable"))
-        rb_all = QtWidgets.QRadioButton(tr("updates.channel_all"))
-        if update_channel(update_cfg, full_version()) == "all":
-            rb_all.setChecked(True)
-        else:
-            rb_stable.setChecked(True)
-        v.addWidget(rb_stable)
-        v.addWidget(rb_all)
-
-        hint = QtWidgets.QLabel(tr("updates.beta_hint"))
-        hint.setWordWrap(True)
-        v.addWidget(hint)
-
-        cb_startup = QtWidgets.QCheckBox(tr("updates.check_on_startup"))
-        cb_startup.setChecked(bool(qt_cfg.get("check_updates_on_startup", False)))
-        v.addWidget(cb_startup)
-        cb_checksum = QtWidgets.QCheckBox(tr("updates.verify_checksum"))
-        cb_checksum.setChecked(bool(qt_cfg.get("verify_update_checksum", True)))
-        v.addWidget(cb_checksum)
-
-        bb = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-        bb.accepted.connect(dlg.accept); bb.rejected.connect(dlg.reject)
-        v.addWidget(bb)
-        if dlg.exec() != QtWidgets.QDialog.Accepted:
-            return
-
-        channel = "all" if rb_all.isChecked() else "stable"
-        try:
-            save_update_settings(CONFIG_DIR, {"channel": channel}, parent=None)
-            self._save_qt_update_prefs(
-                startup=cb_startup.isChecked(), checksum=cb_checksum.isChecked())
-        except Exception as exc:
-            QtWidgets.QMessageBox.warning(self, tr("help.configure_updates"), str(exc))
+        """Canal y opciones de actualización: hoy en Preferencias › General."""
+        self.on_preferences("general")
 
     # ── Check for updates ───────────────────────────────────────────────
     def check_for_updates(self, silent: bool = False) -> None:

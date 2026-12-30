@@ -2382,5 +2382,18 @@
   "toolbar.minima": "Minima",
   "toolbar.mask": "Masque",
   "toolbar.diagnostics": "Diagnostic",
-  "toolbar.export": "Exporter"
+  "toolbar.export": "Exporter",
+  "prefs.menu": "Préférences…",
+  "prefs.title": "Préférences",
+  "prefs.intro": "Ce que vous choisissez ici est enregistré dans votre configuration et vaut pour toutes les analyses. Ce qui est propre à chaque analyse (options d’ajustement, conventions, masque, contraintes) est enregistré avec la session et reste dans son menu.",
+  "prefs.tab_general": "Général",
+  "prefs.tab_appearance": "Apparence",
+  "prefs.tab_fit": "Ajustement",
+  "prefs.tab_shortcuts": "Raccourcis",
+  "prefs.language": "Langue",
+  "prefs.updates": "Mises à jour",
+  "prefs.fit_note": "Les limites fixent la plage de chaque contrôle et de la détection des minima ; elles ne modifient aucun ajustement déjà fait.",
+  "prefs.appearance_language": "Thème et langue",
+  "prefs.moved": "{label} → Préférences…",
+  "prefs.moved_tip": "Cette option se trouve désormais dans Fichier › Préférences ; cet accès disparaîtra dans une prochaine version."
 }

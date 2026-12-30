@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+- **Ventana de Preferencias** (*Archivo › Preferencias…*, Ctrl+,; en macOS, en el
+  menú de la aplicación). Esquema de la 6.2, paso 2: reúne la configuración que dura
+  entre sesiones, que estaba repartida en cinco menús. Pestañas: *General* (idioma,
+  preguntar equipo al abrir, canal y opciones de actualización), *Apariencia* (tema
+  visual, tema de color, estilo de gráficos, barra de herramientas, disposición),
+  *Ajuste* (las tablas de límites de parámetros) y *Atajos* (el editor de siempre).
+  Lo propio de cada análisis (opciones del ajuste, convenios, máscara, ligaduras) se
+  queda en su menú porque va con la sesión. Al aceptar o aplicar se llama a los mismos
+  métodos que usaban los menús y **solo se aplica lo que ha cambiado** (abrir y
+  aceptar no congela los límites por defecto en `param_limits.json`). Durante una
+  versión, los menús antiguos dejan un acceso «… → Preferencias…» que abre la pestaña
+  (`_prefs_redirect`); tema, color e idioma salen de *Vista*. `gui/preferences_dialog.py`;
+  `ParamLimitsEditor` y `_build_shortcuts_editor(standalone=False)` para reutilizar
+  las tablas. Tests en `test_preferences.py`.
+
 - **Ayuda › Manual en el idioma de la interfaz.** En español abre ya el manual
   en español (`docs/manual/main.pdf`), que existía pero nunca se abría; el resto de
   idiomas sigue abriendo el inglés, y así lo dice su rótulo. `gui.help.manual_location`.

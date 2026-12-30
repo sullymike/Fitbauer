@@ -2382,5 +2382,18 @@
   "toolbar.minima": "Minima",
   "toolbar.mask": "Mask",
   "toolbar.diagnostics": "Diagnostics",
-  "toolbar.export": "Export"
+  "toolbar.export": "Export",
+  "prefs.menu": "Preferences…",
+  "prefs.title": "Preferences",
+  "prefs.intro": "What you choose here is saved in your configuration and applies to every analysis. What belongs to each analysis (fit options, conventions, mask, constraints) is saved with the session and stays in its menu.",
+  "prefs.tab_general": "General",
+  "prefs.tab_appearance": "Appearance",
+  "prefs.tab_fit": "Fitting",
+  "prefs.tab_shortcuts": "Shortcuts",
+  "prefs.language": "Language",
+  "prefs.updates": "Updates",
+  "prefs.fit_note": "The limits set the range of each control and of minima detection; they do not change any fit already made.",
+  "prefs.appearance_language": "Theme and language",
+  "prefs.moved": "{label} → Preferences…",
+  "prefs.moved_tip": "This option now lives in File › Preferences; this shortcut will disappear in a coming version."
 }

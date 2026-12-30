@@ -2382,5 +2382,18 @@
   "toolbar.minima": "Mínimos",
   "toolbar.mask": "Máscara",
   "toolbar.diagnostics": "Diagnóstico",
-  "toolbar.export": "Exportar"
+  "toolbar.export": "Exportar",
+  "prefs.menu": "Preferencias…",
+  "prefs.title": "Preferencias",
+  "prefs.intro": "Lo que se elige aquí se guarda en tu configuración y vale para todos los análisis. Lo propio de cada análisis (opciones del ajuste, convenios, máscara, ligaduras) se guarda con la sesión y sigue en su menú.",
+  "prefs.tab_general": "General",
+  "prefs.tab_appearance": "Apariencia",
+  "prefs.tab_fit": "Ajuste",
+  "prefs.tab_shortcuts": "Atajos",
+  "prefs.language": "Idioma",
+  "prefs.updates": "Actualizaciones",
+  "prefs.fit_note": "Los límites marcan el rango de cada control y de la detección de mínimos; no cambian ningún ajuste ya hecho.",
+  "prefs.appearance_language": "Tema e idioma",
+  "prefs.moved": "{label} → Preferencias…",
+  "prefs.moved_tip": "Esta opción está ahora en Archivo › Preferencias; este acceso desaparecerá en una versión próxima."
 }

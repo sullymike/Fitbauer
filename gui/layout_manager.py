@@ -458,6 +458,11 @@ class LayoutSettingsMixin:
 
     def _set_plot_style(self, name: str) -> None:
         self.plot_style_name = name
+        # Marca el estilo en el menú, se elija allí o en Preferencias.
+        group = getattr(self, "style_action_group", None)
+        for act in (group.actions() if group is not None else ()):
+            if act.data() is not None and act.isChecked() != (act.data() == name):
+                act.blockSignals(True); act.setChecked(act.data() == name); act.blockSignals(False)
         apply_rc(name)
         self._save_settings()
         self._refresh_plot()

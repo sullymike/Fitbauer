@@ -2382,5 +2382,18 @@
   "toolbar.minima": "極小",
   "toolbar.mask": "マスク",
   "toolbar.diagnostics": "診断",
-  "toolbar.export": "エクスポート"
+  "toolbar.export": "エクスポート",
+  "prefs.menu": "環境設定…",
+  "prefs.title": "環境設定",
+  "prefs.intro": "ここで選んだ内容は設定に保存され、すべての解析に適用されます。各解析に固有のもの（フィットのオプション、規約、マスク、拘束）はセッションと一緒に保存され、それぞれのメニューに残ります。",
+  "prefs.tab_general": "一般",
+  "prefs.tab_appearance": "外観",
+  "prefs.tab_fit": "フィット",
+  "prefs.tab_shortcuts": "ショートカット",
+  "prefs.language": "言語",
+  "prefs.updates": "アップデート",
+  "prefs.fit_note": "限界値は各コントロールと極小値検出の範囲を決めます。すでに行ったフィットは変わりません。",
+  "prefs.appearance_language": "テーマと言語",
+  "prefs.moved": "{label} → 環境設定…",
+  "prefs.moved_tip": "このオプションは「ファイル › 環境設定」に移りました。この項目は今後のバージョンで削除されます。"
 }

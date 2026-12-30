@@ -2382,5 +2382,18 @@
   "toolbar.minima": "Minima",
   "toolbar.mask": "Maske",
   "toolbar.diagnostics": "Diagnose",
-  "toolbar.export": "Exportieren"
+  "toolbar.export": "Exportieren",
+  "prefs.menu": "Einstellungen…",
+  "prefs.title": "Einstellungen",
+  "prefs.intro": "Was Sie hier wählen, wird in Ihrer Konfiguration gespeichert und gilt für alle Analysen. Was zu einer einzelnen Analyse gehört (Fit-Optionen, Konventionen, Maske, Bindungen), wird mit der Sitzung gespeichert und bleibt in seinem Menü.",
+  "prefs.tab_general": "Allgemein",
+  "prefs.tab_appearance": "Darstellung",
+  "prefs.tab_fit": "Fit",
+  "prefs.tab_shortcuts": "Tastenkürzel",
+  "prefs.language": "Sprache",
+  "prefs.updates": "Aktualisierungen",
+  "prefs.fit_note": "Die Grenzen legen den Bereich jedes Reglers und der Minima-Erkennung fest; sie ändern keinen bereits durchgeführten Fit.",
+  "prefs.appearance_language": "Design und Sprache",
+  "prefs.moved": "{label} → Einstellungen…",
+  "prefs.moved_tip": "Diese Option befindet sich jetzt unter Datei › Einstellungen; dieser Zugang entfällt in einer kommenden Version."
 }

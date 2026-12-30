@@ -3,10 +3,9 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from mossbauer_i18n import tr, get_language, set_language, available_languages
+from mossbauer_i18n import tr, set_language
 from core.data_io import update_settings
 from gui.main_layout import fit_mode_labels
-from gui.themes import COLOR_THEMES
 
 # Disposición de la barra de menús, por pasos del trabajo. Las acciones se
 # crean en ``_build_menubar`` (con su conexión y estado); aquí solo se decide
@@ -24,7 +23,7 @@ MENU_LAYOUT: list[tuple[str, list]] = [
                                     "file.export_short_report", "file.export_distribution",
                                     "-", "file.copy_results"]),
                    "-", "@web", "@other_programs", "-",
-                   "file.exit"]),
+                   "file.preferences", "file.exit"]),
     ("menu.data", ["file.instruments", "data.ask_instrument", "data.calibration_guide",
                    "file.use_as_calibration", "data.clear_calibration", "-",
                    "fit.find_center", "-",
@@ -52,7 +51,7 @@ MENU_LAYOUT: list[tuple[str, list]] = [
                                   "view.show_component_fill", "-", "@plot_style"]),
                    ("menu.panels", ["view.compact_params", "view.delta_vs_alpha",
                                     "view.depth_as_area", "-", "view.configure_layout"]),
-                   "-", "@theme", "@color_theme", "@language"]),
+                   "-", "view.appearance_prefs"]),
 ]
 
 
@@ -104,6 +103,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("file.load_session", "menu.file", "file.load_session", "Ctrl+L"),
     ("file.export_all", "menu.file", "file.export_all", "Ctrl+Shift+E"),
     ("file.export_last", "menu.file", "file.export_last", "Ctrl+Alt+E"),
+    ("file.preferences", "menu.file", "prefs.menu", "Ctrl+,"),
     ("file.exit", "menu.file", "file.exit", "Ctrl+Q"),
     # ── Datos ──
     ("file.instruments", "menu.data", "file.instruments", ""),
@@ -166,6 +166,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("view.delta_vs_alpha", "menu.view", "delta_ref.option", ""),
     ("view.depth_as_area", "menu.view", "depth_area.option", ""),
     ("view.configure_layout", "menu.view", "view.configure_layout", ""),
+    ("view.appearance_prefs", "menu.view", "prefs.appearance_language", ""),
     # ── Ayuda ──
     ("help.open", "menu.help", "help.open", "F1"),
     ("help.manual", "menu.help", "help.manual", ""),
@@ -245,12 +246,10 @@ class MenuBuilderMixin:
         self.act_clear_comparison.setEnabled(False)
         file_menu.addAction(self.act_clear_comparison)
         self._reg("file.clear_comparison", self.act_clear_comparison)
-        self.act_ask_instrument = QtGui.QAction(tr("openinstr.menu"), self, checkable=True)
-        self.act_ask_instrument.setChecked(getattr(self, "ask_instrument_on_open", True))
-        self.act_ask_instrument.setToolTip(tr("openinstr.ask_tip"))
-        self.act_ask_instrument.toggled.connect(self._set_ask_instrument_on_open)
-        file_menu.addAction(self.act_ask_instrument)
-        self._reg("data.ask_instrument", self.act_ask_instrument)
+        # Pasó a Preferencias › General; durante una versión queda aquí un acceso.
+        act_ask_instrument = self._prefs_redirect("data.ask_instrument",
+                                                  tr("openinstr.menu"), "general")
+        file_menu.addAction(act_ask_instrument)
         self.act_calibration_guide = QtGui.QAction(tr("calguide.menu"), self)
         self.act_calibration_guide.setToolTip(tr("calguide.menu_tip"))
         self.act_calibration_guide.triggered.connect(self.on_calibration_guide)
@@ -347,6 +346,11 @@ class MenuBuilderMixin:
         otros_menu.addAction(act_import_pxp)
         self._reg("file.import_winnormos_pxp", act_import_pxp)
         file_menu.addSeparator()
+        act_prefs = QtGui.QAction(tr("prefs.menu"), self)
+        act_prefs.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)  # macOS: menú de la app
+        act_prefs.triggered.connect(lambda _c=False: self.on_preferences())
+        file_menu.addAction(act_prefs)
+        self._reg("file.preferences", act_prefs)
         act_exit = QtGui.QAction(tr("file.exit"), self)
         act_exit.triggered.connect(self.close)
         file_menu.addAction(act_exit)
@@ -762,18 +766,6 @@ class MenuBuilderMixin:
         self.act_depth_as_area.toggled.connect(self._on_depth_as_area_toggled)
         self._reg("view.depth_as_area", self.act_depth_as_area)
         view_menu.addSeparator()
-        # Tema UI (QStyle de Qt). Por defecto Fusion.
-        theme_menu = view_menu.addMenu(tr("options.theme"))
-        self._submenus["theme"] = theme_menu
-        self.theme_action_group = QtGui.QActionGroup(self)
-        from PySide6 import QtWidgets as _qw
-        available_styles = _qw.QStyleFactory.keys()
-        for style_name in available_styles:
-            a = QtGui.QAction(style_name, self, checkable=True)
-            if style_name.lower() == "fusion":
-                a.setChecked(True)
-            a.triggered.connect(lambda _c=False, s=style_name: self._set_qt_style(s))
-            theme_menu.addAction(a); self.theme_action_group.addAction(a)
         style_menu = view_menu.addMenu(tr("options.plot_style"))
         self._submenus["plot_style"] = style_menu
         self.style_action_group = QtGui.QActionGroup(self)
@@ -784,43 +776,25 @@ class MenuBuilderMixin:
             ("dark", "plot_style.dark"),
         ):
             act = QtGui.QAction(tr(label_key), self, checkable=True)
+            act.setData(value)
             if value == self.plot_style_name:
                 act.setChecked(True)
             act.triggered.connect(lambda _checked=False, v=value: self._set_plot_style(v))
             style_menu.addAction(act)
             self.style_action_group.addAction(act)
 
-        # Tema de color de la interfaz (paleta de la aplicación).
-        color_menu = view_menu.addMenu(tr("options.color_theme", default="Tema de color"))
-        self._submenus["color_theme"] = color_menu
-        self.color_theme_group = QtGui.QActionGroup(self)
-        for value, theme in COLOR_THEMES.items():
-            act = QtGui.QAction(tr(f"theme.{value}", default=theme.get("label", value)), self, checkable=True)
-            if value == self.color_theme:
-                act.setChecked(True)
-            act.triggered.connect(lambda _checked=False, v=value: self._apply_color_theme(v))
-            color_menu.addAction(act)
-            self.color_theme_group.addAction(act)
-        lang_menu = view_menu.addMenu(tr("menu.language"))
-        self._submenus["language"] = lang_menu
-        self.lang_action_group = QtGui.QActionGroup(self)
-        current_lang = get_language()
-        for code, name in available_languages().items():
-            act = QtGui.QAction(name, self, checkable=True)
-            act.setChecked(code == current_lang)
-            act.triggered.connect(lambda _checked=False, c=code: self._set_language(c))
-            lang_menu.addAction(act)
-            self.lang_action_group.addAction(act)
+        # Tema visual, tema de color e idioma pasaron a Preferencias › Apariencia
+        # y General; durante una versión queda en Vista un acceso.
+        self._prefs_redirect("view.appearance_prefs", tr("prefs.appearance_language"),
+                             "appearance")
         view_menu.addSeparator()
         act_configure_layout = QtGui.QAction(tr("view.configure_layout"), self)
         act_configure_layout.triggered.connect(self.on_configure_layout)
         view_menu.addAction(act_configure_layout)
         self._reg("view.configure_layout", act_configure_layout)
-        act_param_limits = QtGui.QAction(
-            tr("view.param_limits", default="Límites de parámetros…"), self
-        )
-        act_param_limits.triggered.connect(self.on_param_limits)
-        self._reg("model.param_limits", act_param_limits)
+        # Pasó a Preferencias › Ajuste (on_param_limits abre esa pestaña).
+        self._prefs_redirect("model.param_limits",
+                             tr("view.param_limits", default="Límites de parámetros…"), "fit")
 
         # ── Ayuda ────────────────────────────────────────────────────────
         help_menu = mb.addMenu(tr("menu.help"))
@@ -848,10 +822,8 @@ class MenuBuilderMixin:
         act_check_updates.triggered.connect(self.on_check_updates)
         help_menu.addAction(act_check_updates)
         self._reg("help.check_updates", act_check_updates)
-        act_configure_updates = QtGui.QAction(tr("help.configure_updates"), self)
-        act_configure_updates.triggered.connect(self.on_configure_updates)
-        help_menu.addAction(act_configure_updates)
-        self._reg("help.configure_updates", act_configure_updates)
+        help_menu.addAction(self._prefs_redirect(
+            "help.configure_updates", tr("help.configure_updates"), "general"))
         act_news = QtGui.QAction(tr("help.news"), self)
         act_news.triggered.connect(lambda _checked=False: self.on_open_news())
         help_menu.addAction(act_news)
@@ -931,12 +903,28 @@ class MenuBuilderMixin:
             act.setChecked(c == code)
             act.blockSignals(False)
 
+    def on_preferences(self, page: str = "general") -> None:
+        """Abre Preferencias en la pestaña ``page`` (``gui.preferences_dialog.PAGES``)."""
+        from gui.preferences_dialog import PreferencesDialog
+        dlg = PreferencesDialog(self, page)
+        self._preferences_dialog = dlg
+        try:
+            dlg.exec()
+        finally:
+            self._preferences_dialog = None
+
+    def _prefs_redirect(self, action_id: str, label: str, page: str) -> QtGui.QAction:
+        """Acceso que queda en el menú antiguo de algo que pasó a Preferencias:
+        «<rótulo> → Preferencias…», abre la pestaña ``page``."""
+        act = QtGui.QAction(tr("prefs.moved", label=label.rstrip("…").rstrip(".")), self)
+        act.setToolTip(tr("prefs.moved_tip"))
+        act.triggered.connect(lambda _c=False, p=page: self.on_preferences(p))
+        self._reg(action_id, act)
+        return act
+
     def on_param_limits(self) -> None:
-        """Abre el diálogo de edición de límites de parámetros."""
-        from gui.param_limits_dialog import ParamLimitsDialog
-        dlg = ParamLimitsDialog(self)
-        if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
-            self.apply_param_limits()
+        """Límites de parámetros: hoy en Preferencias › Ajuste."""
+        self.on_preferences("fit")
 
     def apply_param_limits(self) -> None:
         """Aplica al momento los límites guardados en el diálogo.

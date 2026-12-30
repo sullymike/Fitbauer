@@ -2382,5 +2382,18 @@
   "toolbar.minima": "极小值",
   "toolbar.mask": "掩膜",
   "toolbar.diagnostics": "诊断",
-  "toolbar.export": "导出"
+  "toolbar.export": "导出",
+  "prefs.menu": "首选项…",
+  "prefs.title": "首选项",
+  "prefs.intro": "此处的选择保存在您的配置中，适用于所有分析。每次分析特有的内容（拟合选项、约定、掩膜、约束）随会话保存，仍在各自的菜单中。",
+  "prefs.tab_general": "常规",
+  "prefs.tab_appearance": "外观",
+  "prefs.tab_fit": "拟合",
+  "prefs.tab_shortcuts": "快捷键",
+  "prefs.language": "语言",
+  "prefs.updates": "更新",
+  "prefs.fit_note": "限值决定每个控件和极小值检测的范围；不会改变已完成的拟合。",
+  "prefs.appearance_language": "主题和语言",
+  "prefs.moved": "{label} → 首选项…",
+  "prefs.moved_tip": "此选项现位于“文件 › 首选项”；此入口将在后续版本中移除。"
 }
