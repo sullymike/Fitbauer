@@ -467,15 +467,29 @@ NEW_COMPONENT_FIXED: dict[str, tuple[str, ...]] = {
 }
 
 
-def new_component_state(kind: str, idx: int) -> tuple[dict[str, float], set[str]]:
+#: Lo mismo para otros isótopos (los de ⁵⁷Fe arriba). ¹¹⁹Sn: δ respecto al
+#: SnO₂, Γ natural ancha; el doblete parte como un Sn(IV) con algo de ΔEQ y el
+#: sextete con el campo transferido pequeño de ``ISOTOPE_SPECS``.
+NEW_COMPONENT_VALUES_BY_ISOTOPE: dict[str, dict[str, dict[str, float]]] = {
+    SN119.key: {
+        "Sextete":  {"delta": 0.0, "quad": 0.0, "bhf": 8.0, "gamma1": 0.85},
+        "Doblete":  {"delta": 0.0, "quad": 0.50, "gamma1": 0.85},
+        "Singlete": {"delta": 0.0, "gamma1": 0.85},
+    },
+}
+
+
+def new_component_state(kind: str, idx: int,
+                        isotope: str | None = None) -> tuple[dict[str, float], set[str]]:
     """(valores, parámetros fijos) de una componente nueva de tipo ``kind``.
 
     Los tipos sin entrada propia (relajación, Blume–Tjon, Néel) parten como un
     sextete. En doblete y singlete las razones de intensidad valen 1.
     """
     base = kind if kind in NEW_COMPONENT_VALUES else "Sextete"
-    values = component_defaults(idx)
-    values.update(NEW_COMPONENT_VALUES[base])
+    iso = _iso_key(isotope)
+    values = {name: component_default_value(name, idx, iso) for name in PARAM_ORDER}
+    values.update(NEW_COMPONENT_VALUES_BY_ISOTOPE.get(iso, NEW_COMPONENT_VALUES)[base])
     if base in ("Doblete", "Singlete"):
         values["int1"] = 1.0
         values["int2"] = 1.0

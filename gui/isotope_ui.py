@@ -153,6 +153,9 @@ class IsotopeMixin:
         if act is not None:
             act.setText(ref_tr("delta_ref.option"))
             act.setToolTip(ref_tr("delta_ref.option_tip"))
+        act = getattr(self, "act_clear_calibration", None)
+        if act is not None:
+            act.setToolTip(ref_tr("data.clear_calibration_tip"))
         if not fe and getattr(self, "calibration_guide_active", lambda: False)():
             self.set_calibration_guide(False)
         if hasattr(self, "calib"):

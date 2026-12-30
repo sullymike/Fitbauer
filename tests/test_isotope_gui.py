@@ -172,3 +172,29 @@ def test_los_textos_con_referencia_la_nombran_en_todos_los_idiomas():
         d = json.loads(cat.read_text(encoding="utf-8"))
         for k in keys:
             assert "α-Fe" in d[k] or "Fe-57" in d[k], (cat.parent.name, k)
+
+
+def test_componente_nueva_con_valores_del_isotopo(win):
+    from core.params import NEW_COMPONENT_VALUES_BY_ISOTOPE, new_component_state
+    _choose(win, "Sn119")
+    v, _ = new_component_state("Doblete", 2)
+    assert v == new_component_state("Doblete", 2, "Sn119")[0]
+    assert (v["delta"], v["quad"], v["gamma1"]) == (0.0, 0.50, 0.85)
+    cp = win.components_panels[1]
+    cp.type_combo.setCurrentText("Sextete")
+    win.n_components_spin.setValue(2)                       # como el usuario
+    sext = NEW_COMPONENT_VALUES_BY_ISOTOPE["Sn119"]["Sextete"]
+    assert cp.params["bhf"].value() == pytest.approx(sext["bhf"])
+    assert cp.params["gamma1"].value() == pytest.approx(sext["gamma1"])
+    # El ⁵⁷Fe sigue con sus valores.
+    assert new_component_state("Sextete", 2, "Fe57")[0]["bhf"] == pytest.approx(33.0)
+
+
+def test_textos_de_quitar_calibracion_nombran_la_referencia_del_isotopo(win):
+    _choose(win, "Sn119")
+    assert "SnO₂" in win.act_clear_calibration.toolTip()
+    from gui.isotope_ui import ref_tr
+    assert "SnO₂" in ref_tr("status.calib_cleared", vmax="8.0000")
+    assert "α-Fe" not in ref_tr("calib.embedded_iso", iso="0.0", cal="x")
+    _choose(win, "Fe57")
+    assert "α-Fe" in win.act_clear_calibration.toolTip()

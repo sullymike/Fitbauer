@@ -15,6 +15,12 @@
 
 ## Sin versión — Otros isótopos (rama `isotopos`, posterior a la 6.1.0)
 
+- **Lo nuevo de la 6.1.0 sigue al isótopo.** Una componente añadida parte
+  de los valores de su tipo en el isótopo activo
+  (`NEW_COMPONENT_VALUES_BY_ISOTOPE`; en ¹¹⁹Sn δ = 0 respecto al SnO₂,
+  Γ = 0.85, doblete con ΔEQ = 0.50 y sextete de 8 T), y los textos de
+  *Quitar calibración* y del δ heredado por los datos procesados nombran la
+  referencia del isótopo en vez del α-Fe.
 - **¹¹⁹Sn en el núcleo.** `core/isotopes.py` registra el ¹¹⁹Sn (datos de
   ENSDF) y el isótopo pasa a ser un dato del modelo (`ModelState.isotope`,
   `FitState.isotope`, gestor `core.constants.isotope`): fija el patrón del

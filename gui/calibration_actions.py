@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
 
-from gui.isotope_ui import calibration_note
+from gui.isotope_ui import calibration_note, ref_tr
 from mossbauer_i18n import tr
 
 
@@ -276,12 +276,12 @@ class CalibrationActionsMixin:
             self.statusBar().showMessage(tr("status.calib_none_to_clear"), 5000)
             return
         self.calibration_info = None
-        msg = tr("status.calib_cleared_axis")
+        msg = ref_tr("status.calib_cleared_axis")
         if getattr(self.file, "path", None) is not None and not self._has_own_velocity_axis():
             from core.param_overrides import effective_calibration_specs
             vmax = float(effective_calibration_specs()["vmax"].default)
             self.calib.vmax.set_value(vmax)
-            msg = tr("status.calib_cleared", vmax=f"{vmax:.4f}")
+            msg = ref_tr("status.calib_cleared", vmax=f"{vmax:.4f}")
         self._refresh_calib_label()
         if hasattr(self, "mark_dirty") and getattr(self.file, "path", None) is not None:
             self.mark_dirty()
@@ -353,7 +353,7 @@ class CalibrationActionsMixin:
                 prev = info.get("replaced_calibration") or {}
                 origen = (prev.get("calibration_file_name") or prev.get("calibration_sample")
                           or "—")
-                txt += "<br>" + tr("calib.embedded_iso", iso=f"{iso_ref:.4f}", cal=origen)
+                txt += "<br>" + ref_tr("calib.embedded_iso", iso=f"{iso_ref:.4f}", cal=origen)
             self.calib_label.setText(txt)
             return
         src = {"local": tr("calib.src_local"), "instrument": tr("calib.src_instrument"),
