@@ -17,6 +17,14 @@ from gui.branding import _logo_pixmap
 # (funciona también en builds congelados, que no empaquetan docs/); si existe
 # una copia local junto al repo, se abre esa en su lugar.
 MANUAL_EN_URL = "https://github.com/sullymike/Fitbauer/blob/main/docs/manual_en/main.pdf"
+# Manuales que existen: carpeta en docs/ por idioma. El resto de idiomas abre el inglés.
+MANUAL_DIRS = {"es": "manual", "en": "manual_en"}
+
+
+def manual_location(language: str | None = None) -> tuple[str, str]:
+    """(carpeta en docs/, URL en GitHub) del manual para ``language``; inglés si no hay."""
+    folder = MANUAL_DIRS.get(language or get_language(), "manual_en")
+    return folder, f"https://github.com/sullymike/Fitbauer/blob/main/docs/{folder}/main.pdf"
 
 
 class HelpMixin:
@@ -735,21 +743,23 @@ class HelpMixin:
         return w
 
     def on_open_manual(self) -> None:
-        """Abre el manual de usuario (solo en inglés) en el visor/navegador.
+        """Abre el manual de usuario en el idioma de la interfaz (español o inglés;
+        los demás idiomas, el inglés) en el visor/navegador.
 
-        Prefiere una copia local (``docs/manual_en/main.pdf``) si está presente
+        Prefiere una copia local (``docs/<carpeta>/main.pdf``) si está presente
         junto al código; en su defecto abre el PDF alojado en GitHub.
         """
         from pathlib import Path
 
-        local = Path(__file__).resolve().parents[1] / "docs" / "manual_en" / "main.pdf"
+        folder, web_url = manual_location()
+        local = Path(__file__).resolve().parents[1] / "docs" / folder / "main.pdf"
         if local.exists():
             url = QtCore.QUrl.fromLocalFile(str(local))
         else:
-            url = QtCore.QUrl(MANUAL_EN_URL)
+            url = QtCore.QUrl(web_url)
         if not QtGui.QDesktopServices.openUrl(url):
             # Fallback: si el visor local falla, intenta el enlace web.
-            QtGui.QDesktopServices.openUrl(QtCore.QUrl(MANUAL_EN_URL))
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl(web_url))
 
     def on_open_news(self) -> None:
         """Abre en el navegador la página de alta de la lista de anuncios."""

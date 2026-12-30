@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Ayuda › Manual en el idioma de la interfaz.** En español abre ya el manual
+  en español (`docs/manual/main.pdf`), que existía pero nunca se abría; el resto de
+  idiomas sigue abriendo el inglés, y así lo dice su rótulo. `gui.help.manual_location`.
+
 - **Menús ordenados y barra de herramientas** (esquema de la 6.2, paso 1:
   solo se mueve lo que ya existe). Los ocho menús de arriba no cambian; dentro,
   submenús declarados en `MENU_LAYOUT`: *Archivo › Exportar* reúne todas las
