@@ -748,6 +748,9 @@ class LayoutSettingsMixin:
             cp.enabled.blockSignals(False)
             # Con una sola componente no hay nada que borrar.
             cp.remove_btn.setEnabled(n_components > 1)
+            # Mover: solo entre las que están en uso.
+            cp.up_btn.setEnabled(1 < i <= n_components)
+            cp.down_btn.setEnabled(i < n_components)
 
         if self._using_tabs:
             self.comp_tabs.setTabVisible(0, is_dist)

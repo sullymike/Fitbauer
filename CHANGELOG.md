@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Añadir componente de un tipo y reordenar** (esquema de la 6.2, paso 3).
+  *Modelo › Añadir componente ▸* (y «Añadir ▾» en la barra): sextete, doblete,
+  singlete y, en «Más tipos», relajación, Blume–Tjon y tamaños de Néel; la componente
+  nueva entra con los valores por defecto de su tipo en la siguiente casilla libre (en
+  un espectro recién abierto sustituye la de por defecto sin tocar, como al dibujar).
+  «Dibujar en el espectro ▸» dibuja con el ratón **sin abrir el editor de mínimos**
+  (termina al crearla o con «Esc»). Flechas ↑ ↓ en la cabecera de cada componente y
+  *Modelo › Ordenar por área*: `core.component_edit.reorder_components` renumera
+  valores, fijos, cotas, tipo, modos, color y ligaduras (ninguna se pierde); el modelo
+  no cambia, pero el resultado del último ajuste iba por número y se descarta (se dice
+  en la barra de estado). El contador de componentes sigue funcionando como antes.
+  `gui/component_order.py`; tests en `test_component_order.py`.
+
 - **Biblioteca de compuestos como tabla** (*Exportar como tabla…* en la ventana de
   la biblioteca): CSV (una fila por sitio, columnas fijas en inglés con el error de
   cada parámetro al lado; UTF-8 con BOM para Excel) o Markdown (una sección por

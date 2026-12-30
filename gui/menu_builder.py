@@ -28,7 +28,14 @@ MENU_LAYOUT: list[tuple[str, list]] = [
                    "file.use_as_calibration", "data.clear_calibration", "-",
                    "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
-    ("menu.model", ["fit.edit_minima",
+    ("menu.model", [("menu.add_component",
+                     ["model.add_Sextete", "model.add_Doblete", "model.add_Singlete",
+                      ("menu.more_kinds", ["model.add_Relajacion", "model.add_BlumeTjon",
+                                           "model.add_NeelSize"]), "-",
+                      ("menu.draw_component", ["model.draw_Sextete", "model.draw_Doblete",
+                                               "model.draw_Singlete"])]),
+                    "model.sort_by_area", "-",
+                    "fit.edit_minima",
                     ("menu.autofit", ["fit.init_from_minima", "fit.auto_from_minima",
                                       "fit.auto_residual"]), "-",
                     "model.compound_library", "fit.identify_phases", "model.phase_predict", "-",
@@ -76,7 +83,7 @@ def menu_items_by_top(layout=None) -> dict[str, str]:
 TOOLBAR_LAYOUT: list[str] = [
     "file.open", "file.import", "file.save_session", "-",
     "fit.run", "fit.undo_fit", "-",
-    "@autofit", "fit.edit_minima", "-",
+    "@autofit", "@add_component", "fit.edit_minima", "-",
     "fit.mask_edit", "-",
     "results.diagnostics", "file.export_all",
 ]
@@ -85,6 +92,7 @@ TOOLBAR_TEXT: dict[str, str] = {
     "file.open": "toolbar.open", "file.import": "toolbar.import",
     "file.save_session": "toolbar.save", "fit.run": "toolbar.fit",
     "fit.undo_fit": "toolbar.undo", "@autofit": "toolbar.autofit",
+    "@add_component": "toolbar.add_component",
     "fit.edit_minima": "toolbar.minima", "fit.mask_edit": "toolbar.mask",
     "results.diagnostics": "toolbar.diagnostics", "file.export_all": "toolbar.export",
 }
@@ -119,6 +127,10 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.auto_from_minima", "menu.model", "fit.auto_from_minima", "Ctrl+Shift+M"),
     ("fit.auto_residual", "menu.model", "fit.auto_residual", ""),
     ("fit.edit_minima", "menu.model", "minima.edit_action", "Ctrl+E"),
+    ("model.add_Sextete", "menu.model", "component.add_Sextete", ""),
+    ("model.add_Doblete", "menu.model", "component.add_Doblete", ""),
+    ("model.add_Singlete", "menu.model", "component.add_Singlete", ""),
+    ("model.sort_by_area", "menu.model", "component.sort_by_area", ""),
     ("model.phase_predict", "menu.model", "phase.predict_toggle", ""),
     ("fit.identify_phases", "menu.model", "phase.identify", ""),
     ("model.compound_library", "menu.model", "compound.menu", ""),
@@ -446,6 +458,22 @@ class MenuBuilderMixin:
         self.act_edit_minima.setEnabled(False)
         prep_menu.addAction(self.act_edit_minima)
         self._reg("fit.edit_minima", self.act_edit_minima)
+        # Añadir componente de un tipo / dibujarla / ordenar (gui/component_order.py).
+        from core.component_drawing import DRAWABLE_KINDS
+        from core.params import COMPONENT_KINDS
+        for kind in COMPONENT_KINDS:
+            act = QtGui.QAction(tr(f"component.add_{kind}"), self)
+            act.triggered.connect(lambda _c=False, k=kind: self.on_add_component(k))
+            self._reg(f"model.add_{kind}", act)
+        for kind in DRAWABLE_KINDS:
+            act = QtGui.QAction(tr(f"kind.{kind}", default=kind) + "…", self)
+            act.setToolTip(tr(f"draw.hint_{kind}"))
+            act.triggered.connect(lambda _c=False, k=kind: self.start_drawing(k))
+            self._reg(f"model.draw_{kind}", act)
+        act_sort = QtGui.QAction(tr("component.sort_by_area"), self)
+        act_sort.setToolTip(tr("component.sort_by_area_tip"))
+        act_sort.triggered.connect(lambda _c=False: self.on_sort_components_by_area())
+        self._reg("model.sort_by_area", act_sort)
         self.act_auto_fit = QtGui.QAction(tr("fit.auto_from_minima"), self)
         self.act_auto_fit.triggered.connect(lambda _checked=False: self.on_auto_fit_from_minima())
         self.act_auto_fit.setEnabled(False)
@@ -869,12 +897,13 @@ class MenuBuilderMixin:
             if item == "-":
                 tb.addSeparator()
                 continue
-            if item == "@autofit":
+            if item in ("@autofit", "@add_component"):
+                menu_key = "menu.autofit" if item == "@autofit" else "menu.add_component"
                 btn = QtWidgets.QToolButton(tb)
                 btn.setText(tr(TOOLBAR_TEXT[item]))
-                btn.setToolTip(tr("menu.autofit"))
+                btn.setToolTip(tr(menu_key))
                 btn.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-                btn.setMenu(self._menus["menu.autofit"])
+                btn.setMenu(self._menus[menu_key])
                 tb.addWidget(btn)
             else:
                 act = self._action_registry[item]

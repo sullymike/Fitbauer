@@ -521,6 +521,8 @@ class ComponentPanel(QtWidgets.QWidget):
     libraryRequested = QtCore.Signal(str)
     #: Botón «×»: borrar esta componente (la ventana renumera las siguientes).
     removeRequested = QtCore.Signal()
+    #: Flechas ↑ ↓: mover esta componente un puesto (−1 sube, +1 baja).
+    moveRequested = QtCore.Signal(int)
 
     # Qué parámetros usa cada tipo (los demás se agrisan).
     # 'int3' es la intensidad de referencia (=1, oculta y siempre fija, igual
@@ -552,6 +554,19 @@ class ComponentPanel(QtWidgets.QWidget):
         self.remove_btn.setToolTip(tr("component.remove_tip"))
         self.remove_btn.clicked.connect(lambda _c=False: self.removeRequested.emit())
         row.addWidget(self.remove_btn)
+        # Mover un puesto (la ventana renumera todo lo que va por número).
+        self.up_btn = QtWidgets.QToolButton()
+        self.up_btn.setArrowType(QtCore.Qt.ArrowType.UpArrow)
+        self.up_btn.setAutoRaise(True)
+        self.up_btn.setToolTip(tr("component.move_up_tip"))
+        self.up_btn.clicked.connect(lambda _c=False: self.moveRequested.emit(-1))
+        self.down_btn = QtWidgets.QToolButton()
+        self.down_btn.setArrowType(QtCore.Qt.ArrowType.DownArrow)
+        self.down_btn.setAutoRaise(True)
+        self.down_btn.setToolTip(tr("component.move_down_tip"))
+        self.down_btn.clicked.connect(lambda _c=False: self.moveRequested.emit(1))
+        row.addWidget(self.up_btn)
+        row.addWidget(self.down_btn)
         # Color de la componente en el gráfico: la muestra enseña el que se
         # usa (el de la paleta o el elegido); clic → elegir o volver al automático.
         self.color: str | None = None

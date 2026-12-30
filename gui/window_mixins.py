@@ -26,6 +26,7 @@ from gui.minima_analysis import MinimaAnalysisMixin
 from gui.phase_id_actions import PhaseIdMixin
 from gui.compound_library_ui import CompoundLibraryMixin
 from gui.component_removal import ComponentRemovalMixin
+from gui.component_order import ComponentOrderMixin
 from gui.component_drawing_ui import ComponentDrawingMixin
 from gui.component_handles_ui import ComponentHandlesMixin
 from gui.fit_mask_ui import FitMaskMixin
@@ -62,6 +63,7 @@ class WindowMixins(
     PhaseIdMixin,
     CompoundLibraryMixin,
     ComponentRemovalMixin,
+    ComponentOrderMixin,
     ComponentDrawingMixin,
     FitMaskMixin,
     ComponentHandlesMixin,

@@ -49,7 +49,7 @@ def test_submenus_con_su_titulo(win):
 def test_barra_con_las_mismas_acciones(win):
     assert win.main_toolbar.isVisible() or not win.isVisible()
     for item in TOOLBAR_LAYOUT:
-        if item in ("-", "@autofit"):
+        if item == "-" or item.startswith("@"):
             continue
         act = win._action_registry[item]
         assert act in win.main_toolbar.actions()
@@ -57,6 +57,7 @@ def test_barra_con_las_mismas_acciones(win):
     # Mismo QAction: lo desactivado en el menú también lo está en la barra.
     assert not win._toolbar_buttons["fit.run"].isEnabled()
     assert win._toolbar_buttons["@autofit"].menu() is win._menus["menu.autofit"]
+    assert win._toolbar_buttons["@add_component"].menu() is win._menus["menu.add_component"]
 
 
 def test_ocultar_la_barra_se_guarda(win):
