@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **Menús ordenados y barra de herramientas** (esquema de la 6.2, paso 1:
+  solo se mueve lo que ya existe). Los ocho menús de arriba no cambian; dentro,
+  submenús declarados en `MENU_LAYOUT`: *Archivo › Exportar* reúne todas las
+  exportaciones (salen de *Resultados*), *Modelo › Autoajuste* y *Ligaduras*,
+  *Ajuste › Estrategia* (sincronizada con el desplegable del panel) y
+  *Máscara*, *Resultados › Errores*, *Vista › Gráfico* y *Paneles*. Barra
+  nueva bajo los menús (`TOOLBAR_LAYOUT`, *Vista › Barra de herramientas*, se
+  guarda): Cargar, Importar, Guardar · Ajustar, Deshacer · Autoajuste ▾,
+  Mínimos · Máscara · Diagnóstico con el semáforo ✓ ⚠ ✗ del último ajuste,
+  Exportar. Son las mismas acciones de los menús. El botón de Ollama sale del
+  panel (queda en *Herramientas*). Atajos sin cambios. 8 idiomas.
 - **Los tests ya no escriben en la configuración real.** Al terminar la
   batería, pytest cerraba las ventanas que quedaban después de devolver las
   rutas de configuración a las reales, y cada ventana guardaba al cerrarse sus

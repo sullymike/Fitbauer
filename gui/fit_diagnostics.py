@@ -173,6 +173,25 @@ class FitDiagnosticsMixin:
                               f"font-weight: bold; text-decoration: underline; "
                               f"border: none; padding: 0 6px; }}")
             btn.show()
+        self._refresh_toolbar_diagnostics()
+
+    def _refresh_toolbar_diagnostics(self) -> None:
+        """Semáforo del último ajuste en el botón «Diagnóstico» de la barra."""
+        act = getattr(self, "act_fit_diagnostics", None)
+        tbtn = getattr(self, "_toolbar_buttons", {}).get("results.diagnostics")
+        if act is None or tbtn is None:
+            return
+        checks = getattr(self, "_fit_checks", [])
+        if checks:
+            v = verdict(checks)
+            act.setIconText(f"{_ICON.get(v, '')} {tr('toolbar.diagnostics')}")
+            tbtn.setStyleSheet(f"QToolButton {{ color: {_COLOR.get(v, '#888')}; "
+                               f"font-weight: bold; }}")
+            tbtn.setToolTip(verdict_text(checks))
+        else:
+            act.setIconText(tr("toolbar.diagnostics"))
+            tbtn.setStyleSheet("")
+            tbtn.setToolTip(act.text().replace("&", ""))
         dlg = getattr(self, "_fit_diag_dialog", None)
         if dlg is not None and dlg.isVisible():
             dlg.set_checks(self._fit_checks, note)

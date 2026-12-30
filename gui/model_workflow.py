@@ -272,7 +272,7 @@ class ModelWorkflowMixin:
                 self.dist_panel.set_absorber_model(self.absorber_model)
 
     def _set_quick_action_buttons_enabled(self, enabled: bool) -> None:
-        for name in ("btn_sim_fit", "btn_sim_auto_min", "btn_sim_ai"):
+        for name in ("btn_sim_fit", "btn_sim_auto_min"):
             btn = getattr(self, name, None)
             if btn is not None:
                 btn.setEnabled(bool(enabled))

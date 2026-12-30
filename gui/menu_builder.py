@@ -1,7 +1,7 @@
 """Construcción de la barra de menús y acciones globales."""
 from __future__ import annotations
 
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from mossbauer_i18n import tr, get_language, set_language, available_languages
 from core.data_io import update_settings
@@ -11,33 +11,84 @@ from gui.themes import COLOR_THEMES
 # Disposición de la barra de menús, por pasos del trabajo. Las acciones se
 # crean en ``_build_menubar`` (con su conexión y estado); aquí solo se decide
 # en qué menú y en qué orden aparecen. Para reagrupar, basta con mover ids.
-# "-" = separador; "@nombre" = submenú (``self._submenus[nombre]``); un id =
-# acción registrada con ``_reg`` (``self._action_registry[id]``).
-MENU_LAYOUT: list[tuple[str, list[str]]] = [
-    ("menu.file", ["file.open", "file.import", "@recent", "-", "@web", "-",
+# "-" = separador; "@nombre" = submenú construido aparte
+# (``self._submenus[nombre]``); ``(clave, [...])`` = submenú declarado aquí
+# mismo, con su título traducido; un id = acción registrada con ``_reg``
+# (``self._action_registry[id]``). Cada acción, en un solo sitio.
+MenuItem = "str | tuple[str, list[MenuItem]]"
+MENU_LAYOUT: list[tuple[str, list]] = [
+    ("menu.file", ["file.open", "file.import", "@recent", "-",
                    "file.save_session", "file.load_session", "-",
-                   "file.export_all", "file.export_last", "-", "@other_programs", "-",
+                   ("menu.export", ["file.export_all", "file.export_last", "-",
+                                    "file.save_fit", "file.export_report",
+                                    "file.export_short_report", "file.export_distribution",
+                                    "-", "file.copy_results"]),
+                   "-", "@web", "@other_programs", "-",
                    "file.exit"]),
     ("menu.data", ["file.instruments", "data.ask_instrument", "data.calibration_guide",
-                   "file.use_as_calibration", "data.clear_calibration", "fit.find_center", "-",
+                   "file.use_as_calibration", "data.clear_calibration", "-",
+                   "fit.find_center", "-",
                    "file.compare_spectrum", "file.clear_comparison"]),
-    ("menu.model", ["fit.init_from_minima", "fit.auto_from_minima", "fit.auto_residual",
-                    "fit.edit_minima", "-",
-                    "model.phase_predict", "fit.identify_phases", "model.compound_library", "-",
-                    "fit.free_all", "fit.fix_all", "fit.constraints", "fit.physical_presets", "-",
-                    "model.param_limits", "fit.component_limits"]),
-    ("menu.fit", ["fit.run", "fit.undo_fit", "fit.history", "-", "fit.mask_edit", "fit.mask_clear",
-                  "-", "@mode", "-", "fit.advanced_options"]),
+    ("menu.model", ["fit.edit_minima",
+                    ("menu.autofit", ["fit.init_from_minima", "fit.auto_from_minima",
+                                      "fit.auto_residual"]), "-",
+                    "model.compound_library", "fit.identify_phases", "model.phase_predict", "-",
+                    ("menu.constraints", ["fit.free_all", "fit.fix_all", "-",
+                                          "fit.constraints", "fit.physical_presets",
+                                          "fit.component_limits"]), "-",
+                    "model.param_limits"]),
+    ("menu.fit", ["fit.run", "fit.undo_fit", "fit.history", "-",
+                  "@mode",
+                  ("menu.strategy", ["fit.strategy_explore", "fit.strategy_local"]),
+                  ("menu.mask", ["fit.mask_edit", "fit.mask_clear"]), "-",
+                  "fit.advanced_options"]),
     ("menu.results", ["results.diagnostics", "results.show_distribution", "-",
-                      "fit.bootstrap", "fit.profile_likelihood", "fit.lcurve", "-",
-                      "file.copy_results", "file.save_fit", "file.export_distribution",
-                      "file.export_report", "file.export_short_report"]),
+                      ("menu.errors", ["fit.bootstrap", "fit.profile_likelihood"]),
+                      "fit.lcurve"]),
     ("menu.tools", ["fit.batch_fit", "fit.global_neel_fit", "-",
                     "fit.ollama_start"]),
-    ("menu.view", ["view.guided_mode", "-", "view.show_residual", "view.show_legend", "view.show_component_fill",
-                   "view.compact_params", "view.delta_vs_alpha", "view.depth_as_area", "-", "@theme", "@plot_style", "@color_theme",
-                   "@language", "-", "view.configure_layout"]),
+    ("menu.view", ["view.guided_mode", "view.toolbar", "-",
+                   ("menu.plot", ["view.show_residual", "view.show_legend",
+                                  "view.show_component_fill", "-", "@plot_style"]),
+                   ("menu.panels", ["view.compact_params", "view.delta_vs_alpha",
+                                    "view.depth_as_area", "-", "view.configure_layout"]),
+                   "-", "@theme", "@color_theme", "@language"]),
 ]
+
+
+def menu_items_by_top(layout=None) -> dict[str, str]:
+    """{id o "@submenú": clave del menú de arriba que lo contiene}, recorriendo
+    los submenús declarados. Sirve a los tests y al editor de atajos."""
+    out: dict[str, str] = {}
+
+    def walk(items, top):
+        for it in items:
+            if isinstance(it, tuple):
+                walk(it[1], top)
+            elif it != "-":
+                out[it] = top
+    for top, items in (layout or MENU_LAYOUT):
+        walk(items, top)
+    return out
+
+
+# Barra de herramientas: atajos a entradas que también están en un menú.
+# "-" = separador; "@autofit" = botón con desplegable (los tres autoajustes).
+TOOLBAR_LAYOUT: list[str] = [
+    "file.open", "file.import", "file.save_session", "-",
+    "fit.run", "fit.undo_fit", "-",
+    "@autofit", "fit.edit_minima", "-",
+    "fit.mask_edit", "-",
+    "results.diagnostics", "file.export_all",
+]
+#: Texto corto de cada botón de la barra (clave de traducción).
+TOOLBAR_TEXT: dict[str, str] = {
+    "file.open": "toolbar.open", "file.import": "toolbar.import",
+    "file.save_session": "toolbar.save", "fit.run": "toolbar.fit",
+    "fit.undo_fit": "toolbar.undo", "@autofit": "toolbar.autofit",
+    "fit.edit_minima": "toolbar.minima", "fit.mask_edit": "toolbar.mask",
+    "results.diagnostics": "toolbar.diagnostics", "file.export_all": "toolbar.export",
+}
 
 # Registro canónico de atajos configurables por el usuario.
 # Cada entrada: (action_id, menu_label_key, action_label_key, default_shortcut)
@@ -83,6 +134,8 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.history", "menu.fit", "history.title", ""),
     ("fit.mask_edit", "menu.fit", "mask.edit", ""),
     ("fit.mask_clear", "menu.fit", "mask.clear", ""),
+    ("fit.strategy_explore", "menu.fit", "fit.strategy_explore", ""),
+    ("fit.strategy_local", "menu.fit", "fit.strategy_local", ""),
     ("fit.advanced_options", "menu.fit", "options.advanced_fit", ""),
     # ── Resultados ──
     ("results.diagnostics", "menu.results", "results.diagnostics", ""),
@@ -90,11 +143,11 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.bootstrap", "menu.results", "fit.bootstrap", ""),
     ("fit.profile_likelihood", "menu.results", "fit.profile_likelihood", ""),
     ("fit.lcurve", "menu.results", "bhf.lcurve_alpha", ""),
-    ("file.copy_results", "menu.results", "file.copy_results", "Ctrl+Shift+C"),
-    ("file.save_fit", "menu.results", "file.save_fit", ""),
-    ("file.export_distribution", "menu.results", "file.export_distribution", ""),
-    ("file.export_report", "menu.results", "file.export_report", ""),
-    ("file.export_short_report", "menu.results", "file.export_short_report", ""),
+    ("file.copy_results", "menu.file", "file.copy_results", "Ctrl+Shift+C"),
+    ("file.save_fit", "menu.file", "file.save_fit", ""),
+    ("file.export_distribution", "menu.file", "file.export_distribution", ""),
+    ("file.export_report", "menu.file", "file.export_report", ""),
+    ("file.export_short_report", "menu.file", "file.export_short_report", ""),
     # ── Herramientas ──
     ("fit.batch_fit", "menu.tools", "fit.batch_fit", ""),
     ("fit.global_neel_fit", "menu.tools", "fit.global_neel_fit", ""),
@@ -105,6 +158,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("fit.ollama_start", "menu.tools", "fit.ollama_start", ""),
     # ── Vista ──
     ("view.guided_mode", "menu.view", "guided.menu", ""),
+    ("view.toolbar", "menu.view", "view.toolbar", ""),
     ("view.show_residual", "menu.view", "options.show_residual", ""),
     ("view.show_legend", "menu.view", "options.show_legend", ""),
     ("view.show_component_fill", "menu.view", "options.show_component_fill", ""),
@@ -318,6 +372,21 @@ class MenuBuilderMixin:
         self._reg("fit.history", self.act_fit_history)
         fit_menu.addSeparator()
         self._build_fit_mask_actions(fit_menu)
+        # Estrategia: los mismos dos valores del desplegable del panel,
+        # sincronizados en los dos sentidos.
+        self._strategy_actions: dict[str, QtGui.QAction] = {}
+        strat_group = QtGui.QActionGroup(self)
+        for code in ("explore", "local"):
+            a = QtGui.QAction(tr(f"fit.strategy_{code}"), self, checkable=True)
+            a.setToolTip(tr("fit.strategy_tip"))
+            a.triggered.connect(
+                lambda _checked=False, c=code: self.strategy_combo.setCurrentIndex(
+                    self.strategy_combo.findData(c)))
+            strat_group.addAction(a)
+            self._strategy_actions[code] = a
+            self._reg(f"fit.strategy_{code}", a)
+        self.strategy_combo.codeChanged.connect(self._sync_strategy_actions)
+        self._sync_strategy_actions()
         # Modo de ajuste: radios para TODOS los modos del combo lateral
         # (sincronizados en ambos sentidos vía _on_mode_changed).
         mode_menu = fit_menu.addMenu(tr("fit.mode_menu", default="Modo de ajuste"))
@@ -674,6 +743,10 @@ class MenuBuilderMixin:
         self.act_guided_mode.setChecked(getattr(self, "guided_mode", False))
         self.act_guided_mode.toggled.connect(self._on_guided_toggled)
         self._reg("view.guided_mode", self.act_guided_mode)
+        self.act_show_toolbar = QtGui.QAction(tr("view.toolbar"), self, checkable=True)
+        self.act_show_toolbar.setChecked(bool(getattr(self, "show_toolbar", True)))
+        self.act_show_toolbar.toggled.connect(self._on_show_toolbar_toggled)
+        self._reg("view.toolbar", self.act_show_toolbar)
         # δ de los paneles respecto al α-Fe de la calibración (solo se ve
         # distinto: el ajuste sigue respecto a la fuente).
         self.act_delta_vs_alpha = QtGui.QAction(tr("delta_ref.option"), self, checkable=True)
@@ -784,24 +857,79 @@ class MenuBuilderMixin:
         help_menu.addAction(act_news)
         self._reg("help.news", act_news)
         self._arrange_menus(help_menu)
+        self._build_toolbar()
 
     def _arrange_menus(self, before: QtWidgets.QMenu) -> None:
         """Coloca en la barra los menús de ``MENU_LAYOUT`` delante de ``before``."""
         mb = self.menuBar()
         self._menus: dict[str, QtWidgets.QMenu] = {}
-        for title_key, items in MENU_LAYOUT:
-            menu = QtWidgets.QMenu(tr(title_key), mb)
+
+        def fill(menu: QtWidgets.QMenu, items) -> None:
             menu.setToolTipsVisible(True)
             for item in items:
                 if item == "-":
                     menu.addSeparator()
+                elif isinstance(item, tuple):
+                    sub = menu.addMenu(tr(item[0]))
+                    fill(sub, item[1])
+                    self._menus[item[0]] = sub
                 elif item.startswith("@"):
                     menu.addMenu(self._submenus[item[1:]])
                 else:
                     menu.addAction(self._action_registry[item])
+
+        for title_key, items in MENU_LAYOUT:
+            menu = QtWidgets.QMenu(tr(title_key), mb)
+            fill(menu, items)
             mb.insertMenu(before.menuAction(), menu)
             self._menus[title_key] = menu
 
+    # ── Barra de herramientas ────────────────────────────────────────────
+    def _build_toolbar(self) -> None:
+        """Barra bajo los menús (``TOOLBAR_LAYOUT``): las mismas QAction de los
+        menús, así que su estado (activo, marcado) es siempre el mismo."""
+        tb = QtWidgets.QToolBar(tr("view.toolbar"), self)
+        tb.setObjectName("MainToolBar")
+        tb.setMovable(False)
+        tb.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self._toolbar_buttons: dict[str, QtWidgets.QToolButton] = {}
+        for item in TOOLBAR_LAYOUT:
+            if item == "-":
+                tb.addSeparator()
+                continue
+            if item == "@autofit":
+                btn = QtWidgets.QToolButton(tb)
+                btn.setText(tr(TOOLBAR_TEXT[item]))
+                btn.setToolTip(tr("menu.autofit"))
+                btn.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+                btn.setMenu(self._menus["menu.autofit"])
+                tb.addWidget(btn)
+            else:
+                act = self._action_registry[item]
+                # Texto corto en la barra (iconText); el menú sigue con el
+                # largo y el bocadillo con el de la acción.
+                act.setIconText(tr(TOOLBAR_TEXT[item]))
+                tb.addAction(act)
+                btn = tb.widgetForAction(act)
+            self._toolbar_buttons[item] = btn
+        self.addToolBar(QtCore.Qt.ToolBarArea.TopToolBarArea, tb)
+        self.main_toolbar = tb
+        tb.setVisible(bool(getattr(self, "show_toolbar", True)))
+
+    def _on_show_toolbar_toggled(self, checked: bool) -> None:
+        self.show_toolbar = bool(checked)
+        tb = getattr(self, "main_toolbar", None)
+        if tb is not None:
+            tb.setVisible(self.show_toolbar)
+        self._save_settings()
+
+    # ── Estrategia (menú ↔ desplegable del panel) ────────────────────────
+    def _sync_strategy_actions(self, *_args) -> None:
+        code = self.strategy_combo.currentData() if hasattr(self, "strategy_combo") else None
+        for c, act in getattr(self, "_strategy_actions", {}).items():
+            act.blockSignals(True)
+            act.setChecked(c == code)
+            act.blockSignals(False)
 
     def on_param_limits(self) -> None:
         """Abre el diálogo de edición de límites de parámetros."""

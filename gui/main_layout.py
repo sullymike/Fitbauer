@@ -174,13 +174,14 @@ class MainLayoutMixin:
         _act_res.setToolTip(tr("fit.auto_residual_tip"))
         _act_res.triggered.connect(lambda _checked=False: self.on_auto_fit_residual())
         self.btn_sim_auto_min.setMenu(_auto_menu)
-        self.btn_sim_ai = QtWidgets.QPushButton(tr("fit.ollama_start"))
-        for pos, btn in enumerate((self.btn_sim_fit, self.btn_sim_free_all,
-                                   self.btn_sim_auto_min, self.btn_sim_ai)):
-            action_grid.addWidget(btn, pos // 2, pos % 2)
+        # El de Ollama ya no va aquí: está en Herramientas (esquema de menús 6.2).
+        action_grid.addWidget(self.btn_sim_fit, 0, 0)
+        action_grid.addWidget(self.btn_sim_free_all, 0, 1)
+        action_grid.addWidget(self.btn_sim_auto_min, 1, 0, 1, 2)
+        action_grid.setColumnStretch(0, 1)
+        action_grid.setColumnStretch(1, 1)
         self.btn_sim_fit.clicked.connect(self.on_fit)
         self.btn_sim_auto_min.clicked.connect(lambda _checked=False: self.on_auto_fit_from_minima())
-        self.btn_sim_ai.clicked.connect(self.on_ai_summary)
         self._set_quick_action_buttons_enabled(False)
         sim_lay.addLayout(action_grid)
 

@@ -687,6 +687,8 @@ class UiPreferencesState:
     show_fit_limits: bool = False
     # Modo guiado (panel lateral con los pasos del ajuste).
     guided_mode: bool = False
+    # Barra de herramientas bajo los menús (Vista › Barra de herramientas).
+    show_toolbar: bool = True
     # Convenios NORMOS: preferencia por defecto para análisis nuevos (la
     # sesión guarda los suyos).
     sextet_pattern: str = "normos"
@@ -723,6 +725,7 @@ class UiPreferencesState:
             depth_as_area=bool(data.get("depth_as_area", False)),
             show_fit_limits=bool(data.get("show_fit_limits", False)),
             guided_mode=bool(data.get("guided_mode", False)),
+            show_toolbar=bool(data.get("show_toolbar", True)),
             sextet_pattern=(
                 _choice(data.get("sextet_pattern"), SEXTET_PATTERN_CHOICES)
                 if int(_value_or(data.get("conventions_version"), 1)) >= CONVENTIONS_VERSION
@@ -751,6 +754,7 @@ class UiPreferencesState:
             "depth_as_area": bool(self.depth_as_area),
             "show_fit_limits": bool(self.show_fit_limits),
             "guided_mode": bool(self.guided_mode),
+            "show_toolbar": bool(self.show_toolbar),
             "sextet_pattern": self.sextet_pattern,
             "intensity_convention": self.intensity_convention,
             "relax_convention": self.relax_convention,

@@ -553,6 +553,7 @@ class LayoutSettingsMixin:
             auto_global=getattr(self, "auto_global", True),
             compact_params=getattr(self, "compact_params", False),
             guided_mode=getattr(self, "guided_mode", False),
+            show_toolbar=getattr(self, "show_toolbar", True),
             delta_vs_alpha=getattr(self, "delta_vs_alpha", False),
             ask_instrument_on_open=getattr(self, "ask_instrument_on_open", True),
             depth_as_area=getattr(self, "depth_as_area", False),
@@ -607,6 +608,10 @@ class LayoutSettingsMixin:
         self.compact_params = bool(prefs.compact_params)
         self._apply_compact_params()
         self.guided_mode = bool(prefs.guided_mode)
+        self.show_toolbar = bool(prefs.show_toolbar)
+        tb = getattr(self, "main_toolbar", None)
+        if tb is not None:
+            tb.setVisible(self.show_toolbar)
         self.delta_vs_alpha = bool(prefs.delta_vs_alpha)
         self.ask_instrument_on_open = bool(prefs.ask_instrument_on_open)
         self._refresh_delta_reference()
@@ -627,7 +632,8 @@ class LayoutSettingsMixin:
                                ("compact_params", "act_compact_params"),
                                ("delta_vs_alpha", "act_delta_vs_alpha"),
                                ("ask_instrument_on_open", "act_ask_instrument"),
-                               ("depth_as_area", "act_depth_as_area")):
+                               ("depth_as_area", "act_depth_as_area"),
+                               ("show_toolbar", "act_show_toolbar")):
             act = getattr(self, act_name, None)
             if act is not None:
                 act.blockSignals(True)
