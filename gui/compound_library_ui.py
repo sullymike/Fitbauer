@@ -27,6 +27,7 @@ from mossbauer_i18n import tr
 from core.compound_library import (  # noqa: I001
     CONFLICT_CHOICES, CompoundSite, read_library_origin,
     MEDIA, Compound, CompoundEntry, CompoundLibrary, export_compounds, read_compounds_file,
+    export_compounds_csv, export_compounds_markdown,
 )
 
 
@@ -627,11 +628,14 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self.btn_delete = QtWidgets.QPushButton(tr("compound.delete", default="Eliminar"))
         self.btn_export = QtWidgets.QPushButton(tr("compound.export", default="Exportar…"))
         self.btn_import = QtWidgets.QPushButton(tr("compound.import", default="Importar compuestos…"))
+        self.btn_table = QtWidgets.QPushButton(tr("compound.export_table"))
+        self.btn_table.setToolTip(tr("compound.export_table_tip"))
         for b in (self.btn_manual, self.btn_edit, self.btn_rename, self.btn_color,
                   self.btn_delete):
             row.addWidget(b)
         row.addStretch(1)
         row.addWidget(self.btn_export)
+        row.addWidget(self.btn_table)
         row.addWidget(self.btn_import)
         row.addWidget(folder_button(self, library.root))
         close = QtWidgets.QPushButton(tr("button.close", default="Cerrar"))
@@ -646,6 +650,7 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self.btn_delete.clicked.connect(self._on_delete)
         self.btn_export.clicked.connect(self._on_export)
         self.btn_import.clicked.connect(self._on_import)
+        self.btn_table.clicked.connect(self._on_export_table)
         self.tree.itemSelectionChanged.connect(self._refresh_buttons)
         self._reload()
 
@@ -809,6 +814,31 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
             self, tr("compound.export", default="Exportar…"),
             tr("compound.export_done", n=len(compounds), path=path,
                default="{n} compuesto(s) exportado(s) a {path}"))
+
+    def _on_export_table(self) -> None:
+        """Toda la biblioteca como tabla legible (CSV o Markdown, según la
+        extensión elegida). Solo para leer: no se vuelve a importar."""
+        compounds = self.library.list()
+        title = tr("compound.export_table")
+        if not compounds:
+            QtWidgets.QMessageBox.information(self, title, tr("compound.export_table_empty"))
+            return
+        path, chosen = file_dialogs.get_save_file_name(
+            self, title, str(Path.home() / "fitbauer_compounds.csv"),
+            "CSV (*.csv);;Markdown (*.md)", near_data=False)
+        if not path:
+            return
+        markdown = path.lower().endswith(".md") or (
+            "Markdown" in (chosen or "") and not path.lower().endswith(".csv"))
+        if not path.lower().endswith((".csv", ".md")):
+            path += ".md" if markdown else ".csv"
+        if markdown:
+            export_compounds_markdown(compounds, path, medium_label=medium_label)
+        else:
+            export_compounds_csv(compounds, path)
+        QtWidgets.QMessageBox.information(
+            self, title, tr("compound.export_done", n=len(compounds), path=path,
+                            default="{n} compuesto(s) exportado(s) a {path}"))
 
     def _on_import(self) -> None:
         if import_compounds_interactive(self, self.library):

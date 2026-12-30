@@ -2419,5 +2419,17 @@
   "config.part_preferences": "Preferences",
   "config.part_param_limits": "Parameter limits",
   "config.part_instruments": "Instruments and calibrations",
-  "config.part_compounds": "Compound library"
+  "config.part_compounds": "Compound library",
+  "compound.export_table": "Export as table…",
+  "compound.export_table_tip": "The whole library as a table to read or analyse: CSV (spreadsheet) or Markdown. It cannot be imported back into Fitbauer; to share it, use «Export…».",
+  "compound.export_table_empty": "The library is empty.",
+  "compound.md_conditions": "Conditions",
+  "compound.md_site": "Site",
+  "compound.md_kind": "Type",
+  "compound.md_area": "Area (%)",
+  "compound.md_delta_ref": "δ relative to",
+  "compound.md_reference": "Reference",
+  "compound.md_ref_alpha": "isotope reference",
+  "compound.md_ref_source": "source",
+  "compound.md_generated": "Exported by Fitbauer on {date} · {n} compounds."
 }

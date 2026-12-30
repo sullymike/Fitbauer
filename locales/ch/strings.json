@@ -2419,5 +2419,17 @@
   "config.part_preferences": "首选项",
   "config.part_param_limits": "参数限值",
   "config.part_instruments": "仪器与校准",
-  "config.part_compounds": "化合物库"
+  "config.part_compounds": "化合物库",
+  "compound.export_table": "导出为表格…",
+  "compound.export_table_tip": "将整个库导出为便于阅读或分析的表格：CSV（电子表格）或 Markdown。不能再导入 Fitbauer；如需共享，请用“导出…”。",
+  "compound.export_table_empty": "库为空。",
+  "compound.md_conditions": "条件",
+  "compound.md_site": "位点",
+  "compound.md_kind": "类型",
+  "compound.md_area": "面积 (%)",
+  "compound.md_delta_ref": "δ 相对于",
+  "compound.md_reference": "文献",
+  "compound.md_ref_alpha": "同位素参比",
+  "compound.md_ref_source": "源",
+  "compound.md_generated": "由 Fitbauer 于 {date} 导出 · 共 {n} 个化合物。"
 }

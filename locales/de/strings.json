@@ -2419,5 +2419,17 @@
   "config.part_preferences": "Einstellungen",
   "config.part_param_limits": "Parametergrenzen",
   "config.part_instruments": "Geräte und Kalibrierungen",
-  "config.part_compounds": "Verbindungsbibliothek"
+  "config.part_compounds": "Verbindungsbibliothek",
+  "compound.export_table": "Als Tabelle exportieren…",
+  "compound.export_table_tip": "Die ganze Bibliothek als Tabelle zum Lesen oder Auswerten: CSV (Tabellenkalkulation) oder Markdown. Sie lässt sich nicht wieder in Fitbauer importieren; zum Teilen «Exportieren…».",
+  "compound.export_table_empty": "Die Bibliothek ist leer.",
+  "compound.md_conditions": "Bedingungen",
+  "compound.md_site": "Platz",
+  "compound.md_kind": "Typ",
+  "compound.md_area": "Fläche (%)",
+  "compound.md_delta_ref": "δ bezogen auf",
+  "compound.md_reference": "Literatur",
+  "compound.md_ref_alpha": "Referenz des Isotops",
+  "compound.md_ref_source": "Quelle",
+  "compound.md_generated": "Exportiert von Fitbauer am {date} · {n} Verbindungen."
 }

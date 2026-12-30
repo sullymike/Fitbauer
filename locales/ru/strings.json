@@ -2419,5 +2419,17 @@
   "config.part_preferences": "Настройки",
   "config.part_param_limits": "Пределы параметров",
   "config.part_instruments": "Приборы и калибровки",
-  "config.part_compounds": "Библиотека соединений"
+  "config.part_compounds": "Библиотека соединений",
+  "compound.export_table": "Экспорт таблицей…",
+  "compound.export_table_tip": "Вся библиотека в виде таблицы для чтения или анализа: CSV (электронная таблица) или Markdown. Обратно в Fitbauer не импортируется; чтобы поделиться, используйте «Экспорт…».",
+  "compound.export_table_empty": "Библиотека пуста.",
+  "compound.md_conditions": "Условия",
+  "compound.md_site": "Позиция",
+  "compound.md_kind": "Тип",
+  "compound.md_area": "Площадь (%)",
+  "compound.md_delta_ref": "δ относительно",
+  "compound.md_reference": "Ссылка",
+  "compound.md_ref_alpha": "эталон изотопа",
+  "compound.md_ref_source": "источник",
+  "compound.md_generated": "Экспортировано Fitbauer {date} · соединений: {n}."
 }

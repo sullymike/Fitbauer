@@ -2419,5 +2419,17 @@
   "config.part_preferences": "Préférences",
   "config.part_param_limits": "Limites des paramètres",
   "config.part_instruments": "Instruments et étalonnages",
-  "config.part_compounds": "Bibliothèque de composés"
+  "config.part_compounds": "Bibliothèque de composés",
+  "compound.export_table": "Exporter en tableau…",
+  "compound.export_table_tip": "Toute la bibliothèque sous forme de tableau à lire ou analyser : CSV (tableur) ou Markdown. Il ne peut pas être réimporté dans Fitbauer ; pour la partager, « Exporter… ».",
+  "compound.export_table_empty": "La bibliothèque est vide.",
+  "compound.md_conditions": "Conditions",
+  "compound.md_site": "Site",
+  "compound.md_kind": "Type",
+  "compound.md_area": "Aire (%)",
+  "compound.md_delta_ref": "δ par rapport à",
+  "compound.md_reference": "Référence",
+  "compound.md_ref_alpha": "référence de l’isotope",
+  "compound.md_ref_source": "source",
+  "compound.md_generated": "Exportée par Fitbauer le {date} · {n} composés."
 }

@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Biblioteca de compuestos como tabla** (*Exportar como tabla…* en la ventana de
+  la biblioteca): CSV (una fila por sitio, columnas fijas en inglés con el error de
+  cada parámetro al lado; UTF-8 con BOM para Excel) o Markdown (una sección por
+  compuesto con δ, ΔE_Q, B, Γ y área con sus errores, condiciones y referencia).
+  Solo para leer o analizar; para compartirla e importarla sigue *Exportar…* (JSON).
+  `core.compound_library.export_compounds_csv` / `export_compounds_markdown`.
+
 - **Exportar e importar la configuración** (botones de *Preferencias*). Un `.zip`
   con índice en el que se eligen las partes: preferencias, límites de parámetros,
   equipos con sus calibraciones y biblioteca de compuestos. Las preferencias salen por

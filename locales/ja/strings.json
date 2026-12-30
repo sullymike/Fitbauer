@@ -2419,5 +2419,17 @@
   "config.part_preferences": "環境設定",
   "config.part_param_limits": "パラメーターの限界値",
   "config.part_instruments": "装置と校正",
-  "config.part_compounds": "化合物ライブラリ"
+  "config.part_compounds": "化合物ライブラリ",
+  "compound.export_table": "表としてエクスポート…",
+  "compound.export_table_tip": "ライブラリ全体を読む・解析するための表にします：CSV（表計算）または Markdown。Fitbauer に再インポートはできません。共有するには「エクスポート…」を使います。",
+  "compound.export_table_empty": "ライブラリは空です。",
+  "compound.md_conditions": "条件",
+  "compound.md_site": "サイト",
+  "compound.md_kind": "種類",
+  "compound.md_area": "面積 (%)",
+  "compound.md_delta_ref": "δ の基準",
+  "compound.md_reference": "文献",
+  "compound.md_ref_alpha": "同位体の基準",
+  "compound.md_ref_source": "線源",
+  "compound.md_generated": "Fitbauer により {date} にエクスポート · 化合物 {n} 件。"
 }
