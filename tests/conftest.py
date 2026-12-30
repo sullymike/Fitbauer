@@ -72,12 +72,14 @@ def _configuracion_aislada(tmp_path_factory):
                          else "settings.json")
         parches.append((modulo, atributo, cfg if atributo == "CONFIG_DIR" else destino))
 
-    originales = [(m, a, getattr(m, a)) for m, a, _ in parches]
     for modulo, atributo, valor in parches:
         setattr(modulo, atributo, valor)
+    # Sin restaurar al terminar, a propósito: ``pytest_unconfigure`` cierra
+    # después las ventanas que queden y cada una guarda sus preferencias al
+    # cerrarse. Con las rutas reales restauradas, eso machacaba la
+    # configuración de quien ejecuta la suite en cada batería. El proceso
+    # termina justo después (``os._exit``), así que no hace falta deshacerlo.
     yield cfg
-    for modulo, atributo, valor in originales:
-        setattr(modulo, atributo, valor)
 
 
 @pytest.fixture(autouse=True)

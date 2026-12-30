@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Los tests ya no escriben en la configuración real.** Al terminar la
+  batería, pytest cerraba las ventanas que quedaban después de devolver las
+  rutas de configuración a las reales, y cada ventana guardaba al cerrarse sus
+  preferencias encima de las del usuario.
 - **Bajar y volver a subir el número de componentes ya no borra el sitio.**
   Desde la 6.1.0 una componente añadida empieza con los valores por defecto
   de su tipo, y eso alcanzaba también a la que el usuario acababa de ocultar:
