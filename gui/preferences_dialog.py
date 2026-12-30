@@ -58,13 +58,24 @@ class PreferencesDialog(QtWidgets.QDialog):
         v.addWidget(self.tabs, 1)
         self.show_page(page)
 
+        row = QtWidgets.QHBoxLayout()
+        self.btn_export = QtWidgets.QPushButton(tr("config.export"))
+        self.btn_export.setToolTip(tr("config.export_tip"))
+        self.btn_export.clicked.connect(lambda _c=False: self._export_config())
+        self.btn_import = QtWidgets.QPushButton(tr("config.import"))
+        self.btn_import.setToolTip(tr("config.import_tip"))
+        self.btn_import.clicked.connect(lambda _c=False: self._import_config())
+        row.addWidget(self.btn_export)
+        row.addWidget(self.btn_import)
+        row.addStretch(1)
         bb = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
             | QtWidgets.QDialogButtonBox.Apply)
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         bb.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(lambda _c=False: self.apply())
-        v.addWidget(bb)
+        row.addWidget(bb)
+        v.addLayout(row)
 
     # ── Páginas ──────────────────────────────────────────────────────────
     def show_page(self, page: str) -> None:
@@ -206,6 +217,37 @@ class PreferencesDialog(QtWidgets.QDialog):
             self.tabs.setCurrentIndex(PAGES.index("shortcuts"))
             return False
         return True
+
+    def _export_config(self) -> None:
+        """Exporta lo guardado; si hay cambios sin aplicar, pregunta antes."""
+        from gui.config_transfer import export_config_interactive
+        if self._pending() and QtWidgets.QMessageBox.question(
+                self, tr("config.export"), tr("config.apply_first")) \
+                == QtWidgets.QMessageBox.StandardButton.Yes:
+            if not self.apply():
+                return
+        export_config_interactive(self.win, self)
+
+    def _import_config(self) -> None:
+        """Importa un paquete; si se aplicó algo, esta ventana se cierra (sus
+        valores ya no son los guardados)."""
+        from gui.config_transfer import import_config_interactive
+        if import_config_interactive(self.win, self):
+            self.reject()
+
+    def _pending(self) -> bool:
+        """¿Hay algo cambiado en la ventana y sin aplicar?"""
+        channel = "all" if self.rb_all.isChecked() else "stable"
+        return any((
+            self.cb_language.currentData() not in (None, get_language()),
+            self.ck_ask_instrument.isChecked() != bool(
+                getattr(self.win, "ask_instrument_on_open", True)),
+            channel != self._channel0,
+            (self.ck_startup.isChecked(), self.ck_checksum.isChecked()) != self._updates0,
+            self._appearance_values() != self._appearance0,
+            self.limits.changed(),
+            self.shortcuts.shortcuts_changed(),
+        ))
 
     def _ok(self) -> None:
         if self.apply():

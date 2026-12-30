@@ -59,7 +59,7 @@ def test_tema_e_idioma_salen_de_vista(win):
         assert tr(key) not in titulos
 
 
-def test_aplicar_cambia_y_guarda(win):
+def test_aplicar_cambia_y_guarda(win, config_restaurada):
     dlg = PreferencesDialog(win, "appearance")
     dlg.ck_ask_instrument.setChecked(not win.ask_instrument_on_open)
     otro_color = next(dlg.cb_color.itemData(i) for i in range(dlg.cb_color.count())
@@ -108,7 +108,7 @@ def test_limites_se_guardan_y_se_aplican(win, monkeypatch):
     param_overrides.PARAM_LIMITS_PATH.unlink()
 
 
-def test_canal_de_actualizaciones(win, monkeypatch):
+def test_canal_de_actualizaciones(win, monkeypatch, config_restaurada):
     from gui import updates
     guardado = {}
     monkeypatch.setattr(updates, "save_update_settings",
@@ -129,3 +129,86 @@ def test_atajo_repetido_no_se_guarda(win, monkeypatch):
     edits[1].setKeySequence(QtGui.QKeySequence(edits[0].keySequence()))
     assert not dlg.apply()
     assert avisos and PAGES[dlg.tabs.currentIndex()] == "shortcuts"
+
+
+# ── Exportar / importar configuración ────────────────────────────────────
+def test_exportar_configuracion_desde_preferencias(win, monkeypatch, tmp_path,
+                                                 config_restaurada):
+    from core import config_bundle as cb
+    from gui import file_dialogs
+    win._set_plot_style("dark")
+    dest = tmp_path / "mia"
+    monkeypatch.setattr(file_dialogs, "get_save_file_name",
+                        lambda *a, **k: (str(dest), "ZIP (*.zip)"))
+    monkeypatch.setattr(QtWidgets.QDialog, "exec",
+                        lambda self: QtWidgets.QDialog.DialogCode.Accepted)
+    dlg = PreferencesDialog(win)
+    dlg.btn_export.click()
+    zipf = tmp_path / "mia.zip"
+    b = cb.read_config_bundle(zipf)
+    assert "preferences" in b.parts and b.preferences["plot_style"] == "dark"
+    assert "recent_files" not in b.preferences
+
+
+@pytest.fixture
+def config_restaurada():
+    """Deja settings.json y update_settings.json (los de prueba) como estaban: lo
+    importado no debe llegar a las ventanas de los tests siguientes."""
+    from core import data_io
+    paths = [data_io.SETTINGS_PATH, data_io.CONFIG_DIR / "update_settings.json"]
+    antes = {p: (p.read_bytes() if p.exists() else None) for p in paths}
+    yield
+    for p, data in antes.items():
+        if data is None:
+            p.unlink(missing_ok=True)
+        else:
+            p.write_bytes(data)
+
+
+def test_importar_configuracion(win, monkeypatch, tmp_path, config_restaurada):
+    from core import config_bundle as cb
+    from gui import config_transfer, instrument_manager
+    otro = tmp_path / "otro"
+    otro.mkdir()
+    from gui.themes import COLOR_THEMES
+    color = next(k for k in COLOR_THEMES if k != win.color_theme)
+    conv = "legacy" if win.sextet_pattern != "legacy" else "normos"
+    barra = not win.show_toolbar
+    win._save_settings()
+    (otro / "settings.json").write_text(json.dumps(
+        {"color_theme": color, "sextet_pattern": conv, "show_toolbar": barra}),
+        encoding="utf-8")
+    from core.instruments import InstrumentLibrary, InstrumentProfile
+    InstrumentLibrary(otro / "instruments").save(InstrumentProfile(name="Equipo del grupo"))
+    paquete = cb.export_config(tmp_path / "grupo.zip", cb.PARTS, otro)
+
+    vistos = []
+    monkeypatch.setattr(config_transfer.ImportConfigDialog, "exec",
+                        lambda self: (vistos.append([r[0] for r in self.diffs]),
+                                      QtWidgets.QDialog.DialogCode.Accepted)[1])
+    equipos = []
+    monkeypatch.setattr(instrument_manager, "import_instruments_interactive",
+                        lambda parent, lib, path: equipos.append(path.name) or True)
+    patron_abierto = win.sextet_pattern
+    hechas = config_transfer.import_config_interactive(win, path=paquete)
+    assert hechas == ["preferences", "instruments"]
+    assert {"color_theme", "sextet_pattern", "show_toolbar"} <= set(vistos[0])
+    assert win.color_theme == color
+    assert win.show_toolbar is barra and win.act_show_toolbar.isChecked() is barra
+    assert win.sextet_pattern == patron_abierto            # el análisis abierto no cambia
+    assert win._pref_conventions["sextet_pattern"] == conv  # sí los análisis nuevos
+    assert equipos == ["instruments.zip"]
+    assert _settings()["color_theme"] == color
+
+
+def test_importar_un_zip_que_no_es_de_configuracion(win, monkeypatch, tmp_path):
+    import zipfile
+    from gui import config_transfer
+    malo = tmp_path / "otra_cosa.zip"
+    with zipfile.ZipFile(malo, "w") as zf:
+        zf.writestr("a.txt", "hola")
+    avisos = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "critical",
+                        staticmethod(lambda *a, **k: avisos.append(a[2])))
+    assert config_transfer.import_config_interactive(win, path=malo) == []
+    assert avisos and "Fitbauer" in avisos[0]

@@ -663,6 +663,28 @@ class LayoutSettingsMixin:
         except Exception:
             pass
 
+    def _reload_imported_preferences(self) -> None:
+        """Tras importar preferencias (``core.config_bundle``): las aplica a la
+        ventana sin tocar el análisis abierto. Los convenios importados pasan a
+        ser la preferencia de los análisis nuevos, pero los del abierto se quedan."""
+        keep = {kind: getattr(self, kind) for kind in self._CONVENTIONS}
+        try:
+            data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        self._apply_ui_preferences_state(UiPreferencesState.from_settings_dict(data))
+        for kind, value in keep.items():
+            setattr(self, kind, value)
+        self._apply_conventions()
+        self._sync_convention_actions()
+        self._apply_color_theme(self.color_theme, persist=False)
+        if getattr(self, "qt_style", None):
+            try:
+                QtWidgets.QApplication.instance().setStyle(self.qt_style)
+            except Exception:
+                pass
+        self._set_plot_style(self.plot_style_name)
+
     def _save_settings(self) -> None:
         try:
             # update_settings ya carga el dict actual y fusiona encima, así que

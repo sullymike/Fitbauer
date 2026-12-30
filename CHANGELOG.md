@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Exportar e importar la configuración** (botones de *Preferencias*). Un `.zip`
+  con índice en el que se eligen las partes: preferencias, límites de parámetros,
+  equipos con sus calibraciones y biblioteca de compuestos. Las preferencias salen por
+  **lista blanca** (`core.config_bundle.PREFERENCE_KEYS`): nunca credenciales,
+  recientes, última carpeta, geometría, historial, dirección de Ollama ni nada de la
+  sesión abierta. Al importar se ve qué trae (tabla de preferencias distintas, cuántos
+  límites cambian) y se marca qué aplicar; equipos y compuestos pasan por sus
+  importaciones de siempre (solo añaden y preguntan en los choques). Los convenios
+  importados valen para los análisis nuevos; el abierto conserva los suyos.
+  `core/config_bundle.py`, `gui/config_transfer.py`; tests en `test_config_bundle.py`
+  y `test_preferences.py`.
+
 - **Ventana de Preferencias** (*Archivo › Preferencias…*, Ctrl+,; en macOS, en el
   menú de la aplicación). Esquema de la 6.2, paso 2: reúne la configuración que dura
   entre sesiones, que estaba repartida en cinco menús. Pestañas: *General* (idioma,
