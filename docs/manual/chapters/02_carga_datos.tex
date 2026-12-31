@@ -119,7 +119,7 @@ arrastrar y los recientes preguntan antes con qué equipo y calibración abrir e
 fichero: se propone el que lo reconoce, la calibración según su regla, y se ven
 la forma de onda, el plegado y el sentido que se aplicarán. Se puede elegir otro
 equipo, otra calibración o ninguno. Para no preguntar, se desmarca la casilla de
-esa ventana o \menu{Datos > Preguntar equipo y calibración al abrir}. No se
+esa ventana o la de \menu{Archivo > Preferencias… > General}. No se
 pregunta en el modo guiado (la calibración se elige en su paso 1) ni durante la
 calibración guiada.
 
@@ -227,7 +227,7 @@ relación señal/ruido y produce un único espectro simétrico. El punto clave e
   \item Fitbauer detecta el centro automáticamente (o lo lee de un \ruta{.RES}).
         Se busca y se admite en $N/2 \pm 20$ canales, con $N$ los canales
         leídos, así que vale igual para 512 que para 1024 canales. El margen se
-        cambia en \menu{Modelo > Límites de parámetros… > Calibración}
+        cambia en \menu{Archivo > Preferencias… > Ajuste}, pestaña \emph{Calibración}
         (\texttt{center}), como desplazamiento respecto a $N/2$; con barrido
         senoidal el rango es otro, el de la fase ($\sim N/4$).
   \item El control \param{Centro} del panel de calibración lo ajusta a mano: el
@@ -437,14 +437,15 @@ La zona de gráfico muestra:
 Desde el menú \menu{Vista} se controla la presentación:
 
 \begin{itemize}[nosep]
-  \item \menu{Vista > Mostrar diferencia} / \menu{Mostrar leyenda} /
+  \item \menu{Vista > Gráfico > Mostrar diferencia} / \menu{Mostrar leyenda} /
         \menu{Mostrar área de componentes}: activan u ocultan cada elemento.
-  \item \menu{Vista > Estilo de gráficos}: \emph{Clásico}, \emph{Moderno},
-        \emph{Publicación} u \emph{Oscuro}.
-  \item \menu{Vista > Tema visual} y \menu{Tema de color}: apariencia general de
-        la interfaz.
-  \item \menu{Vista > Configurar layout de paneles…}: reorganiza y guarda presets
-        de disposición.
+  \item \menu{Vista > Gráfico > Estilo de gráficos}: \emph{Clásico},
+        \emph{Moderno}, \emph{Publicación} u \emph{Oscuro}.
+  \item \menu{Vista > Paneles > Configurar layout de paneles…}: reorganiza y
+        guarda presets de disposición.
+  \item El tema visual, el tema de color y el idioma están en
+        \menu{Archivo > Preferencias… > Apariencia} y \emph{General}
+        (\menu{Vista > Tema e idioma} lleva allí).
 \end{itemize}
 
 La \textbf{barra de herramientas} bajo el gráfico (Matplotlib) permite hacer
@@ -486,19 +487,21 @@ $-\delta(\alpha\text{-Fe})$, y el rótulo de la superposición lo indica.
 \textbf{resultados del último ajuste} (errores, $\chi^2$, diagnóstico, $P(x)$),
 que vuelven al reabrir con \menu{Cargar sesión…} sin reajustar, si los datos
 son los mismos. \\[4pt]
-\menu{Resultados > Guardar ajuste…} & El ajuste actual (parámetros, curva,
+\menu{Archivo > Exportar > Guardar ajuste…} & El ajuste actual (parámetros, curva,
 distribución) en texto. \\[4pt]
-\menu{Resultados > Exportar distribución…} & Los datos de la distribución ajustada:
+\menu{Archivo > Exportar > Exportar distribución} & Los datos de la distribución ajustada:
 $P$, su $\sigma$ y, en 2D, el mapa completo, con un resumen del ajuste en la
 cabecera. También desde \menu{Guardar datos…} en el diálogo de $P(x)$. \\[4pt]
-\menu{Resultados > Exportar informe Markdown/PDF…} & Informe legible con parámetros,
+\menu{Archivo > Exportar > Exportar informe Markdown/PDF…} & Informe legible con parámetros,
 estadísticos y, si procede, la tabla de la distribución. \\[4pt]
-\menu{Resultados > Exportar informe reducido…} & Versión abreviada del informe. \\
+\menu{Archivo > Exportar > Exportar informe reducido MD/PDF…} & Versión abreviada del informe. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\paragraph{Exportar todo de una vez.} \menu{Archivo > Exportar todo…}
+Todas las exportaciones están juntas en \menu{Archivo > Exportar}.
+
+\paragraph{Exportar todo de una vez.} \menu{Archivo > Exportar > Exportar todo…}
 (\texttt{Ctrl+Mayús+E}) escribe a la vez lo que se marque —sesión, datos y
 ajuste, figura, informes reducido y completo (Markdown y PDF) y distribución—
 con el mismo nombre base (por defecto, el del espectro) y una terminación fija
@@ -508,7 +511,7 @@ Antes de exportar se ve el nombre exacto de cada fichero y cuáles ya existen;
 lo que no aplica sale desactivado con el motivo. La carpeta propuesta es la
 del espectro (o la que se eligió antes para ese mismo espectro), no la de la
 última exportación. Lo marcado se recuerda: \menu{Archivo > Exportar como la
-última vez} (\texttt{Ctrl+Alt+E}) repite esos ficheros, en esa carpeta y con el
+última vez} (en el mismo submenú, \texttt{Ctrl+Alt+E}) repite esos ficheros, en esa carpeta y con el
 nombre del espectro actual, tras confirmar la lista. La ventana de ajuste en serie tiene los mismos dos botones (serie,
 tabla, informe PDF, figuras y evolución).
 
@@ -517,7 +520,15 @@ La \textbf{sesión} es la vía recomendada para reproducibilidad: guárdela al
 terminar un análisis y podrá retomarlo exactamente igual —incluida la
 calibración fijada— en otro momento u ordenador. Si dispone de la API del
 laboratorio, \menu{Archivo > Web} permite además descargar espectros/calibraciones
-y \menu{Subir sesión JSON a web}.
+y subir la sesión (\menu{Archivo > Web > Subir sesión JSON a web…}).
+
+\paragraph{Sin componentes.} Para ver o exportar los datos sin guardar un ajuste
+inventado, se pueden borrar todas las componentes
+(sección~\ref{sec:anadir_componentes}): el ajuste es entonces solo de la línea
+base, y la sesión, la figura, los datos y los informes se exportan igual. Lo que
+un formato externo no puede representar no se escribe: el \ruta{.JOB} de NORMOS
+necesita al menos un subespectro, así que sin componentes no se exporta y se
+explica por qué.
 \end{truco}
 
 \section{Interoperabilidad con NORMOS: ficheros \texorpdfstring{\texttt{.JOB}}{.JOB}}
@@ -559,6 +570,7 @@ Se reconocen solas dos familias de trabajo:
 \menu{Archivo > Otros programas > Exportar trabajo de NORMOS…} escribe el modelo
 actual en formato NORMOS. Se ha comprobado que NORMOS acepta el fichero que
 produce Fitbauer y reproduce la teoría original con diferencia exactamente cero.
+Un modelo sin componentes no se exporta: NORMOS exige al menos un subespectro.
 
 \subsection*{Conversiones de convenio}
 

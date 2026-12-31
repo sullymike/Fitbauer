@@ -21,7 +21,7 @@ Mössbauer spectra. It lets you:
         reproducible sessions.
 \end{itemize}
 
-The interface is translated into eight languages (\menu{View > Language}):
+The interface is translated into eight languages (\menu{File > Preferences… > General}):
 Spanish, English, French, German, Portuguese, simplified Chinese, Japanese and
 Russian.
 
@@ -165,8 +165,16 @@ On startup the main window appears, organized into:
 
 \begin{itemize}[nosep]
   \item \textbf{Menu bar}: \menu{File}, \menu{Data}, \menu{Model},
-        \menu{Fit}, \menu{Results}, \menu{Tools}, \menu{View} (with the
-        language) and \menu{Help}.
+        \menu{Fit}, \menu{Results}, \menu{Tools}, \menu{View} and
+        \menu{Help}. Each menu groups its items in submenus (for example
+        \menu{File > Export}, \menu{Model > Auto-fit} or
+        \menu{Model > Constraints}).
+  \item \textbf{Toolbar}, below the menus, with what is used every day:
+        \boton{Open}, \boton{Save}, \boton{Fit}, \boton{Undo}, the
+        \boton{Auto-fit} and \boton{Add} drop-downs, \boton{Minima},
+        \boton{Mask}, \boton{Diagnostics} (with the ✓\,/\,⚠\,/\,✗ verdict of
+        the last fit) and \boton{Export}. They are the same actions as in the
+        menus; hide it with \menu{View > Toolbar}.
   \item \textbf{Calibration panel}: control of \param{Vmax}, folding
         center, baseline, slope and line profile.
   \item \textbf{Component panels} (up to ten): component shape and its
@@ -185,9 +193,26 @@ area (here an $\alpha$-Fe fit) and right-hand simulation/fitting panel.}
 
 \begin{truco}
 The panel layout is configurable from
-\menu{View > Configure panel layout…}. You can save presets suited to
+\menu{View > Panels > Configure panel layout…}. You can save presets suited to
 large screens or laptops.
 \end{truco}
+
+\subsection*{Preferences}
+
+What applies to every analysis is in a single window,
+\menu{File > Preferences…} (\texttt{Ctrl+,}), with tabs: \emph{General}
+(language, ask for the instrument when opening, updates), \emph{Appearance}
+(theme, colours, plot style, toolbar), \emph{Fitting} (parameter limits),
+\emph{Auto-fit} (optional rules, section~\ref{sec:reglas_autoajuste}) and
+\emph{Shortcuts}. What belongs to each analysis (fit options, conventions,
+mask, constraints) is saved with the session and stays in its menu.
+
+The \boton{Export configuration…} and \boton{Import configuration…} buttons
+of that window save or load a \ruta{.zip} with the parts you choose
+(preferences, limits, instruments with their calibrations and the compound
+library): use it to set up Fitbauer on another computer or to share defaults in
+a group. Credentials, recent files and history never leave. When importing you
+first see what the file brings and what would change.
 
 \section{The typical workflow}
 

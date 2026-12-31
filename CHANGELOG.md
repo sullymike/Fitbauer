@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **Manuales y ayuda al día con los menús nuevos** (esquema de la 6.2, paso 5): los
+  manuales en español e inglés usan las rutas nuevas (*Archivo › Exportar*,
+  *Modelo › Autoajuste*, *Modelo › Ligaduras*, *Ajuste › Máscara*, *Vista › Gráfico/Paneles*,
+  *Archivo › Preferencias…*) y tienen apartados nuevos: Preferencias y
+  exportar/importar configuración, la barra de herramientas, «Añadir, borrar y trabajar
+  sin componentes», cambiar el orden, «Reglas del autoajuste» y la biblioteca como
+  tabla. La ayuda integrada (F1, 8 idiomas) cambia unas 250 rutas, sacadas del propio
+  programa en cada idioma, y añade Preferencias, Quitar calibración, Añadir
+  componente, Ordenar por área, Borrar todas, Avanzado… (reglas) y la barra.
+
 - **Barra de herramientas sin «Importar»** (decisión sobre el esquema de menús):
   «Abrir» ya reconoce casi todos los formatos; *Archivo › Importar…* (Ctrl+I) sigue
   igual. Quedan como estaban el menú *Modelo* con submenús, todas las exportaciones en

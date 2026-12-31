@@ -45,7 +45,7 @@ same: check the depth if the file does not state the units.
 
 \section{Loading a spectrum}
 
-\menu{File > Load…} opens the file selector. When you choose a raw-counts
+\menu{File > Open…} opens the file selector. When you choose a raw-counts
 spectrum, Fitbauer:
 
 \begin{enumerate}[nosep]
@@ -91,14 +91,14 @@ lives in its own folder under
 \ruta{\textasciitilde/.config/mossbauer\_fe33\_gui/instruments/}.
 
 The session stores the corrections and the instrument, so reloading it reads the
-file in the same way. \menu{File > Load…} and dragging a file still load
+file in the same way. \menu{File > Open…} and dragging a file still load
 directly, with automatic detection.
 
 \section{Instruments and calibrations by date}
 \label{sec:equipos-calibraciones}
 
 Instruments are \textbf{optional}. Without one, Fitbauer works as always:
-\menu{File > Load…}, dragging or \menu{Import…} read the file with automatic
+\menu{File > Open…}, dragging or \menu{Import…} read the file with automatic
 detection, and the calibration is the one fixed in the panel (§\ref{sec:calib-fija}).
 An instrument only saves repeating corrections and keeps track of which
 calibration belongs to each date.
@@ -117,13 +117,13 @@ it applies. In \menu{Data > Instruments and calibrations…} (or with the
 \noindent\textbf{Edit calibration…} (or a double click on the table) corrects a
 saved one without losing its copy of the spectrum.
 
-\textbf{Ask when opening.} With an instrument registered, \menu{Load}, drag and
+\textbf{Ask when opening.} With an instrument registered, \menu{Open}, drag and
 drop and recent files first ask which instrument and calibration to open the
 file with: the one that recognises it is proposed, with the calibration chosen
 by its rule, and you see the drive, folding and direction that will be applied.
 You can choose another instrument, another calibration or none. To stop asking,
-untick the box in that window or \menu{Data > Ask instrument and calibration
-when opening}. It does not ask in guided mode (the calibration is chosen in its
+untick the box in that window or the one in
+\menu{File > Preferences… > General}. It does not ask in guided mode (the calibration is chosen in its
 step 1) or during guided calibration.
 
 \textbf{Guided calibration ($\alpha$-Fe).} \menu{Data > Guided calibration ($\alpha$-Fe)…}
@@ -233,7 +233,7 @@ folded.
   \item Fitbauer detects the centre automatically (or reads it from a \ruta{.RES}).
         It is searched for and allowed within $N/2 \pm 20$ channels, with $N$
         the channels read, so it works the same for 512 and 1024 channels. The
-        margin is changed in \menu{Model > Parameter limits… > Calibration}
+        margin is changed in \menu{File > Preferences… > Fitting}, \emph{Calibration} tab
         (\texttt{center}), as an offset from $N/2$; with a sine drive the range
         is different, that of the phase ($\sim N/4$).
   \item The \param{Centre} control of the calibration panel adjusts it by hand:
@@ -444,14 +444,15 @@ The plot area shows:
 The presentation is controlled from the \menu{View} menu:
 
 \begin{itemize}[nosep]
-  \item \menu{View > Show residual} / \menu{Show legend} /
+  \item \menu{View > Plot > Show residual} / \menu{Show legend} /
         \menu{Show component area}: enable or hide each element.
-  \item \menu{View > Plot style}: \emph{Classic}, \emph{Modern},
+  \item \menu{View > Plot > Plot style}: \emph{Classic}, \emph{Modern},
         \emph{Publication} or \emph{Dark}.
-  \item \menu{View > Visual theme} and \menu{Colour theme}: general appearance of
-        the interface.
-  \item \menu{View > Configure panel layout…}: rearranges and saves layout
-        presets.
+  \item \menu{View > Panels > Configure panel layout…}: rearranges and saves
+        layout presets.
+  \item The visual theme, colour theme and language are in
+        \menu{File > Preferences… > Appearance} and \emph{General}
+        (\menu{View > Theme and language} takes you there).
 \end{itemize}
 
 The \textbf{toolbar} below the plot (Matplotlib) lets you zoom, pan, return to
@@ -492,19 +493,21 @@ overlay label says so.
 \textbf{results of the last fit} (errors, $\chi^2$, diagnostics, $P(x)$), which
 come back when reopening with \menu{Load session…} without refitting, provided
 the data are the same. \\[4pt]
-\menu{Results > Save fit…} & The current fit (parameters, curve,
+\menu{File > Export > Save fit…} & The current fit (parameters, curve,
 distribution) in text. \\[4pt]
-\menu{Results > Export distribution…} & The data of the fitted distribution: $P$, its
+\menu{File > Export > Export distribution} & The data of the fitted distribution: $P$, its
 $\sigma$ and, in 2D, the full map, with a summary of the fit in the header. Also
 from \menu{Save data…} in the $P(x)$ dialog. \\[4pt]
-\menu{Results > Export Markdown/PDF report…} & Readable report with parameters,
+\menu{File > Export > Export Markdown/PDF report…} & Readable report with parameters,
 statistics and, where appropriate, the distribution table. \\[4pt]
-\menu{Results > Export short report…} & Abbreviated version of the report. \\
+\menu{File > Export > Export short report MD/PDF…} & Abbreviated version of the report. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\paragraph{Exporting everything at once.} \menu{File > Export all…}
+All exports are together in \menu{File > Export}.
+
+\paragraph{Exporting everything at once.} \menu{File > Export > Export all…}
 (\texttt{Ctrl+Shift+E}) writes whatever is ticked ---session, data and fit,
 figure, short and full reports (Markdown and PDF) and distribution--- with the
 same base name (by default, the spectrum's) and a fixed ending per type:
@@ -514,7 +517,7 @@ Before exporting you see the exact name of each file and which ones already
 exist; what does not apply is shown disabled with the reason. The proposed
 folder is the spectrum's own (or the one chosen before for that same spectrum),
 not that of the last export. The selection is remembered:
-\menu{File > Export like last time} (\texttt{Ctrl+Alt+E}) repeats those files,
+\menu{File > Export > Export like last time} (\texttt{Ctrl+Alt+E}) repeats those files,
 in that folder and with the current spectrum's name, after confirming the list. The series fit window has the same two buttons
 (series, table, PDF report, figures and evolution).
 
@@ -523,7 +526,16 @@ The \textbf{session} is the recommended route for reproducibility: save it when
 you finish an analysis and you will be able to resume it exactly as it was
 —including the fixed calibration— at another time or on another computer. If you
 have the laboratory API, \menu{File > Web} also lets you download
-spectra/calibrations and \menu{Upload JSON session to web}.
+spectra/calibrations and upload the session
+(\menu{File > Web > Upload JSON session to web…}).
+
+\paragraph{Without components.} To look at or export the data without saving
+an invented fit, you can delete all the components
+(section~\ref{sec:anadir_componentes}): the fit is then of the baseline only,
+and the session, figure, data and reports are exported as usual. What an
+external format cannot represent is not written: a NORMOS \ruta{.JOB} needs at
+least one subspectrum, so without components it is not exported and the reason
+is given.
 \end{truco}
 
 \section{NORMOS interoperability: \texorpdfstring{\texttt{.JOB}}{.JOB} files}
@@ -563,7 +575,8 @@ Two families of job are recognised automatically:
 
 \menu{File > Other programs > Export NORMOS job…} writes the current model in
 NORMOS format. NORMOS has been verified to accept the file Fitbauer produces,
-reproducing the original theory with a difference of exactly zero.
+reproducing the original theory with a difference of exactly zero. A model
+without components is not exported: NORMOS requires at least one subspectrum.
 
 \subsection*{Convention conversions}
 

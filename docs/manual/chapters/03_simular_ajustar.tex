@@ -226,6 +226,37 @@ buena simulación inicial es la mejor inversión antes de ajustar.
 \guicap{gui_component_panel}{Panel de un componente sexteto con sus controles de
 $\delta$, $\dEQ$, $\BHF$, anchuras e intensidades, y los candados de fijado.}
 
+\section{Añadir, borrar y trabajar sin componentes}
+\label{sec:anadir_componentes}
+
+\paragraph{Añadir.} \menu{Modelo > Añadir componente} (o el desplegable
+\boton{Añadir} de la barra) añade una componente del tipo elegido: sextete,
+doblete, singlete o, en \menu{Más tipos}, relajación, Blume--Tjon y tamaños de
+Néel. Entra en la siguiente casilla libre con los \textbf{valores por defecto de
+su tipo} (sextete: $\delta = 0{,}30$~mm/s, $\BHF = 33$~T; doblete:
+$\delta = 0{,}35$, $\dEQ = 0{,}70$~mm/s; singlete: $\delta = 0{,}30$~mm/s;
+todos con $\Gamma = 0{,}30$~mm/s), nunca con restos de un modelo anterior. En un
+espectro recién abierto, la componente por defecto sin tocar se sustituye en
+lugar de quedar dos. \menu{Dibujar en el espectro}, en el mismo submenú, la crea
+con el ratón (sección~\ref{sec:herramientas}). El contador \emph{Componentes}
+sigue funcionando como antes; si lo baja y lo vuelve a subir, la componente
+recupera lo que tenía.
+
+\paragraph{Borrar.} El \boton{×} de cada componente la borra y renumera las
+siguientes (sección~\ref{sec:params-visibles}).
+\menu{Modelo > Borrar todas las componentes…} las quita todas de una vez: pide
+confirmación, dice qué ligaduras se pierden y descarta el resultado del último
+ajuste. \menu{Modelo > Recuperar componentes borradas} lo repone tal cual
+(valores, fijos, cotas, tipos y ligaduras); la copia se olvida al cargar otra
+sesión.
+
+\paragraph{Sin componentes.} El modelo puede quedarse sin ninguna: entonces el
+ajuste es solo de la línea base, y se pueden mirar los datos y exportar la
+sesión, la figura, los datos y los informes sin un ajuste inventado. En el hueco
+de los paneles un rótulo dice cómo añadir componentes. Al abrir otro espectro se
+conserva el modelo que hubiera (para seguir con un ajuste parecido); quien no lo
+quiera lo borra.
+
 \section{Ajustar un calibrado de $\alpha$-Fe}
 \label{sec:ajustar-alphafe}
 
@@ -316,12 +347,13 @@ mínimo:
 
 \subsection{Límites y cotas por componente}
 
-\menu{Modelo > Límites de parámetros…} fija el mínimo, el máximo, el paso y los
+\menu{Archivo > Preferencias… > Ajuste} (también desde \menu{Modelo > Límites de
+parámetros}) fija el mínimo, el máximo, el paso y los
 decimales de cada parámetro: acotan los deslizadores \emph{y} el ajuste, y se
 aplican sin reiniciar. Para acotar un parámetro de \emph{una} componente (por
 ejemplo $\Gamma \le 0{,}4$~mm/s en la nítida de una mezcla) está la cota propia:
 clic derecho sobre el parámetro $\to$ \menu{Cotas de ajuste…}, o la tabla de
-\menu{Modelo > Cotas por componente…}. Basta un lado; vacía, vale la cota general.
+\menu{Modelo > Ligaduras > Cotas por componente…}. Basta un lado; vacía, vale la cota general.
 El rótulo del parámetro con cota propia lleva «↔». Si un parámetro acaba en su
 cota, el diagnóstico lo avisa: su error no es fiable. Tras el ajuste, el parámetro
 queda además marcado en su panel (borde naranja y «⚠»; el globo dice qué cota)
@@ -330,9 +362,9 @@ no anchuras: su globo da la anchura en mm/s.
 
 \subsection{Restricciones y presets físicos}
 
-\menu{Modelo > Restricciones entre parámetros…} permite \textbf{ligar}
+\menu{Modelo > Ligaduras > Restricciones entre parámetros…} permite \textbf{ligar}
 parámetros (por ejemplo, igualar anchuras entre componentes o imponer relaciones
-de intensidad). \menu{Modelo > Presets físicos de restricciones…} aplica
+de intensidad). \menu{Modelo > Ligaduras > Presets físicos de restricciones…} aplica
 conjuntos de restricciones habituales de un vistazo. Reducir el número de
 parámetros libres estabiliza el ajuste y evita degeneraciones.
 
@@ -380,9 +412,18 @@ sus valores, fijos, cotas propias, tipo, modos y color; las ligaduras se
 renumeran. Antes de borrar se enseña qué cambia: las ligaduras que usan la
 componente borrada se quitan (se listan) y el resultado del último ajuste se
 descarta, porque la incluía. Desmarcar \emph{Usar componente} solo la deja fuera
-del ajuste, sin renumerar.
+del ajuste, sin renumerar. También se puede borrar la última: el modelo se queda
+sin componentes (sección~\ref{sec:anadir_componentes}).
 
-\paragraph{Parámetros compactos.} \menu{Vista > Parámetros compactos} quita el
+\paragraph{Cambiar el orden.} Las flechas \boton{↑} \boton{↓} junto al
+\boton{×} suben o bajan la componente un puesto, y \menu{Modelo > Ordenar por
+área} las ordena de mayor a menor área relativa. Cambia la numeración, no el
+modelo: valores, fijos, cotas, tipo, modos, color y ligaduras van con cada
+componente. El resultado del último ajuste se descarta (sus errores y
+correlaciones van por número) y se dice; volver a ajustar parte de los mismos
+valores y da lo mismo.
+
+\paragraph{Parámetros compactos.} \menu{Vista > Paneles > Parámetros compactos} quita el
 deslizador de cada parámetro, de modo que ocupa una fila en vez de dos. Un
 sexteto pasa de 262 a 177 píxeles de alto y tres sextetes apilados de 786 a 531,
 que es lo que permite vigilar dos o tres componentes a la vez. No esconde
@@ -492,18 +533,23 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
 \end{nota}
 
 \section{Herramientas de ayuda al ajuste}
+\label{sec:herramientas}
 
 \begin{itemize}[nosep]
-  \item \menu{Modelo > Inicializar desde mínimos} y \menu{Autoajustar desde
-        mínimos}: detectan las posiciones de línea y proponen un punto de
+  \item \menu{Modelo > Autoajuste > Inicializar desde mínimos} y \menu{Autoajustar
+        desde mínimos} (también en el desplegable \boton{Autoajuste} de la
+        barra): detectan las posiciones de línea y proponen un punto de
         partida. Se comparan varias propuestas por BIC (las reglas, y variantes
         con menos o más componentes) y gana la mejor. El \textbf{editor de
-        mínimos} (\menu{Modelo > Editar mínimos…}) permite además
+        mínimos} (\menu{Modelo > Editar mínimos (semi-manual)…}) permite además
         \emph{curarlos} sobre el propio gráfico: clic para añadir un mínimo,
         clic sobre un marcador para activarlo/desactivarlo, y un contador de
         contribuciones por mínimo.
-  \item \textbf{Dibujar una componente} (en el editor de mínimos: tipo y
-        \boton{Dibujar}). Singlete: clic en el mínimo. Doblete: arrastrar de
+  \item \textbf{Dibujar una componente}: \menu{Modelo > Añadir componente >
+        Dibujar en el espectro} y el tipo (también en el desplegable
+        \boton{Añadir} de la barra), sin abrir el editor de mínimos; termina al
+        crearla o con \emph{Esc}. Dentro del editor de mínimos sigue el tipo y
+        \boton{Dibujar}. Singlete: clic en el mínimo. Doblete: arrastrar de
         una línea a la otra ($\delta$ = punto medio, $\dEQ$ = separación).
         Sextete: arrastrar de la línea 1 a la 6 ($\delta$ y $\BHF$, con el
         patrón activo), soltar, llevar el puntero a una línea interior para el
@@ -517,10 +563,11 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         línea del doblete cambia $\dEQ$ con la otra quieta; una exterior del
         sextete cambia $\BHF$ con la opuesta quieta, y una interior, $\dEQ$.
         Lo fijo o ligado no se coge (la barra de estado dice por qué).
-  \item \menu{Modelo > Autoajustar el residuo}: añade componentes para lo que el
+  \item \menu{Modelo > Autoajuste > Autoajustar el residuo}: añade componentes para lo que el
         modelo actual no explica, sin tocar las que ya hay: busca mínimos en el
         residuo, coloca las nuevas y ajusta con las previas fijas. Solo se quedan
-        si el BIC baja al menos 6.
+        si el BIC baja al menos 6. Con cero componentes no hay residuo que
+        mirar: use \emph{Autoajustar desde mínimos}.
   \item \menu{Modelo > Predicción de fases} (interruptor, apagado por defecto) e
         \menu{Modelo > Identificar fases…}: comparan $\delta$, $\dEQ$ y $\BHF$ de
         cada componente con una base de fases de referencia, con su cita. La base
@@ -556,7 +603,10 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         difiere y qué hacer con cada uno: guardar las dos (por defecto),
         quedarse con la propia o usar la importada. Las entradas importadas
         guardan su procedencia y fecha. El botón \emph{Carpeta} abre o copia
-        dónde se guarda.
+        dónde se guarda. \emph{Exportar como tabla…} escribe la biblioteca
+        en CSV o Markdown, legible (una fila por entrada o sitio, con
+        condiciones y errores); sirve para leerla o publicarla, no para
+        volver a importarla.
   \item \textbf{Compuestos con varios sitios} (p.~ej. la magnetita, A y B).
         \emph{Guardar varias componentes como un compuesto…} (en el botón de
         biblioteca) pide qué componentes son sitios y su nombre, y guarda una
@@ -565,7 +615,7 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         los demás a las siguientes libres, con el color del compuesto en tonos
         más oscuros; la barra de estado dice dónde fue cada uno.
   \item \menu{Datos > Buscar centro}: refina el centro de folding.
-  \item \menu{Modelo > Fijar todos} / \menu{Liberar todos} y los candados
+  \item \menu{Modelo > Ligaduras > Fijar todos} / \menu{Liberar todos} y los candados
         (§\ref{sec:params-visibles}): fijan o liberan de una vez.
   \item \menu{Ajuste > Deshacer ajuste} (\texttt{Ctrl+Z}): vuelve a los valores
         de antes del último ajuste.
@@ -576,10 +626,11 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         ve qué cambió respecto a su padre (componentes, tipo, parámetros fijados o
         liberados, restricciones, cotas, opciones) y $\Delta\chi^2_r$. Admite una
         nota por entrada; vive en la configuración, no en la sesión.
-  \item \menu{Ajuste > Marcar máscara}: rangos de velocidad que el ajuste
+  \item \menu{Ajuste > Máscara > Marcar máscara} (o \boton{Máscara} en la
+        barra): rangos de velocidad que el ajuste
         \emph{no usa} (p.~ej. una impureza ancha o un pico espurio).
         Se marcan arrastrando sobre el gráfico; clic derecho sobre un rango lo
-        quita y \menu{Ajuste > Quitar la máscara} los quita todos. Se ven
+        quita y \menu{Ajuste > Máscara > Quitar la máscara} los quita todos. Se ven
         sombreados, con el residuo atenuado, y se guardan en la sesión; al
         abrir otro espectro se quitan. Esos canales salen del ajuste:
         $\chi^2$, $\nu$, $\chi^2_r$, AIC y BIC cuentan solo los usados, y los
@@ -592,7 +643,7 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
         verosimilitud, la detección de mínimos (no propone mínimos dentro) y la
         serie, con la misma máscara para todos los ficheros (se dice en la
         plantilla y se ve en cada espectro). En el CLI, \texttt{--mask=LO:HI}.
-  \item \menu{Resultados > Copiar resultados} (\texttt{Ctrl+Shift+C}): la tabla
+  \item \menu{Archivo > Exportar > Copiar resultados} (\texttt{Ctrl+Shift+C}): la tabla
         de parámetros de las componentes activas con errores, $\chi^2$, AIC y
         BIC, en texto tabulado que Excel y Origin pegan en columnas.
   \item \menu{Herramientas > IA local Ollama: sugerir inicio…}: si tiene un
@@ -604,12 +655,50 @@ que vaya a publicar, sobre todo si el panel avisa de correlaciones altas.
 marcadores incluidos (rojos) y excluidos (huecos) se editan con el ratón y con la
 lista lateral.}
 
+\section{Reglas del autoajuste}
+\label{sec:reglas_autoajuste}
+
+Por defecto, \emph{Autoajustar desde mínimos} y \emph{Autoajustar el residuo}
+proponen singletes, dobletes y sextetes sin más límite que los generales y
+eligen por BIC. En \menu{Archivo > Preferencias… > Autoajuste} (también
+\menu{Modelo > Autoajuste > Avanzado…}) se pueden poner \textbf{reglas
+opcionales}; sin ellas el autoajuste es exactamente el de siempre, y nunca
+afectan al ajuste manual.
+
+\begin{itemize}[nosep]
+  \item \textbf{Tipos que puede proponer} (casillas). Una propuesta con un tipo
+        no marcado no se evalúa.
+  \item \textbf{Forma}: dobletes simétricos ($\Gamma_2$ e $I_2/I_1$ fijos a 1) y
+        sextetes con las tres anchuras iguales ($\Gamma_2$ y $\Gamma_3$ fijos a
+        1) en la componente que se aplica al panel.
+  \item \textbf{Regiones físicas}: rangos de $\delta$ (respecto al
+        $\alpha$-Fe, a temperatura ambiente), $|\dEQ|$ (o $2\varepsilon$ en un
+        sextete) y $\BHF$ por estado de oxidación, editables en una tabla. Para
+        el $^{57}$Fe hay seis por defecto (Fe$^{3+}$ y Fe$^{2+}$ de alto espín,
+        valencia mixta, bajo espín, Fe metálico y Fe$^{4+}$--Fe$^{6+}$),
+        orientativas y anchas: sirven para descartar lo imposible, no para
+        identificar fases; revíselas para su sistema. Si la calibración trae
+        $\delta(\alpha\text{-Fe})$ se resta, y con la temperatura de la medida
+        (la de \emph{Identificar fases}) se corrige el Doppler de segundo orden.
+        Cada isótopo tiene su tabla; uno sin valores por defecto no comprueba
+        nada. Si una componente no cae en ninguna región: \emph{no comprobar},
+        \emph{avisar y penalizar} (+10 al BIC de la propuesta, más que el umbral
+        de evidencia fuerte) o \emph{descartar la propuesta}.
+\end{itemize}
+
+El informe del autoajuste dice qué reglas usó, qué propuestas descartó y por qué
+(tipo no permitido, componente fuera de región) y si la elegida queda fuera de
+alguna región. Si ninguna propuesta cumple las reglas, lo dice y no cambia nada.
+Las reglas se guardan en la configuración y entran en exportar/importar
+configuración.
+
 \section{Diagnóstico del ajuste}
 \label{sec:diagnostico}
 
 Tras cada ajuste, abajo a la izquierda aparece el veredicto: \textbf{✓} sin
 avisos, \textbf{⚠} con avisos o \textbf{✗} poco fiable. Al pulsarlo (o con
-\menu{Resultados > Diagnóstico del ajuste…}) se abre una ventana con una fila por
+\menu{Resultados > Diagnóstico del ajuste…}, o el botón \boton{Diagnóstico} de la
+barra, que lleva el mismo semáforo) se abre una ventana con una fila por
 comprobación: convergencia, $\chi^2$ reducido (alto, y también demasiado bajo,
 $<0{,}7$), estructura del residuo (lag-1 y test de rachas), errores, parámetros en
 una cota, correlaciones $\ge 0{,}95$, parada por estancamiento, de qué arranque
