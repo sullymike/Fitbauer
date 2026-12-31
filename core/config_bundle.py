@@ -46,7 +46,7 @@ PREFERENCE_KEYS = (
     "ask_instrument_on_open", "show_fit_limits", "guided_mode", "show_toolbar",
     "sextet_pattern", "intensity_convention", "relax_convention", "conventions_version",
     "check_updates_on_startup", "verify_update_checksum",
-    "ai_ollama_model", "ai_ollama_timeout",
+    "ai_ollama_model", "ai_ollama_timeout", "autofit_rules",
 )
 #: Clave del paquete para el canal de ``update_settings.json``.
 UPDATE_CHANNEL_KEY = "update_channel"

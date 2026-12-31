@@ -38,7 +38,7 @@ MENU_LAYOUT: list[tuple[str, list]] = [
                     "model.restore_components", "-",
                     "fit.edit_minima",
                     ("menu.autofit", ["fit.init_from_minima", "fit.auto_from_minima",
-                                      "fit.auto_residual"]), "-",
+                                      "fit.auto_residual", "-", "fit.autofit_rules"]), "-",
                     "model.compound_library", "fit.identify_phases", "model.phase_predict", "-",
                     ("menu.constraints", ["fit.free_all", "fit.fix_all", "-",
                                           "fit.constraints", "fit.physical_presets",
@@ -498,6 +498,10 @@ class MenuBuilderMixin:
         self.act_auto_residual.setEnabled(False)
         prep_menu.addAction(self.act_auto_residual)
         self._reg("fit.auto_residual", self.act_auto_residual)
+        act_rules = QtGui.QAction(tr("autofit_rules.menu"), self)
+        act_rules.setToolTip(tr("autofit_rules.menu_tip"))
+        act_rules.triggered.connect(lambda _c=False: self.on_preferences("autofit"))
+        self._reg("fit.autofit_rules", act_rules)
         self.act_ai = QtGui.QAction(tr("fit.ollama_start"), self)
         self.act_ai.triggered.connect(self.on_ai_summary)
         self.act_ai.setEnabled(False)

@@ -100,12 +100,22 @@ class MinimaAnalysisMixin:
         # comparadas por BIC, más la revisión del residuo. Con contribuciones
         # marcadas a mano en el editor manda lo que dijo el usuario.
         self._last_detection_report = None
+        rules = self.autofit_rules()
         if not multiplicities:
             report = self._evaluate_detection(peaks, baseline, slope)
             if report is not None:
                 self._last_detection_report = report
                 components = list(report.final.components)
                 params.update(_cd._start_params(report.final))
+            elif not rules.is_default:
+                # Con reglas no se aplica la propuesta por reglas sin evaluar:
+                # podría tener justo lo que las reglas prohíben.
+                if show_message:
+                    QtWidgets.QMessageBox.information(
+                        self, tr("fit.init_from_minima"), tr("autofit_rules.nothing_passes"))
+                else:
+                    self.statusBar().showMessage(tr("autofit_rules.nothing_passes"), 15000)
+                return False
 
         active_count = max(1, max((idx for idx, _kind, _g in components), default=1))
         self._building = True
@@ -120,6 +130,7 @@ class MinimaAnalysisMixin:
                     used = ComponentPanel._USED_BY.get(cp.to_view_state().kind, set())
                     for name in used:
                         cp.params[name].set_fixed(False)
+                    self._apply_shape_rules(cp, match[0], rules)
             self.calib.baseline.set_value(params["baseline"])
             self.calib.slope.set_value(params["slope"])
             self.calib.baseline.set_fixed(False)
@@ -167,6 +178,37 @@ class MinimaAnalysisMixin:
                     pass
         return True
 
+    # ── Reglas del autoajuste (core.autofit_rules; Preferencias › Autoajuste) ──
+    def autofit_rules(self):
+        from core.autofit_rules import load_rules
+        return load_rules()
+
+    def autofit_rule_context(self):
+        """Reglas + isótopo, δ del α-Fe y temperatura para comprobar regiones;
+        ``None`` si no hay reglas (el autoajuste de siempre)."""
+        rules = self.autofit_rules()
+        if rules.is_default:
+            return None
+        off = self.phase_delta_offset() if hasattr(self, "phase_delta_offset") else 0.0
+        cond = self.phase_conditions() if hasattr(self, "phase_conditions") else {}
+        return _cd.RuleContext(rules, isotope=getattr(self, "isotope", "Fe57") or "Fe57",
+                               delta_offset=float(off or 0.0),
+                               temperature=cond.get("temperature"))
+
+    @staticmethod
+    def _apply_shape_rules(cp, kind: str, rules) -> None:
+        """Dobletes simétricos / sextetes con anchuras iguales: Γ₂ (e I₂, o Γ₃)
+        fijos a 1 en la componente aplicada."""
+        names = ()
+        if kind == "Doblete" and rules.symmetric_doublets:
+            names = ("gamma2", "int2")
+        elif kind == "Sextete" and rules.equal_sextet_widths:
+            names = ("gamma2", "gamma3")
+        for name in names:
+            if name in cp.params:
+                cp.params[name].set_value(1.0)
+                cp.params[name].set_fixed(True)
+
     def _evaluate_detection(self, peaks, baseline, slope):
         """Evalúa las propuestas con la σ, las cotas y las opciones de la
         ventana; enseña el avance en la barra de estado."""
@@ -180,7 +222,8 @@ class MinimaAnalysisMixin:
             QtWidgets.QApplication.processEvents()
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
         try:
-            return _cd.evaluate_detection(state, peaks, baseline, slope, progress=avance)
+            return _cd.evaluate_detection(state, peaks, baseline, slope, progress=avance,
+                                          rules=self.autofit_rule_context())
         except Exception:                                   # noqa: BLE001
             return None
         finally:
@@ -241,9 +284,13 @@ def detection_report_html(report) -> str:
     filas = []
     for p in report.proposals:
         marca = "▶" if p is report.chosen else ""
+        fuera = ""
+        if getattr(p, "penalty", 0.0):
+            fuera = " ⚠ " + _h.escape(tr("autofit_rules.outside_penalty", idx=", ".join(
+                str(i) for i in p.outside), penalty=f"{p.penalty:+.0f}"))
         filas.append(
             f"<tr><td>{marca}</td><td>{_h.escape(origin_text(p.origin))}</td>"
-            f"<td>{_h.escape(proposal_components_text(p))}</td>"
+            f"<td>{_h.escape(proposal_components_text(p))}{fuera}</td>"
             f"<td align='right'>{p.red_chi2:.2f}</td>"
             f"<td align='right'>{p.bic - best:+.1f}</td></tr>")
     pasos = []
@@ -261,7 +308,57 @@ def detection_report_html(report) -> str:
             f"<p>{_h.escape(tr('detect.choice_rule'))}</p>"]
     if pasos:
         html += [f"<p><b>{_h.escape(tr('detect.steps_title'))}</b></p><ul>", *pasos, "</ul>"]
+    html += rules_report_html(report)
     html.append(f"<p><b>{_h.escape(tr('detect.final', comps=proposal_components_text(final), chi2=f'{final.red_chi2:.2f}'))}</b></p>")
     html.append(f"<p>{_h.escape(tr('detect.applied'))}</p>")
     return "\n".join(html)
 
+
+
+def rules_summary(rules) -> str:
+    """«Tipos: doblete, singlete · dobletes simétricos · regiones: avisar»."""
+    from core.autofit_rules import DETECTION_KINDS
+    partes = []
+    if set(rules.allowed_kinds) != set(DETECTION_KINDS):
+        partes.append(tr("autofit_rules.sum_kinds", kinds=", ".join(
+            _kind(k) for k in rules.allowed_kinds)))
+    if rules.symmetric_doublets:
+        partes.append(tr("autofit_rules.symmetric_doublets"))
+    if rules.equal_sextet_widths:
+        partes.append(tr("autofit_rules.equal_sextet_widths"))
+    if rules.region_mode != "off":
+        partes.append(tr("autofit_rules.sum_regions", mode=tr(
+            f"autofit_rules.mode_{rules.region_mode}")))
+    return " · ".join(partes)
+
+
+def rules_report_html(report) -> list[str]:
+    """Qué reglas se usaron y qué descartaron (sin cajas negras)."""
+    import html as _h
+    ctx = getattr(report, "rules", None)
+    if ctx is None:
+        return []
+    out = [f"<p><b>{_h.escape(tr('autofit_rules.report_title'))}</b> "
+           f"{_h.escape(rules_summary(ctx.rules))}</p>"]
+    rejected = getattr(report, "rejected", []) or []
+    if rejected:
+        items = []
+        for r in rejected[:20]:
+            comps = ", ".join(_kind(k) for k in r["components"])
+            if r["reason"] == "detect.rule_kind":
+                why = tr("autofit_rules.why_kind", kinds=", ".join(
+                    _kind(k) for k in r["data"]["kinds"]))
+            else:
+                why = tr("autofit_rules.why_region", idx=", ".join(
+                    str(i) for i in r["data"]["idx"]))
+            items.append(f"<li>{_h.escape(origin_text(r['origin']))} ({_h.escape(comps)}): "
+                         f"{_h.escape(why)}</li>")
+        if len(rejected) > 20:
+            items.append(f"<li>… (+{len(rejected) - 20})</li>")
+        out += [f"<p>{_h.escape(tr('autofit_rules.rejected_title', n=len(rejected)))}</p><ul>",
+                *items, "</ul>"]
+    final = report.final
+    if final.outside:
+        out.append("<p>⚠ " + _h.escape(tr("autofit_rules.final_outside", idx=", ".join(
+            str(i) for i in final.outside))) + "</p>")
+    return out

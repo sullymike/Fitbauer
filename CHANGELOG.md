@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+- **Reglas del autoajuste** (esquema de la 6.2, paso 4): *Preferencias › Autoajuste*,
+  también desde *Modelo › Autoajuste › Avanzado…*. **Por defecto no hay ninguna regla y
+  el autoajuste es exactamente el de siempre** (también en OMBD).
+  - Tipos que puede proponer (singlete, doblete, sextete), dobletes simétricos y
+    sextetes con las tres anchuras iguales (Γ₂, I₂ o Γ₃ fijos a 1 en el panel).
+  - Regiones físicas por estado de oxidación (δ vs α-Fe, |ΔE_Q| o 2ε, B), editables y
+    por isótopo; solo el ⁵⁷Fe trae valores por defecto, orientativos y anchos (Greenwood
+    y Gibb; Gütlich, Bill y Trautwein; Dyar et al.). Con temperatura de medida, δ se
+    corrige por el Doppler de segundo orden. Componente fuera de toda región: no
+    comprobar, **avisar y penalizar** (+10 al BIC) o descartar la propuesta.
+  - Valen para *Autoajustar desde mínimos* y *Autoajustar el residuo*; nunca para el
+    ajuste manual. El informe del autoajuste dice qué reglas usó, qué propuestas
+    descartó y por qué; si ninguna las cumple, no se cambia nada.
+  - Núcleo: `core/autofit_rules.py`; `evaluate_detection(..., rules=RuleContext(...))`.
+    Se guardan en la configuración (y entran en exportar/importar configuración).
+  Tests en `test_autofit_rules.py`.
+
 - **Trabajar sin componentes y «Borrar todas las componentes»** (esquema de la 6.2,
   paso 3). El modelo puede quedarse sin componentes: se ajusta solo la línea base, y
   se ven y exportan los datos, la figura, los informes y la sesión sin un ajuste

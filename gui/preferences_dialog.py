@@ -17,7 +17,7 @@ from PySide6 import QtWidgets
 
 from mossbauer_i18n import available_languages, get_language, tr
 
-PAGES = ("general", "appearance", "fit", "shortcuts")
+PAGES = ("general", "appearance", "fit", "autofit", "shortcuts")
 
 PLOT_STYLES = (("classic", "plot_style.classic"), ("modern", "plot_style.modern"),
                ("publication", "plot_style.publication"), ("dark", "plot_style.dark"))
@@ -54,6 +54,7 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.tabs.addTab(self._build_general(), tr("prefs.tab_general"))
         self.tabs.addTab(self._build_appearance(), tr("prefs.tab_appearance"))
         self.tabs.addTab(self._build_fit(), tr("prefs.tab_fit"))
+        self.tabs.addTab(self._build_autofit(), tr("prefs.tab_autofit"))
         self.tabs.addTab(self._build_shortcuts(), tr("prefs.tab_shortcuts"))
         v.addWidget(self.tabs, 1)
         self.show_page(page)
@@ -159,6 +160,11 @@ class PreferencesDialog(QtWidgets.QDialog):
         lay.addWidget(note)
         return w
 
+    def _build_autofit(self) -> QtWidgets.QWidget:
+        from gui.autofit_rules_editor import AutofitRulesEditor
+        self.autofit = AutofitRulesEditor(self, isotope=getattr(self.win, "isotope", None))
+        return self.autofit
+
     def _build_shortcuts(self) -> QtWidgets.QWidget:
         self.shortcuts = self.win._build_shortcuts_editor(self, standalone=False)
         return self.shortcuts
@@ -212,6 +218,14 @@ class PreferencesDialog(QtWidgets.QDialog):
                     str(exc))
                 return False
             win.apply_param_limits()
+        # Autoajuste
+        if self.autofit.changed():
+            try:
+                self.autofit.save()
+            except ValueError as exc:
+                self.tabs.setCurrentIndex(PAGES.index("autofit"))
+                QtWidgets.QMessageBox.warning(self, tr("prefs.tab_autofit"), str(exc))
+                return False
         # Atajos
         if self.shortcuts.shortcuts_changed() and not self.shortcuts.save_shortcuts():
             self.tabs.setCurrentIndex(PAGES.index("shortcuts"))
@@ -246,6 +260,7 @@ class PreferencesDialog(QtWidgets.QDialog):
             (self.ck_startup.isChecked(), self.ck_checksum.isChecked()) != self._updates0,
             self._appearance_values() != self._appearance0,
             self.limits.changed(),
+            self.autofit.changed(),
             self.shortcuts.shortcuts_changed(),
         ))
 
