@@ -107,3 +107,11 @@ def test_diagnostico_abierto_se_actualiza_con_otro_ajuste(win):
     win._set_fit_diagnostics([c, c], note="nota 2")
     assert seen == [(2, "nota 2")]
     dlg.close()
+
+
+def test_importar_solo_en_el_menu(win):
+    """«Abrir» ya reconoce casi todos los formatos: «Importar…» sigue en Archivo
+    (Ctrl+I) pero no en la barra (decisión del autor, 2026-12-31)."""
+    assert "file.import" not in TOOLBAR_LAYOUT
+    assert win._action_registry["file.import"] not in win.main_toolbar.actions()
+    assert menu_items_by_top()["file.import"] == "menu.file"

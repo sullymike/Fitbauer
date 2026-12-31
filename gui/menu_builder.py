@@ -82,7 +82,7 @@ def menu_items_by_top(layout=None) -> dict[str, str]:
 # Barra de herramientas: atajos a entradas que también están en un menú.
 # "-" = separador; "@autofit" = botón con desplegable (los tres autoajustes).
 TOOLBAR_LAYOUT: list[str] = [
-    "file.open", "file.import", "file.save_session", "-",
+    "file.open", "file.save_session", "-",
     "fit.run", "fit.undo_fit", "-",
     "@autofit", "@add_component", "fit.edit_minima", "-",
     "fit.mask_edit", "-",
@@ -90,7 +90,7 @@ TOOLBAR_LAYOUT: list[str] = [
 ]
 #: Texto corto de cada botón de la barra (clave de traducción).
 TOOLBAR_TEXT: dict[str, str] = {
-    "file.open": "toolbar.open", "file.import": "toolbar.import",
+    "file.open": "toolbar.open",
     "file.save_session": "toolbar.save", "fit.run": "toolbar.fit",
     "fit.undo_fit": "toolbar.undo", "@autofit": "toolbar.autofit",
     "@add_component": "toolbar.add_component",

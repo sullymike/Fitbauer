@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Barra de herramientas sin «Importar»** (decisión sobre el esquema de menús):
+  «Abrir» ya reconoce casi todos los formatos; *Archivo › Importar…* (Ctrl+I) sigue
+  igual. Quedan como estaban el menú *Modelo* con submenús, todas las exportaciones en
+  *Archivo › Exportar* y la barra visible por defecto.
+
 - **Reglas del autoajuste** (esquema de la 6.2, paso 4): *Preferencias › Autoajuste*,
   también desde *Modelo › Autoajuste › Avanzado…*. **Por defecto no hay ninguna regla y
   el autoajuste es exactamente el de siempre** (también en OMBD).
