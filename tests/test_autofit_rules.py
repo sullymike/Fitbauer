@@ -150,3 +150,17 @@ def test_autoajuste_con_reglas_en_la_ventana(win, reglas_restauradas):
     n0 = win._ui_action_state().n_components
     assert not win.on_init_from_minima(show_message=False)
     assert win._ui_action_state().n_components == n0
+
+
+def test_regiones_fe57_revisadas_con_el_autor():
+    """Bordes revisados (2026-12-31): casos que antes quedaban fuera o dentro sin motivo."""
+    from core.autofit_rules import FE57_REGIONS
+
+    def dentro(kind, delta, quad=0.0, bhf=None):
+        return [r.key for r in FE57_REGIONS if r.contains(kind, delta, quad, bhf)]
+
+    assert "fe_ls" in dentro("Doblete", -0.26, 1.71)            # nitroprusiato sódico
+    assert dentro("Doblete", 0.63, 0.8)                         # ya no hay hueco 0.60–0.70
+    assert "fe_high" in dentro("Sextete", 0.05, 0.0, 33.0)      # SrFeO₃ ordenado
+    assert "fe0" in dentro("Sextete", 0.03, 0.0, 38.0)          # Fe-Co rica en Co
+    assert dentro("Sextete", 1.0, 1.0, 44.0) == []              # Fe²⁺ con 44 T: fuera

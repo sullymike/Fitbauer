@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **Regiones del ⁵⁷Fe revisadas** (reglas del autoajuste): bajo espín desde δ = −0.30
+  (el nitroprusiato sódico, −0.26, quedaba fuera); Fe⁴⁺–Fe⁶⁺ admite sextetes hasta 35 T
+  (SrFeO₃, CaFeO₃ ordenados); techo de Fe³⁺ en δ = 0.65, para que no quede un hueco
+  entre 0.60 y 0.70 donde un doblete no cabía en ninguna región; B de Fe²⁺ hasta 40 T
+  (antes 46) y del Fe metálico hasta 39 T (antes 37). Siguen siendo orientativas.
+
 - **Manuales y ayuda al día con los menús nuevos** (esquema de la 6.2, paso 5): los
   manuales en español e inglés usan las rutas nuevas (*Archivo › Exportar*,
   *Modelo › Autoajuste*, *Modelo › Ligaduras*, *Ajuste › Máscara*, *Vista › Gráfico/Paneles*,

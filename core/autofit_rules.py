@@ -97,12 +97,18 @@ class Region:
 
 #: Regiones por defecto del ⁵⁷Fe (δ vs α-Fe, mm/s; |ΔE_Q| mm/s; B en T).
 FE57_REGIONS: tuple[Region, ...] = (
-    Region("fe3_hs", "Fe³⁺ alto espín", DETECTION_KINDS, (0.10, 0.60), (0.0, 2.0), (0.0, 56.0)),
-    Region("fe2_hs", "Fe²⁺ alto espín", DETECTION_KINDS, (0.70, 1.50), (0.0, 3.8), (0.0, 46.0)),
+    # Techo de Fe³⁺ en 0.65 (no 0.60): sin él, un doblete con δ ≈ 0.62–0.69
+    # (mezclas, Fe³⁺ a baja T sin corregir) no caía en ninguna región.
+    Region("fe3_hs", "Fe³⁺ alto espín", DETECTION_KINDS, (0.10, 0.65), (0.0, 2.0), (0.0, 56.0)),
+    # B de Fe²⁺: suele ser < 35 T (FeF₂ ≈ 34 T a 4 K); 40 deja margen.
+    Region("fe2_hs", "Fe²⁺ alto espín", DETECTION_KINDS, (0.70, 1.50), (0.0, 3.8), (0.0, 40.0)),
     Region("fe25", "Fe²·⁵⁺ (valencia mixta)", DETECTION_KINDS, (0.45, 0.85), (0.0, 1.5), (38.0, 50.0)),
-    Region("fe_ls", "Fe²⁺/Fe³⁺ bajo espín", ("Singlete", "Doblete"), (-0.25, 0.55), (0.0, 3.0)),
-    Region("fe0", "Fe metálico y aleaciones", DETECTION_KINDS, (-0.25, 0.40), (0.0, 0.6), (0.0, 37.0)),
-    Region("fe_high", "Fe⁴⁺ – Fe⁶⁺", ("Singlete", "Doblete"), (-0.95, 0.10), (0.0, 1.5)),
+    # Hasta −0.30: el nitroprusiato sódico (referencia habitual) da δ ≈ −0.26.
+    Region("fe_ls", "Fe²⁺/Fe³⁺ bajo espín", ("Singlete", "Doblete"), (-0.30, 0.55), (0.0, 3.0)),
+    # Fe-Co ricas en Co o a baja T pasan algo de 37 T.
+    Region("fe0", "Fe metálico y aleaciones", DETECTION_KINDS, (-0.25, 0.40), (0.0, 0.6), (0.0, 39.0)),
+    # Con sextete: SrFeO₃ / CaFeO₃ ordenan (≈ 30–33 T a 4 K) con δ < 0.10.
+    Region("fe_high", "Fe⁴⁺ – Fe⁶⁺", DETECTION_KINDS, (-0.95, 0.10), (0.0, 1.5), (0.0, 35.0)),
 )
 
 DEFAULT_REGIONS: dict[str, tuple[Region, ...]] = {"Fe57": FE57_REGIONS}
