@@ -2349,7 +2349,7 @@
   "status.calib_none_to_clear": "Não há calibração para retirar.",
   "status.calib_cleared": "Calibração retirada: Vmax = {vmax} mm/s (por omissão), sem δ(α-Fe). Os espetros seguintes também não a usarão.",
   "status.calib_cleared_axis": "Calibração retirada: o ficheiro mantém o seu próprio eixo; sem δ(α-Fe). Os espetros seguintes também não a usarão.",
-  "calib.own_axis_tip": "Este ficheiro tem o seu próprio eixo de velocidade (dados processados): forma de onda, dobragem e sentido não se aplicam.",
+  "calib.own_axis_tip": "Este ficheiro traz o seu próprio eixo de velocidade (dados processados): a forma de onda, a dobragem, o sentido, a Vmax e o ponto de dobragem não se aplicam nem se ajustam.",
   "calib.none_label": "Sem calibração: usa-se a Vmax do painel.",
   "calib.embedded_label": "Eixo do ficheiro «{name}»: não se aplica calibração.",
   "calib.embedded_iso": "δ relativo ao α-Fe com IS = {iso} mm/s, tirado da calibração «{cal}».",

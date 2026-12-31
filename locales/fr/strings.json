@@ -2349,7 +2349,7 @@
   "status.calib_none_to_clear": "Aucun étalonnage à retirer.",
   "status.calib_cleared": "Étalonnage retiré : Vmax = {vmax} mm/s (par défaut), sans δ(α-Fe). Les spectres suivants ne l'utiliseront pas non plus.",
   "status.calib_cleared_axis": "Étalonnage retiré : le fichier garde son propre axe ; sans δ(α-Fe). Les spectres suivants ne l'utiliseront pas non plus.",
-  "calib.own_axis_tip": "Ce fichier a son propre axe de vitesse (données traitées) : forme d'onde, repliement et sens ne s'appliquent pas.",
+  "calib.own_axis_tip": "Ce fichier a son propre axe de vitesse (données traitées) : la forme d'onde, le repliement, le sens, la Vmax et le point de repliement ne sont ni appliqués ni ajustés.",
   "calib.none_label": "Non étalonné : la Vmax du panneau est utilisée.",
   "calib.embedded_label": "Axe du fichier « {name} » : aucun étalonnage n'est appliqué.",
   "calib.embedded_iso": "δ par rapport à α-Fe avec IS = {iso} mm/s, pris de l'étalonnage « {cal} ».",

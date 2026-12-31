@@ -2349,7 +2349,7 @@
   "status.calib_none_to_clear": "解除する校正はありません。",
   "status.calib_cleared": "校正を解除しました：Vmax = {vmax} mm/s（既定）、δ(α-Fe) なし。次のスペクトルでも使いません。",
   "status.calib_cleared_axis": "校正を解除しました：ファイルは独自の軸を保ちます。δ(α-Fe) なし。次のスペクトルでも使いません。",
-  "calib.own_axis_tip": "このファイルは独自の速度軸を持っています（処理済みデータ）：駆動波形・折り返し・向きは適用されません。",
+  "calib.own_axis_tip": "このファイルには独自の速度軸があります（処理済みデータ）：駆動波形、折り返し、向き、Vmax、折り返し点は適用もフィットもされません。",
   "calib.none_label": "未校正：パネルの Vmax を使用します。",
   "calib.embedded_label": "ファイル「{name}」の軸：校正は適用されません。",
   "calib.embedded_iso": "δ は α-Fe 基準（IS = {iso} mm/s、校正「{cal}」から）。",

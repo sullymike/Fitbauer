@@ -2349,7 +2349,7 @@
   "status.calib_none_to_clear": "No hay calibración que quitar.",
   "status.calib_cleared": "Calibración quitada: Vmax = {vmax} mm/s (por defecto), sin δ(α-Fe). Las cargas siguientes tampoco la usarán.",
   "status.calib_cleared_axis": "Calibración quitada: el fichero conserva su propio eje; sin δ(α-Fe). Las cargas siguientes tampoco la usarán.",
-  "calib.own_axis_tip": "Este fichero trae su propio eje de velocidad (datos procesados): la forma de onda, el plegado y el sentido no se aplican.",
+  "calib.own_axis_tip": "Este fichero trae su propio eje de velocidad (datos procesados): la forma de onda, el plegado, el sentido, la Vmax y el punto de plegado no se aplican ni se ajustan.",
   "calib.none_label": "Sin calibrar: se usa la Vmax del panel.",
   "calib.embedded_label": "Eje del fichero «{name}»: no se aplica calibración.",
   "calib.embedded_iso": "δ respecto al α-Fe con IS = {iso} mm/s, tomado de la calibración «{cal}».",

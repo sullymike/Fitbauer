@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **Datos procesados: Vmax y punto de plegado desactivados.** Con un fichero que trae su
+  propio eje de velocidad, además de forma de onda, plegado y sentido, se desactivan la
+  Vmax, el punto de plegado, «Ajustar Vmax» y «Ajustar punto de plegado» (el globo lo
+  explica). Las dos casillas se desmarcan para que el ajuste no las use, y vuelven como
+  estaban al abrir unas cuentas, sin fijar BHF ni repetir el aviso de «Ajustar Vmax».
+
 - **Regiones del ⁵⁷Fe revisadas** (reglas del autoajuste): bajo espín desde δ = −0.30
   (el nitroprusiato sódico, −0.26, quedaba fuera); Fe⁴⁺–Fe⁶⁺ admite sextetes hasta 35 T
   (SrFeO₃, CaFeO₃ ordenados); techo de Fe³⁺ en δ = 0.65, para que no quede un hueco

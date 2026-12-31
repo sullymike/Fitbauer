@@ -2349,7 +2349,7 @@
   "status.calib_none_to_clear": "没有可清除的校准。",
   "status.calib_cleared": "已清除校准：Vmax = {vmax} mm/s（默认），无 δ(α-Fe)。之后的谱也不会使用它。",
   "status.calib_cleared_axis": "已清除校准：文件保留其自身的轴；无 δ(α-Fe)。之后的谱也不会使用它。",
-  "calib.own_axis_tip": "此文件自带速度轴（已处理数据）：驱动波形、折叠和方向不适用。",
+  "calib.own_axis_tip": "此文件带有自己的速度轴（已处理数据）：驱动波形、折叠、方向、Vmax 和折叠点既不应用也不拟合。",
   "calib.none_label": "未校准：使用面板的 Vmax。",
   "calib.embedded_label": "文件“{name}”的轴：不应用校准。",
   "calib.embedded_iso": "δ 相对 α-Fe，IS = {iso} mm/s，取自校准“{cal}”。",

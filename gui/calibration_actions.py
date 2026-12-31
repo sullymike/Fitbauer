@@ -289,20 +289,36 @@ class CalibrationActionsMixin:
         self.statusBar().showMessage(msg, 8000)
 
     def _refresh_acquisition_enabled(self) -> None:
-        """Con un fichero de eje propio, forma de onda, plegado y sentido no
-        se aplican: se desactivan, con un globo que lo dice. Con cuentas por
-        canal vuelven a su estado normal."""
+        """Con un fichero de eje propio no se aplican forma de onda, plegado,
+        sentido, Vmax ni punto de plegado (tampoco ajustarlos): se desactivan,
+        con un globo que lo dice. «Ajustar Vmax» y «Ajustar punto de plegado»
+        se desmarcan para que el ajuste no los use a escondidas, y vuelven
+        como estaban con unas cuentas por canal."""
         calib = getattr(self, "calib", None)
         if calib is None:
             return
         own = self._has_own_velocity_axis()
-        for w in (calib.drive_combo, calib.fold_combo, calib.reverse_velocity):
+        for w in (calib.drive_combo, calib.fold_combo, calib.reverse_velocity,
+                  calib.vmax, calib.center, calib.fit_velocity, calib.fit_center):
             orig = w.property("_tip_cuentas")
             if orig is None:
                 orig = w.toolTip()
                 w.setProperty("_tip_cuentas", orig)
             w.setToolTip(tr("calib.own_axis_tip") if own else orig)
             w.setEnabled(not own)
+        for cb in (calib.fit_velocity, calib.fit_center):
+            # Sin señales: volver a marcar «Ajustar Vmax» no debe fijar BHF ni
+            # sacar su aviso, que son para cuando lo marca el usuario.
+            saved = cb.property("_checked_cuentas")
+            blocked = cb.blockSignals(True)
+            if own:
+                if saved is None:
+                    cb.setProperty("_checked_cuentas", cb.isChecked())
+                cb.setChecked(False)
+            elif saved is not None:
+                cb.setChecked(bool(saved))
+                cb.setProperty("_checked_cuentas", None)
+            cb.blockSignals(blocked)
         if not own:
             calib._refresh_fold_widgets()
 

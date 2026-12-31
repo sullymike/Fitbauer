@@ -114,3 +114,27 @@ def test_sin_calibracion_no_hay_nada_que_quitar(win):
     win.calibration_info = None
     win.on_clear_calibration()
     assert win.statusBar().currentMessage() == tr("status.calib_none_to_clear")
+
+
+def test_procesado_desactiva_vmax_y_punto_de_plegado(win, processed, monkeypatch):
+    """Con eje propio, Vmax, punto de plegado y sus casillas de ajuste no se
+    usan: desactivados y desmarcados. Con cuentas vuelven como estaban, sin
+    fijar BHF ni sacar el aviso de «Ajustar Vmax»."""
+    avisos = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information",
+                        staticmethod(lambda *a, **k: avisos.append(a)), raising=False)
+    win._open_spectrum(ROOT / "Fe3O4.adt", ask=False)
+    win.calib.fit_center.setChecked(True)
+    win._open_spectrum(processed, ask=False)
+    c = win.calib
+    for w in (c.vmax, c.center, c.fit_velocity, c.fit_center):
+        assert not w.isEnabled()
+    assert not c.fit_velocity.isChecked() and not c.fit_center.isChecked()
+    assert c.fit_center.toolTip() == tr("calib.own_axis_tip")
+    st = c.to_view_state()                                # lo que entra en el ajuste
+    assert not st.fit_velocity and not st.fit_center
+    win._open_spectrum(ROOT / "Fe3O4.adt", ask=False)
+    for w in (c.vmax, c.center, c.fit_velocity, c.fit_center):
+        assert w.isEnabled()
+    assert c.fit_center.isChecked() and not c.fit_velocity.isChecked()
+    assert avisos == []

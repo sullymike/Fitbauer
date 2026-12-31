@@ -2349,7 +2349,7 @@
   "status.calib_none_to_clear": "Es gibt keine Kalibrierung zum Entfernen.",
   "status.calib_cleared": "Kalibrierung entfernt: Vmax = {vmax} mm/s (Standard), kein δ(α-Fe). Die nächsten Spektren verwenden sie auch nicht.",
   "status.calib_cleared_axis": "Kalibrierung entfernt: die Datei behält ihre eigene Achse; kein δ(α-Fe). Die nächsten Spektren verwenden sie auch nicht.",
-  "calib.own_axis_tip": "Diese Datei hat eine eigene Geschwindigkeitsachse (verarbeitete Daten): Antriebsform, Faltung und Richtung gelten nicht.",
+  "calib.own_axis_tip": "Diese Datei hat eine eigene Geschwindigkeitsachse (verarbeitete Daten): Wellenform, Faltung, Richtung, Vmax und Faltungspunkt werden weder angewandt noch angepasst.",
   "calib.none_label": "Unkalibriert: die Vmax des Panels wird verwendet.",
   "calib.embedded_label": "Achse der Datei „{name}“: es wird keine Kalibrierung angewendet.",
   "calib.embedded_iso": "δ relativ zu α-Fe mit IS = {iso} mm/s, aus der Kalibrierung „{cal}“.",
