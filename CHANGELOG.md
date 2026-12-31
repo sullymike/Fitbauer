@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Arreglo: la ventana de diagnóstico abierta ya no falla al terminar otro ajuste**
+  (`NameError` en `_refresh_toolbar_diagnostics`, introducido con el semáforo de la
+  barra; `main` no lo tiene). Test en `test_menus_toolbar.py`.
+
 - **Añadir componente de un tipo y reordenar** (esquema de la 6.2, paso 3).
   *Modelo › Añadir componente ▸* (y «Añadir ▾» en la barra): sextete, doblete,
   singlete y, en «Más tipos», relajación, Blume–Tjon y tamaños de Néel; la componente

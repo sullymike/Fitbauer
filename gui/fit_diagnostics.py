@@ -194,7 +194,7 @@ class FitDiagnosticsMixin:
             tbtn.setToolTip(act.text().replace("&", ""))
         dlg = getattr(self, "_fit_diag_dialog", None)
         if dlg is not None and dlg.isVisible():
-            dlg.set_checks(self._fit_checks, note)
+            dlg.set_checks(self._fit_checks, getattr(self, "_fit_checks_note", ""))
 
     def fit_checks(self) -> list[Check]:
         return list(getattr(self, "_fit_checks", []) or [])

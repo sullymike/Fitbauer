@@ -91,3 +91,19 @@ def test_semaforo_del_diagnostico_en_la_barra(win):
     assert win.act_fit_diagnostics.iconText().startswith("⚠")
     win._set_fit_diagnostics([])
     assert win.act_fit_diagnostics.iconText() == tr("toolbar.diagnostics")
+
+
+def test_diagnostico_abierto_se_actualiza_con_otro_ajuste(win):
+    """Con la ventana de diagnóstico abierta, un ajuste nuevo la rellena (antes:
+    NameError al refrescar la barra)."""
+    from core.fit_diagnostics import Check
+    c = Check(key="x", title="t", value="v", threshold="th", status="warn")
+    win._set_fit_diagnostics([c], note="nota 1")
+    win.show_fit_diagnostics()
+    dlg = win._fit_diag_dialog
+    dlg.show()
+    seen = []
+    dlg.set_checks = lambda checks, note="": seen.append((len(checks), note))
+    win._set_fit_diagnostics([c, c], note="nota 2")
+    assert seen == [(2, "nota 2")]
+    dlg.close()
