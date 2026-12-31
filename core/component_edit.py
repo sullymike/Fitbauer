@@ -1,4 +1,4 @@
-"""Borrar o reordenar componentes del modelo y renumerar.
+"""Borrar (una o todas) o reordenar componentes del modelo y renumerar.
 
 Todo lo que va por número de componente se mueve un puesto: los valores y
 fijos (``s3_delta`` → ``s2_delta``), las cotas propias (``bounds_user``),
@@ -84,7 +84,7 @@ def remove_component(state: dict, removed: int) -> ComponentRemoval:
     """Quita la componente ``removed`` (1…n) del ``model_state`` y renumera.
 
     El hueco del final queda vacío: quien lo use pone ahí una componente por
-    defecto. ``n_components`` baja en uno (nunca por debajo de 1).
+    defecto. ``n_components`` baja en uno (puede quedar en 0: sin componentes).
     """
     removed = int(removed)
     new_state = copy.deepcopy(state)
@@ -113,7 +113,7 @@ def remove_component(state: dict, removed: int) -> ComponentRemoval:
     indices = {int(m.group(1)) for k in (state.get("vars") or {})
                if (m := _PREFIX.match(str(k)))}
     n_old = int(state.get("n_components") or max(indices, default=1))
-    new_state["n_components"] = max(1, n_old - 1)
+    new_state["n_components"] = max(0, n_old - 1)
     # Lo que se le cuenta al usuario: solo las componentes en uso. La ventana
     # guarda valores de todas las casillas (hasta diez), y las que están por
     # encima de n_components también se desplazan, pero no «se renumeran».
@@ -223,3 +223,39 @@ def order_by_area(n: int, areas: dict[int, float]) -> list[int]:
     with_area = sorted((j for j in range(1, n + 1) if j in areas),
                        key=lambda j: -float(areas[j]))
     return with_area + [j for j in range(1, n + 1) if j not in areas]
+
+
+# ── Borrar todas ─────────────────────────────────────────────────────────
+@dataclass
+class ComponentsCleared:
+    """Resultado de :func:`clear_components`."""
+    state: dict                 # model_state sin componentes (n_components = 0)
+    removed: int                # cuántas había en uso
+    dropped_constraints: list[dict]
+
+
+def clear_components(state: dict) -> ComponentsCleared:
+    """Deja el ``model_state`` sin componentes en uso (``n_components = 0``).
+
+    Las casillas conservan sus valores (quien añada una nueva pone los de por
+    defecto); se desactivan todas y se quitan las ligaduras que nombran una
+    componente. Línea base, máscara y demás opciones no se tocan.
+    """
+    new_state = copy.deepcopy(state)
+    n_old = int(state.get("n_components") or 0)
+    enabled = new_state.get("sextet_enabled")
+    if isinstance(enabled, dict):
+        new_state["sextet_enabled"] = {k: False for k in enabled}
+    kept, dropped = [], []
+    for c in new_state.get("constraints") or []:
+        try:
+            names = (str(c["target"]), str(c["source"]))
+        except (KeyError, TypeError):
+            kept.append(c)
+            continue
+        (dropped if any(_PREFIX.match(n) for n in names) else kept).append(c)
+    if "constraints" in new_state or dropped:
+        new_state["constraints"] = kept
+    new_state["n_components"] = 0
+    return ComponentsCleared(state=new_state, removed=n_old,
+                             dropped_constraints=[dict(c) for c in dropped])

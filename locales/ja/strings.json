@@ -2451,5 +2451,17 @@
   "component.sort_already": "成分はすでに面積順です。",
   "component.reordered": "成分の番号を付け直しました：{changes}",
   "component.reordered_result": "フィット結果は番号に結び付いていたため破棄しました。もう一度フィットしてください（同じ値から始まります）",
-  "draw.standalone_hint": "スペクトル上に成分を描いてください：{hint} 「Esc」で終了。"
+  "draw.standalone_hint": "スペクトル上に成分を描いてください：{hint} 「Esc」で終了。",
+  "component.clear_all": "すべての成分を削除…",
+  "component.clear_all_tip": "モデルを成分なし（ベースラインのみ）にして、フィットなしでデータを表示・エクスポートします。元に戻せます。",
+  "component.restore_all": "削除した成分を戻す",
+  "component.none_hint": "成分がありません：ベースラインのみをフィットします。モデル › 成分を追加、スペクトル上に描く、または極小からの自動フィットで追加してください。",
+  "component.none_to_clear": "削除する成分がありません。",
+  "component.cleared_status": "{n} 個の成分を削除しました",
+  "component.cleared_undo": "モデル › 削除した成分を戻す で戻せます",
+  "component.clear_question": "{n} 個の成分を削除しますか？モデルにはベースラインだけが残ります。",
+  "component.clear_can_restore": "モデル › 削除した成分を戻す で元どおりに戻せます。",
+  "component.restore_replaces": "現在の {n} 個の成分は削除した成分に置き換えられます。続けますか？",
+  "component.restored_status": "{n} 個の成分を戻しました",
+  "normos.no_components": "NORMOS の .JOB には少なくとも 1 つの成分が必要ですが、このモデルにはありません。"
 }

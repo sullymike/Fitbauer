@@ -2451,5 +2451,17 @@
   "component.sort_already": "Die Komponenten sind bereits nach Fläche sortiert.",
   "component.reordered": "Komponenten neu nummeriert: {changes}",
   "component.reordered_result": "das Fit-Ergebnis hing an den Nummern und wurde verworfen; erneut fitten (es startet von denselben Werten)",
-  "draw.standalone_hint": "Zeichnen Sie die Komponente im Spektrum: {hint} «Esc» zum Beenden."
+  "draw.standalone_hint": "Zeichnen Sie die Komponente im Spektrum: {hint} «Esc» zum Beenden.",
+  "component.clear_all": "Alle Komponenten löschen…",
+  "component.clear_all_tip": "Lässt das Modell ohne Komponenten (nur Basislinie), um die Daten ohne Fit anzusehen oder zu exportieren. Sie lassen sich wiederherstellen.",
+  "component.restore_all": "Gelöschte Komponenten wiederherstellen",
+  "component.none_hint": "Keine Komponenten: nur die Basislinie wird gefittet. Fügen Sie eine über Modell › Komponente hinzufügen hinzu, zeichnen Sie sie im Spektrum oder nutzen Sie den Auto-Fit aus Minima.",
+  "component.none_to_clear": "Es gibt keine Komponenten zum Löschen.",
+  "component.cleared_status": "{n} Komponenten gelöscht",
+  "component.cleared_undo": "wiederherstellbar über Modell › Gelöschte Komponenten wiederherstellen",
+  "component.clear_question": "Die {n} Komponenten löschen? Das Modell behält nur die Basislinie.",
+  "component.clear_can_restore": "Sie können sie unverändert über Modell › Gelöschte Komponenten wiederherstellen zurückholen.",
+  "component.restore_replaces": "Die {n} aktuellen Komponenten werden durch die gelöschten ersetzt. Fortfahren?",
+  "component.restored_status": "{n} Komponenten wiederhergestellt",
+  "normos.no_components": "Ein NORMOS-.JOB braucht mindestens eine Komponente; dieses Modell hat keine."
 }

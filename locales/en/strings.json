@@ -2451,5 +2451,17 @@
   "component.sort_already": "The components are already sorted by area.",
   "component.reordered": "Components renumbered: {changes}",
   "component.reordered_result": "the fit result was indexed by number and has been discarded; fit again (it starts from the same values)",
-  "draw.standalone_hint": "Draw the component on the spectrum: {hint} «Esc» to leave."
+  "draw.standalone_hint": "Draw the component on the spectrum: {hint} «Esc» to leave.",
+  "component.clear_all": "Delete all components…",
+  "component.clear_all_tip": "Leaves the model without components (baseline only) to view or export the data without a fit. They can be restored.",
+  "component.restore_all": "Restore deleted components",
+  "component.none_hint": "No components: only the baseline is fitted. Add one with Model › Add component, draw it on the spectrum or use Auto-fit from minima.",
+  "component.none_to_clear": "There are no components to delete.",
+  "component.cleared_status": "{n} components deleted",
+  "component.cleared_undo": "restore them with Model › Restore deleted components",
+  "component.clear_question": "Delete the {n} components? The model keeps only the baseline.",
+  "component.clear_can_restore": "You can put them back exactly as they were with Model › Restore deleted components.",
+  "component.restore_replaces": "The {n} current components will be replaced by the deleted ones. Continue?",
+  "component.restored_status": "{n} components restored",
+  "normos.no_components": "A NORMOS .JOB needs at least one component; this model has none."
 }

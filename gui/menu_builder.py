@@ -34,7 +34,8 @@ MENU_LAYOUT: list[tuple[str, list]] = [
                                            "model.add_NeelSize"]), "-",
                       ("menu.draw_component", ["model.draw_Sextete", "model.draw_Doblete",
                                                "model.draw_Singlete"])]),
-                    "model.sort_by_area", "-",
+                    "model.sort_by_area", "model.clear_components",
+                    "model.restore_components", "-",
                     "fit.edit_minima",
                     ("menu.autofit", ["fit.init_from_minima", "fit.auto_from_minima",
                                       "fit.auto_residual"]), "-",
@@ -131,6 +132,7 @@ SHORTCUT_REGISTRY: list[tuple[str, str, str, str]] = [
     ("model.add_Doblete", "menu.model", "component.add_Doblete", ""),
     ("model.add_Singlete", "menu.model", "component.add_Singlete", ""),
     ("model.sort_by_area", "menu.model", "component.sort_by_area", ""),
+    ("model.clear_components", "menu.model", "component.clear_all", ""),
     ("model.phase_predict", "menu.model", "phase.predict_toggle", ""),
     ("fit.identify_phases", "menu.model", "phase.identify", ""),
     ("model.compound_library", "menu.model", "compound.menu", ""),
@@ -474,6 +476,15 @@ class MenuBuilderMixin:
         act_sort.setToolTip(tr("component.sort_by_area_tip"))
         act_sort.triggered.connect(lambda _c=False: self.on_sort_components_by_area())
         self._reg("model.sort_by_area", act_sort)
+        act_clear = QtGui.QAction(tr("component.clear_all"), self)
+        act_clear.setToolTip(tr("component.clear_all_tip"))
+        act_clear.triggered.connect(lambda _c=False: self.on_clear_components())
+        self._reg("model.clear_components", act_clear)
+        self.act_restore_components = QtGui.QAction(tr("component.restore_all"), self)
+        self.act_restore_components.setEnabled(False)
+        self.act_restore_components.triggered.connect(
+            lambda _c=False: self.on_restore_components())
+        self._reg("model.restore_components", self.act_restore_components)
         self.act_auto_fit = QtGui.QAction(tr("fit.auto_from_minima"), self)
         self.act_auto_fit.triggered.connect(lambda _checked=False: self.on_auto_fit_from_minima())
         self.act_auto_fit.setEnabled(False)

@@ -137,7 +137,7 @@ class MainLayoutMixin:
         ncomp_row = QtWidgets.QHBoxLayout()
         ncomp_row.addWidget(QtWidgets.QLabel(tr("sim.n_components", default="Componentes:")))
         self.n_components_spin = QtWidgets.QSpinBox()
-        self.n_components_spin.setRange(1, MAX_QT_COMPONENTS)
+        self.n_components_spin.setRange(0, MAX_QT_COMPONENTS)
         self.n_components_spin.setValue(1)
         self.n_components_spin.setToolTip(
             tr("sim.n_components_tip", default="Número de componentes/sextetes activos"))
@@ -247,6 +247,18 @@ class MainLayoutMixin:
         self._comp_stack_layout.setSpacing(4)
         self._comp_stack_frames: dict[int, QtWidgets.QGroupBox] = {}
         comp_area_lay.addWidget(self.comp_stack)
+
+        # Sin componentes: un rótulo dice qué hacer en lugar de un hueco vacío.
+        self.no_components_label = QtWidgets.QLabel(tr("component.none_hint"))
+        self.no_components_label.setWordWrap(True)
+        self.no_components_label.setStyleSheet("font-style: italic; padding: 12px;")
+        self.no_components_label.setAlignment(
+            QtCore.Qt.AlignmentFlag.AlignTop | QtCore.Qt.AlignmentFlag.AlignLeft)
+        # Ocupa el hueco de los paneles: así los controles de arriba no se separan.
+        self.no_components_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.no_components_label.hide()
+        comp_area_lay.addWidget(self.no_components_label)
 
         self._using_tabs: bool | None = None  # fuerza la primera construcción
         sim_lay.addWidget(self.comp_area)

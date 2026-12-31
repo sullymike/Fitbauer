@@ -96,6 +96,8 @@ class SessionIOMixin:
         self._refresh_plot()
 
     def _apply_session_payload(self, data: dict) -> None:
+        if hasattr(self, "_forget_cleared_components"):
+            self._forget_cleared_components()   # la copia era del modelo anterior
         # Otra sesión o modelo sustituye a un modelo ajeno pendiente.
         self._pending_foreign = None
         # Otra sesión: el próximo ajuste empieza árbol (restaurar desde el
@@ -984,6 +986,9 @@ class SessionIOMixin:
                     estado, stem=(destino.stem[:8].upper() or "FITBAUER"),
                     titles=("Exported from Fitbauer", nombre[:70])),
                 encoding="ascii", errors="replace")
+        except ValueError as exc:            # el modelo no cabe en un .JOB
+            QtWidgets.QMessageBox.information(self, titulo, str(exc))
+            return
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, titulo, f"{type(exc).__name__}: {exc}")
             return

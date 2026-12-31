@@ -2,6 +2,7 @@
 cambiar el orden de las componentes (esquema 6.2, paso 3)."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -126,3 +127,96 @@ def test_dibujar_sin_abrir_el_editor_de_minimos(win):
     assert win.draw_kind_combo.currentText() == "Doblete"
     win._on_escape()                                     # «Esc» sin nada a medias: sale
     assert not win.drawing_active and not win.btn_draw.isChecked()
+
+
+# ── Borrar todas / trabajar sin componentes ──────────────────────────────
+def test_borrar_todas_en_el_nucleo():
+    from core.component_edit import clear_components
+    s = _state()
+    s["constraints"].append({"target": "baseline", "source": "slope", "factor": 1.0,
+                             "offset": 0.0})
+    r = clear_components(s)
+    assert r.state["n_components"] == 0 and r.removed == 3
+    assert not any(r.state["sextet_enabled"].values()) if "sextet_enabled" in r.state else True
+    assert [c["target"] for c in r.state["constraints"]] == ["baseline"]
+    assert [c["target"] for c in r.dropped_constraints] == ["s3_gamma1"]
+    assert r.state["vars"]["s1_delta"] == 0.1          # las casillas no se tocan
+
+
+def test_sin_componentes_el_nucleo_ajusta_solo_la_linea_base():
+    from core.session import HeadlessSession, ModelState
+    m = ModelState.defaults()
+    m.n_components = 0
+    for k in m.sextet_enabled:
+        m.sextet_enabled[k] = False
+    s = HeadlessSession(m)
+    s.load_ws5(ROOT / "Fe3O4.adt")
+    res = s.run_fit()
+    assert set(res["values"]) == {"baseline", "slope"}
+    assert res["stats"]["n_params"] == 2
+
+
+def test_normos_no_exporta_sin_componentes():
+    from core.normos_job import model_state_to_job
+    from core.session import ModelState
+    m = ModelState.defaults()
+    m.n_components = 0
+    for k in m.sextet_enabled:
+        m.sextet_enabled[k] = False
+    with pytest.raises(ValueError):
+        model_state_to_job(m.to_model_state_dict())
+
+
+def test_borrar_todas_y_recuperarlas(win):
+    win._open_spectrum(ROOT / "Fe3O4.adt")
+    win.on_add_component("Sextete")
+    win.on_add_component("Doblete")
+    win.components_panels[0].params["bhf"].set_value(47.5)
+    win.constraints = [{"target": "s2_gamma1", "source": "s1_gamma1", "factor": 1.0,
+                        "offset": 0.0, "enabled": True}]
+    act_clear = win._action_registry["model.clear_components"]
+    assert act_clear.isEnabled() and not win.act_restore_components.isEnabled()
+    assert win.on_clear_components(confirm=False)
+    assert win._ui_action_state().n_components == 0
+    assert win.constraints == []
+    assert not win.no_components_label.isHidden() and not act_clear.isEnabled()
+    assert win.act_restore_components.isEnabled()
+    assert not win.on_clear_components(confirm=False)        # nada que borrar
+    # Sin componentes se ajusta la línea base y se guarda la sesión.
+    win._refresh_plot()
+    assert win.component_area_percentages()[0] == []
+    # Recuperar: todo como estaba.
+    assert win.on_restore_components(confirm=False)
+    assert win._ui_action_state().n_components == 2
+    assert win.components_panels[0].params["bhf"].value() == pytest.approx(47.5)
+    assert win.components_panels[1].kind == "Doblete"
+    assert win.constraints[0]["target"] == "s2_gamma1"
+    assert win.no_components_label.isHidden() and not win.act_restore_components.isEnabled()
+
+
+def test_borrar_la_ultima_con_la_x_y_anadir_otra(win, tmp_path):
+    win._open_spectrum(ROOT / "Fe3O4.adt")
+    win._confirm_component_removal = lambda *a, **k: True
+    assert win.components_panels[0].remove_btn.isEnabled()
+    assert win.on_remove_component(1)
+    assert win._ui_action_state().n_components == 0
+    win._write_session(tmp_path / "s.json")
+    data = json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))
+    assert data["model_state"]["n_components"] == 0
+    assert win.load_session_file(tmp_path / "s.json")
+    assert win._ui_action_state().n_components == 0
+    assert win.on_add_component("Singlete") == 1
+    assert win._ui_action_state().n_components == 1
+
+
+def test_exportar_normos_sin_componentes_avisa(win, monkeypatch, tmp_path):
+    from gui import file_dialogs
+    win._open_spectrum(ROOT / "Fe3O4.adt")
+    win.on_clear_components(confirm=False)
+    dest = tmp_path / "x.JOB"
+    monkeypatch.setattr(file_dialogs, "get_save_file_name", lambda *a, **k: (str(dest), ""))
+    seen = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information",
+                        staticmethod(lambda *a, **k: seen.append(a[2])))
+    win.on_export_normos_job()
+    assert not dest.exists() and seen and "NORMOS" in seen[0]

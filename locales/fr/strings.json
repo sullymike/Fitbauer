@@ -2451,5 +2451,17 @@
   "component.sort_already": "Les composantes sont déjà triées par aire.",
   "component.reordered": "Composantes renumérotées : {changes}",
   "component.reordered_result": "le résultat de l’ajustement dépendait des numéros et a été écarté ; réajustez (on repart des mêmes valeurs)",
-  "draw.standalone_hint": "Dessinez la composante sur le spectre : {hint} « Échap » pour sortir."
+  "draw.standalone_hint": "Dessinez la composante sur le spectre : {hint} « Échap » pour sortir.",
+  "component.clear_all": "Supprimer toutes les composantes…",
+  "component.clear_all_tip": "Laisse le modèle sans composantes (ligne de base seule) pour voir ou exporter les données sans ajustement. On peut les récupérer.",
+  "component.restore_all": "Récupérer les composantes supprimées",
+  "component.none_hint": "Aucune composante : seule la ligne de base est ajustée. Ajoutez-en une avec Modèle › Ajouter une composante, dessinez-la sur le spectre ou utilisez l’ajustement automatique depuis les minima.",
+  "component.none_to_clear": "Il n’y a aucune composante à supprimer.",
+  "component.cleared_status": "{n} composantes supprimées",
+  "component.cleared_undo": "récupérables avec Modèle › Récupérer les composantes supprimées",
+  "component.clear_question": "Supprimer les {n} composantes ? Le modèle ne garde que la ligne de base.",
+  "component.clear_can_restore": "Vous pourrez les remettre telles quelles avec Modèle › Récupérer les composantes supprimées.",
+  "component.restore_replaces": "Les {n} composantes actuelles seront remplacées par celles supprimées. Continuer ?",
+  "component.restored_status": "{n} composantes récupérées",
+  "normos.no_components": "Un .JOB de NORMOS nécessite au moins une composante ; ce modèle n’en a aucune."
 }

@@ -2,6 +2,22 @@
 
 ## Sin publicar
 
+- **Trabajar sin componentes y «Borrar todas las componentes»** (esquema de la 6.2,
+  paso 3). El modelo puede quedarse sin componentes: se ajusta solo la línea base, y
+  se ven y exportan los datos, la figura, los informes y la sesión sin un ajuste
+  inventado. Al abrir un espectro se sigue conservando el modelo que había (para
+  seguir con un ajuste parecido sin montarlo otra vez); quien no lo quiera lo borra.
+  - El «×» de la última componente ya no está apagado.
+  - *Modelo › Borrar todas las componentes…*: pide confirmación, dice qué ligaduras se
+    pierden y descarta el resultado (`core.component_edit.clear_components`).
+    *Modelo › Recuperar componentes borradas* lo repone tal cual (valores, fijos,
+    cotas, tipos y ligaduras); la copia se olvida al cargar otra sesión.
+  - Con el área vacía, un rótulo dice cómo añadir componentes.
+  - **Formatos que necesitan algo que no está definido no se escriben**: el `.JOB` de
+    NORMOS exige al menos un subespectro (`NSUB ≥ 1`), así que sin componentes no se
+    exporta y se explica por qué.
+  Tests en `test_component_order.py`.
+
 - **Arreglo: la ventana de diagnóstico abierta ya no falla al terminar otro ajuste**
   (`NameError` en `_refresh_toolbar_diagnostics`, introducido con el semáforo de la
   barra; `main` no lo tiene). Test en `test_menus_toolbar.py`.

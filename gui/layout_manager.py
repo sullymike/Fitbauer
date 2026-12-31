@@ -731,7 +731,7 @@ class LayoutSettingsMixin:
         return is_dist, vis
 
     def _sync_component_count(self, n_components: int) -> None:
-        n_components = max(1, min(MAX_QT_COMPONENTS, int(n_components)))
+        n_components = max(0, min(MAX_QT_COMPONENTS, int(n_components)))
         current_n = self._ui_action_state().n_components if hasattr(self, "n_components_spin") else n_components
         if hasattr(self, "n_components_spin") and current_n != n_components:
             self.n_components_spin.blockSignals(True)
@@ -746,13 +746,19 @@ class LayoutSettingsMixin:
             cp.enabled.blockSignals(True)
             cp.enabled.setChecked(i <= n_components)
             cp.enabled.blockSignals(False)
-            # Con una sola componente no hay nada que borrar.
-            cp.remove_btn.setEnabled(n_components > 1)
+            cp.remove_btn.setEnabled(i <= n_components)
             # Mover: solo entre las que están en uso.
             cp.up_btn.setEnabled(1 < i <= n_components)
             cp.down_btn.setEnabled(i < n_components)
 
+        label = getattr(self, "no_components_label", None)
+        if label is not None:
+            label.setVisible(n_components == 0 and not is_dist)
+        act_clear = getattr(self, "_action_registry", {}).get("model.clear_components")
+        if act_clear is not None:
+            act_clear.setEnabled(n_components > 0)
         if self._using_tabs:
+            self.comp_tabs.setVisible(n_components > 0 or is_dist)
             self.comp_tabs.setTabVisible(0, is_dist)
             for i in range(1, MAX_QT_COMPONENTS + 1):
                 self.comp_tabs.setTabVisible(i, vis[i - 1])

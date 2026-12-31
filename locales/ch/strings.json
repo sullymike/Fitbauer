@@ -2451,5 +2451,17 @@
   "component.sort_already": "组分已按面积排序。",
   "component.reordered": "组分已重新编号：{changes}",
   "component.reordered_result": "拟合结果按编号对应，已被舍弃；请重新拟合（从相同的值开始）",
-  "draw.standalone_hint": "在谱上绘制组分：{hint} 按“Esc”退出。"
+  "draw.standalone_hint": "在谱上绘制组分：{hint} 按“Esc”退出。",
+  "component.clear_all": "删除所有组分…",
+  "component.clear_all_tip": "使模型没有组分（只有基线），以便在不拟合的情况下查看或导出数据。可以恢复。",
+  "component.restore_all": "恢复已删除的组分",
+  "component.none_hint": "没有组分：只拟合基线。可通过 模型 › 添加组分 添加，在谱上绘制，或使用从极小值自动拟合。",
+  "component.none_to_clear": "没有可删除的组分。",
+  "component.cleared_status": "已删除 {n} 个组分",
+  "component.cleared_undo": "可通过 模型 › 恢复已删除的组分 恢复",
+  "component.clear_question": "删除这 {n} 个组分？模型只保留基线。",
+  "component.clear_can_restore": "可通过 模型 › 恢复已删除的组分 原样恢复。",
+  "component.restore_replaces": "当前的 {n} 个组分将被已删除的组分替换。继续吗？",
+  "component.restored_status": "已恢复 {n} 个组分",
+  "normos.no_components": "NORMOS 的 .JOB 至少需要一个组分；此模型没有组分。"
 }

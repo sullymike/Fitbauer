@@ -2451,5 +2451,17 @@
   "component.sort_already": "As componentes já estão ordenadas por área.",
   "component.reordered": "Componentes renumeradas: {changes}",
   "component.reordered_result": "o resultado do ajuste ia por número e foi descartado; volte a ajustar (parte dos mesmos valores)",
-  "draw.standalone_hint": "Desenhe a componente no espetro: {hint} «Esc» para sair."
+  "draw.standalone_hint": "Desenhe a componente no espetro: {hint} «Esc» para sair.",
+  "component.clear_all": "Apagar todas as componentes…",
+  "component.clear_all_tip": "Deixa o modelo sem componentes (só a linha de base) para ver ou exportar os dados sem ajuste. Podem ser recuperadas.",
+  "component.restore_all": "Recuperar componentes apagadas",
+  "component.none_hint": "Sem componentes: só se ajusta a linha de base. Adicione uma com Modelo › Adicionar componente, desenhe-a no espetro ou use o autoajuste a partir dos mínimos.",
+  "component.none_to_clear": "Não há componentes para apagar.",
+  "component.cleared_status": "{n} componentes apagadas",
+  "component.cleared_undo": "recuperam-se com Modelo › Recuperar componentes apagadas",
+  "component.clear_question": "Apagar as {n} componentes? O modelo fica só com a linha de base.",
+  "component.clear_can_restore": "Poderá repô-las tal como estavam com Modelo › Recuperar componentes apagadas.",
+  "component.restore_replaces": "As {n} componentes atuais serão substituídas pelas apagadas. Continuar?",
+  "component.restored_status": "{n} componentes recuperadas",
+  "normos.no_components": "O .JOB do NORMOS precisa de pelo menos uma componente; este modelo não tem nenhuma."
 }

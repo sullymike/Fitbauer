@@ -22,7 +22,7 @@ class ComponentRemovalMixin:
     def on_remove_component(self, idx: int) -> bool:
         """Borra la componente ``idx`` tras confirmarlo. Devuelve si se borró."""
         n = self._ui_action_state().n_components
-        if n <= 1 or not 1 <= idx <= n:
+        if not 1 <= idx <= n:
             return False
         state = self._model_state().to_model_state_dict()
         state["n_components"] = n
