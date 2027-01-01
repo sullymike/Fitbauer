@@ -58,8 +58,7 @@ class ComponentDrawingMixin:
         c.mpl_connect("button_release_event", self._on_draw_release)
         esc = QtGui.QShortcut(QtGui.QKeySequence(QtCore.Qt.Key_Escape), c)
         esc.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
-        esc.activated.connect(lambda: (self._cancel_drawing(), self._cancel_grab(),
-                                       self._cancel_mask_drag()))
+        esc.activated.connect(self._on_escape)
         # Desplazar/zoom de la barra y Dibujar/Mover/Máscara se excluyen: con
         # la mano activa el ratón movía el espectro y «Dibujar» no hacía nada,
         # sin decirlo.
@@ -90,9 +89,48 @@ class ComponentDrawingMixin:
     def drawing_active(self) -> bool:
         btn = getattr(self, "btn_draw", None)
         return bool(btn is not None and btn.isChecked()
-                    and getattr(self, "_minima_edit_mode", False))
+                    and (getattr(self, "_minima_edit_mode", False)
+                         or getattr(self, "_draw_standalone", False)))
+
+    # ── Dibujar sin el editor de mínimos (Modelo › Añadir componente) ────
+    def start_drawing(self, kind: str) -> bool:
+        """Dibujar una componente ``kind`` sobre el espectro sin abrir el
+        editor de mínimos. Termina al crearla o con «Esc»."""
+        from PySide6 import QtWidgets as _qw
+        if self.file.velocity is None:
+            _qw.QMessageBox.information(self, tr("draw.title"), tr("msg.no_file"))
+            return False
+        self.draw_kind_combo.setCurrentText(kind)
+        self._draw_standalone = True
+        self.btn_draw.setChecked(True)
+        if getattr(self, "canvas", None) is not None:
+            self.canvas.setCursor(QtCore.Qt.CursorShape.CrossCursor)
+        self.statusBar().showMessage(
+            tr("draw.standalone_hint", hint=self._draw_kind_hint()), 30000)
+        return True
+
+    def stop_drawing(self) -> None:
+        """Sale del dibujo suelto (no toca el editor de mínimos si está abierto)."""
+        if not getattr(self, "_draw_standalone", False):
+            return
+        self._draw_standalone = False
+        self._cancel_drawing()
+        if not getattr(self, "_minima_edit_mode", False):
+            self.btn_draw.setChecked(False)
+            if getattr(self, "canvas", None) is not None:
+                self.canvas.unsetCursor()
+
+    def _on_escape(self) -> None:
+        drawing = getattr(self, "_draw_phase", None) is not None
+        self._cancel_drawing()
+        self._cancel_grab()
+        self._cancel_mask_drag()
+        if not drawing:
+            self.stop_drawing()      # «Esc» sin nada a medias: deja de dibujar
 
     def _on_draw_toggled(self, on: bool) -> None:
+        if not on:
+            self._draw_standalone = False
         if on and getattr(self, "btn_move", None) is not None:
             self.btn_move.setChecked(False)
         if on:
@@ -351,5 +389,6 @@ class ComponentDrawingMixin:
         msg = tr("draw.created", idx=idx, what=self._describe_drawn(values, depth))
         if replaced_default:
             msg += " · " + tr("draw.replaced_default")
+        self.stop_drawing()          # dibujo suelto: una componente y se sale
         self.statusBar().showMessage(msg, 15000)
         return True

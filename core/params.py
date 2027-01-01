@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core.isotopes import FE57
+from core.isotopes import FE57, SN119
 
 BHF_DEFAULT_T = FE57.calibration_field_t
 # Máximo de componentes discretos en la GUI. El motor headless no tiene límite
@@ -352,11 +352,95 @@ DIST_VAR_DEFAULT_SPAN: dict[str, tuple[float, float]] = {
 }
 
 
-def component_default_value(name: str, idx: int = 1) -> float:
+# ── Rangos y valores de partida de otros isótopos ─────────────────────────────
+# Solo lo que cambia respecto al ⁵⁷Fe (las tablas de arriba). ¹¹⁹Sn, con δ
+# respecto al SnO₂: Sn(IV) ≈ −0.5…2, β-Sn ≈ 2.6, Sn(II) ≈ 2.5…4.5 mm/s; ΔEQ hasta
+# ~5 en organoestánnicos; anchura mínima observable 2Γ ≈ 0.64 mm/s; campos
+# transferidos de pocos teslas (Sn en α-Fe, 8.1 T) a algunas decenas.
+_SN119_WIDTH = round(2.0 * SN119.natural_width, 2)
+ISOTOPE_SPECS: dict[str, dict[str, dict[str, ParamSpec]]] = {
+    SN119.key: {
+        "component": {
+            "delta":  ParamSpec(0.0, -3.0, 6.0, 0.001, 4),
+            "quad":   ParamSpec(0.0, -6.0, 6.0, 0.001, 4),
+            "bhf":    ParamSpec(8.0, 0.0, 60.0, 0.01, 3),
+            "gamma1": ParamSpec(0.85, 0.30, 6.0, 0.001, 4),
+        },
+        "calibration": {
+            "src_fwhm": ParamSpec(SN119.natural_width, 0.0, 1.0, 0.001, 4),
+        },
+        "distribution": {
+            "delta": ParamSpec(0.0, -3.0, 6.0, 0.001, 4),
+            "quad":  ParamSpec(0.0, -6.0, 6.0, 0.001, 4),
+            "gamma": ParamSpec(0.90, 0.30, 4.0, 0.001, 4),
+            "bmax":  ParamSpec(20.0, -10.0, 60.0, 0.1, 4),
+            "is_lo": ParamSpec(-3.0, -10.0, 0.0, 0.1, 2),
+            "is_hi": ParamSpec(6.0, 0.0, 10.0, 0.1, 2),
+            "qmin":  ParamSpec(-1.0, -6.0, 6.0, 0.01, 3),
+            "qmax":  ParamSpec(1.0, -6.0, 6.0, 0.01, 3),
+        },
+        "fit_init": {
+            "sextet_bhf_min":     ParamSpec(2.0, 0.0, 60.0, 0.5, 1),
+            "sextet_2pk_bhf_min": ParamSpec(4.0, 0.0, 60.0, 0.5, 1),
+            "init_bhf_min":       ParamSpec(2.0, 0.0, 60.0, 0.5, 1),
+            "init_gamma_min":     ParamSpec(_SN119_WIDTH, 0.30, 2.0, 0.01, 3),
+            "init_gamma_max":     ParamSpec(3.0, 0.5, 6.0, 0.1, 2),
+            "init_delta_lo":      ParamSpec(-2.5, -5.0, 0.0, 0.1, 2),
+            "init_delta_hi":      ParamSpec(5.0, 0.0, 8.0, 0.1, 2),
+            "doublet_sep_min":    ParamSpec(0.35, 0.05, 1.0, 0.01, 3),
+            "doublet_sep_max":    ParamSpec(6.0, 1.0, 10.0, 0.1, 2),
+        },
+    },
+}
+ISOTOPE_FIT_BOUNDS: dict[str, dict[str, tuple[float, float]]] = {
+    SN119.key: {"delta": (-3.0, 6.0), "quad": (-6.0, 6.0), "gamma1": (0.30, 6.0)},
+}
+ISOTOPE_DIST_SPAN: dict[str, dict[str, tuple[float, float]]] = {
+    SN119.key: {"bhf": (0.0, 20.0), "quad": (0.0, 5.0), "delta": (-1.0, 5.0)},
+}
+ISOTOPE_DIST_RANGE: dict[str, dict[str, tuple[float, float]]] = {
+    SN119.key: {"delta": (-3.0, 6.0)},
+}
+
+
+def _iso_key(isotope: str | None) -> str:
+    if isotope:
+        return isotope
+    from core.constants import active_isotope_name
+    return active_isotope_name()
+
+
+def component_fit_bounds(isotope: str | None = None) -> dict[str, tuple[float, float]]:
+    """Cotas del ajuste del isótopo (``None`` = el activo)."""
+    own = ISOTOPE_FIT_BOUNDS.get(_iso_key(isotope))
+    return {**COMPONENT_FIT_BOUNDS, **own} if own else COMPONENT_FIT_BOUNDS
+
+
+def dist_var_range(var: str, isotope: str | None = None) -> tuple[float, float]:
+    own = ISOTOPE_DIST_RANGE.get(_iso_key(isotope), {})
+    return own.get(var) or DIST_VAR_RANGE.get(var, DIST_VAR_RANGE["bhf"])
+
+
+def dist_default_span(var: str, isotope: str | None = None) -> tuple[float, float] | None:
+    own = ISOTOPE_DIST_SPAN.get(_iso_key(isotope), {})
+    return own.get(var) or DIST_VAR_DEFAULT_SPAN.get(var)
+
+
+def isotope_default_changes(category: str, old: str, new: str) -> dict[str, tuple[float, float]]:
+    """``{parámetro: (defecto del isótopo old, defecto de new)}`` de los que cambian."""
+    base = {"component": COMPONENT_PARAM_SPECS, "calibration": CALIBRATION_PARAM_SPECS,
+            "distribution": DISTRIBUTION_PARAM_SPECS}[category]
+    a = {**base, **ISOTOPE_SPECS.get(old, {}).get(category, {})}
+    b = {**base, **ISOTOPE_SPECS.get(new, {}).get(category, {})}
+    return {n: (a[n].default, b[n].default) for n in base if a[n].default != b[n].default}
+
+
+def component_default_value(name: str, idx: int = 1, isotope: str | None = None) -> float:
     """Valor por defecto de un parámetro de componente (``depth`` depende del índice)."""
     if name == "depth":
         return DEPTH_DEFAULT_FIRST if idx == 1 else DEPTH_DEFAULT_OTHERS
-    return COMPONENT_PARAM_SPECS[name].default
+    own = ISOTOPE_SPECS.get(_iso_key(isotope), {}).get("component", {})
+    return (own.get(name) or COMPONENT_PARAM_SPECS[name]).default
 
 
 def component_defaults(idx: int) -> dict[str, float]:
@@ -383,15 +467,29 @@ NEW_COMPONENT_FIXED: dict[str, tuple[str, ...]] = {
 }
 
 
-def new_component_state(kind: str, idx: int) -> tuple[dict[str, float], set[str]]:
+#: Lo mismo para otros isótopos (los de ⁵⁷Fe arriba). ¹¹⁹Sn: δ respecto al
+#: SnO₂, Γ natural ancha; el doblete parte como un Sn(IV) con algo de ΔEQ y el
+#: sextete con el campo transferido pequeño de ``ISOTOPE_SPECS``.
+NEW_COMPONENT_VALUES_BY_ISOTOPE: dict[str, dict[str, dict[str, float]]] = {
+    SN119.key: {
+        "Sextete":  {"delta": 0.0, "quad": 0.0, "bhf": 8.0, "gamma1": 0.85},
+        "Doblete":  {"delta": 0.0, "quad": 0.50, "gamma1": 0.85},
+        "Singlete": {"delta": 0.0, "gamma1": 0.85},
+    },
+}
+
+
+def new_component_state(kind: str, idx: int,
+                        isotope: str | None = None) -> tuple[dict[str, float], set[str]]:
     """(valores, parámetros fijos) de una componente nueva de tipo ``kind``.
 
     Los tipos sin entrada propia (relajación, Blume–Tjon, Néel) parten como un
     sextete. En doblete y singlete las razones de intensidad valen 1.
     """
     base = kind if kind in NEW_COMPONENT_VALUES else "Sextete"
-    values = component_defaults(idx)
-    values.update(NEW_COMPONENT_VALUES[base])
+    iso = _iso_key(isotope)
+    values = {name: component_default_value(name, idx, iso) for name in PARAM_ORDER}
+    values.update(NEW_COMPONENT_VALUES_BY_ISOTOPE.get(iso, NEW_COMPONENT_VALUES)[base])
     if base in ("Doblete", "Singlete"):
         values["int1"] = 1.0
         values["int2"] = 1.0

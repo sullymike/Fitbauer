@@ -35,7 +35,7 @@ from mossbauer_i18n import tr
 from core.params import (
     ACTIVE_PARAM_ORDER as _ACTIVE_PARAM_ORDER,
     COMPONENT_KINDS as _COMPONENT_KINDS,
-    COMPONENT_FIT_BOUNDS as _PARAM_BOUNDS,
+    component_fit_bounds,
     COMPONENT_SOFT_BOUNDS as _SOFT_BOUNDS,
     GLOBAL_FIT_BOUNDS as _GLOBAL_BOUNDS,
     INTENSITY_MODES as _INTENSITY_MODES_TUPLE,
@@ -115,6 +115,8 @@ class ModelState:
     # Patrón de posiciones del sexteto: "normos" (defecto desde v5.2.5) o
     # "legacy" (el histórico de Fitbauer; "alpha_fe" es su alias).
     sextet_pattern: str = "normos"
+    # Isótopo Mössbauer (core.isotopes): "Fe57" (defecto) o "Sn119".
+    isotope: str = "Fe57"
     drive_form: str = "triangular"      # "triangular" (aceleración cte) / "sine"
     # Plegado de las cuentas por canal (core.folding.FOLD_MODES) y sentido del
     # eje de velocidad (equipos que barren de + a −).
@@ -195,6 +197,23 @@ class ModelState:
                    component_kind=ck, intensity_mode=im, quad_treatment=qt,
                    n_components=1)
 
+    def set_isotope(self, key: str | None, *, keep: tuple = ()) -> None:
+        """Cambia el isótopo. Los valores que seguían en el defecto del anterior
+        (anchura de la fuente, B y Γ de las componentes…) pasan al del nuevo;
+        los demás, y los de ``keep``, no se tocan."""
+        from core.constants import canonical_isotope
+        from core.params import isotope_default_changes
+        new = canonical_isotope(key)
+        for cat, pattern in (("component", r"s\d+_(\w+)"), ("calibration", r"(\w+)")):
+            changes = isotope_default_changes(cat, self.isotope, new)
+            for name, value in self.vars.items():
+                m = re.fullmatch(pattern, name)
+                if m and name not in keep and m[1] in changes:
+                    old, default = changes[m[1]]
+                    if abs(float(value) - old) < 1e-9:
+                        self.vars[name] = default
+        self.isotope = new
+
     def apply_template(self, state: dict) -> None:
         """Vuelca un ``model_state`` de plantilla sobre el estado actual.
 
@@ -246,6 +265,8 @@ class ModelState:
                      "drive_form"):
             if skey in state:
                 setattr(self, skey, str(state[skey]))
+        if "isotope" in state:
+            self.set_isotope(state["isotope"], keep=tuple(state.get("vars", {})))
         if "fold_mode" in state:
             self.fold_mode = canonical_fold_mode(state["fold_mode"])
         if "reverse_velocity" in state:
@@ -289,7 +310,7 @@ class ModelState:
         bounds = dict(_GLOBAL_BOUNDS)
         soft_bounds: dict[str, tuple[float, float]] = {}
         for idx in self.sextet_enabled:
-            for name, rng in _PARAM_BOUNDS.items():
+            for name, rng in component_fit_bounds(self.isotope).items():
                 bounds[f"s{idx}_{name}"] = rng
             for name, rng in _SOFT_BOUNDS.items():
                 soft_bounds[f"s{idx}_{name}"] = rng
@@ -361,6 +382,7 @@ class ModelState:
             intensity_convention=self.intensity_convention,
             relax_convention=self.relax_convention,
             sextet_pattern=self.sextet_pattern,
+            isotope=self.isotope,
             drive_form=self.drive_form,
             fold_mode=canonical_fold_mode(self.fold_mode),
             reverse_velocity=bool(self.reverse_velocity),
@@ -429,6 +451,8 @@ class ModelState:
             # Solo si hay: las sesiones sin máscara no cambian.
             **({"fit_mask": [[lo, hi] for lo, hi in self.fit_mask]}
                if self.fit_mask else {}),
+            # Solo si no es el ⁵⁷Fe: las sesiones de Fe no cambian.
+            **({"isotope": self.isotope} if self.isotope != "Fe57" else {}),
         }
 
 
@@ -525,7 +549,7 @@ class HeadlessSession:
     def use_instrument(self, name: str, library=None) -> None:
         """Trabaja con un equipo de la biblioteca (opcional).
 
-        Aplica su forma de onda, plegado y sentido al modelo (lo que se fije
+        Aplica su isótopo, forma de onda, plegado y sentido al modelo (lo que se fije
         después, p. ej. por línea de comandos, manda) y, al cargar cada
         espectro, sus correcciones de lectura y la calibración vigente en la
         fecha de medida.
@@ -541,6 +565,7 @@ class HeadlessSession:
         self.model.drive_form = profile.drive_form
         self.model.fold_mode = profile.fold_mode
         self.model.reverse_velocity = bool(profile.reverse_velocity)
+        self.model.set_isotope(profile.isotope)
 
     def recognize_instrument(self, path, library=None) -> str:
         """Usa el único equipo que reconoce ``path`` (sus criterios de nombre y
@@ -579,10 +604,17 @@ class HeadlessSession:
                     f"{path.name}: '{name}' has no calibration on or before "
                     f"{choice.date.isoformat()}")
             return
+        vmax = calibration_vmax(opened.calibration, self.model.sextet_pattern,
+                                self.model.isotope)
+        if vmax is None:
+            # --isotope distinto del del equipo: su calibración no vale.
+            self.calibration_warning = (
+                f"{path.name}: '{name}' is calibrated for {self.instrument.isotope}, "
+                f"not {self.model.isotope}; no calibration assigned")
+            return
         self.calibration_warning = None
         self.calibration_info = opened.calibration
-        self.model.vars["vmax"] = calibration_vmax(opened.calibration,
-                                                   self.model.sextet_pattern)
+        self.model.vars["vmax"] = vmax
 
     def load_counts(self, counts, *, vmax: float | None = None,
                     name: str = "counts") -> None:
@@ -839,7 +871,8 @@ class HeadlessSession:
             drive_form=self.model.drive_form, fold_mode=self.model.fold_mode,
             reverse=bool(self.model.reverse_velocity),
             vmax=float(self.model.vars.get("vmax", 12.0)), edge_trim=int(_EDGE_TRIM),
-            sextet_pattern=str(self.model.sextet_pattern))
+            sextet_pattern=str(self.model.sextet_pattern),
+            isotope=str(self.model.isotope))
 
     def fit_series(self, files, metadata_list=None, *, chain: str = "previous",
                    stop_on_bad: bool = False, progress_cb=None) -> tuple[list[dict], list[dict]]:

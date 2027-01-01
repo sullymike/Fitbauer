@@ -58,6 +58,7 @@ from pathlib import Path
 import core.blas_threads  # noqa: F401  (antes de numpy: BLAS con un hilo)
 from core.constants import (DEFAULT_SEXTET_PATTERN, SEXTET_PATTERN_ALIASES,
                             SEXTET_PATTERNS, sextet_pattern)
+from core.isotopes import ISOTOPES
 
 
 # Las opciones del modelo y el bloque de resultado son comunes al modo por
@@ -290,6 +291,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--profile-likelihood", action="store_true",
                    help="Intervalos asimétricos 1σ/2σ por verosimilitud "
                         "perfilada (solo con un espectro).")
+    p.add_argument("--isotope", choices=sorted(ISOTOPES), default=None,
+                   help="Isótopo Mössbauer: 'Fe57' o 'Sn119'. Por defecto, el de la "
+                        "plantilla (sin él, Fe57). Con otro isótopo, "
+                        "--sextet-pattern no interviene y la Vmax tiene que venir "
+                        "de una calibración hecha con su propia fuente.")
     p.add_argument("--sextet-pattern",
                    choices=sorted(set(SEXTET_PATTERNS) | set(SEXTET_PATTERN_ALIASES)),
                    default=None,
@@ -481,6 +487,7 @@ def _overrides_from_args(args) -> dict:
             "intensity_convention": args.intensity_convention,
             "relax_convention": args.relax_convention,
             "sextet_pattern": args.sextet_pattern,
+            "isotope": args.isotope,
             "fold_mode": args.fold_mode,
             "reverse_velocity": args.reverse_velocity,
             "line_asym": args.line_asym,
@@ -619,12 +626,15 @@ def _run(args) -> int:
     if args.export_job is not None:
         from core.normos_job import model_state_to_job
         estado = session.get("model_state", {})
+        try:
+            job = model_state_to_job(
+                estado, stem=args.export_job.stem[:8].upper() or "FITBAUER",
+                titles=("Exportado de Fitbauer", args.spectrum[0].name[:70]))
+        except ValueError as exc:       # otro isótopo que el ⁵⁷Fe
+            print(f"FAIL  --export-job: {exc}", file=sys.stderr)
+            return 1
         args.export_job.parent.mkdir(parents=True, exist_ok=True)
-        args.export_job.write_text(
-            model_state_to_job(estado, stem=args.export_job.stem[:8].upper() or "FITBAUER",
-                               titles=("Exportado de Fitbauer",
-                                       args.spectrum[0].name[:70])),
-            encoding="ascii", errors="replace")
+        args.export_job.write_text(job, encoding="ascii", errors="replace")
         if not args.quiet:
             print(f"  .JOB de NORMOS escrito en {args.export_job}")
     return 0

@@ -21,7 +21,7 @@ Mössbauer de $^{57}$Fe. Permite:
         sesiones reproducibles.
 \end{itemize}
 
-La interfaz está traducida a ocho idiomas (\menu{Vista > Idioma}): español,
+La interfaz está traducida a ocho idiomas (\menu{Archivo > Preferencias… > General}): español,
 inglés, francés, alemán, portugués, chino simplificado, japonés y ruso.
 
 \begin{nota}
@@ -164,8 +164,16 @@ Al arrancar aparece la ventana principal, organizada en:
 
 \begin{itemize}[nosep]
   \item \textbf{Barra de menús}: \menu{Archivo}, \menu{Datos}, \menu{Modelo},
-        \menu{Ajuste}, \menu{Resultados}, \menu{Herramientas}, \menu{Vista}
-        (con el idioma) y \menu{Ayuda}.
+        \menu{Ajuste}, \menu{Resultados}, \menu{Herramientas}, \menu{Vista} y
+        \menu{Ayuda}. Cada menú agrupa lo suyo en submenús (por ejemplo,
+        \menu{Archivo > Exportar}, \menu{Modelo > Autoajuste} o
+        \menu{Modelo > Ligaduras}).
+  \item \textbf{Barra de herramientas}, debajo de los menús, con lo de uso
+        diario: \boton{Cargar}, \boton{Guardar}, \boton{Ajustar},
+        \boton{Deshacer}, los desplegables \boton{Autoajuste} y \boton{Añadir},
+        \boton{Mínimos}, \boton{Máscara}, \boton{Diagnóstico} (con el semáforo
+        \,✓\,/\,⚠\,/\,✗ del último ajuste) y \boton{Exportar}. Son las mismas
+        acciones que en los menús; se oculta en \menu{Vista > Barra de herramientas}.
   \item \textbf{Panel de calibración}: control de \param{Vmax}, centro de
         \emph{folding}, línea base, pendiente y perfil de línea.
   \item \textbf{Paneles de componentes} (hasta diez): forma del componente y sus
@@ -184,9 +192,27 @@ central (aquí un ajuste de $\alpha$-Fe) y panel derecho de simulación/ajuste.}
 
 \begin{truco}
 La disposición de los paneles es configurable desde
-\menu{Vista > Configurar layout de paneles…}. Puede guardar presets adaptados a
-pantallas grandes o portátiles.
+\menu{Vista > Paneles > Configurar layout de paneles…}. Puede guardar presets
+adaptados a pantallas grandes o portátiles.
 \end{truco}
+
+\subsection*{Preferencias}
+
+Lo que vale para todos los análisis está en una sola ventana,
+\menu{Archivo > Preferencias…} (\texttt{Ctrl+,}), con pestañas:
+\emph{General} (idioma, preguntar equipo al abrir, actualizaciones),
+\emph{Apariencia} (tema, colores, estilo de gráficos, barra de herramientas),
+\emph{Ajuste} (límites de parámetros), \emph{Autoajuste} (reglas opcionales,
+sección~\ref{sec:reglas_autoajuste}) y \emph{Atajos}. Lo propio de cada análisis
+(opciones del ajuste, convenios, máscara, ligaduras) se guarda con la sesión y
+sigue en su menú.
+
+Los botones \boton{Exportar configuración…} e \boton{Importar configuración…}
+de esa ventana guardan o cargan un \ruta{.zip} con las partes que se elijan
+(preferencias, límites, equipos con sus calibraciones y biblioteca de
+compuestos): sirve para instalar Fitbauer en otro ordenador o compartir valores
+en un grupo. Nunca salen credenciales, ficheros recientes ni el historial. Al
+importar se ve antes qué trae el fichero y qué cambiaría.
 
 \section{El flujo de trabajo típico}
 

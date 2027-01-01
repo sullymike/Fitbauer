@@ -24,6 +24,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from gui.isotope_ui import calibration_note, ref_tr
 from mossbauer_i18n import tr
 
 _COLOR = {"ok": "#1a8a5a", "warn": "#b7791f", "fail": "#c53030"}
@@ -173,7 +174,7 @@ class GuidedPanel(QtWidgets.QWidget):
         self.s_cal = _Step(1, tr("guided.s0_title"), tr("guided.s0_hint"))
         self.s_cal.add_button(tr("guided.s0_instruments"), lambda: w.on_instruments(),
                               primary=True)
-        self.s_cal.add_button(tr("calguide.menu"), lambda: w.on_calibration_guide())
+        self.btn_calguide = self.s_cal.add_button(tr("calguide.menu"), lambda: w.on_calibration_guide())
         self.s_cal.add_button(tr("guided.s0_web"),
                               lambda: w._open_web_dialog("calibrations"))
         self.btn_use_calib = self.s_cal.add_button(
@@ -298,7 +299,7 @@ class GuidedPanel(QtWidgets.QWidget):
                 id(getattr(w, "_last_fit_story", None)),
                 id(getattr(w, "_last_residual_story", None)),
                 tuple(c.is_fixed() for c in w._lockable_controls()),
-                w.delta_reference())
+                w.delta_reference(), w.isotope)
 
     def refresh(self) -> None:
         sig = self._signature()
@@ -313,6 +314,9 @@ class GuidedPanel(QtWidgets.QWidget):
             s.setEnabled(loaded and not dist)
 
         # 1. Calibración
+        fe = w.isotope == "Fe57"
+        self.s_cal.hint.setText(tr("guided.s0_hint") if fe else calibration_note())
+        self.btn_calguide.setEnabled(fe)
         self.s_cal.status.setText(self._calibration_text())
         self.btn_use_calib.setEnabled(
             loaded and not dist and getattr(w.runtime_results, "fit_result", None) is not None)
@@ -325,7 +329,7 @@ class GuidedPanel(QtWidgets.QWidget):
             iso = w.calibration_iso_ref() if hasattr(w, "calibration_iso_ref") else None
             if iso is None:
                 texto += ("<br><span style='color:%s'>⚠ %s</span>"
-                          % (_COLOR["warn"], tr("guided.s1_no_calib")))
+                          % (_COLOR["warn"], ref_tr("guided.s1_no_calib")))
             self.s_file.status.setText(texto)
         else:
             self.s_file.status.setText(tr("guided.s1_empty"))
@@ -420,7 +424,7 @@ class GuidedPanel(QtWidgets.QWidget):
         vmax = w._fixed_calibration_vmax() if hasattr(w, "_fixed_calibration_vmax") else None
         if not info or (iso is None and vmax is None):
             return ("<span style='color:%s'>⚠ %s</span>"
-                    % (_COLOR["warn"], tr("guided.s0_none")))
+                    % (_COLOR["warn"], ref_tr("guided.s0_none")))
         origen = (w.calib_label.text().split("<br>")[0]
                   if hasattr(w, "calib_label") else str(info.get("source", "")))
         escala = w._calibration_scale() if hasattr(w, "_calibration_scale") else 1.0
@@ -436,7 +440,7 @@ class GuidedPanel(QtWidgets.QWidget):
         if vmax is not None:
             partes.append(f"Vmax = {con_sigma(vmax, 'vmax_uncertainty')} mm/s")
         if iso is not None:
-            partes.append(tr("guided.s0_iso", iso=con_sigma(iso, "isomer_shift_uncertainty")))
+            partes.append(ref_tr("guided.s0_iso", iso=con_sigma(iso, "isomer_shift_uncertainty")))
         return (f"<span style='color:{_COLOR['ok']}'>✓</span> {origen}<br>"
                 + " · ".join(partes))
 
@@ -566,7 +570,7 @@ class GuidedPanel(QtWidgets.QWidget):
                 pct_err = {}
         # δ en la misma referencia que los paneles (Vista › δ respecto al α-Fe).
         off, state = w.delta_reference()
-        head = tr("delta_ref.short_alpha") if state == "alpha" else "δ"
+        head = ref_tr("delta_ref.short_alpha") if state == "alpha" else "δ"
         self.table.horizontalHeaderItem(1).setText(f"{head}\n(mm/s)")
         self.table.setRowCount(len(comps))
         for r, (idx, kind, d, q, b) in enumerate(comps):

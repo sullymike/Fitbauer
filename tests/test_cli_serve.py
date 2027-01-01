@@ -115,3 +115,44 @@ def test_load_counts_igual_que_load_ws5():
         assert np.array_equal(getattr(a.spectrum, k), getattr(b.spectrum, k)), k
     assert a.spectrum.center == b.spectrum.center
     assert a.geometry_effect == b.geometry_effect
+
+
+def test_isotopo_en_la_peticion_y_por_fichero(tmp_path):
+    """Un sextete de ¹¹⁹Sn con su eje de velocidad: ``isotope`` en la petición
+    y ``--isotope`` en el CLI dan el mismo campo, y la sesión lo guarda."""
+    import numpy as np
+    from core.constants import active_isotope_name, isotope
+    from core.fit_engine import Component, model_from_values
+    from mossbauer_fit_cli import main
+    v = np.linspace(-9, 9, 300)
+    vals = {"baseline": 1.0, "slope": 0.0, "s1_delta": 1.5, "s1_quad": 0.0, "s1_bhf": 8.0,
+            "s1_gamma1": 0.8, "s1_gamma2": 1.0, "s1_gamma3": 1.0, "s1_depth": 0.04,
+            "s1_int1": 3.0, "s1_int2": 2.0, "s1_int3": 1.0}
+    with isotope("Sn119"):
+        y = model_from_values(v, vals, [Component(idx=1, enabled=True, kind="Sextete")], [])
+    cuentas = np.round(1e6 * y + np.random.default_rng(5).normal(0, 1e3, v.size))
+    tpl = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    estado = tpl.get("model_state", tpl)
+    estado["vars"].update(vals, s1_bhf=7.6, s1_delta=1.4)
+    estado["fixed"].update({k: False for k in ("s1_bhf", "s1_delta", "s1_gamma1", "s1_depth")})
+    _rc, (r, fe) = _serve([
+        {"id": "sn", "template": tpl, "velocity": v.tolist(), "counts": cuentas.tolist(),
+         "strategy": "local", "isotope": "Sn119", "include_session": True},
+        {"id": "fe", "template": tpl, "velocity": v.tolist(), "counts": cuentas.tolist(),
+         "strategy": "local"}])
+    assert r["ok"], r
+    assert r["batch_fit_result"]["values"]["s1_bhf"] == pytest.approx(8.0, abs=0.05)
+    assert r["batch_fit_result"]["stats"]["red_chi2"] < 1.5
+    # La siguiente petición, sin isótopo, es de ⁵⁷Fe: no queda rastro.
+    assert fe["batch_fit_result"]["stats"]["red_chi2"] > 5
+    assert active_isotope_name() == "Fe57"
+
+    (tmp_path / "t.json").write_text(json.dumps(tpl), encoding="utf-8")
+    (tmp_path / "sn.txt").write_text(
+        "\n".join(f"{a:.5f} {b:.0f}" for a, b in zip(v, cuentas)), encoding="utf-8")
+    out = tmp_path / "o.json"
+    assert main(["--template", str(tmp_path / "t.json"), "--spectrum", str(tmp_path / "sn.txt"),
+                 "--out", str(out), "--isotope", "Sn119", "--strategy", "local", "--quiet"]) == 0
+    ses = json.loads(out.read_text(encoding="utf-8"))
+    assert ses["model_state"]["isotope"] == "Sn119"
+    assert ses["batch_fit_result"]["values"]["s1_bhf"] == pytest.approx(8.0, abs=0.05)

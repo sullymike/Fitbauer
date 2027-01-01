@@ -20,6 +20,7 @@
 Stable desktop application to load, fold, simulate and fit ⁵⁷Fe Mössbauer spectra.
 
 Current stable version: **v6.1.0** — [what's new](#whats-new-in-61)  
+The `main` branch already carries the next version, 6.2.0, still in development and not released: for testing only.  
 **[⬇ Download](https://github.com/sullymike/Fitbauer/releases/latest)** — installers for Windows, Linux and macOS, no Python needed  
 From source: `python fitbauer.py`  
 Headless CLI fitting: `mossbauer_fit_cli.py` (discrete) · `fit_bhf_distribution_cli.py` (distributions)

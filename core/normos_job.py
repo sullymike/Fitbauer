@@ -952,13 +952,23 @@ def model_state_to_job(state: dict, stem: str = "FITBAUER",
     Aplica las conversiones inversas a :func:`job_to_model_state`. Lo que
     NORMOS no sabe representar (tratamientos hamiltonianos, relajación, formas
     de distribución) se omite: el ``.JOB`` es un punto de partida para NORMOS,
-    no una traducción exacta del modelo.
+    no una traducción exacta del modelo. Solo ⁵⁷Fe (``ValueError`` si no).
     """
+    if (state.get("isotope") or "Fe57") != "Fe57":
+        raise ValueError(tr("normos.only_fe57", isotope=state["isotope"],
+                            default="El .JOB solo se exporta para ⁵⁷Fe (este modelo es de "
+                                    "{isotope})."))
     v = dict(state.get("vars", {}))
     fijos = dict(state.get("fixed", {}))
     tipos = {int(k): x for k, x in (state.get("component_kind", {}) or {}).items()}
     activos = {int(k): bool(x) for k, x in (state.get("sextet_enabled", {}) or {}).items()}
     indices = [i for i in sorted(tipos) if activos.get(i)]
+    if not indices:
+        # NORMOS necesita al menos un subespectro (NSUB ≥ 1): sin componentes
+        # no hay .JOB que tenga sentido, así que no se escribe.
+        raise ValueError(tr("normos.no_components",
+                            default="El .JOB de NORMOS necesita al menos una componente; "
+                                    "este modelo no tiene ninguna."))
 
     # NLTEXT NO son los títulos del .JOB: son las líneas de cabecera del
     # fichero de DATOS que NORMOS debe saltarse. 4 es lo que necesita un WS5

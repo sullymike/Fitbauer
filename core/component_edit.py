@@ -1,4 +1,4 @@
-"""Borrar una componente del modelo y renumerar las siguientes.
+"""Borrar (una o todas) o reordenar componentes del modelo y renumerar.
 
 Todo lo que va por número de componente se mueve un puesto: los valores y
 fijos (``s3_delta`` → ``s2_delta``), las cotas propias (``bounds_user``),
@@ -84,7 +84,7 @@ def remove_component(state: dict, removed: int) -> ComponentRemoval:
     """Quita la componente ``removed`` (1…n) del ``model_state`` y renumera.
 
     El hueco del final queda vacío: quien lo use pone ahí una componente por
-    defecto. ``n_components`` baja en uno (nunca por debajo de 1).
+    defecto. ``n_components`` baja en uno (puede quedar en 0: sin componentes).
     """
     removed = int(removed)
     new_state = copy.deepcopy(state)
@@ -113,7 +113,7 @@ def remove_component(state: dict, removed: int) -> ComponentRemoval:
     indices = {int(m.group(1)) for k in (state.get("vars") or {})
                if (m := _PREFIX.match(str(k)))}
     n_old = int(state.get("n_components") or max(indices, default=1))
-    new_state["n_components"] = max(1, n_old - 1)
+    new_state["n_components"] = max(0, n_old - 1)
     # Lo que se le cuenta al usuario: solo las componentes en uso. La ventana
     # guarda valores de todas las casillas (hasta diez), y las que están por
     # encima de n_components también se desplazan, pero no «se renumeran».
@@ -135,3 +135,127 @@ def describe_constraint(c: dict) -> str:
     if offset:
         text += f" {'+' if offset > 0 else '−'} {abs(offset):g}"
     return text
+
+
+# ── Reordenar ────────────────────────────────────────────────────────────
+@dataclass
+class ComponentReorder:
+    """Resultado de :func:`reorder_components`."""
+
+    state: dict
+    #: ``order[i]`` = número antiguo de la que pasa a ser la ``i + 1``.
+    order: list[int]
+    #: Solo las que cambian: ``{número antiguo: número nuevo}``.
+    moved: dict[int, int] = field(default_factory=dict)
+
+
+def _check_order(order, n: int) -> list[int]:
+    order = [int(j) for j in order]
+    if sorted(order) != list(range(1, n + 1)):
+        raise ValueError(f"order must be a permutation of 1..{n}: {order}")
+    return order
+
+
+def _renamer(mapping: dict[int, int]):
+    def rename(key: str) -> str:
+        m = _PREFIX.match(str(key))
+        if not m:
+            return key
+        j = int(m.group(1))
+        return f"s{mapping.get(j, j)}_{m.group(2)}"
+    return rename
+
+
+def reorder_components(state: dict, order) -> ComponentReorder:
+    """Cambia el orden de las ``n`` componentes en uso del ``model_state``.
+
+    ``order`` lista los números antiguos en el orden nuevo (``[2, 1, 3]``
+    intercambia la 1 y la 2). Se mueve todo lo que va por número (valores,
+    fijos, cotas propias, tipo, modos, color, activa y ligaduras); ninguna
+    ligadura se pierde y el modelo es el mismo: solo cambia la numeración. Las
+    casillas por encima de ``n`` no se tocan.
+    """
+    n = int(state.get("n_components") or len(order))
+    order = _check_order(order, n)
+    old_to_new = {old: i + 1 for i, old in enumerate(order)}
+    rename = _renamer(old_to_new)
+    new_state = copy.deepcopy(state)
+    for name in PREFIXED_MAPS:
+        if isinstance(new_state.get(name), dict):
+            new_state[name] = {rename(k): v for k, v in new_state[name].items()}
+    for name in PER_COMPONENT_MAPS:
+        if name not in new_state:
+            continue
+        mapping = new_state[name]
+        if isinstance(mapping, (list, tuple)):
+            mapping = {str(i + 1): v for i, v in enumerate(mapping)}
+        out = {}
+        for k, v in dict(mapping or {}).items():
+            try:
+                j = int(k)
+            except (TypeError, ValueError):
+                continue
+            out[str(old_to_new.get(j, j))] = v
+        new_state[name] = out
+    if new_state.get("constraints"):
+        new_state["constraints"] = [
+            {**c, "target": rename(c["target"]), "source": rename(c["source"])}
+            if isinstance(c, dict) and "target" in c and "source" in c else c
+            for c in new_state["constraints"]]
+    moved = {old: new for old, new in old_to_new.items() if old != new}
+    return ComponentReorder(state=new_state, order=order, moved=moved)
+
+
+def move_order(n: int, idx: int, step: int) -> list[int] | None:
+    """Orden que sube (``step = -1``) o baja (``+1``) la componente ``idx``;
+    ``None`` si ya está en el extremo."""
+    j = idx + step
+    if not (1 <= idx <= n and 1 <= j <= n):
+        return None
+    order = list(range(1, n + 1))
+    order[idx - 1], order[j - 1] = order[j - 1], order[idx - 1]
+    return order
+
+
+def order_by_area(n: int, areas: dict[int, float]) -> list[int]:
+    """Orden de mayor a menor área. Las que no tienen área (inactivas) van
+    detrás en su orden; a igual área se respeta el orden actual."""
+    with_area = sorted((j for j in range(1, n + 1) if j in areas),
+                       key=lambda j: -float(areas[j]))
+    return with_area + [j for j in range(1, n + 1) if j not in areas]
+
+
+# ── Borrar todas ─────────────────────────────────────────────────────────
+@dataclass
+class ComponentsCleared:
+    """Resultado de :func:`clear_components`."""
+    state: dict                 # model_state sin componentes (n_components = 0)
+    removed: int                # cuántas había en uso
+    dropped_constraints: list[dict]
+
+
+def clear_components(state: dict) -> ComponentsCleared:
+    """Deja el ``model_state`` sin componentes en uso (``n_components = 0``).
+
+    Las casillas conservan sus valores (quien añada una nueva pone los de por
+    defecto); se desactivan todas y se quitan las ligaduras que nombran una
+    componente. Línea base, máscara y demás opciones no se tocan.
+    """
+    new_state = copy.deepcopy(state)
+    n_old = int(state.get("n_components") or 0)
+    enabled = new_state.get("sextet_enabled")
+    if isinstance(enabled, dict):
+        new_state["sextet_enabled"] = {k: False for k in enabled}
+    kept, dropped = [], []
+    for c in new_state.get("constraints") or []:
+        try:
+            names = (str(c["target"]), str(c["source"]))
+        except (KeyError, TypeError):
+            kept.append(c)
+            continue
+        (dropped if any(_PREFIX.match(n) for n in names) else kept).append(c)
+    if "constraints" in new_state or dropped:
+        new_state["constraints"] = kept
+    new_state["n_components"] = 0
+    return ComponentsCleared(state=new_state, removed=n_old,
+                             dropped_constraints=[dict(c) for c in dropped])

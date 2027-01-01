@@ -987,3 +987,23 @@ def test_editar_entrada_de_varios_sitios(qapp, tmp_path, monkeypatch):
     assert s[1].params["bhf"] == pytest.approx(45.6) and s[1].errors == {}
     assert s[2].kind == "Doblete" and "bhf" not in s[2].params and s[2].label == ""
     dlg.deleteLater()
+
+
+def test_biblioteca_exportar_como_tabla(qtbot, tmp_path, monkeypatch):
+    """Biblioteca › Exportar como tabla…: CSV o Markdown según la extensión."""
+    from PySide6 import QtWidgets
+    from core.compound_library import CompoundEntry, CompoundLibrary
+    from gui import compound_library_ui as cl
+    lib = CompoundLibrary(tmp_path / "lib")
+    lib.add_entry("FeX", CompoundEntry(kind="Doblete", params={"delta": 0.4, "quad": 1.0},
+                                       medium="frozen_solution"))
+    dlg = cl.CompoundLibraryDialog(None, lib)
+    qtbot.addWidget(dlg)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", staticmethod(lambda *a, **k: 0))
+    for nombre, filtro in (("tabla", "Markdown (*.md)"), ("hoja.csv", "CSV (*.csv)")):
+        monkeypatch.setattr(cl.file_dialogs, "get_save_file_name",
+                            lambda *a, _n=nombre, _f=filtro, **k: (str(tmp_path / _n), _f))
+        dlg.btn_table.click()
+    md = (tmp_path / "tabla.md").read_text(encoding="utf-8")
+    assert "## FeX" in md and cl.medium_label("frozen_solution") in md
+    assert (tmp_path / "hoja.csv").read_text(encoding="utf-8-sig").startswith("compound,")

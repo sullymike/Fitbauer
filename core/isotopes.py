@@ -1,15 +1,14 @@
 """Isótopos Mössbauer: datos nucleares en un solo sitio.
 
-Primer paso para ampliar Fitbauer a otros isótopos (ver
-``docs/otros_isotopos.md``). Por ahora solo está registrado el ⁵⁷Fe y el resto
-del núcleo sigue siendo de ⁵⁷Fe; lo que cambia es que sus datos nucleares
-(energía del γ, espines, momentos, anchura natural, campo de calibración) ya
-no están repartidos por el código: ``core.constants`` los toma de aquí.
+Ver ``docs/otros_isotopos.md``. Están registrados el ⁵⁷Fe y el ¹¹⁹Sn, los
+dos con transición 1/2 → 3/2; el isótopo ACTIVO (``core.constants.isotope``)
+fija el patrón del sextete, la energía del γ y la masa para todo el núcleo.
+Los isótopos con espines mayores (¹⁵¹Eu, ¹²¹Sb) requieren un Hamiltoniano
+general.
 
-Siguiente paso previsto: un isótopo activo en la sesión (como el patrón del
-sextete) y el ¹¹⁹Sn, que tiene la misma estructura de espines 1/2 → 3/2 y
-solo necesita sus datos. Los isótopos con espines mayores (¹⁵¹Eu, ¹²¹Sb)
-requieren un Hamiltoniano general.
+Datos nucleares: ENSDF (evaluación de 2008 para A = 119, de 1998 para A = 57),
+leídos de la base LiveChart del OIEA (nds.iaea.org/relnsd) el 2026-12-15;
+masas atómicas de la misma base.
 
 No importa nada del resto de Fitbauer (``core.constants`` depende de este
 módulo, no al revés).
@@ -22,6 +21,15 @@ import numpy as np
 
 #: Carga elemental (J/eV), CODATA exacta.
 ELEMENTARY_CHARGE = 1.602176634e-19
+#: ħ en eV·s y c en mm/s (CODATA exactas o recomendadas).
+HBAR_EV_S = 6.582119569e-16
+C_MM_S = 299_792_458_000.0
+
+
+def natural_width_mm_s(e_gamma_ev: float, half_life_s: float) -> float:
+    """Anchura natural FWHM (mm/s) de la línea: Γ = ħ·ln2/T½, en velocidad c·Γ/Eγ."""
+    import math
+    return C_MM_S * HBAR_EV_S * math.log(2.0) / float(half_life_s) / float(e_gamma_ev)
 
 
 @dataclass(frozen=True)
@@ -46,6 +54,11 @@ class Isotope:
     calibration_field_t: float
     delta_reference: str
     multipolarity: str = "M1"
+    #: Masa atómica (u): Doppler de 2.º orden.
+    mass_u: float = 0.0
+    #: Semivida del nivel excitado (s) y su momento cuadrupolar (barn).
+    half_life_s: float = 0.0
+    quadrupole_excited_b: float = 0.0
 
     @property
     def e_gamma_j(self) -> float:
@@ -76,6 +89,19 @@ class Isotope:
     def spin_structure(self) -> tuple[float, float]:
         """(I_fundamental, I_excitado)."""
         return (self.spin_ground, self.spin_excited)
+
+    def sextet_pattern(self, bhf_t: float) -> np.ndarray:
+        """Seis líneas Zeeman de primer orden (mm/s) a ``bhf_t``, por velocidad creciente.
+
+        Con sus propios datos nucleares. El ⁵⁷Fe NO usa esto en el núcleo: su
+        patrón es el convenio de calibración (``core.constants.SEXTET_PATTERNS``).
+        """
+        if self.spin_structure != (0.5, 1.5):
+            raise NotImplementedError(f"{self.label}: solo transiciones 1/2 → 3/2")
+        al = zeeman_lines_half_to_three_halves(
+            e_gamma_kev=self.e_gamma_ev / 1e3, mu_ground=self.mu_ground,
+            g_ratio=self.g_ratio, bhf_t=bhf_t)
+        return np.sort(al)
 
 
 def zeeman_lines_half_to_three_halves(
@@ -121,6 +147,36 @@ FE57 = Isotope(
     natural_width=0.097,
     calibration_field_t=33.0,
     delta_reference="α-Fe",
+    mass_u=56.935392,
+    half_life_s=98.3e-9,
+    quadrupole_excited_b=0.16,
+)
+
+#: ¹¹⁹Sn: transición M1 de 23.871 keV, fundamental I = 1/2 (μ = −1.0459 μN) y
+#: excitado I = 3/2 (μ = +0.633 μN, Q = −0.132 b, T½ = 18.03 ns). Con μ_g < 0
+#: el orden de los subniveles se invierte respecto al Fe, pero el sextete,
+#: ordenado por velocidad, conserva intensidades 3:2:1:1:2:3 y el signo del
+#: cuadrupolo de cada línea: el núcleo lo trata con el mismo código.
+#: δ respecto al SnO₂ (decisión del autor, 2026-12-15), que da el CERO con
+#: mucha precisión pero no la ESCALA: su doblete (~0.5 mm/s) no está resuelto y
+#: se conoce a un ~10 %, así que la Vmax viene de otra parte (a mano). La
+#: calibración de velocidad NO puede ser la del α-Fe (otra fuente: hay que
+#: calibrar con ella montada); ``calibration_field_t`` es solo la escala del
+#: patrón interno, igual que en el Fe.
+SN119 = Isotope(
+    key="Sn119",
+    label="¹¹⁹Sn",
+    e_gamma_ev=23.871e3,
+    spin_ground=0.5,
+    spin_excited=1.5,
+    mu_ground=-1.0459,
+    mu_excited=0.633,
+    natural_width=round(natural_width_mm_s(23.871e3, 18.03e-9), 4),
+    calibration_field_t=33.0,
+    delta_reference="SnO₂",
+    mass_u=118.903311,
+    half_life_s=18.03e-9,
+    quadrupole_excited_b=-0.132,
 )
 
 #: Constantes con las que NORMOS-SITE calcula el patrón del ⁵⁷Fe (no son las
@@ -128,9 +184,9 @@ FE57 = Isotope(
 FE57_NORMOS_SITE = {"e_gamma_kev": 14.4, "mu_ground": 0.090604, "g_ratio": -0.5714}
 
 #: Isótopos registrados, por clave.
-ISOTOPES: dict[str, Isotope] = {FE57.key: FE57}
+ISOTOPES: dict[str, Isotope] = {FE57.key: FE57, SN119.key: SN119}
 
-#: Isótopo por defecto (el único que el núcleo trata hoy).
+#: Isótopo por defecto: todo lo guardado sin isótopo es de ⁵⁷Fe.
 DEFAULT_ISOTOPE = FE57.key
 
 

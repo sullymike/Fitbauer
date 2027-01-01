@@ -1,7 +1,136 @@
 # Changelog
 
-## Sin publicar
+## v6.2.0 — en desarrollo (sin publicar)
 
+En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
+La versión estable publicada sigue siendo la 6.1.0.
+
+- **Datos procesados: Vmax y punto de plegado desactivados.** Con un fichero que trae su
+  propio eje de velocidad, además de forma de onda, plegado y sentido, se desactivan la
+  Vmax, el punto de plegado, «Ajustar Vmax» y «Ajustar punto de plegado» (el globo lo
+  explica). Las dos casillas se desmarcan para que el ajuste no las use, y vuelven como
+  estaban al abrir unas cuentas, sin fijar BHF ni repetir el aviso de «Ajustar Vmax».
+
+- **Regiones del ⁵⁷Fe revisadas** (reglas del autoajuste): bajo espín desde δ = −0.30
+  (el nitroprusiato sódico, −0.26, quedaba fuera); Fe⁴⁺–Fe⁶⁺ admite sextetes hasta 35 T
+  (SrFeO₃, CaFeO₃ ordenados); techo de Fe³⁺ en δ = 0.65, para que no quede un hueco
+  entre 0.60 y 0.70 donde un doblete no cabía en ninguna región; B de Fe²⁺ hasta 40 T
+  (antes 46) y del Fe metálico hasta 39 T (antes 37). Siguen siendo orientativas.
+
+- **Manuales y ayuda al día con los menús nuevos** (esquema de la 6.2, paso 5): los
+  manuales en español e inglés usan las rutas nuevas (*Archivo › Exportar*,
+  *Modelo › Autoajuste*, *Modelo › Ligaduras*, *Ajuste › Máscara*, *Vista › Gráfico/Paneles*,
+  *Archivo › Preferencias…*) y tienen apartados nuevos: Preferencias y
+  exportar/importar configuración, la barra de herramientas, «Añadir, borrar y trabajar
+  sin componentes», cambiar el orden, «Reglas del autoajuste» y la biblioteca como
+  tabla. La ayuda integrada (F1, 8 idiomas) cambia unas 250 rutas, sacadas del propio
+  programa en cada idioma, y añade Preferencias, Quitar calibración, Añadir
+  componente, Ordenar por área, Borrar todas, Avanzado… (reglas) y la barra.
+
+- **Barra de herramientas sin «Importar»** (decisión sobre el esquema de menús):
+  «Abrir» ya reconoce casi todos los formatos; *Archivo › Importar…* (Ctrl+I) sigue
+  igual. Quedan como estaban el menú *Modelo* con submenús, todas las exportaciones en
+  *Archivo › Exportar* y la barra visible por defecto.
+
+- **Reglas del autoajuste** (esquema de la 6.2, paso 4): *Preferencias › Autoajuste*,
+  también desde *Modelo › Autoajuste › Avanzado…*. **Por defecto no hay ninguna regla y
+  el autoajuste es exactamente el de siempre** (también en OMBD).
+  - Tipos que puede proponer (singlete, doblete, sextete), dobletes simétricos y
+    sextetes con las tres anchuras iguales (Γ₂, I₂ o Γ₃ fijos a 1 en el panel).
+  - Regiones físicas por estado de oxidación (δ vs α-Fe, |ΔE_Q| o 2ε, B), editables y
+    por isótopo; solo el ⁵⁷Fe trae valores por defecto, orientativos y anchos (Greenwood
+    y Gibb; Gütlich, Bill y Trautwein; Dyar et al.). Con temperatura de medida, δ se
+    corrige por el Doppler de segundo orden. Componente fuera de toda región: no
+    comprobar, **avisar y penalizar** (+10 al BIC) o descartar la propuesta.
+  - Valen para *Autoajustar desde mínimos* y *Autoajustar el residuo*; nunca para el
+    ajuste manual. El informe del autoajuste dice qué reglas usó, qué propuestas
+    descartó y por qué; si ninguna las cumple, no se cambia nada.
+  - Núcleo: `core/autofit_rules.py`; `evaluate_detection(..., rules=RuleContext(...))`.
+    Se guardan en la configuración (y entran en exportar/importar configuración).
+  Tests en `test_autofit_rules.py`.
+
+- **Trabajar sin componentes y «Borrar todas las componentes»** (esquema de la 6.2,
+  paso 3). El modelo puede quedarse sin componentes: se ajusta solo la línea base, y
+  se ven y exportan los datos, la figura, los informes y la sesión sin un ajuste
+  inventado. Al abrir un espectro se sigue conservando el modelo que había (para
+  seguir con un ajuste parecido sin montarlo otra vez); quien no lo quiera lo borra.
+  - El «×» de la última componente ya no está apagado.
+  - *Modelo › Borrar todas las componentes…*: pide confirmación, dice qué ligaduras se
+    pierden y descarta el resultado (`core.component_edit.clear_components`).
+    *Modelo › Recuperar componentes borradas* lo repone tal cual (valores, fijos,
+    cotas, tipos y ligaduras); la copia se olvida al cargar otra sesión.
+  - Con el área vacía, un rótulo dice cómo añadir componentes.
+  - **Formatos que necesitan algo que no está definido no se escriben**: el `.JOB` de
+    NORMOS exige al menos un subespectro (`NSUB ≥ 1`), así que sin componentes no se
+    exporta y se explica por qué.
+  Tests en `test_component_order.py`.
+
+- **Arreglo: la ventana de diagnóstico abierta ya no falla al terminar otro ajuste**
+  (`NameError` en `_refresh_toolbar_diagnostics`, introducido con el semáforo de la
+  barra; `main` no lo tiene). Test en `test_menus_toolbar.py`.
+
+- **Añadir componente de un tipo y reordenar** (esquema de la 6.2, paso 3).
+  *Modelo › Añadir componente ▸* (y «Añadir ▾» en la barra): sextete, doblete,
+  singlete y, en «Más tipos», relajación, Blume–Tjon y tamaños de Néel; la componente
+  nueva entra con los valores por defecto de su tipo en la siguiente casilla libre (en
+  un espectro recién abierto sustituye la de por defecto sin tocar, como al dibujar).
+  «Dibujar en el espectro ▸» dibuja con el ratón **sin abrir el editor de mínimos**
+  (termina al crearla o con «Esc»). Flechas ↑ ↓ en la cabecera de cada componente y
+  *Modelo › Ordenar por área*: `core.component_edit.reorder_components` renumera
+  valores, fijos, cotas, tipo, modos, color y ligaduras (ninguna se pierde); el modelo
+  no cambia, pero el resultado del último ajuste iba por número y se descarta (se dice
+  en la barra de estado). El contador de componentes sigue funcionando como antes.
+  `gui/component_order.py`; tests en `test_component_order.py`.
+
+- **Biblioteca de compuestos como tabla** (*Exportar como tabla…* en la ventana de
+  la biblioteca): CSV (una fila por sitio, columnas fijas en inglés con el error de
+  cada parámetro al lado; UTF-8 con BOM para Excel) o Markdown (una sección por
+  compuesto con δ, ΔE_Q, B, Γ y área con sus errores, condiciones y referencia).
+  Solo para leer o analizar; para compartirla e importarla sigue *Exportar…* (JSON).
+  `core.compound_library.export_compounds_csv` / `export_compounds_markdown`.
+
+- **Exportar e importar la configuración** (botones de *Preferencias*). Un `.zip`
+  con índice en el que se eligen las partes: preferencias, límites de parámetros,
+  equipos con sus calibraciones y biblioteca de compuestos. Las preferencias salen por
+  **lista blanca** (`core.config_bundle.PREFERENCE_KEYS`): nunca credenciales,
+  recientes, última carpeta, geometría, historial, dirección de Ollama ni nada de la
+  sesión abierta. Al importar se ve qué trae (tabla de preferencias distintas, cuántos
+  límites cambian) y se marca qué aplicar; equipos y compuestos pasan por sus
+  importaciones de siempre (solo añaden y preguntan en los choques). Los convenios
+  importados valen para los análisis nuevos; el abierto conserva los suyos.
+  `core/config_bundle.py`, `gui/config_transfer.py`; tests en `test_config_bundle.py`
+  y `test_preferences.py`.
+
+- **Ventana de Preferencias** (*Archivo › Preferencias…*, Ctrl+,; en macOS, en el
+  menú de la aplicación). Esquema de la 6.2, paso 2: reúne la configuración que dura
+  entre sesiones, que estaba repartida en cinco menús. Pestañas: *General* (idioma,
+  preguntar equipo al abrir, canal y opciones de actualización), *Apariencia* (tema
+  visual, tema de color, estilo de gráficos, barra de herramientas, disposición),
+  *Ajuste* (las tablas de límites de parámetros) y *Atajos* (el editor de siempre).
+  Lo propio de cada análisis (opciones del ajuste, convenios, máscara, ligaduras) se
+  queda en su menú porque va con la sesión. Al aceptar o aplicar se llama a los mismos
+  métodos que usaban los menús y **solo se aplica lo que ha cambiado** (abrir y
+  aceptar no congela los límites por defecto en `param_limits.json`). Durante una
+  versión, los menús antiguos dejan un acceso «… → Preferencias…» que abre la pestaña
+  (`_prefs_redirect`); tema, color e idioma salen de *Vista*. `gui/preferences_dialog.py`;
+  `ParamLimitsEditor` y `_build_shortcuts_editor(standalone=False)` para reutilizar
+  las tablas. Tests en `test_preferences.py`.
+
+- **Ayuda › Manual en el idioma de la interfaz.** En español abre ya el manual
+  en español (`docs/manual/main.pdf`), que existía pero nunca se abría; el resto de
+  idiomas sigue abriendo el inglés, y así lo dice su rótulo. `gui.help.manual_location`.
+
+- **Menús ordenados y barra de herramientas** (esquema de la 6.2, paso 1:
+  solo se mueve lo que ya existe). Los ocho menús de arriba no cambian; dentro,
+  submenús declarados en `MENU_LAYOUT`: *Archivo › Exportar* reúne todas las
+  exportaciones (salen de *Resultados*), *Modelo › Autoajuste* y *Ligaduras*,
+  *Ajuste › Estrategia* (sincronizada con el desplegable del panel) y
+  *Máscara*, *Resultados › Errores*, *Vista › Gráfico* y *Paneles*. Barra
+  nueva bajo los menús (`TOOLBAR_LAYOUT`, *Vista › Barra de herramientas*, se
+  guarda): Cargar, Importar, Guardar · Ajustar, Deshacer · Autoajuste ▾,
+  Mínimos · Máscara · Diagnóstico con el semáforo ✓ ⚠ ✗ del último ajuste,
+  Exportar. Son las mismas acciones de los menús. El botón de Ollama sale del
+  panel (queda en *Herramientas*). Atajos sin cambios. 8 idiomas.
 - **Los tests ya no escriben en la configuración real.** Al terminar la
   batería, pytest cerraba las ventanas que quedaban después de devolver las
   rutas de configuración a las reales, y cada ventana guardaba al cerrarse sus
@@ -16,6 +145,60 @@
   valores por defecto quedan para lo que viene de otro modelo: si se carga una
   sesión, se renumeran componentes al borrar o algo escribe en el panel
   oculto, deja de estar aparcada.
+
+### Otros isótopos (antes en la rama `isotopos`)
+
+- **Lo nuevo de la 6.1.0 sigue al isótopo.** Una componente añadida parte
+  de los valores de su tipo en el isótopo activo
+  (`NEW_COMPONENT_VALUES_BY_ISOTOPE`; en ¹¹⁹Sn δ = 0 respecto al SnO₂,
+  Γ = 0.85, doblete con ΔEQ = 0.50 y sextete de 8 T), y los textos de
+  *Quitar calibración* y del δ heredado por los datos procesados nombran la
+  referencia del isótopo en vez del α-Fe.
+- **¹¹⁹Sn en el núcleo.** `core/isotopes.py` registra el ¹¹⁹Sn (datos de
+  ENSDF) y el isótopo pasa a ser un dato del modelo (`ModelState.isotope`,
+  `FitState.isotope`, gestor `core.constants.isotope`): fija el patrón del
+  sextete —y con él el Hamiltoniano completo, la distribución y la
+  relajación—, la energía del γ y la masa del Doppler de 2.º orden. También
+  fuera del ajuste (áreas, bootstrap, perfil, serie: `uses_model_isotope`).
+  CLI `--isotope` y `"isotope"` en `--serve`. La sesión lo guarda solo si no
+  es ⁵⁷Fe: nada cambia en lo existente. Aún sin interfaz. Ver
+  `docs/otros_isotopos.md`.
+- **Cada calibración es de su isótopo.** El equipo (`InstrumentProfile.isotope`)
+  dice qué fuente lleva y cada `CalibrationRecord` guarda la suya. La elección
+  de calibración, también a mano, solo mira las del isótopo del equipo, y
+  `calibration_vmax` no da la Vmax de una calibración de otro: una de α-Fe no
+  vale para ¹¹⁹Sn. Sin GUI, el equipo fija el isótopo del modelo; si
+  `--isotope` pide otro, se avisa y no se aplica su calibración. Igual en la
+  serie. Equipos y calibraciones sin marca son de ⁵⁷Fe.
+- **Rangos, detección de mínimos y fases por isótopo.** El ¹¹⁹Sn tiene sus
+  cotas, valores de partida y umbrales (`ISOTOPE_SPECS` en `core/params.py`:
+  δ −3…6, ΔEQ ±6, Γ 0.85, BHF de pocos teslas…); los límites que el usuario
+  cambió son de ⁵⁷Fe y no los pisan. La detección usa las líneas del isótopo
+  y encuentra sextetes de 8 T y dobletes de Sn(II) con δ > 3. La anchura de
+  la fuente sigue al isótopo si era la natural. Las entradas de la biblioteca
+  de compuestos guardan su isótopo y la identificación de fases solo compara
+  con las del activo (la base del programa es de ⁵⁷Fe). El `.JOB` de NORMOS
+  solo se exporta para ⁵⁷Fe, y se dice. Referencia de δ del Sn: SnO₂.
+- **Isótopo en la ventana** (`gui/isotope_ui.py`). Selector en el cuadro
+  *Referencia*, con las líneas del isótopo; también lo ponen el equipo al abrir
+  sus ficheros y la sesión. Al cambiar, solo se mueven los valores que seguían
+  en el defecto del isótopo anterior (lo tocado se respeta) y la barra de
+  estado dice qué ha cambiado. Una calibración de otro isótopo no se borra,
+  pero no se aplica, y su rótulo lo avisa. δ se rotula respecto al SnO₂ en el
+  ¹¹⁹Sn; la calibración guiada y el patrón histórico, solo de ⁵⁷Fe, quedan
+  desactivados con su motivo. *Equipos y calibraciones* tiene el isótopo del
+  equipo, deja en gris las calibraciones de otro y no admite como calibración
+  un espectro de otro isótopo. Al calibrar con SnO₂ se recuerda que fija el
+  cero de δ y no la Vmax. Serie, informes, distribución, biblioteca de
+  compuestos y modo guiado siguen el isótopo. 8 idiomas. Tests en
+  `tests/test_isotope_gui.py`.
+- **Primeras fases de referencia de ¹¹⁹Sn y validación.** SnO₂ y seis haluros
+  de estaño, con δ respecto al SnO₂ (arXiv:1705.01565, tabla S1), en
+  `data_sample/reference/mossbauer_reference_sn119.json`. Validación: las ocho
+  transiciones del Hamiltoniano completo coinciden con una diagonalización
+  aparte hecha con los momentos nucleares, y un banco sintético recupera los
+  parámetros de singletes, dobletes y sextetes sin sesgo y con errores
+  correctos.
 
 ## v6.1.0 — Modelo con el ratón, biblioteca de compuestos, máscaras y bloques de distribución
 

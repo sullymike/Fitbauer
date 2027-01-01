@@ -458,6 +458,11 @@ class LayoutSettingsMixin:
 
     def _set_plot_style(self, name: str) -> None:
         self.plot_style_name = name
+        # Marca el estilo en el menú, se elija allí o en Preferencias.
+        group = getattr(self, "style_action_group", None)
+        for act in (group.actions() if group is not None else ()):
+            if act.data() is not None and act.isChecked() != (act.data() == name):
+                act.blockSignals(True); act.setChecked(act.data() == name); act.blockSignals(False)
         apply_rc(name)
         self._save_settings()
         self._refresh_plot()
@@ -553,6 +558,7 @@ class LayoutSettingsMixin:
             auto_global=getattr(self, "auto_global", True),
             compact_params=getattr(self, "compact_params", False),
             guided_mode=getattr(self, "guided_mode", False),
+            show_toolbar=getattr(self, "show_toolbar", True),
             delta_vs_alpha=getattr(self, "delta_vs_alpha", False),
             ask_instrument_on_open=getattr(self, "ask_instrument_on_open", True),
             depth_as_area=getattr(self, "depth_as_area", False),
@@ -607,6 +613,10 @@ class LayoutSettingsMixin:
         self.compact_params = bool(prefs.compact_params)
         self._apply_compact_params()
         self.guided_mode = bool(prefs.guided_mode)
+        self.show_toolbar = bool(prefs.show_toolbar)
+        tb = getattr(self, "main_toolbar", None)
+        if tb is not None:
+            tb.setVisible(self.show_toolbar)
         self.delta_vs_alpha = bool(prefs.delta_vs_alpha)
         self.ask_instrument_on_open = bool(prefs.ask_instrument_on_open)
         self._refresh_delta_reference()
@@ -627,7 +637,8 @@ class LayoutSettingsMixin:
                                ("compact_params", "act_compact_params"),
                                ("delta_vs_alpha", "act_delta_vs_alpha"),
                                ("ask_instrument_on_open", "act_ask_instrument"),
-                               ("depth_as_area", "act_depth_as_area")):
+                               ("depth_as_area", "act_depth_as_area"),
+                               ("show_toolbar", "act_show_toolbar")):
             act = getattr(self, act_name, None)
             if act is not None:
                 act.blockSignals(True)
@@ -641,6 +652,7 @@ class LayoutSettingsMixin:
         # otra en el mismo proceso.
         for kind, opciones in self._CONVENTIONS.items():
             setattr(self, kind, opciones[0])
+        self.isotope = "Fe57"      # el isótopo lo ponen el equipo, la sesión o el selector
         self._apply_conventions()
         try:
             if SETTINGS_PATH.exists():
@@ -650,6 +662,28 @@ class LayoutSettingsMixin:
                 )
         except Exception:
             pass
+
+    def _reload_imported_preferences(self) -> None:
+        """Tras importar preferencias (``core.config_bundle``): las aplica a la
+        ventana sin tocar el análisis abierto. Los convenios importados pasan a
+        ser la preferencia de los análisis nuevos, pero los del abierto se quedan."""
+        keep = {kind: getattr(self, kind) for kind in self._CONVENTIONS}
+        try:
+            data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        self._apply_ui_preferences_state(UiPreferencesState.from_settings_dict(data))
+        for kind, value in keep.items():
+            setattr(self, kind, value)
+        self._apply_conventions()
+        self._sync_convention_actions()
+        self._apply_color_theme(self.color_theme, persist=False)
+        if getattr(self, "qt_style", None):
+            try:
+                QtWidgets.QApplication.instance().setStyle(self.qt_style)
+            except Exception:
+                pass
+        self._set_plot_style(self.plot_style_name)
 
     def _save_settings(self) -> None:
         try:
@@ -697,7 +731,7 @@ class LayoutSettingsMixin:
         return is_dist, vis
 
     def _sync_component_count(self, n_components: int) -> None:
-        n_components = max(1, min(MAX_QT_COMPONENTS, int(n_components)))
+        n_components = max(0, min(MAX_QT_COMPONENTS, int(n_components)))
         current_n = self._ui_action_state().n_components if hasattr(self, "n_components_spin") else n_components
         if hasattr(self, "n_components_spin") and current_n != n_components:
             self.n_components_spin.blockSignals(True)
@@ -712,10 +746,19 @@ class LayoutSettingsMixin:
             cp.enabled.blockSignals(True)
             cp.enabled.setChecked(i <= n_components)
             cp.enabled.blockSignals(False)
-            # Con una sola componente no hay nada que borrar.
-            cp.remove_btn.setEnabled(n_components > 1)
+            cp.remove_btn.setEnabled(i <= n_components)
+            # Mover: solo entre las que están en uso.
+            cp.up_btn.setEnabled(1 < i <= n_components)
+            cp.down_btn.setEnabled(i < n_components)
 
+        label = getattr(self, "no_components_label", None)
+        if label is not None:
+            label.setVisible(n_components == 0 and not is_dist)
+        act_clear = getattr(self, "_action_registry", {}).get("model.clear_components")
+        if act_clear is not None:
+            act_clear.setEnabled(n_components > 0)
         if self._using_tabs:
+            self.comp_tabs.setVisible(n_components > 0 or is_dist)
             self.comp_tabs.setTabVisible(0, is_dist)
             for i in range(1, MAX_QT_COMPONENTS + 1):
                 self.comp_tabs.setTabVisible(i, vis[i - 1])

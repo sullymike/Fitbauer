@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
 
+from gui.isotope_ui import calibration_note, ref_tr
 from mossbauer_i18n import tr
 
 
@@ -108,12 +109,18 @@ class CalibrationActionsMixin:
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
             # Sentido del eje con que se midió: se aplica a lo que se abra.
             "reverse_velocity": bool(calib_state.reverse_velocity),
+            **self._calibration_isotope_mark(),
         }
         self._refresh_calib_label()
         QtWidgets.QMessageBox.information(
             self, tr("file.use_as_calibration"),
             tr("msg.use_as_calib_quick_ok",
-               name=name, vmax=f"{vmax:.4f}", iso=f"{iso:.4f}"))
+               name=name, vmax=f"{vmax:.4f}", iso=f"{iso:.4f}")
+            + (f"\n\n{calibration_note()}" if calibration_note() else ""))
+
+    def _calibration_isotope_mark(self) -> dict:
+        """Marca de isótopo de una calibración nueva (sin marca, ⁵⁷Fe)."""
+        return {} if self.isotope == "Fe57" else {"isotope": self.isotope}
 
     def _use_as_calibration_detailed(self) -> None:
         if self.file.path is None:
@@ -147,6 +154,10 @@ class CalibrationActionsMixin:
             form.addRow(label, row)
         bb = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+        if calibration_note():
+            note = QtWidgets.QLabel(calibration_note())
+            note.setWordWrap(True)
+            form.addRow(note)
         bb.accepted.connect(dlg.accept); bb.rejected.connect(dlg.reject)
         form.addRow(bb)
         if dlg.exec() != QtWidgets.QDialog.Accepted:
@@ -162,6 +173,7 @@ class CalibrationActionsMixin:
             "calibration_file_path": str(self.file.path),
             "sextet_pattern": getattr(self, "sextet_pattern", "normos"),
             "reverse_velocity": bool(calib_state.reverse_velocity),
+            **self._calibration_isotope_mark(),
         }
         self._refresh_calib_label()
 
@@ -183,7 +195,7 @@ class CalibrationActionsMixin:
         """
         from core.spectrum_loading import calibration_vmax
         return calibration_vmax(self.calibration_info,
-                                getattr(self, "sextet_pattern", "normos"))
+                                getattr(self, "sextet_pattern", "normos"), self.isotope)
 
     def _reapply_fixed_calibration(self) -> None:
         """Vuelve a imponer la Vmax de la calibración fijada (p. ej. al cambiar
@@ -264,12 +276,12 @@ class CalibrationActionsMixin:
             self.statusBar().showMessage(tr("status.calib_none_to_clear"), 5000)
             return
         self.calibration_info = None
-        msg = tr("status.calib_cleared_axis")
+        msg = ref_tr("status.calib_cleared_axis")
         if getattr(self.file, "path", None) is not None and not self._has_own_velocity_axis():
             from core.param_overrides import effective_calibration_specs
             vmax = float(effective_calibration_specs()["vmax"].default)
             self.calib.vmax.set_value(vmax)
-            msg = tr("status.calib_cleared", vmax=f"{vmax:.4f}")
+            msg = ref_tr("status.calib_cleared", vmax=f"{vmax:.4f}")
         self._refresh_calib_label()
         if hasattr(self, "mark_dirty") and getattr(self.file, "path", None) is not None:
             self.mark_dirty()
@@ -277,20 +289,36 @@ class CalibrationActionsMixin:
         self.statusBar().showMessage(msg, 8000)
 
     def _refresh_acquisition_enabled(self) -> None:
-        """Con un fichero de eje propio, forma de onda, plegado y sentido no
-        se aplican: se desactivan, con un globo que lo dice. Con cuentas por
-        canal vuelven a su estado normal."""
+        """Con un fichero de eje propio no se aplican forma de onda, plegado,
+        sentido, Vmax ni punto de plegado (tampoco ajustarlos): se desactivan,
+        con un globo que lo dice. «Ajustar Vmax» y «Ajustar punto de plegado»
+        se desmarcan para que el ajuste no los use a escondidas, y vuelven
+        como estaban con unas cuentas por canal."""
         calib = getattr(self, "calib", None)
         if calib is None:
             return
         own = self._has_own_velocity_axis()
-        for w in (calib.drive_combo, calib.fold_combo, calib.reverse_velocity):
+        for w in (calib.drive_combo, calib.fold_combo, calib.reverse_velocity,
+                  calib.vmax, calib.center, calib.fit_velocity, calib.fit_center):
             orig = w.property("_tip_cuentas")
             if orig is None:
                 orig = w.toolTip()
                 w.setProperty("_tip_cuentas", orig)
             w.setToolTip(tr("calib.own_axis_tip") if own else orig)
             w.setEnabled(not own)
+        for cb in (calib.fit_velocity, calib.fit_center):
+            # Sin señales: volver a marcar «Ajustar Vmax» no debe fijar BHF ni
+            # sacar su aviso, que son para cuando lo marca el usuario.
+            saved = cb.property("_checked_cuentas")
+            blocked = cb.blockSignals(True)
+            if own:
+                if saved is None:
+                    cb.setProperty("_checked_cuentas", cb.isChecked())
+                cb.setChecked(False)
+            elif saved is not None:
+                cb.setChecked(bool(saved))
+                cb.setProperty("_checked_cuentas", None)
+            cb.blockSignals(blocked)
         if not own:
             calib._refresh_fold_widgets()
 
@@ -341,7 +369,7 @@ class CalibrationActionsMixin:
                 prev = info.get("replaced_calibration") or {}
                 origen = (prev.get("calibration_file_name") or prev.get("calibration_sample")
                           or "—")
-                txt += "<br>" + tr("calib.embedded_iso", iso=f"{iso_ref:.4f}", cal=origen)
+                txt += "<br>" + ref_tr("calib.embedded_iso", iso=f"{iso_ref:.4f}", cal=origen)
             self.calib_label.setText(txt)
             return
         src = {"local": tr("calib.src_local"), "instrument": tr("calib.src_instrument"),
@@ -382,4 +410,7 @@ class CalibrationActionsMixin:
                     "calib.converted", vmax=f"{float(vmax):.4f}",
                     default=("convertida desde el patrón histórico "
                              "(Vmax original {vmax} mm/s)").format(vmax=f"{float(vmax):.4f}"))
+        other = self.other_isotope_calibration()
+        if other:
+            txt += f"<br><span style='color:#b45309'>⚠ {other}</span>"
         self.calib_label.setText(txt)

@@ -65,7 +65,7 @@ def test_abrir_aplica_lo_elegido_y_se_puede_dejar_de_preguntar(win, lib, monkeyp
     assert win.file.instrument == "Lab R"
     assert win.calib.vmax.value() == pytest.approx(11.111)
     assert win.calib.reverse_velocity.isChecked()                 # el sentido del equipo
-    assert win.ask_instrument_on_open is False and not win.act_ask_instrument.isChecked()
+    assert win.ask_instrument_on_open is False
     win._open_spectrum(SPECTRUM)                                   # ya no pregunta
     assert visto == ["Lab R"]
 

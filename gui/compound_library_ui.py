@@ -19,10 +19,15 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from gui import file_dialogs
 
+from core.constants import active_isotope_name
+from core.isotopes import DEFAULT_ISOTOPE, get_isotope
+from core.params import component_default_value
+from gui.isotope_ui import isotope_label, ref_tr
 from mossbauer_i18n import tr
 from core.compound_library import (  # noqa: I001
     CONFLICT_CHOICES, CompoundSite, read_library_origin,
     MEDIA, Compound, CompoundEntry, CompoundLibrary, export_compounds, read_compounds_file,
+    export_compounds_csv, export_compounds_markdown,
 )
 
 
@@ -81,6 +86,9 @@ class CompoundTree(QtWidgets.QTreeWidget):
 
     COLUMNS = ("name", "kind", "params", "conditions", "delta_ref", "reference")
 
+    #: Solo las entradas de este isótopo (``None`` = todas).
+    isotope_filter: str | None = None
+
     def __init__(self, parent=None, kind_filter: str | None = None):
         super().__init__(parent)
         self.kind_filter = kind_filter
@@ -98,15 +106,17 @@ class CompoundTree(QtWidgets.QTreeWidget):
         self.clear()
         for comp in compounds:
             entries = [e for e in comp.entries
-                       if self.kind_filter is None or e.kind == self.kind_filter]
+                       if (self.kind_filter is None or e.kind == self.kind_filter)
+                       and self.isotope_filter in (None, e.isotope)]
             top = QtWidgets.QTreeWidgetItem([comp.name, "", "", "", "",
                                              comp.notes])
             top.setIcon(0, _swatch(comp.color))
             top.setData(0, QtCore.Qt.UserRole, (comp.id, None))
             for e in entries:
-                ref = (tr("compound.ref_alpha", default="α-Fe")
-                       if e.delta_reference == "alpha_fe"
+                ref = (_reference_name(e.isotope) if e.delta_reference == "alpha_fe"
                        else tr("compound.ref_source", default="fuente"))
+                if e.isotope != DEFAULT_ISOTOPE:
+                    ref += f" · {isotope_label(e.isotope)}"
                 origin = (tr("compound.origin_short", origin=e.origin,
                              default="importada: {origin}") if e.origin else "")
                 child = QtWidgets.QTreeWidgetItem([
@@ -117,7 +127,7 @@ class CompoundTree(QtWidgets.QTreeWidget):
                     child.setToolTip(2, entry_summary(e).replace("  |  ", "\n"))
                 child.setData(0, QtCore.Qt.UserRole, (comp.id, e.id))
                 top.addChild(child)
-            if entries or self.kind_filter is None:
+            if entries or (self.kind_filter is None and self.isotope_filter is None):
                 self.addTopLevelItem(top)
                 top.setExpanded(True)
         for i in range(self.columnCount()):
@@ -139,7 +149,15 @@ MANUAL_KINDS = ("Singlete", "Doblete", "Sextete")
 MANUAL_PARAMS = (("delta", "δ (mm/s)", -5.0, 5.0, 0.30),
                  ("quad", "ΔEQ / 2ε (mm/s)", -10.0, 10.0, 0.0),
                  ("bhf", "B (T)", 0.0, 80.0, 33.0),
-                 ("gamma1", "Γ (mm/s)", 0.05, 5.0, 0.30))
+                 ("gamma1", "Γ (mm/s)", 0.05, 6.0, 0.30))
+
+
+def _reference_name(isotope: str) -> str:
+    """Referencia de δ de un isótopo: α-Fe, SnO₂…"""
+    try:
+        return get_isotope(isotope).delta_reference
+    except ValueError:
+        return tr("compound.ref_alpha", default="α-Fe")
 
 
 class SitesTable(QtWidgets.QTableWidget):
@@ -238,6 +256,8 @@ class AddToLibraryDialog(QtWidgets.QDialog):
             form.addRow(tr("compound.col_kind", default="Tipo"), self.kind_combo)
             self.param_spins: dict[str, QtWidgets.QDoubleSpinBox] = {}
             for name, label, lo, hi, default in MANUAL_PARAMS:
+                if active_isotope_name() != DEFAULT_ISOTOPE:
+                    default = component_default_value(name)
                 sp = QtWidgets.QDoubleSpinBox()
                 sp.setRange(lo, hi)
                 sp.setDecimals(1 if name == "bhf" else 3)
@@ -246,7 +266,7 @@ class AddToLibraryDialog(QtWidgets.QDialog):
                 self.param_spins[name] = sp
                 form.addRow(label, sp)
             self.ref_combo = QtWidgets.QComboBox()
-            self.ref_combo.addItem(tr("compound.ref_alpha", default="α-Fe"), "alpha_fe")
+            self.ref_combo.addItem(_reference_name(active_isotope_name()), "alpha_fe")
             self.ref_combo.addItem(tr("compound.ref_source", default="fuente"), "source")
             form.addRow(tr("compound.col_delta_ref", default="δ respecto a"), self.ref_combo)
             self.kind_combo.currentIndexChanged.connect(self._sync_manual)
@@ -293,16 +313,16 @@ class AddToLibraryDialog(QtWidgets.QDialog):
         self.notes_edit = QtWidgets.QLineEdit()
         form.addRow(tr("instr.notes", default="Notas"), self.notes_edit)
         if manual:
-            note = tr("compound.manual_note",
+            note = ref_tr("compound.manual_note",
                       default="Para valores de la bibliografía: δ suele darse respecto al "
                               "α-Fe a temperatura ambiente. Γ es la anchura (FWHM) de las "
                               "líneas; en un sextete, ΔEQ es el desplazamiento cuadrupolar.")
         elif delta_reference == "alpha_fe":
-            note = tr("compound.delta_alpha_note", calibration=calibration or "—",
+            note = ref_tr("compound.delta_alpha_note", calibration=calibration or "—",
                       default="δ se guarda respecto al α-Fe (calibración: {calibration}): "
                               "vale también con otros equipos.")
         else:
-            note = tr("compound.delta_source_note",
+            note = ref_tr("compound.delta_source_note",
                       default="⚠ La calibración activa no trae el δ del α-Fe: δ se guarda "
                               "respecto a la fuente y solo es comparable con espectros "
                               "medidos con la misma fuente.")
@@ -407,6 +427,7 @@ class PickFromLibraryDialog(QtWidgets.QDialog):
         self.library = library
         v = QtWidgets.QVBoxLayout(self)
         self.tree = CompoundTree(self)
+        self.tree.isotope_filter = active_isotope_name()
         self.tree.fill(library.list())
         v.addWidget(self.tree, stretch=1)
         site_row = QtWidgets.QHBoxLayout()
@@ -607,11 +628,14 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self.btn_delete = QtWidgets.QPushButton(tr("compound.delete", default="Eliminar"))
         self.btn_export = QtWidgets.QPushButton(tr("compound.export", default="Exportar…"))
         self.btn_import = QtWidgets.QPushButton(tr("compound.import", default="Importar compuestos…"))
+        self.btn_table = QtWidgets.QPushButton(tr("compound.export_table"))
+        self.btn_table.setToolTip(tr("compound.export_table_tip"))
         for b in (self.btn_manual, self.btn_edit, self.btn_rename, self.btn_color,
                   self.btn_delete):
             row.addWidget(b)
         row.addStretch(1)
         row.addWidget(self.btn_export)
+        row.addWidget(self.btn_table)
         row.addWidget(self.btn_import)
         row.addWidget(folder_button(self, library.root))
         close = QtWidgets.QPushButton(tr("button.close", default="Cerrar"))
@@ -626,6 +650,7 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
         self.btn_delete.clicked.connect(self._on_delete)
         self.btn_export.clicked.connect(self._on_export)
         self.btn_import.clicked.connect(self._on_import)
+        self.btn_table.clicked.connect(self._on_export_table)
         self.tree.itemSelectionChanged.connect(self._refresh_buttons)
         self._reload()
 
@@ -789,6 +814,31 @@ class CompoundLibraryDialog(QtWidgets.QDialog):
             self, tr("compound.export", default="Exportar…"),
             tr("compound.export_done", n=len(compounds), path=path,
                default="{n} compuesto(s) exportado(s) a {path}"))
+
+    def _on_export_table(self) -> None:
+        """Toda la biblioteca como tabla legible (CSV o Markdown, según la
+        extensión elegida). Solo para leer: no se vuelve a importar."""
+        compounds = self.library.list()
+        title = tr("compound.export_table")
+        if not compounds:
+            QtWidgets.QMessageBox.information(self, title, tr("compound.export_table_empty"))
+            return
+        path, chosen = file_dialogs.get_save_file_name(
+            self, title, str(Path.home() / "fitbauer_compounds.csv"),
+            "CSV (*.csv);;Markdown (*.md)", near_data=False)
+        if not path:
+            return
+        markdown = path.lower().endswith(".md") or (
+            "Markdown" in (chosen or "") and not path.lower().endswith(".csv"))
+        if not path.lower().endswith((".csv", ".md")):
+            path += ".md" if markdown else ".csv"
+        if markdown:
+            export_compounds_markdown(compounds, path, medium_label=medium_label)
+        else:
+            export_compounds_csv(compounds, path)
+        QtWidgets.QMessageBox.information(
+            self, title, tr("compound.export_done", n=len(compounds), path=path,
+                            default="{n} compuesto(s) exportado(s) a {path}"))
 
     def _on_import(self) -> None:
         if import_compounds_interactive(self, self.library):
@@ -1041,7 +1091,7 @@ class CompoundLibraryMixin:
                  conditions=entry.conditions_text(medium_label) or "—",
                  default="Componente {idx}: cargado «{name}» ({conditions}).")
         if entry.delta_reference == "alpha_fe" and iso is None:
-            msg += " " + tr("compound.loaded_no_iso",
+            msg += " " + ref_tr("compound.loaded_no_iso",
                             default="⚠ Sin δ del α-Fe en la calibración: δ se ha cargado "
                                     "respecto al α-Fe tal cual.")
         self.statusBar().showMessage(msg, 10000)

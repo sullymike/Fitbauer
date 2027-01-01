@@ -10,6 +10,7 @@ from matplotlib.figure import Figure
 
 from mossbauer_i18n import tr
 from core.fit_engine import profile_likelihood
+from gui.isotope_ui import plain_name
 from gui.dialogs import ConstraintsDialog, GlobalNeelFitDialog
 
 
@@ -72,6 +73,15 @@ class FitToolsMixin:
                 threshold=umbral)
             return
         nuevas, params = self._components_from_peaks(peaks, baseline, slope)
+        # Reglas del autoajuste: fuera los tipos no permitidos.
+        ctx = self.autofit_rule_context() if hasattr(self, "autofit_rule_context") else None
+        if ctx is not None:
+            quitadas = [k for _i, k, _g in nuevas if not ctx.rules.allows(k)]
+            nuevas = [c for c in nuevas if ctx.rules.allows(c[1])]
+            if not nuevas:
+                self._residual_notice("none", tr("autofit_rules.residual_none", kinds=", ".join(
+                    tr(f"kind.{k}", default=k) for k in sorted(set(quitadas)))))
+                return
         # Las nuevas van a los huecos libres, en orden.
         remap = {idx: libres[k] for k, (idx, _kind, _g) in enumerate(nuevas) if k < len(libres)}
         nuevas = [(remap[idx], kind, g) for idx, kind, g in nuevas if idx in remap]
@@ -110,6 +120,8 @@ class FitToolsMixin:
                 cp.apply_values({k: val for k, val in valores.items() if k.startswith(f"s{idx}_")})
                 for name in ComponentPanel._USED_BY.get(kind, set()):
                     cp.params[name].set_fixed(False)
+                if ctx is not None:
+                    self._apply_shape_rules(cp, kind, ctx.rules)
             # Los parámetros que el tipo no usa quedan como estaban (fijos).
             for c in previas:
                 for ctl in self.components_panels[c.idx - 1].params.values():
@@ -149,7 +161,15 @@ class FitToolsMixin:
         k_prev = max(0.0, float(res.stats.get("n_params", len(res.free_keys))) - n_nuevos)
         bic_prev = n_obs * np.log(max(chi2_prev / n_obs, 1e-300)) + k_prev * np.log(n_obs)
         d_bic = float(res.stats.get("bic", np.inf)) - bic_prev
-        if not d_bic <= -6.0:
+        # Regiones físicas de las nuevas (con los valores ajustados).
+        fuera: list[int] = []
+        if ctx is not None and ctx.rules.region_mode != "off":
+            from core.autofit_rules import check_components
+            fuera = [c.idx for c in check_components(
+                nuevas, dict(res.values), ctx.rules, isotope=ctx.isotope,
+                delta_offset=ctx.delta_offset, temperature=ctx.temperature) if not c.inside]
+        descartar_region = bool(fuera) and ctx.rules.region_mode == "strict"
+        if not d_bic <= -6.0 or descartar_region:
             mode_idx = self.mode_combo.currentIndex()
             self._apply_session_payload(snapshot)
             self.mode_combo.setCurrentIndex(mode_idx)
@@ -161,12 +181,15 @@ class FitToolsMixin:
             # El relato del ajuste vuelve al del modelo restaurado.
             self._last_fit_story = prev_story
             self._refresh_plot()
-            self._residual_notice(
-                "rejected", tr("msg.auto_residual_rejected", summary=resumen, dbic=f"{d_bic:+.1f}"),
-                proposed=propuestas, dbic=d_bic)
+            texto = (tr("autofit_rules.residual_outside", idx=", ".join(map(str, fuera)))
+                     if descartar_region and d_bic <= -6.0 else
+                     tr("msg.auto_residual_rejected", summary=resumen, dbic=f"{d_bic:+.1f}"))
+            self._residual_notice("rejected", texto, proposed=propuestas, dbic=d_bic)
             return
-        self._residual_notice("accepted", tr("msg.auto_residual_done", summary=resumen)
-                              + f"  ΔBIC = {d_bic:+.1f}", proposed=propuestas, dbic=d_bic)
+        texto = tr("msg.auto_residual_done", summary=resumen) + f"  ΔBIC = {d_bic:+.1f}"
+        if fuera:
+            texto += " · ⚠ " + tr("autofit_rules.final_outside", idx=", ".join(map(str, fuera)))
+        self._residual_notice("accepted", texto, proposed=propuestas, dbic=d_bic)
 
     def _residual_notice(self, outcome: str, text: str, **info) -> None:
         """Guarda qué hizo «Autoajustar el residuo» y lo comunica: en modo
@@ -200,7 +223,7 @@ class FitToolsMixin:
             "baseline_est": round(float(baseline), 5),
             "slope_est": round(float(slope), 7),
             "detected_minima": peaks,
-            "ask": "Suggest a discrete Mössbauer Fe-57 fit (sextet/doublet/singlet) with starting δ, ΔEQ, BHF, Γ, depth.",
+            "ask": f"Suggest a discrete Mössbauer {plain_name()} fit (sextet/doublet/singlet) with starting δ, ΔEQ, BHF, Γ, depth.",
         }
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(tr("ai_summary.title", default="Spectrum summary (for AI/LLM)"))

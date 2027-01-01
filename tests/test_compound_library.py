@@ -162,3 +162,35 @@ def test_fusion_con_choques_y_procedencia(tmp_path):
     mine3.merge(read_compounds_file(dest))
     assert sorted(e.params["delta"] for e in mine3.find("FeL").entries
                   if e.temperature_k == 80) == [0.45, 0.47]
+
+
+def test_biblioteca_como_tabla_csv_y_markdown(tmp_path):
+    """Exportar como tabla: una fila por sitio, errores al lado, legible."""
+    import csv
+    from core.compound_library import (CompoundSite, compounds_table_rows,
+                                       export_compounds_csv, export_compounds_markdown)
+    lib = CompoundLibrary(tmp_path)
+    lib.add_entry("Ferrocianuro | Fe(II)", _entry(errors={"delta": 0.01}, reference="Doe 2020"))
+    lib.add_entry("Magnetita", CompoundEntry.from_sites([
+        CompoundSite("Sextete", {"delta": 0.28, "bhf": 49.0}, label="A", area_pct=34.0),
+        CompoundSite("Sextete", {"delta": 0.67, "bhf": 46.0}, label="B", area_pct=66.0)],
+        temperature_k=295.0, medium="solid"))
+    comps = lib.list()
+    cols, rows = compounds_table_rows(comps)
+    assert cols[:7] == ["compound", "color", "entry_id", "isotope", "site", "site_label", "kind"]
+    assert cols[7:11] == ["delta", "delta_err", "quad", "quad_err"]
+    assert len(rows) == 3                                     # 1 + 2 sitios
+    mag = [r for r in rows if r["compound"] == "Magnetita"]
+    assert [r["site_label"] for r in mag] == ["A", "B"] and mag[1]["area_pct"] == 66.0
+
+    csv_path = export_compounds_csv(comps, tmp_path / "t.csv")
+    leidas = list(csv.DictReader(csv_path.open(encoding="utf-8-sig")))
+    fer = next(r for r in leidas if r["compound"].startswith("Ferro"))
+    assert float(fer["delta"]) == 0.45 and float(fer["delta_err"]) == 0.01
+    assert fer["quad_err"] == "" and fer["reference"] == "Doe 2020"
+
+    md = export_compounds_markdown(comps, tmp_path / "t.md").read_text(encoding="utf-8")
+    assert "## Ferrocianuro \\| Fe(II)" in md                 # la barra no rompe la tabla
+    assert "0.450 ± 0.010" in md and "49.00" in md and "34.0" in md
+    tabla = [ln for ln in md.splitlines() if ln.startswith("| ") and "0.67" in ln][0]
+    assert tabla.count(" | ") == 9                            # 10 columnas

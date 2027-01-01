@@ -4251,7 +4251,8 @@ def test_menus_por_pasos_del_trabajo(win):
     from mossbauer_i18n import tr
     titulos = [a.text() for a in win.menuBar().actions()]
     assert titulos == [tr(k) for k, _ in MENU_LAYOUT] + [tr("menu.help")]
-    en_menu = {i: k for k, items in MENU_LAYOUT for i in items}
+    from gui.menu_builder import menu_items_by_top
+    en_menu = menu_items_by_top()
     for action_id, menu_key, _, _ in SHORTCUT_REGISTRY:
         assert action_id in win._action_registry, action_id
         if menu_key == "menu.help":
@@ -5376,7 +5377,8 @@ def test_borrar_componente_renumera_las_siguientes(win, monkeypatch):
 
 
 def test_borrar_componente_cancelar_y_una_sola(win, monkeypatch):
-    """Cancelar no cambia nada; con una sola componente el «×» está apagado."""
+    """Cancelar no cambia nada; la última componente también se puede borrar
+    (sin componentes se ajusta solo la línea base)."""
     win.n_components_spin.setValue(2)
     c2 = win.components_panels[1]
     c2.params["delta"].set_value(0.7)
@@ -5386,8 +5388,9 @@ def test_borrar_componente_cancelar_y_una_sola(win, monkeypatch):
     assert win.n_components_spin.value() == 2
     assert abs(c2.params["delta"].value() - 0.7) < 1e-9
     win.n_components_spin.setValue(1)
-    assert not win.components_panels[0].remove_btn.isEnabled()
-    assert win.on_remove_component(1) is False
+    assert win.components_panels[0].remove_btn.isEnabled()
+    assert win.on_remove_component(1) is False             # cancelado: sigue la 1
+    assert win.n_components_spin.value() == 1
 
 
 def test_dibujar_componentes_sextete_con_cuadrupolo_y_doblete(win):

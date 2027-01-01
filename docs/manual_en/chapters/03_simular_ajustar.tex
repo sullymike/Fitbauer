@@ -227,13 +227,43 @@ good initial simulation is the best investment before fitting.
 \guicap{gui_component_panel}{Panel of a sextet component with its controls for
 $\delta$, $\dEQ$, $\BHF$, linewidths and intensities, and the fixing locks.}
 
+\section{Adding, deleting and working without components}
+\label{sec:anadir_componentes}
+
+\paragraph{Adding.} \menu{Model > Add component} (or the \boton{Add}
+drop-down in the toolbar) adds a component of the chosen kind: sextet, doublet,
+singlet or, under \menu{More types}, relaxation, Blume--Tjon and Néel sizes. It
+goes to the next free slot with the \textbf{default values of its kind}
+(sextet: $\delta = 0.30$~mm/s, $\BHF = 33$~T; doublet: $\delta = 0.35$,
+$\dEQ = 0.70$~mm/s; singlet: $\delta = 0.30$~mm/s; all with
+$\Gamma = 0.30$~mm/s), never with leftovers from an earlier model. In a freshly
+opened spectrum, the untouched default component is replaced instead of ending
+up with two. \menu{Draw on the spectrum}, in the same submenu, creates it with
+the mouse (section~\ref{sec:herramientas}). The \emph{Components} counter
+still works as before; if you lower it and raise it again, the component gets
+back what it had.
+
+\paragraph{Deleting.} The \boton{×} of each component deletes it and
+renumbers the following ones (section~\ref{sec:params-visibles}).
+\menu{Model > Delete all components…} removes them all at once: it asks for
+confirmation, says which constraints are lost and discards the last fit result.
+\menu{Model > Restore deleted components} puts everything back as it was
+(values, fixed flags, bounds, kinds and constraints); the copy is forgotten when
+another session is loaded.
+
+\paragraph{Without components.} The model can be left with none: the fit is
+then of the baseline only, and you can look at the data and export the session,
+figure, data and reports without an invented fit. A label in the empty
+component area says how to add components. Opening another spectrum keeps the
+current model (to carry on with a similar fit); delete it if you do not want it.
+
 \section{Fitting an $\alpha$-Fe calibration}
 \label{sec:ajustar-alphafe}
 
 $\alpha$-Fe is the reference case. The procedure:
 
 \begin{enumerate}[nosep]
-  \item Load the spectrum (\menu{File > Load…}).
+  \item Load the spectrum (\menu{File > Open…}).
   \item Enable a single component of \textbf{Sextet} shape.
   \item Give approximate initial values: $\delta \approx 0$, $\dEQ \approx 0$,
         $\BHF \approx 33$~T, $\Gamma \approx 0{,}30$~mm/s.
@@ -317,12 +347,13 @@ searched for:
 
 \subsection{Limits and per-component bounds}
 
-\menu{Model > Parameter limits…} sets the minimum, maximum, step and decimals of
+\menu{File > Preferences… > Fitting} (also from \menu{Model > Parameter
+limits}) sets the minimum, maximum, step and decimals of
 each parameter: they bound the sliders \emph{and} the fit, and apply without
 restarting. To bound a parameter of \emph{one} component (for example
 $\Gamma \le 0{,}4$~mm/s for the sharp one in a mixture) there is the own bound:
 right-click on the parameter $\to$ \menu{Fit bounds…}, or the table in
-\menu{Model > Bounds per component…}. One side is enough; empty, the general bound
+\menu{Model > Constraints > Bounds per component…}. One side is enough; empty, the general bound
 applies. The label of a parameter with its own bound carries ``↔''. If a parameter
 ends at its bound, the diagnostics warn: its error is not reliable. After the fit, the
 parameter is also marked in its panel (orange border and ``⚠''; the tooltip says which
@@ -331,9 +362,9 @@ widths: their tooltip gives the width in mm/s.
 
 \subsection{Constraints and physical presets}
 
-\menu{Model > Parameter constraints…} lets you \textbf{tie}
+\menu{Model > Constraints > Parameter constraints…} lets you \textbf{tie}
 parameters (for example, equalising linewidths between components or imposing
-intensity relations). \menu{Model > Physical constraint presets…} applies
+intensity relations). \menu{Model > Constraints > Physical constraint presets…} applies
 common sets of constraints at a glance. Reducing the number of free
 parameters stabilises the fit and avoids degeneracies.
 
@@ -381,9 +412,19 @@ with their values, fixed flags, own limits, kind, modes and colour; constraints
 are renumbered. Before deleting, the program shows what changes: constraints that
 use the deleted component are removed (they are listed) and the last fit result is
 discarded, because it included that component. Unchecking \emph{Use component}
-only leaves it out of the fit, without renumbering.
+only leaves it out of the fit, without renumbering. The last one can be deleted
+too: the model is then left without components
+(section~\ref{sec:anadir_componentes}).
 
-\paragraph{Compact parameters.} \menu{View > Compact parameters} removes the
+\paragraph{Changing the order.} The \boton{↑} \boton{↓} arrows next to the
+\boton{×} move the component up or down one place, and \menu{Model > Sort by
+area} sorts them from largest to smallest relative area. The numbering changes,
+not the model: values, fixed flags, bounds, kind, modes, colour and constraints
+go with each component. The last fit result is discarded (its errors and
+correlations are indexed by number) and the status bar says so; fitting again
+starts from the same values and gives the same result.
+
+\paragraph{Compact parameters.} \menu{View > Panels > Compact parameters} removes the
 slider from every parameter, so each takes a single row instead of two. A sextet
 drops from 262 to 177 pixels tall and three stacked sextets from 786 to 531,
 which is what lets you watch two or three components at once. It hides
@@ -492,17 +533,22 @@ you are going to publish, especially if the panel warns of high correlations.
 \end{nota}
 
 \section{Fitting-aid tools}
+\label{sec:herramientas}
 
 \begin{itemize}[nosep]
-  \item \menu{Model > Initialize from minima} and \menu{Auto-fit from
-        minima}: they detect the line positions and propose a starting
+  \item \menu{Model > Auto-fit > Initialize from minima} and \menu{Auto-fit
+        from minima} (also in the \boton{Auto-fit} drop-down of the toolbar):
+        they detect the line positions and propose a starting
         point. Several proposals are compared by BIC (the rules, and variants
         with fewer or more components) and the best one wins. The \textbf{minima
-        editor} (\menu{Model > Edit minima…}) also lets you \emph{curate} them on
+        editor} (\menu{Model > Edit minima (semi-manual)…}) also lets you \emph{curate} them on
         the plot itself: click to add a minimum, click on a marker to
         activate/deactivate it, and a counter of contributions per minimum.
-  \item \textbf{Drawing a component} (in the minima editor: kind and
-        \boton{Draw}). Singlet: click on the minimum. Doublet: drag from one
+  \item \textbf{Drawing a component}: \menu{Model > Add component > Draw on
+        the spectrum} and the kind (also in the \boton{Add} drop-down of the
+        toolbar), without opening the minima editor; it ends when the component
+        is created or with \emph{Esc}. Inside the minima editor there is still
+        the kind and \boton{Draw}. Singlet: click on the minimum. Doublet: drag from one
         line to the other ($\delta$ = midpoint, $\dEQ$ = separation). Sextet:
         drag from line 1 to line 6 ($\delta$ and $\BHF$, with the active
         pattern), release, move the pointer to an inner line for the quadrupole
@@ -517,10 +563,12 @@ you are going to publish, especially if the panel warns of high correlations.
         outer sextet line changes $\BHF$ with the opposite one still, and an
         inner one, $\dEQ$. Fixed or constrained parameters cannot be grabbed
         (the status bar says why).
-  \item \menu{Model > Auto-fit the residual}: adds components for what the current
+  \item \menu{Model > Auto-fit > Auto-fit the residual}: adds components for what the current
         model does not explain, without touching the existing ones: it looks for
         minima in the residual, places the new ones and fits with the previous
-        ones fixed. They are kept only if the BIC drops by at least 6.
+        ones fixed. They are kept only if the BIC drops by at least 6. With zero
+        components there is no residual to look at: use \emph{Auto-fit from
+        minima}.
   \item \menu{Model > Phase prediction} (switch, off by default) and
         \menu{Model > Identify phases…}: compare $\delta$, $\dEQ$ and $\BHF$ of
         each component with a database of reference phases, with their
@@ -557,6 +605,9 @@ you are going to publish, especially if the panel warns of high correlations.
         what to do with each one: keep both (default), keep yours or use the
         imported one. Imported entries keep their origin and date. The
         \emph{Folder} button opens or copies where it is stored.
+        \emph{Export as table…} writes the library as CSV or Markdown, for
+        reading (one row per entry or site, with conditions and errors); it is
+        meant for reading or publishing, not for importing back.
   \item \textbf{Multi-site compounds} (e.g. magnetite, A and B). \emph{Save
         several components as one compound…} (in the library button) asks which
         components are sites and their names, and saves a single entry with the
@@ -565,7 +616,7 @@ you are going to publish, especially if the panel warns of high correlations.
         next free ones, in darker shades of the compound's colour; the status
         bar says where each one went.
   \item \menu{Data > Find center}: refines the folding centre.
-  \item \menu{Model > Fix all} / \menu{Free all} and the locks
+  \item \menu{Model > Constraints > Fix all} / \menu{Free all} and the locks
         (§\ref{sec:params-visibles}): fix or free everything at once.
   \item \menu{Fit > Undo fit} (\texttt{Ctrl+Z}): goes back to the values before
         the last fit.
@@ -576,10 +627,11 @@ you are going to publish, especially if the panel warns of high correlations.
         shows what changed with respect to its parent (components, type, fixed or
         freed parameters, constraints, bounds, options) and $\Delta\chi^2_r$. It
         accepts a note per entry; it lives in the settings, not in the session.
-  \item \menu{Fit > Mark mask}: velocity ranges that the fit does
+  \item \menu{Fit > Mask > Mark mask} (or \boton{Mask} in the toolbar):
+        velocity ranges that the fit does
         \emph{not use} (e.g. a broad impurity or a spurious peak). They are
         marked by dragging on the plot; right-clicking a range removes it and
-        \menu{Fit > Remove the mask} removes them all. They are shaded, with the
+        \menu{Fit > Mask > Remove the mask} removes them all. They are shaded, with the
         residual dimmed, and saved in the session; opening another spectrum
         removes them. Those channels are taken out of the fit: $\chi^2$,
         $\nu$, $\chi^2_r$, AIC and BIC count only the channels used, and the
@@ -593,7 +645,7 @@ you are going to publish, especially if the panel warns of high correlations.
         proposed inside it) and the series, with the same mask for every file
         (stated in the template and shown on each spectrum). In the CLI,
         \texttt{--mask=LO:HI}.
-  \item \menu{Results > Copy results} (\texttt{Ctrl+Shift+C}): the parameter
+  \item \menu{File > Export > Copy results} (\texttt{Ctrl+Shift+C}): the parameter
         table of the active components with errors, $\chi^2$, AIC and BIC, as
         tab-separated text that Excel and Origin paste into columns.
   \item \menu{Tools > Local Ollama AI: suggest start…}: if you have a local model,
@@ -604,12 +656,51 @@ you are going to publish, especially if the panel warns of high correlations.
 included (red) and excluded (hollow) markers are edited with the mouse and with the
 side list.}
 
+\section{Auto-fit rules}
+\label{sec:reglas_autoajuste}
+
+By default, \emph{Auto-fit from minima} and \emph{Auto-fit the residual}
+propose singlets, doublets and sextets with no limit other than the general
+ones and choose by BIC. In \menu{File > Preferences… > Auto-fit} (also
+\menu{Model > Auto-fit > Advanced…}) you can set \textbf{optional rules};
+without them auto-fit is exactly as always, and they never affect manual
+fitting.
+
+\begin{itemize}[nosep]
+  \item \textbf{Types it may propose} (check boxes). A proposal with an
+        unticked type is not evaluated.
+  \item \textbf{Shape}: symmetric doublets ($\Gamma_2$ and $I_2/I_1$ fixed to 1)
+        and sextets with the three widths equal ($\Gamma_2$ and $\Gamma_3$ fixed
+        to 1) in the component applied to the panel.
+  \item \textbf{Physical regions}: ranges of $\delta$ (relative to $\alpha$-Fe,
+        at room temperature), $|\dEQ|$ (or $2\varepsilon$ for a sextet) and
+        $\BHF$ per oxidation state, editable in a table. For $^{57}$Fe there are
+        six by default (high-spin Fe$^{3+}$ and Fe$^{2+}$, mixed valence, low
+        spin, metallic Fe and Fe$^{4+}$--Fe$^{6+}$), indicative and wide: they
+        are for ruling out the impossible, not for identifying phases; check
+        them for your system. If the calibration has
+        $\delta(\alpha\text{-Fe})$ it is subtracted, and with the measurement
+        temperature (the one in \emph{Identify phases}) the second-order
+        Doppler shift is corrected. Each isotope has its own table; one without
+        defaults checks nothing. If a component falls in no region:
+        \emph{do not check}, \emph{warn and penalise} (+10 to the proposal's
+        BIC, more than the strong-evidence threshold) or \emph{discard the
+        proposal}.
+\end{itemize}
+
+The auto-fit report says which rules it used, which proposals it discarded and
+why (type not allowed, component outside the regions) and whether the chosen one
+lies outside a region. If no proposal meets the rules, it says so and changes
+nothing. The rules are saved in the configuration and are included in
+configuration export/import.
+
 \section{Fit diagnostics}
 \label{sec:diagnostico}
 
 After each fit, the verdict appears at the bottom left: \textbf{✓} no warnings,
 \textbf{⚠} with warnings or \textbf{✗} unreliable. Clicking it (or
-\menu{Results > Fit diagnostics…}) opens a window with one row per check:
+\menu{Results > Fit diagnostics…}, or the \boton{Diagnostics} toolbar button,
+which carries the same verdict) opens a window with one row per check:
 convergence, reduced $\chi^2$ (high, and also too low, $<0{,}7$), residual
 structure (lag-1 and runs test), errors, parameters at a bound, correlations
 $\ge 0{,}95$, stop on stagnation, which start the solution comes from, whether other starts give

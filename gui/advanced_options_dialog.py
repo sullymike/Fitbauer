@@ -130,6 +130,7 @@ class AdvancedOptionsDialog(QtWidgets.QDialog):
             combo.blockSignals(True)
             combo.setCurrentIndex(idx)
             combo.blockSignals(False)
+            combo.setEnabled(any(a.isEnabled() for a in actions))
 
         def chosen(i: int) -> None:
             if 0 <= i < len(actions) and not actions[i].isChecked():
@@ -139,6 +140,7 @@ class AdvancedOptionsDialog(QtWidgets.QDialog):
         combo.activated.connect(chosen)
         for a in actions:
             a.toggled.connect(sync)
+            a.enabledChanged.connect(sync)
         sync()
         return combo
 

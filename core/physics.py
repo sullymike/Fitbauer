@@ -423,7 +423,18 @@ def relaxation_empirical_absorption(
 
 _PLANCK_H = 6.62607015e-34
 _K_BOLTZMANN = 1.380649e-23
+#: Frecuencia (Hz) por mm/s del ⁵⁷Fe; para el isótopo activo, ver
+#: :func:`_relax_rate_per_mm_s`.
 _RELAX_RATE_PER_MM_S = E_GAMMA / (_PLANCK_H * 299_792_458_000.0)
+
+
+def _relax_rate_per_mm_s() -> float:
+    """Hz por mm/s con la energía del γ del isótopo activo."""
+    from core.constants import active_isotope
+    iso = active_isotope()
+    if iso.e_gamma_j == E_GAMMA:
+        return _RELAX_RATE_PER_MM_S
+    return iso.e_gamma_j / (_PLANCK_H * 299_792_458_000.0)
 
 
 def lognormal_diameter_distribution(
@@ -550,10 +561,11 @@ def two_state_exchange_profile(
     """
     vv = np.asarray(v, dtype=float)
     g = max(float(gamma), 1e-9) / 2.0
+    per_mm_s = _relax_rate_per_mm_s()
     try:
-        rate_v = (10.0 ** float(log10_nu)) / _RELAX_RATE_PER_MM_S
+        rate_v = (10.0 ** float(log10_nu)) / per_mm_s
     except OverflowError:
-        rate_v = 1e12 / _RELAX_RATE_PER_MM_S
+        rate_v = 1e12 / per_mm_s
     k = max(float(rate_v), 0.0)
     pol = float(np.clip(float(polarization), -1.0, 1.0))
     p_a = 0.5 * (1.0 + pol)

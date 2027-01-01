@@ -6,13 +6,13 @@ from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as Navigation
 
 from mossbauer_i18n import tr
 from core.build_info import full_version
-from core.constants import (APP_NAME, APP_AUTHOR, APP_DEPARTMENT,
-                            LINE_POS_33T)
+from core.constants import APP_NAME, APP_AUTHOR, APP_DEPARTMENT
 from gui.branding import _logo_pixmap
 from gui.canvas import SpectrumCanvas
 from gui.controls import CodeComboBox
 from gui.distribution_panel import DistributionPanel
 from gui.fix_lock import FixGroup, FixLockButton
+from gui.isotope_ui import fill_isotope_combo
 from gui.panels import CalibrationPanel, ComponentPanel, InfoPanel
 
 from core.params import MAX_COMPONENTS as MAX_QT_COMPONENTS
@@ -104,13 +104,23 @@ class MainLayoutMixin:
         self.file_label.customContextMenuRequested.connect(self._show_file_box_menu)
         lv.addWidget(self.file_box)
 
-        # Panel de referencia con las posiciones de las líneas Fe-57 a 33 T.
+        # Isótopo del análisis y posiciones de sus líneas a 33 T.
         ref_box = QtWidgets.QGroupBox(tr("controls.reference_box"))
         rb = QtWidgets.QVBoxLayout(ref_box)
-        pos_str = ", ".join(f"{x:+.3f}" for x in LINE_POS_33T)
-        ref_lbl = QtWidgets.QLabel(tr("controls.reference_lines", positions=pos_str))
-        ref_lbl.setWordWrap(True)
-        rb.addWidget(ref_lbl)
+        iso_row = QtWidgets.QHBoxLayout()
+        iso_row.addWidget(QtWidgets.QLabel(tr("isotope.label")))
+        self.isotope_combo = QtWidgets.QComboBox()
+        fill_isotope_combo(self.isotope_combo)
+        self.isotope_combo.setToolTip(tr("isotope.tip"))
+        self.isotope_combo.currentIndexChanged.connect(
+            lambda _i: self.set_isotope(self.isotope_combo.currentData()))
+        iso_row.addWidget(self.isotope_combo)
+        iso_row.addStretch(1)
+        rb.addLayout(iso_row)
+        # El texto lo pone _sync_isotope_ui.
+        self.reference_lines_label = QtWidgets.QLabel()
+        self.reference_lines_label.setWordWrap(True)
+        rb.addWidget(self.reference_lines_label)
         lv.addWidget(ref_box)
 
         # Selector de modo (discreto / P(BHF)) y controles de simulación.
@@ -127,7 +137,7 @@ class MainLayoutMixin:
         ncomp_row = QtWidgets.QHBoxLayout()
         ncomp_row.addWidget(QtWidgets.QLabel(tr("sim.n_components", default="Componentes:")))
         self.n_components_spin = QtWidgets.QSpinBox()
-        self.n_components_spin.setRange(1, MAX_QT_COMPONENTS)
+        self.n_components_spin.setRange(0, MAX_QT_COMPONENTS)
         self.n_components_spin.setValue(1)
         self.n_components_spin.setToolTip(
             tr("sim.n_components_tip", default="Número de componentes/sextetes activos"))
@@ -164,13 +174,14 @@ class MainLayoutMixin:
         _act_res.setToolTip(tr("fit.auto_residual_tip"))
         _act_res.triggered.connect(lambda _checked=False: self.on_auto_fit_residual())
         self.btn_sim_auto_min.setMenu(_auto_menu)
-        self.btn_sim_ai = QtWidgets.QPushButton(tr("fit.ollama_start"))
-        for pos, btn in enumerate((self.btn_sim_fit, self.btn_sim_free_all,
-                                   self.btn_sim_auto_min, self.btn_sim_ai)):
-            action_grid.addWidget(btn, pos // 2, pos % 2)
+        # El de Ollama ya no va aquí: está en Herramientas (esquema de menús 6.2).
+        action_grid.addWidget(self.btn_sim_fit, 0, 0)
+        action_grid.addWidget(self.btn_sim_free_all, 0, 1)
+        action_grid.addWidget(self.btn_sim_auto_min, 1, 0, 1, 2)
+        action_grid.setColumnStretch(0, 1)
+        action_grid.setColumnStretch(1, 1)
         self.btn_sim_fit.clicked.connect(self.on_fit)
         self.btn_sim_auto_min.clicked.connect(lambda _checked=False: self.on_auto_fit_from_minima())
-        self.btn_sim_ai.clicked.connect(self.on_ai_summary)
         self._set_quick_action_buttons_enabled(False)
         sim_lay.addLayout(action_grid)
 
@@ -236,6 +247,18 @@ class MainLayoutMixin:
         self._comp_stack_layout.setSpacing(4)
         self._comp_stack_frames: dict[int, QtWidgets.QGroupBox] = {}
         comp_area_lay.addWidget(self.comp_stack)
+
+        # Sin componentes: un rótulo dice qué hacer en lugar de un hueco vacío.
+        self.no_components_label = QtWidgets.QLabel(tr("component.none_hint"))
+        self.no_components_label.setWordWrap(True)
+        self.no_components_label.setStyleSheet("font-style: italic; padding: 12px;")
+        self.no_components_label.setAlignment(
+            QtCore.Qt.AlignmentFlag.AlignTop | QtCore.Qt.AlignmentFlag.AlignLeft)
+        # Ocupa el hueco de los paneles: así los controles de arriba no se separan.
+        self.no_components_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.no_components_label.hide()
+        comp_area_lay.addWidget(self.no_components_label)
 
         self._using_tabs: bool | None = None  # fuerza la primera construcción
         sim_lay.addWidget(self.comp_area)
@@ -351,6 +374,8 @@ class MainLayoutMixin:
                 lambda action, _cp=cp, self=self: self._on_component_library(_cp, action))
             cp.removeRequested.connect(
                 lambda _cp=cp, self=self: self.on_remove_component(_cp.idx))
+            cp.moveRequested.connect(
+                lambda step, _cp=cp, self=self: self.on_move_component(_cp.idx, step))
             # Al cambiar el tipo, el panel puede crecer (p.ej. NeelSize tiene
             # más parámetros que Sextete): revisar si sigue cabiendo apilado.
             cp.type_combo.codeChanged.connect(

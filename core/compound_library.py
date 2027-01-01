@@ -35,7 +35,9 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.constants import active_isotope_name
 from core.data_io import CONFIG_DIR
+from core.isotopes import DEFAULT_ISOTOPE
 
 DEFAULT_COMPOUNDS_DIR = CONFIG_DIR / "compounds"
 LIBRARY_FILE = "compounds.json"
@@ -110,6 +112,9 @@ class CompoundEntry:
     area_pct: float | None = None
     #: Sitios 2…n.
     extra_sites: list[CompoundSite] = field(default_factory=list)
+    #: Isótopo de la medida: el activo al crearla. ``"alpha_fe"`` en
+    #: ``delta_reference`` se lee «la referencia del isótopo» (SnO₂ en ¹¹⁹Sn).
+    isotope: str = field(default_factory=active_isotope_name)
     #: De dónde vino al importarla («biblioteca de X · fecha»); vacío = propia.
     origin: str = ""
 
@@ -167,6 +172,7 @@ class CompoundEntry:
                 **({"area_pct": self.area_pct} if self.area_pct is not None else {}),
                 **({"extra_sites": [x.to_dict() for x in self.extra_sites]}
                    if self.extra_sites else {}),
+                **({"isotope": self.isotope} if self.isotope != DEFAULT_ISOTOPE else {}),
                 **({"origin": self.origin} if self.origin else {})}
 
     @classmethod
@@ -197,14 +203,15 @@ class CompoundEntry:
             area_pct=_opt_float(data.get("area_pct")),
             extra_sites=[CompoundSite.from_dict(x) for x in data.get("extra_sites") or []
                          if isinstance(x, dict) and x.get("kind")],
+            isotope=str(data.get("isotope") or DEFAULT_ISOTOPE),
             origin=str(data.get("origin") or ""))
 
     def same_conditions(self, other: "CompoundEntry") -> bool:
         """Mismo tipo de sitios y mismas condiciones de medida."""
-        return ((tuple(x.kind for x in self.sites()), self.delta_reference,
+        return ((self.isotope, tuple(x.kind for x in self.sites()), self.delta_reference,
                  self.temperature_k, self.field_t, self.medium, self.medium_other,
                  self.solvent)
-                == (tuple(x.kind for x in other.sites()), other.delta_reference,
+                == (other.isotope, tuple(x.kind for x in other.sites()), other.delta_reference,
                     other.temperature_k, other.field_t, other.medium, other.medium_other,
                     other.solvent))
 
@@ -305,6 +312,113 @@ def export_compounds(compounds: list[Compound], dest: str | Path, origin: str = 
     dest = Path(dest)
     dest.write_text(json.dumps(_document(compounds, origin), ensure_ascii=False, indent=2),
                     encoding="utf-8")
+    return dest
+
+
+#: Orden de los parámetros en las tablas; los demás van detrás, por nombre.
+TABLE_PARAM_ORDER = ("delta", "quad", "bhf", "gamma1")
+
+
+def _table_params(compounds: list[Compound]) -> list[str]:
+    seen = {k for c in compounds for e in c.entries for s in e.sites() for k in s.params}
+    first = [k for k in TABLE_PARAM_ORDER if k in seen]
+    return first + sorted(seen - set(first))
+
+
+def compounds_table_rows(compounds: list[Compound]) -> tuple[list[str], list[dict]]:
+    """Una fila por sitio de cada entrada: ``(columnas, filas)``.
+
+    Las columnas tienen nombres fijos en inglés (cómodos para hojas de cálculo y
+    scripts); cada parámetro lleva su error en ``<nombre>_err`` si lo hay.
+    """
+    params = _table_params(compounds)
+    cols = (["compound", "color", "entry_id", "isotope", "site", "site_label", "kind"]
+            + [x for k in params for x in (k, f"{k}_err")]
+            + ["area_pct", "delta_reference", "temperature_K", "field_T", "medium",
+               "solvent", "calibration", "reference", "notes", "origin", "created"])
+    rows = []
+    for c in compounds:
+        for e in c.entries:
+            medium = e.medium_other if e.medium == "other" and e.medium_other else e.medium
+            for i, s in enumerate(e.sites(), start=1):
+                row = {"compound": c.name, "color": c.color or "", "entry_id": e.id,
+                       "isotope": e.isotope, "site": i, "site_label": s.label,
+                       "kind": s.kind, "area_pct": s.area_pct,
+                       "delta_reference": e.delta_reference, "temperature_K": e.temperature_k,
+                       "field_T": e.field_t, "medium": medium, "solvent": e.solvent,
+                       "calibration": e.calibration, "reference": e.reference,
+                       "notes": e.notes, "origin": e.origin, "created": e.created}
+                for k in params:
+                    row[k] = s.params.get(k)
+                    row[f"{k}_err"] = s.errors.get(k)
+                rows.append({k: ("" if row.get(k) is None else row[k]) for k in cols})
+    return cols, rows
+
+
+def export_compounds_csv(compounds: list[Compound], dest: str | Path) -> Path:
+    """Tabla CSV (una fila por sitio; UTF-8 con BOM para que Excel lea los acentos).
+
+    Solo para leer o analizar: no se vuelve a importar en Fitbauer (para eso,
+    :func:`export_compounds`)."""
+    import csv
+    dest = Path(dest)
+    cols, rows = compounds_table_rows(compounds)
+    with dest.open("w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        w.writerows(rows)
+    return dest
+
+
+def _fmt(value, err=None, digits: int = 3) -> str:
+    if value is None or value == "":
+        return "—"
+    text = f"{float(value):.{digits}f}"
+    if err not in (None, ""):
+        text += f" ± {float(err):.{digits}f}"
+    return text
+
+
+def export_compounds_markdown(compounds: list[Compound], dest: str | Path,
+                              medium_label=lambda m: m) -> Path:
+    """Tabla Markdown legible: una sección por compuesto y una fila por sitio
+    (δ, ΔE_Q, B, Γ y área, con sus errores; condiciones y referencia).
+
+    Solo para leer: no se vuelve a importar en Fitbauer."""
+    from mossbauer_i18n import tr
+    dest = Path(dest)
+    head = [tr("compound.md_conditions"), tr("compound.md_site"), tr("compound.md_kind"),
+            "δ (mm/s)", "ΔE_Q (mm/s)", "B (T)", "Γ (mm/s)", tr("compound.md_area"),
+            tr("compound.md_delta_ref"), tr("compound.md_reference")]
+    ref_text = {"alpha_fe": tr("compound.md_ref_alpha"), "source": tr("compound.md_ref_source")}
+    lines = [f"# {tr('compound.title', default='Biblioteca de compuestos')}", "",
+             tr("compound.md_generated", date=dt.date.today().isoformat(), n=len(compounds)),
+             ""]
+
+    def cell(text) -> str:
+        return str(text).replace("|", "\\|").replace("\n", " ")
+
+    for c in sorted(compounds, key=lambda x: x.name.lower()):
+        lines += [f"## {cell(c.name)}", ""]
+        if c.notes:
+            lines += [cell(c.notes), ""]
+        lines += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+        for e in c.entries:
+            cond = e.conditions_text(medium_label) or "—"
+            for i, s in enumerate(e.sites(), start=1):
+                site = s.label or (str(i) if e.n_sites > 1 else "")
+                p, er = s.params, s.errors
+                row = [cond if i == 1 else "", site, tr(f"kind.{s.kind}", default=s.kind),
+                       _fmt(p.get("delta"), er.get("delta")),
+                       _fmt(p.get("quad"), er.get("quad")),
+                       _fmt(p.get("bhf"), er.get("bhf"), 2),
+                       _fmt(p.get("gamma1"), er.get("gamma1")),
+                       _fmt(s.area_pct, None, 1),
+                       ref_text.get(e.delta_reference, e.delta_reference) if i == 1 else "",
+                       e.reference if i == 1 else ""]
+                lines.append("| " + " | ".join(cell(x) for x in row) + " |")
+        lines.append("")
+    dest.write_text("\n".join(lines), encoding="utf-8")
     return dest
 
 
@@ -559,7 +673,7 @@ class CompoundLibrary:
                         "site_total": len(sites) if multi else None,
                         "site_label": site.label,
                         "reference": e.reference, "reference_url": "",
-                        "source": "user", "kind": site.kind, "compound_id": comp.id,
+                        "source": "user", "isotope": e.isotope, "kind": site.kind, "compound_id": comp.id,
                         "entry_id": e.id, "color": comp.color,
                         "conditions": e.conditions_text(medium_label),
                         "delta_reference": e.delta_reference,

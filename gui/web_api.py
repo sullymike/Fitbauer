@@ -492,6 +492,10 @@ class WebApiMixin:
 
         # Convertida al patrón activo (la web calibra con el histórico).
         vmax = self._fixed_calibration_vmax()
+        if vmax is None:          # de otro isótopo: no se aplica (lo dice su rótulo)
+            if debug is not None:
+                debug(self.other_isotope_calibration())
+            return
         self.calib.vmax.set_value(vmax)
         if self.file.counts is not None:
             calib_state = self.calib.to_view_state()

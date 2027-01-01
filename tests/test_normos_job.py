@@ -392,7 +392,9 @@ def test_el_job_exportado_tiene_la_estructura_de_normos():
 
 
 def test_data_extra_permite_ajustar_la_cabecera():
-    texto = model_state_to_job({"vars": {}, "component_kind": {}},
+    # Una componente basta: sin ninguna, NORMOS no tiene .JOB (NSUB ≥ 1).
+    texto = model_state_to_job({"vars": {}, "component_kind": {"1": "Singlete"},
+                                "sextet_enabled": {"1": True}},
                                data_extra={"NLTEXT": 0, "TRIANG": ".FALSE."})
     assert "NLTEXT=0" in texto
     assert "TRIANG=.FALSE." in texto

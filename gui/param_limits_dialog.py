@@ -30,6 +30,8 @@ from core.params import (
     PEAK_DETECTION_SPECS,
     ParamSpec,
 )
+from core.constants import active_isotope_name
+from gui.isotope_ui import isotope_label
 from mossbauer_i18n import tr
 
 # Nombres de columna (índices)
@@ -100,7 +102,8 @@ class _ParamTable(QtWidgets.QWidget):
         btn_reset.clicked.connect(self._reset_to_defaults)
         layout.addWidget(btn_reset)
 
-        self._populate(effective_specs(category))
+        # Siempre los del ⁵⁷Fe, que son los que se guardan.
+        self._populate(effective_specs(category, "Fe57"))
 
     def _populate(self, specs: dict[str, ParamSpec]) -> None:
         self._table.setRowCount(0)
@@ -151,16 +154,16 @@ class _ParamTable(QtWidgets.QWidget):
         return result
 
 
-class ParamLimitsDialog(QtWidgets.QDialog):
-    """Diálogo modal con tres pestañas para editar los límites de parámetros."""
+class ParamLimitsEditor(QtWidgets.QWidget):
+    """Las cinco tablas de límites (pestañas) con su nota; sin botones de guardar.
+
+    La usan la pestaña *Ajuste* de Preferencias y :class:`ParamLimitsDialog`.
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("param_limits.title", default="Límites de parámetros"))
-        self.setMinimumSize(720, 540)
-        self.resize(860, 620)
-
         layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
 
         note = QtWidgets.QLabel(
             tr(
@@ -171,6 +174,9 @@ class ParamLimitsDialog(QtWidgets.QDialog):
                 ),
             )
         )
+        if active_isotope_name() != "Fe57":
+            note.setText(tr("isotope.limits_note", fe=isotope_label("Fe57"),
+                            label=isotope_label(active_isotope_name())) + "\n" + note.text())
         note.setWordWrap(True)
         note.setStyleSheet("color: gray; font-style: italic;")
         layout.addWidget(note)
@@ -190,6 +196,40 @@ class ParamLimitsDialog(QtWidgets.QDialog):
         self._tabs.addTab(self._tab_peak_detect,
                           tr("param_limits.tab_peak_detection", default="Detección de picos (avanzado)"))
         layout.addWidget(self._tabs)
+        self._initial = self.collect()
+
+    def collect(self) -> dict[str, dict]:
+        return {
+            "component":     self._tab_component.collect(),
+            "calibration":   self._tab_calibration.collect(),
+            "distribution":  self._tab_distribution.collect(),
+            "fit_init":      self._tab_fit_init.collect(),
+            "peak_detection":self._tab_peak_detect.collect(),
+        }
+
+    def changed(self) -> bool:
+        """¿Hay cambios respecto a lo que se mostró al abrir?"""
+        return self.collect() != self._initial
+
+    def save(self) -> None:
+        """Guarda las tablas (lanza la excepción de ``save_raw`` si falla)."""
+        data = self.collect()
+        save_raw(data)
+        self._initial = data
+
+
+class ParamLimitsDialog(QtWidgets.QDialog):
+    """Diálogo modal con las tablas de límites (hoy se editan en Preferencias › Ajuste)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("param_limits.title", default="Límites de parámetros"))
+        self.setMinimumSize(720, 540)
+        self.resize(860, 620)
+
+        layout = QtWidgets.QVBoxLayout(self)
+        self.editor = ParamLimitsEditor(self)
+        layout.addWidget(self.editor)
 
         btn_box = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel
@@ -202,15 +242,8 @@ class ParamLimitsDialog(QtWidgets.QDialog):
         layout.addWidget(btn_box)
 
     def _save_and_accept(self) -> None:
-        data = {
-            "component":     self._tab_component.collect(),
-            "calibration":   self._tab_calibration.collect(),
-            "distribution":  self._tab_distribution.collect(),
-            "fit_init":      self._tab_fit_init.collect(),
-            "peak_detection":self._tab_peak_detect.collect(),
-        }
         try:
-            save_raw(data)
+            self.editor.save()
         except Exception as exc:
             QtWidgets.QMessageBox.warning(
                 self,

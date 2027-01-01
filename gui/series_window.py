@@ -1044,7 +1044,7 @@ class SeriesWindow(QtWidgets.QDialog):
                      for idx, lbl, yy in c.get("components") or []]
             return v, y, SimpleNamespace(model_dense=model, model_v=v,
                                          residual=y - model, components=comps)
-        from core.constants import sextet_pattern
+        from core.constants import isotope, sextet_pattern
         from core.fit_engine import Component
         from core.reconstruction import reconstruct_discrete_model
         model = e.get("model")
@@ -1056,7 +1056,7 @@ class SeriesWindow(QtWidgets.QDialog):
                            intensity_mode=model.intensity_mode.get(idx, "free"),
                            quad_treatment=model.quad_treatment.get(idx, "1st_order"))
                  for idx in sorted(model.sextet_enabled)]
-        with sextet_pattern(model.sextet_pattern):
+        with isotope(model.isotope), sextet_pattern(model.sextet_pattern):
             rec = reconstruct_discrete_model(
                 v, y, dict(model.vars), comps, model.constraints,
                 absorber_model=model.absorber_model,

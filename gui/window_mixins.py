@@ -19,12 +19,14 @@ from gui.fit_diagnostics import FitDiagnosticsMixin
 from gui.advanced_options_dialog import AdvancedOptionsMixin
 from gui.calibration_guide import CalibrationGuideMixin
 from gui.guided_mode import GuidedModeMixin
+from gui.isotope_ui import IsotopeMixin
 from gui.discrete_fit import DiscreteFitMixin
 from gui.distribution_fit import DistributionFitMixin
 from gui.minima_analysis import MinimaAnalysisMixin
 from gui.phase_id_actions import PhaseIdMixin
 from gui.compound_library_ui import CompoundLibraryMixin
 from gui.component_removal import ComponentRemovalMixin
+from gui.component_order import ComponentOrderMixin
 from gui.component_drawing_ui import ComponentDrawingMixin
 from gui.component_handles_ui import ComponentHandlesMixin
 from gui.fit_mask_ui import FitMaskMixin
@@ -54,12 +56,14 @@ class WindowMixins(
     GuidedModeMixin,
     CalibrationGuideMixin,
     # Ajustes y herramientas científicas
+    IsotopeMixin,
     DiscreteFitMixin,
     DistributionFitMixin,
     MinimaAnalysisMixin,
     PhaseIdMixin,
     CompoundLibraryMixin,
     ComponentRemovalMixin,
+    ComponentOrderMixin,
     ComponentDrawingMixin,
     FitMaskMixin,
     ComponentHandlesMixin,

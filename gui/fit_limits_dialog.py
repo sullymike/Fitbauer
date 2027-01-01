@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
 
-from core.params import COMPONENT_FIT_BOUNDS
+from core.params import component_fit_bounds
 from mossbauer_i18n import tr
 
 
@@ -31,7 +31,7 @@ def general_bound(name: str) -> tuple[float, float] | None:
         over = component_fit_bound_overrides().get(name)
     except Exception:
         over = None
-    code = COMPONENT_FIT_BOUNDS.get(name)
+    code = component_fit_bounds().get(name)
     if code is None and over is None:
         return None
     # Las cambiadas solo traen el extremo que difiere; el otro es None y se

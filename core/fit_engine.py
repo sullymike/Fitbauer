@@ -35,7 +35,7 @@ from core.physics import (
     sextet_absorption,
     total_model,
 )
-from core.constants import SEXTET_PARAM_NAMES, sextet_pattern
+from core.constants import SEXTET_PARAM_NAMES, isotope, sextet_pattern, uses_model_isotope
 from core.folding import (
     canonical_fold_mode,
     fold_integer_or_half,
@@ -109,6 +109,8 @@ class FitState:
     # Patrón de posiciones del sexteto ("normos" / "legacy"). None = no
     # tocar el convenio global (rutas que construyen el estado a mano).
     sextet_pattern: str | None = None
+    # Isótopo Mössbauer (core.isotopes). None = no tocar el global.
+    isotope: str | None = None
     drive_form: str = "triangular"      # "triangular" / "sine" (eje v = vmax·sin)
     # Plegado de las cuentas por canal (ver core.folding.FOLD_MODES) y sentido
     # del eje. Sin doblar, cada punto es un canal (σ = √cuentas, no √(c/2)).
@@ -701,9 +703,11 @@ def fit_discrete(state: FitState, progress_cb: Callable[[object], None] | None =
         # El convenio de razones de intensidad ("depth"/"area") es del modelo,
         # no del optimizador: se fija para todo el ajuste y se restaura.
         pattern = getattr(state, "sextet_pattern", None)
+        iso = getattr(state, "isotope", None)
         with intensity_convention(state.intensity_convention), \
                 relaxation_convention(getattr(state, "relax_convention", "blume")), \
-                (sextet_pattern(pattern) if pattern else nullcontext()):
+                (sextet_pattern(pattern) if pattern else nullcontext()), \
+                (isotope(iso) if iso else nullcontext()):
             return _fit_discrete_impl(state, progress_cb)
     finally:
         _phys.LINE_PROFILE_KIND, _phys.VOIGT_SIGMA = prev_profile
@@ -1267,11 +1271,13 @@ def _replica_state(
         intensity_convention=state.intensity_convention,
         relax_convention=getattr(state, "relax_convention", "blume"),
         sextet_pattern=getattr(state, "sextet_pattern", None),
+        isotope=getattr(state, "isotope", None),
         # Misma máscara que el ajuste base (mismo eje → mismos canales).
         fit_mask=list(getattr(state, "fit_mask", []) or []),
     )
 
 
+@uses_model_isotope
 def bootstrap_errors(
     state: FitState, *, n_rep: int = 30, seed: int = 24680,
     base: FitResult | None = None,
@@ -1328,6 +1334,7 @@ def bootstrap_errors(
     return BootstrapResult(base=base, std=std, samples=samples, n_ok=n_ok, n_rep=int(n_rep))
 
 
+@uses_model_isotope
 def profile_likelihood(
     state: FitState, *, base: FitResult | None = None,
     points_per_side: int = 7, spans: tuple[float, ...] = (3.0, 5.0),

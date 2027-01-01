@@ -20,20 +20,38 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.constants import BHF_DEFAULT_T, LINE_POS_33T
+from core.constants import (BHF_DEFAULT_T, active_isotope_name, reference_line_positions,
+                            uses_model_isotope)
 from core.param_overrides import (effective_fit_init_specs as _eff_fi,
                                   effective_peak_detection_specs as _eff_pd)
-from core.params import COMPONENT_FIT_BOUNDS, MAX_COMPONENTS, SEXTET_WEIGHTS
+from core.params import component_fit_bounds, MAX_COMPONENTS, SEXTET_WEIGHTS
 
-_FI = _eff_fi()
-_PD = _eff_pd()
+
+
+class _ActiveSpecs:
+    """Límites del isótopo activo, leídos una vez por isótopo."""
+
+    def __init__(self, load):
+        self._load, self._by_isotope = load, {}
+
+    def __getitem__(self, name):
+        key = active_isotope_name()
+        if key not in self._by_isotope:
+            self._by_isotope[key] = self._load()
+        return self._by_isotope[key][name]
+
+    def clear(self) -> None:
+        self._by_isotope.clear()
+
+
+_FI = _ActiveSpecs(_eff_fi)
+_PD = _ActiveSpecs(_eff_pd)
 
 
 def reload_param_specs() -> None:
     """Relee los límites de inicialización y detección (diálogo de límites)."""
-    global _FI, _PD
-    _FI = _eff_fi()
-    _PD = _eff_pd()
+    _FI.clear()
+    _PD.clear()
 
 
 # Calibración del estimador de anchura CWT: para una Lorentziana de FWHM Γ, la
@@ -287,11 +305,11 @@ def _best_sextet_from_peaks(peaks: list[dict[str, float]]
         sub = sorted(subset, key=lambda p: p["pos"])
         pos = np.array([p["pos"] for p in sub], dtype=float)
         if len(sub) == 6:
-            ref = LINE_POS_33T
+            ref = reference_line_positions()
         else:
             local_best = None
             for missing in range(6):
-                ref5 = np.delete(LINE_POS_33T, missing)
+                ref5 = np.delete(reference_line_positions(), missing)
                 A5 = np.column_stack([np.ones(ref5.size), ref5])
                 delta5, scale5 = np.linalg.lstsq(A5, pos, rcond=None)[0]
                 pred5 = delta5 + scale5 * ref5
@@ -358,7 +376,7 @@ def _sextet_sharing_lines(remaining: list[dict[str, float]], peaks: list[dict[st
             pos = np.array([p["pos"] for p in sub], dtype=float)
             missing_opts = [None] if n == 6 else range(6)
             for missing in missing_opts:
-                ref = LINE_POS_33T if missing is None else np.delete(LINE_POS_33T, missing)
+                ref = reference_line_positions() if missing is None else np.delete(reference_line_positions(), missing)
                 A = np.column_stack([np.ones(ref.size), ref])
                 delta, scale = np.linalg.lstsq(A, pos, rcond=None)[0]
                 rms = float(np.sqrt(np.mean((pos - (delta + scale * ref)) ** 2)))
@@ -405,15 +423,15 @@ def _try_split_peaks_for_sextet(peaks: list[dict[str, float]]) -> tuple | None:
             continue
         for la in range(6):
             for lb in range(la + 1, 6):
-                span_ref = LINE_POS_33T[lb] - LINE_POS_33T[la]
+                span_ref = reference_line_positions()[lb] - reference_line_positions()[la]
                 if abs(span_ref) < 0.3:
                     continue
                 scale = span_obs / span_ref
                 bhf_est = scale * BHF_DEFAULT_T
                 if not (_FI["sextet_bhf_min"].default <= bhf_est <= _FI["sextet_bhf_max"].default):
                     continue
-                delta = pk_a["pos"] - scale * LINE_POS_33T[la]
-                pred_all = delta + scale * LINE_POS_33T
+                delta = pk_a["pos"] - scale * reference_line_positions()[la]
+                pred_all = delta + scale * reference_line_positions()
                 if max(abs(pk_a["pos"] - pred_all[la]),
                        abs(pk_b["pos"] - pred_all[lb])) > _PD["match_tol"].default:
                     continue
@@ -448,7 +466,7 @@ def _try_split_peaks_for_sextet(peaks: list[dict[str, float]]) -> tuple | None:
                     continue
                 _, delta_r, bhf_r, _, _ = result
                 scale_r = bhf_r / BHF_DEFAULT_T
-                pred_r = delta_r + scale_r * LINE_POS_33T
+                pred_r = delta_r + scale_r * reference_line_positions()
                 score = sum(
                     1 for pk in peaks if not is_normal(pk)
                     and sum(1 for pp in pred_r if abs(pk["pos"] - pp) < pk["width"] * 0.65) >= 2
@@ -466,18 +484,18 @@ def _try_2peak_sextet_estimate(peaks: list[dict[str, float]]
     obs_spacing = p[1]["pos"] - p[0]["pos"]
     if obs_spacing < 0.5:
         return None
-    spacing_ref = float(LINE_POS_33T[1] - LINE_POS_33T[0])
+    spacing_ref = float(reference_line_positions()[1] - reference_line_positions()[0])
     scale = obs_spacing / spacing_ref
     bhf = scale * BHF_DEFAULT_T
     if not (_FI["sextet_2pk_bhf_min"].default <= bhf <= _FI["sextet_bhf_max"].default):
         return None
     best: tuple | None = None
     if p[0]["pos"] < 0 and p[1]["pos"] < 0:
-        delta_01 = p[0]["pos"] - scale * float(LINE_POS_33T[0])
+        delta_01 = p[0]["pos"] - scale * float(reference_line_positions()[0])
         if abs(delta_01) <= 1.5:
             best = (delta_01, bhf, (3.0, 2.0))
     if p[0]["pos"] > 0 and p[1]["pos"] > 0:
-        delta_45 = p[0]["pos"] - scale * float(LINE_POS_33T[4])
+        delta_45 = p[0]["pos"] - scale * float(reference_line_positions()[4])
         if abs(delta_45) <= 1.5:
             best = (delta_45, bhf, (2.0, 3.0))
     if best is None:
@@ -562,8 +580,8 @@ def components_from_peaks(peaks: list[dict], baseline: float, slope: float,
                  if int(p["i"]) not in used_ids]
     # Centros admisibles para un componente nuevo: rango de inicialización
     # dentro de las cotas de δ del ajuste.
-    delta_lo = max(_FI["init_delta_lo"].default, COMPONENT_FIT_BOUNDS["delta"][0])
-    delta_hi = min(_FI["init_delta_hi"].default, COMPONENT_FIT_BOUNDS["delta"][1])
+    delta_lo = max(_FI["init_delta_lo"].default, component_fit_bounds()["delta"][0])
+    delta_hi = min(_FI["init_delta_hi"].default, component_fit_bounds()["delta"][1])
     next_idx = 2 if components else 1
     while next_idx <= min(3, MAX_COMPONENTS) and remaining:
         if len(remaining) >= 5:
@@ -729,6 +747,21 @@ class Proposal:
     #: Índices de componente que se comparan con su forma completa (doblete
     #: asimétrico): los que salen de juntar dos singletes.
     full_shape: set[int] = field(default_factory=set)
+    #: Reglas del autoajuste (core.autofit_rules): lo que se suma al BIC para
+    #: elegir (componentes fuera de región, modo «avisar») y dónde cae cada
+    #: componente. Sin reglas, 0 y vacío: la elección de siempre.
+    penalty: float = 0.0
+    region_checks: list = field(default_factory=list)
+
+    @property
+    def score(self) -> float:
+        """Lo que se compara al elegir: BIC + penalización de las reglas."""
+        return self.bic + self.penalty
+
+    @property
+    def outside(self) -> list[int]:
+        """Componentes que no caen en ninguna región física."""
+        return [c.idx for c in self.region_checks if not c.inside]
 
     @property
     def kinds(self) -> tuple[str, ...]:
@@ -757,6 +790,10 @@ class DetectionReport:
     #: "origin", "dbic", "accepted", "proposal"}`` (poda y residuo).
     residual_steps: list[dict]
     final: Proposal                      # la elegida + lo aceptado del residuo
+    #: Reglas usadas (``None`` = las de siempre) y lo que descartaron:
+    #: ``{"origin", "components", "reason": clave, "data": dict}``.
+    rules: object = None
+    rejected: list[dict] = field(default_factory=list)
 
 
 # ── Formas de línea para la preselección lineal ──────────────────────────────
@@ -778,7 +815,7 @@ def _line_positions(kind: str, params: dict, idx: int) -> list[tuple[float, floa
     eps = float(params.get(p + "quad", 0.0)) / 2.0
     shift = (eps, -eps, -eps, -eps, -eps, eps)
     return [(d + scale * float(x) + s, float(w))
-            for x, w, s in zip(LINE_POS_33T, SEXTET_WEIGHTS, shift)]
+            for x, w, s in zip(reference_line_positions(), SEXTET_WEIGHTS, shift)]
 
 
 def _basis(v: np.ndarray, kind: str, params: dict, idx: int) -> np.ndarray:
@@ -851,8 +888,8 @@ def _component_params(idx: int, kind: str, *, delta: float, gamma: float,
 
 
 def _delta_range() -> tuple[float, float]:
-    return (max(_FI["init_delta_lo"].default, COMPONENT_FIT_BOUNDS["delta"][0]),
-            min(_FI["init_delta_hi"].default, COMPONENT_FIT_BOUNDS["delta"][1]))
+    return (max(_FI["init_delta_lo"].default, component_fit_bounds()["delta"][0]),
+            min(_FI["init_delta_hi"].default, component_fit_bounds()["delta"][1]))
 
 
 def _candidate_pool(peaks: list[dict], rules: Proposal) -> list[dict]:
@@ -1037,7 +1074,7 @@ def _proposal_state(base, prop: Proposal):
     for idx, kind, _g in prop.components:
         p = f"s{idx}_"
         relevant = relevant_params(kind, "free", "1st_order")
-        for name, rng in COMPONENT_FIT_BOUNDS.items():
+        for name, rng in component_fit_bounds().items():
             key = p + name
             if key not in values:
                 values[key] = float(np.clip(1.0, *rng)) if name.startswith("int") else float(rng[0])
@@ -1210,21 +1247,85 @@ def choose(evaluated: list[Proposal]) -> Proposal:
     """La de menor BIC, salvo que otra con MENOS componentes quede a menos de
     ``-RESIDUAL_DBIC`` de ella: entonces la más sencilla (una componente más
     tiene que bajar el BIC al menos 6 para ganarse el sitio)."""
-    best = min(evaluated, key=lambda p: p.bic)
-    cerca = [p for p in evaluated if p.bic - best.bic < -RESIDUAL_DBIC]
-    return min(cerca, key=lambda p: (len(p.components), p.bic))
+    best = min(evaluated, key=lambda p: p.score)
+    cerca = [p for p in evaluated if p.score - best.score < -RESIDUAL_DBIC]
+    return min(cerca, key=lambda p: (len(p.components), p.score))
 
 
+# ── Reglas del autoajuste (core.autofit_rules) ───────────────────────────────
+@dataclass
+class RuleContext:
+    """Reglas y lo que hace falta para comprobar regiones: isótopo, δ del α-Fe
+    en la escala del panel y temperatura de medida (K, opcional)."""
+    rules: object
+    isotope: str = "Fe57"
+    delta_offset: float = 0.0
+    temperature: float | None = None
+
+
+def _disallowed_kinds(prop: Proposal, ctx: RuleContext | None) -> list[str]:
+    if ctx is None:
+        return []
+    return sorted({k for k in prop.kinds if not ctx.rules.allows(k)})
+
+
+def _shape_rules(prop: Proposal, ctx: RuleContext | None) -> Proposal:
+    """Dobletes simétricos: ninguno se compara con la forma asimétrica."""
+    if ctx is not None and ctx.rules.symmetric_doublets:
+        prop.full_shape = set()
+    return prop
+
+
+def _check_regions(prop: Proposal, ctx: RuleContext | None) -> Proposal:
+    """Dónde caen las componentes ajustadas y la penalización (modo «avisar»)."""
+    from core.autofit_rules import REGION_PENALTY, check_components
+    prop.region_checks, prop.penalty = [], 0.0
+    if ctx is None or ctx.rules.region_mode == "off" or not np.isfinite(prop.bic):
+        return prop
+    prop.region_checks = check_components(
+        prop.components, prop.values or prop.params, ctx.rules, isotope=ctx.isotope,
+        delta_offset=ctx.delta_offset, temperature=ctx.temperature)
+    if ctx.rules.region_mode == "warn":
+        prop.penalty = REGION_PENALTY * len(prop.outside)
+    return prop
+
+
+def _passes(prop: Proposal, ctx: RuleContext | None, rejected: list[dict]) -> bool:
+    """Ajusta (si hace falta) y dice si la propuesta respeta las reglas; si no,
+    la anota en ``rejected`` con el motivo."""
+    bad = _disallowed_kinds(prop, ctx)
+    if bad:
+        rejected.append({"origin": prop.origin, "components": prop.kinds,
+                         "reason": "detect.rule_kind", "data": {"kinds": bad}})
+        return False
+    _check_regions(prop, ctx)
+    if ctx is not None and ctx.rules.region_mode == "strict" and prop.outside:
+        rejected.append({"origin": prop.origin, "components": prop.kinds,
+                         "reason": "detect.rule_region", "data": {"idx": prop.outside},
+                         "proposal": prop})
+        return False
+    return True
+
+
+@uses_model_isotope
 def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | None = None,
                        slope: float | None = None, *, max_fits: int = MAX_FITS,
-                       residual_rounds: int = 2, progress=None) -> DetectionReport | None:
+                       residual_rounds: int = 2, progress=None,
+                       rules: RuleContext | None = None) -> DetectionReport | None:
     """Detecta, propone varias interpretaciones, ajusta las mejores y elige.
 
     ``base`` es el ``FitState`` de la ventana o la sesión (datos, σ, cotas,
     opciones); de él solo se toman los datos y las opciones, no las
     componentes. ``peaks`` permite pasar mínimos curados a mano. ``progress``
     recibe ``(hechas, total)`` para enseñar el avance.
+
+    ``rules`` (:class:`RuleContext`) aplica las reglas del autoajuste: tipos no
+    permitidos fuera, dobletes simétricos y regiones físicas (avisar y
+    penalizar, o descartar). Sin reglas, o con las de por defecto, la
+    elección es la de siempre. Lo descartado va en ``report.rejected``.
     """
+    if rules is not None and getattr(rules.rules, "is_default", False):
+        rules = None
     v = np.asarray(base.velocity, dtype=float)
     y = np.asarray(base.y_data, dtype=float)
     if peaks is None:
@@ -1239,10 +1340,17 @@ def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | 
     sigma = masked_sigma(base, np.asarray(base.sigma_data, dtype=float)
                          if base.sigma_data is not None else np.full_like(v, max(ruido, 1e-6)))
     props = generate_proposals(v, y, sigma, peaks, baseline, slope)
-    rules = next(p for p in props if p.origin[0] == "detect.origin_rules")
+    rejected: list[dict] = []
+    props = [_shape_rules(p, rules) for p in props
+             if not _disallowed_kinds(p, rules) or not rejected.append(
+                 {"origin": p.origin, "components": p.kinds, "reason": "detect.rule_kind",
+                  "data": {"kinds": _disallowed_kinds(p, rules)}})]
+    if not props:
+        return None
+    by_rules = next((p for p in props if p.origin[0] == "detect.origin_rules"), None)
     to_fit = props[:max_fits]
-    if rules not in to_fit:
-        to_fit = to_fit[:-1] + [rules]
+    if by_rules is not None and by_rules not in to_fit:
+        to_fit = to_fit[:-1] + [by_rules]
     total = len(to_fit) + 4 * residual_rounds
     done = 0
     for prop in to_fit:
@@ -1250,7 +1358,8 @@ def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | 
         done += 1
         if progress:
             progress(done, total)
-    evaluated = sorted([p for p in to_fit if np.isfinite(p.bic)], key=lambda p: p.bic)
+    evaluated = sorted([p for p in to_fit if np.isfinite(p.bic) and _passes(p, rules, rejected)],
+                       key=lambda p: p.bic)
     if not evaluated:
         return None
     chosen = choose(evaluated)
@@ -1260,18 +1369,21 @@ def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | 
     # singletes en un doblete. Se acepta si el BIC no sube al menos 6 (la
     # más sencilla gana salvo evidencia fuerte), desde los valores ajustados.
     while len(final.components) > 1:
-        simples = [q for q in _simplifications(final) if np.isfinite(fit_proposal(base, q).bic)]
+        simples = [q for q in (_shape_rules(s, rules) for s in _simplifications(final))
+                   if not _disallowed_kinds(q, rules)
+                   and np.isfinite(fit_proposal(base, q).bic) and _passes(q, rules, [])]
         if not simples:
             break
-        q = min(simples, key=lambda t: t.bic)
-        dbic = q.bic - final.bic
+        q = min(simples, key=lambda t: t.score)
+        dbic = q.score - final.score
         if dbic >= -RESIDUAL_DBIC:
             break
         steps.append({"removed": q.origin[1]["kind"], "idx": q.origin[1]["idx"],
                       "origin": q.origin, "dbic": float(dbic), "accepted": True, "proposal": q})
         final = q
     for _r in range(residual_rounds):
-        cands = _residual_candidates(base, final, peaks)
+        cands = [_shape_rules(q, rules) for q in _residual_candidates(base, final, peaks)
+                 if not _disallowed_kinds(q, rules)]
         if not cands:
             break
         for q in cands:
@@ -1279,8 +1391,11 @@ def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | 
             done += 1
             if progress:
                 progress(done, total)
-        best = min(cands, key=lambda q: q.bic)
-        dbic = best.bic - final.bic
+        cands = [q for q in cands if np.isfinite(q.bic) and _passes(q, rules, rejected)]
+        if not cands:
+            break
+        best = min(cands, key=lambda q: q.score)
+        dbic = best.score - final.score
         added = best.components[-1]
         steps.append({"added": added[1], "idx": added[0], "origin": best.origin, "dbic": float(dbic),
                       "accepted": bool(dbic <= RESIDUAL_DBIC), "proposal": best})
@@ -1289,4 +1404,5 @@ def evaluate_detection(base, peaks: list[dict] | None = None, baseline: float | 
         final = best
     return DetectionReport(peaks=peaks, baseline=float(baseline), slope=float(slope),
                            proposals=evaluated, chosen=chosen,
-                           residual_steps=steps, final=final)
+                           residual_steps=steps, final=final,
+                           rules=rules, rejected=rejected)
