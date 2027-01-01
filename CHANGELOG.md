@@ -1,6 +1,9 @@
 # Changelog
 
-## Sin publicar
+## v6.2.0 — en desarrollo (sin publicar)
+
+En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
+La versión estable publicada sigue siendo la 6.1.0.
 
 - **Datos procesados: Vmax y punto de plegado desactivados.** Con un fichero que trae su
   propio eje de velocidad, además de forma de onda, plegado y sentido, se desactivan la
@@ -143,7 +146,7 @@
   sesión, se renumeran componentes al borrar o algo escribe en el panel
   oculto, deja de estar aparcada.
 
-## Sin versión — Otros isótopos (rama `isotopos`, posterior a la 6.1.0)
+### Otros isótopos (antes en la rama `isotopos`)
 
 - **Lo nuevo de la 6.1.0 sigue al isótopo.** Una componente añadida parte
   de los valores de su tipo en el isótopo activo

@@ -20,6 +20,7 @@
 Programa de escritorio estable para cargar, doblar, simular y ajustar espectros Mössbauer de Fe-57.
 
 Versión estable actual: **v6.1.0** — [novedades](#novedades-de-la-61)  
+La rama `main` ya lleva la próxima versión, la 6.2.0, en desarrollo y sin publicar: solo para probarla.  
 **[⬇ Descargar](https://github.com/sullymike/Fitbauer/releases/latest)** — instaladores para Windows, Linux y macOS, sin Python  
 Desde el código: `python fitbauer.py`  
 Ajuste por línea de comandos (headless): `mossbauer_fit_cli.py` (discreto) · `fit_bhf_distribution_cli.py` (distribuciones)
