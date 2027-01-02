@@ -2503,5 +2503,6 @@
   "autofit_rules.region_fe25": "Fe²·⁵⁺ (смешанная валентность)",
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ низкоспиновое",
   "autofit_rules.region_fe0": "Металлическое Fe и сплавы",
-  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺"
+  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
+  "openinstr.choose_instrument_first": "— сначала выберите прибор —"
 }

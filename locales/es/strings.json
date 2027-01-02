@@ -2503,5 +2503,6 @@
   "autofit_rules.region_fe25": "Fe²·⁵⁺ (valencia mixta)",
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ bajo espín",
   "autofit_rules.region_fe0": "Fe metálico y aleaciones",
-  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺"
+  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
+  "openinstr.choose_instrument_first": "— primero elige un equipo —"
 }

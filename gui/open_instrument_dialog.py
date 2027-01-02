@@ -72,6 +72,12 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
             combo.setMinimumWidth(360)
             combo.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
                                 QtWidgets.QSizePolicy.Policy.Fixed)
+            # Altura mínima explícita: en algún escritorio los desplegables
+            # salían como una línea fina mientras no había equipo elegido.
+            combo.setMinimumHeight(max(combo.sizeHint().height(),
+                                       combo.fontMetrics().height() + 12))
+        # Sin equipo, la calibración está vacía: que diga por qué.
+        self.calibration_combo.setPlaceholderText(tr("openinstr.choose_instrument_first"))
         form.addRow(tr("openinstr.calibration"), self.calibration_combo)
         lay.addLayout(form)
         self.summary = QtWidgets.QLabel()
@@ -128,7 +134,9 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
                 self.calibration_combo.addItem(self._record_text(r), r.id)
         self.calibration_combo.blockSignals(False)
         self.calibration_combo.setEnabled(bool(name))
+        self.calibration_combo.setCurrentIndex(0 if name else -1)
         self._refresh_summary()
+        self.adjustSize()
 
     @staticmethod
     def _record_text(r) -> str:

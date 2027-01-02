@@ -11,6 +11,11 @@ La versión estable publicada sigue siendo la 6.1.0.
   guardaban otro (276.0); al recargar la sesión los datos cambiaban y el ajuste no se
   reproducía. Pasaba en 1 de 957 espectros de la web del laboratorio (un `.ws5`).
 
+- **«Abrir con equipo»: desplegables legibles sin equipo elegido.** Los dos desplegables
+  tienen una altura mínima explícita (en algún escritorio se veían como una línea fina
+  mientras no había equipo) y el de calibración, vacío, dice «— primero elige un
+  equipo —». La ventana se ajusta al cambiar de equipo.
+
 - **Datos procesados: Vmax y punto de plegado desactivados.** Con un fichero que trae su
   propio eje de velocidad, además de forma de onda, plegado y sentido, se desactivan la
   Vmax, el punto de plegado, «Ajustar Vmax» y «Ajustar punto de plegado» (el globo lo

@@ -2503,5 +2503,6 @@
   "autofit_rules.region_fe25": "Fe²·⁵⁺ (mixed valence)",
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ low spin",
   "autofit_rules.region_fe0": "Metallic Fe and alloys",
-  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺"
+  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
+  "openinstr.choose_instrument_first": "— choose an instrument first —"
 }

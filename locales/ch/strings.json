@@ -2503,5 +2503,6 @@
   "autofit_rules.region_fe25": "Fe²·⁵⁺（混合价）",
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ 低自旋",
   "autofit_rules.region_fe0": "金属 Fe 及合金",
-  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺"
+  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
+  "openinstr.choose_instrument_first": "— 请先选择仪器 —"
 }
