@@ -54,6 +54,21 @@ def masked_channels(sigma) -> np.ndarray | None:
     return None if bool(keep.all()) else keep
 
 
+def _rms_used(residuals, sigma) -> float:
+    """RMS de los residuos de los canales que usa el ajuste (σ finita).
+
+    Con máscara, la σ de los excluidos es ∞ (ver :func:`apply_fit_mask`) y sus
+    residuos no cuentan: antes el RMS del resultado promediaba todos los
+    canales y no coincidía con el del informe. Sin σ, todos.
+    """
+    r = np.asarray(residuals, dtype=float).ravel()
+    if sigma is not None:
+        s = np.asarray(sigma, dtype=float).ravel()
+        if s.size == r.size:
+            r = r[np.isfinite(s)]
+    return float(np.sqrt(np.mean(r * r))) if r.size else float("nan")
+
+
 def apply_fit_mask(sigma, fit_mask, n: int):
     """σ con +∞ en los canales que la máscara deja fuera.
 
@@ -70,6 +85,9 @@ def apply_fit_mask(sigma, fit_mask, n: int):
         raise ValueError("fit_mask debe tener la misma longitud que y")
     if bool(keep.all()):
         return sigma
+    if not bool(keep.any()):
+        # Sin un solo canal no hay ajuste: antes salía «éxito» con fondo 0.
+        raise ValueError(tr("mask.no_channels_left"))
     if sigma is None:
         raise ValueError(tr("mask.needs_sigma"))
     out = np.array(sigma, dtype=float).ravel().copy()
@@ -712,7 +730,8 @@ def _channel_averaged(builder):
         if n <= 1 or _CHANNEL_INSIDE:
             return builder(v, *args, **kwargs)
         vel = np.asarray(v, dtype=float)
-        dv = float(np.median(np.diff(vel))) if vel.size > 1 else 0.0
+        from core.folding import channel_step
+        dv = channel_step(vel)
         x, w = np.polynomial.legendre.leggauss(n)
         _CHANNEL_INSIDE = True
         try:
@@ -1110,7 +1129,7 @@ def fit_bhf_quad_distribution(
     if K_sharp is not None and sharp_weights_free is not None:
         fitted = fitted - K_sharp @ sharp_weights_free
     residuals = y - fitted
-    rms = float(np.sqrt(np.mean(residuals ** 2)))
+    rms = float(_rms_used(residuals, sigma))
     eff_dof = None
     if compute_effective_dof:
         try:
@@ -1566,7 +1585,7 @@ def fit_vbf_2d_distribution(
         slope=sl_fit,
         alpha_bhf=0.0,
         alpha_quad=0.0,
-        rms=float(np.sqrt(np.mean(residuals ** 2))),
+        rms=float(_rms_used(residuals, sigma)),
         success=bool(res.success),
         message=f"{shape} {variable_x}-{variable_y} N={N}: {summary}; {res.message}",
         vbf2d_sigma_bounds=(tuple(sx_bounds), tuple(sy_bounds)),
@@ -1736,12 +1755,18 @@ def build_hyperfine_distribution_kernel(
                                 treatment=treatment, eta=eta, n_orient=n_orient,
                                 source_bhf=source_bhf, source_theta=source_theta,
                                 absorber_theta=absorber_theta)
+    # P(ΔEQ) y P(δ): el tratamiento pedido se aplica a cada columna (antes se
+    # aceptaba «hamiltonian» y se calculaba en 1er orden). La fuente
+    # polarizada solo está implementada para P(BHF).
+    if str(treatment) == "polarized":
+        raise ValueError("treatment='polarized' solo está disponible para P(BHF)")
+    col_kw = dict(treatment=treatment, eta=eta, n_orient=n_orient)
     if variable in {"quad", "deq", "deltaeq", "qs", "Δeq"}:
         return np.column_stack([
             sextet_absorption(v, delta=float(delta) + float(delta_slope) * (float(q) - href),
                               quad=float(q), bhf=bhf, gamma=gamma,
                               gamma2_rel=gamma2_rel, gamma3_rel=gamma3_rel,
-                              int1=int1, int2_rel=int2_rel, int3_rel=int3_rel)
+                              int1=int1, int2_rel=int2_rel, int3_rel=int3_rel, **col_kw)
             for q in centers_arr
         ])
     if variable in {"delta", "is", "isomer", "isomer_shift"}:
@@ -1750,7 +1775,7 @@ def build_hyperfine_distribution_kernel(
                               quad=float(quad) + float(quad_slope) * (float(d) - href),
                               bhf=bhf, gamma=gamma,
                               gamma2_rel=gamma2_rel, gamma3_rel=gamma3_rel,
-                              int1=int1, int2_rel=int2_rel, int3_rel=int3_rel)
+                              int1=int1, int2_rel=int2_rel, int3_rel=int3_rel, **col_kw)
             for d in centers_arr
         ])
     raise ValueError("variable de distribución no reconocida: usa 'bhf', 'quad' o 'delta'")
@@ -1824,6 +1849,7 @@ def tikhonov_effective_dof(
     dist_start: int,
     dist_end: int,
     sigma: np.ndarray | None = None,
+    anchor: np.ndarray | None = None,
 ) -> float:
     """Grados de libertad efectivos del problema Tikhonov bajo restricciones lineales.
 
@@ -1832,6 +1858,10 @@ def tikhonov_effective_dof(
 
     La cota de no-negatividad sobre P se ignora aquí: la traza es una buena
     estimación incluso con bordes activos (sólo sobreestima ligeramente).
+
+    ``anchor``: filas de anclaje de los bordes ya con su peso (√β·A); su
+    penalizador AᵀA se suma al de α. Antes no contaba y, con un anclaje fuerte,
+    se publicaba k = 9 con una traza real de 7,03.
     """
     X = np.asarray(X, dtype=float)
     L_dist = np.asarray(L_dist, dtype=float)
@@ -1846,6 +1876,9 @@ def tikhonov_effective_dof(
     LtL = L_dist.T @ L_dist
     H = XtWX.copy()
     H[dist_start:dist_end, dist_start:dist_end] += float(alpha) * LtL
+    if anchor is not None and np.size(anchor):
+        A = np.asarray(anchor, dtype=float)
+        H[dist_start:dist_end, dist_start:dist_end] += A.T @ A
     try:
         return float(np.trace(np.linalg.solve(H, XtWX)))
     except np.linalg.LinAlgError:
@@ -1861,6 +1894,7 @@ def distribution_weight_sigma(
     residuals: np.ndarray,
     eff_dof: float,
     sigma: np.ndarray | None = None,
+    anchor: np.ndarray | None = None,
 ) -> np.ndarray:
     """Incertidumbre 1σ de los pesos P por covarianza linealizada regularizada.
 
@@ -1883,6 +1917,9 @@ def distribution_weight_sigma(
     XtWX = X.T @ (W[:, None] * X)
     H = XtWX.copy()
     H[dist_start:dist_end, dist_start:dist_end] += float(alpha) * (L_dist.T @ L_dist)
+    if anchor is not None and np.size(anchor):      # anclaje de bordes (√β·A)
+        A = np.asarray(anchor, dtype=float)
+        H[dist_start:dist_end, dist_start:dist_end] += A.T @ A
     try:
         H_inv = np.linalg.inv(H)
     except np.linalg.LinAlgError:
@@ -2825,6 +2862,10 @@ def fit_hyperfine_distribution(
     _anchor_scaled = (_anchor_rows / scale[None, dist_start:dist_end]
                       if _anchor_rows.size else _anchor_rows)
     _beta_eff = float(edge_anchor) * lambda_ref * ALPHA_REF_SCALE
+    # Mismo anclaje en las variables físicas P, para los grados de libertad y
+    # la covarianza (la regularización L_stats también va en P).
+    _anchor_stats = (np.sqrt(_beta_eff) * _anchor_rows
+                     if _anchor_rows.size and _beta_eff > 0.0 else None)
 
     def _solve(L_pen_scaled: np.ndarray, y_vec: np.ndarray | None = None):
         blocks = [np.sqrt(alpha_eff) * L_pen_scaled]
@@ -2928,7 +2969,7 @@ def fit_hyperfine_distribution(
     if K_sharp is not None and sharp_weights_free is not None:
         fitted = fitted - K_sharp @ sharp_weights_free
     residuals = y - fitted
-    rms = float(np.sqrt(np.mean(residuals**2)))
+    rms = float(_rms_used(residuals, sigma))
 
     if use_maxent:
         # dof desde el Hessiano MaxEnt; sin covarianza lineal fiable (fallback).
@@ -2937,15 +2978,15 @@ def fit_hyperfine_distribution(
     else:
         try:
             eff_dof = tikhonov_effective_dof(
-                X, L_stats, alpha_eff, dist_start, dist_end, sigma=sigma_arr
-            )
+                X, L_stats, alpha_eff, dist_start, dist_end, sigma=sigma_arr,
+                anchor=_anchor_stats)
         except Exception:
             eff_dof = float(X.shape[1])
 
         try:
             weight_sigma = distribution_weight_sigma(
-                X, L_stats, alpha_eff, dist_start, dist_end, residuals, eff_dof, sigma=sigma_arr
-            )
+                X, L_stats, alpha_eff, dist_start, dist_end, residuals, eff_dof, sigma=sigma_arr,
+                anchor=_anchor_stats)
         except Exception:
             weight_sigma = None
     weight_sigma_all = weight_sigma
@@ -3362,7 +3403,7 @@ def fit_vbf_hyperfine_distribution(
         baseline=b0_fit,
         slope=sl_fit,
         alpha=0.0,
-        rms=float(np.sqrt(np.mean(residuals**2))),
+        rms=float(_rms_used(residuals, sigma)),
         success=bool(res.success),
         message=f"VBF {variable} N={N}: {summary}; {res.message}",
         sharp_bhf_centers=sharp_bhf_centers,
@@ -3442,6 +3483,22 @@ def czjzek_weights(centers: np.ndarray, sigma: float, delta0: float = 0.0) -> np
         w[int(np.argmin(np.abs(c - moda)))] = 1.0
     area = np.trapezoid(w, c) if w.size > 1 else float(w[0])
     return w / max(float(area), 1e-12)
+
+
+@_channel_averaged
+def _lecaer_kernel(v, centers, *, delta: float, delta_slope: float, href: float,
+                   bhf: float, gamma: float, eta: float) -> np.ndarray:
+    """Columnas de Le Caër: polvo exacto en campo para cada e²qQ/2 de la malla.
+
+    Aparte para que ``channel_integration`` la promedie sobre el canal (antes
+    se evaluaba solo en el centro aunque se pidiera integrar).
+    """
+    return np.column_stack([
+        sextet_absorption(
+            v, delta=delta + delta_slope * (float(q) - href),
+            quad=float(q), bhf=bhf, gamma=gamma,
+            treatment="hamiltonian", eta=eta)
+        for q in centers])
 
 
 def lecaer_weights(centers: np.ndarray, sigma: float) -> np.ndarray:
@@ -3539,13 +3596,11 @@ def fit_czjzek_hyperfine_distribution(
     with line_profile(profile, voigt_sigma):
         if lecaer:
             # Kernel propio (el genérico de ΔEQ es de 1er orden): cada columna
-            # es el espectro de polvo exacto en campo con QUA = e²qQ/2.
-            K = np.column_stack([
-                sextet_absorption(
-                    v, delta=float(delta) + float(delta_slope) * (float(q) - href_k),
-                    quad=float(q), bhf=float(bhf), gamma=gamma,
-                    treatment="hamiltonian", eta=float(kernel_eta))
-                for q in centers])
+            # es el espectro de polvo exacto en campo con QUA = e²qQ/2. Con
+            # integración por canal se promedia igual que los demás kernels.
+            K = _lecaer_kernel(v, centers, delta=float(delta),
+                               delta_slope=float(delta_slope), href=href_k,
+                               bhf=float(bhf), gamma=gamma, eta=float(kernel_eta))
         else:
             K = build_hyperfine_distribution_kernel(
                 v, centers, variable=variable, delta=delta, quad=quad, bhf=bhf, gamma=gamma,
@@ -3683,7 +3738,7 @@ def fit_czjzek_hyperfine_distribution(
         baseline=b0_fit,
         slope=sl_fit,
         alpha=0.0,
-        rms=float(np.sqrt(np.mean(residuals ** 2))),
+        rms=float(_rms_used(residuals, sigma)),
         success=bool(res.success),
         message=f"{label} {variable}: {resumen}; {res.message}",
         sharp_bhf_centers=sharp_bhf_centers,
@@ -3890,7 +3945,7 @@ def fit_binomial_hyperfine_distribution(
         baseline=float(p["baseline"]),
         slope=float(p["slope"]),
         alpha=0.0,
-        rms=float(np.sqrt(np.mean(residuals**2))),
+        rms=float(_rms_used(residuals, sigma)),
         success=bool(res.success),
         message=(f"Binomial {var}: c={100 * p['conc']:.4g} %, n={n}, "
                  f"inicio={p['start']:.5g}, paso={p['step']:.5g}; {res.message}"),
@@ -4011,7 +4066,7 @@ def fit_fixed_hyperfine_distribution(
         baseline=float(b0),
         slope=float(sl),
         alpha=0.0,
-        rms=float(np.sqrt(np.mean(residuals**2))),
+        rms=float(_rms_used(residuals, sigma)),
         success=bool(result.success),
         message="Fixed distribution",
         sharp_bhf_centers=sharp_bhf_centers,
@@ -4094,7 +4149,7 @@ def fit_bhf_distribution_nnls_fixed_background(
         baseline=float(baseline),
         slope=float(slope),
         alpha=float(alpha),
-        rms=float(np.sqrt(np.mean(residuals**2))),
+        rms=float(_rms_used(residuals, None)),
         success=True,
         message="NNLS terminado",
         shape="Histograma",
@@ -4361,7 +4416,7 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
                                 progress=None, max_evals: int | None = None,
                                 run_fit_outer=None,
                                 diff_step: float | None = None,
-                                fit_mask=None) -> OuterRefinement:
+                                fit_mask=None, sigma=None) -> OuterRefinement:
     """Refina los parámetros de ``specs`` alrededor del ajuste de la distribución.
 
     ``run_fit(values, final)`` ajusta P con los valores físicos ``values``
@@ -4394,6 +4449,12 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     ``fit_mask`` (canales usados, bool): con máscara de ajuste, el bucle y
     su jacobiana solo miran esos canales; el ajuste final conserva los
     residuos de todos (para el gráfico).
+
+    ``sigma`` (σ de los datos por canal): con ella el bucle minimiza los
+    residuos ponderados r/σ, el mismo χ² que el ajuste interno y el barrido
+    inicial. Antes recibía los residuos sin ponderar y, con σ muy distintas
+    entre canales, liberar δ podía empeorar el χ² (3,6 → 4061). El ajuste
+    final conserva los residuos físicos (para el gráfico).
     """
     import dataclasses
     import time
@@ -4403,14 +4464,25 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
     specs = list(specs)
     fit_outer = run_fit if run_fit_outer is None else run_fit_outer
     keep = None if fit_mask is None else np.asarray(fit_mask, dtype=bool).ravel()
-    if keep is not None and not bool(keep.all()):
+    if keep is not None and bool(keep.all()):
+        keep = None
+    inv_sigma = None
+    if sigma is not None:
+        sg = np.abs(np.asarray(sigma, dtype=float).ravel())
+        # σ = ∞ es un canal enmascarado (peso 0, como en el ajuste interno).
+        if sg.size and not np.any(np.isnan(sg)) and np.all(sg > 0):
+            inv_sigma = np.where(np.isfinite(sg), 1.0 / sg, 0.0)
+    if keep is not None or inv_sigma is not None:
         _fit_outer_all = fit_outer
 
         def fit_outer(values, final):
             fit = _fit_outer_all(values, final)
-            return dataclasses.replace(fit, residuals=np.asarray(fit.residuals)[keep])
-    else:
-        keep = None
+            r = np.asarray(fit.residuals, dtype=float)
+            if inv_sigma is not None and inv_sigma.size == r.size:
+                r = r * inv_sigma
+            if keep is not None and keep.size == r.size:
+                r = r[keep]
+            return dataclasses.replace(fit, residuals=r)
     if not specs:
         notify({"phase": "final"})
         vals = outer_values([], np.zeros(0), base)
@@ -4474,7 +4546,9 @@ def refine_distribution_globals(run_fit, specs, base: dict, *, is_2d: bool = Fal
 
         jac, dm = outer_derivatives(fit_deriv, xb, lo, hi)
         if jac is not None:
-            fun = np.asarray(result.residuals)
+            fun = np.asarray(result.residuals, dtype=float)
+            if inv_sigma is not None and inv_sigma.size == fun.size:
+                fun = fun * inv_sigma       # misma escala que la jacobiana
             opt_out.update(jac=jac, fun=fun if keep is None else fun[keep], x=xb)
         if not is_2d and (getattr(result, "moment_cov", None) is not None or any(
                 b.get("moment_cov") is not None for b in (getattr(result, "blocks", None) or []))):

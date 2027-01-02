@@ -2508,5 +2508,6 @@
   "import.date_from_name": "(data do nome do ficheiro)",
   "instr.label_name_date": "Equipamento {name}: calibração de {cal} (medida {measured}, segundo o nome do ficheiro)",
   "openinstr.why_date_name": "Segundo a regra do equipamento: a última com data anterior ou igual à da medida ({date}, lida do nome do ficheiro).",
-  "file.points_session": "{n} pontos (eixo próprio, da sessão)"
+  "file.points_session": "{n} pontos (eixo próprio, da sessão)",
+  "mask.no_channels_left": "A máscara exclui todos os canais: não resta nada para ajustar."
 }

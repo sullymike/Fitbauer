@@ -2508,5 +2508,6 @@
   "import.date_from_name": "(Datum aus dem Dateinamen)",
   "instr.label_name_date": "Gerät {name}: Kalibrierung vom {cal} (gemessen {measured}, laut Dateiname)",
   "openinstr.why_date_name": "Nach der Regel des Geräts: die letzte mit Datum vor oder am Messtag ({date}, aus dem Dateinamen gelesen).",
-  "file.points_session": "{n} Punkte (eigene Achse, aus der Sitzung)"
+  "file.points_session": "{n} Punkte (eigene Achse, aus der Sitzung)",
+  "mask.no_channels_left": "Die Maske schließt alle Kanäle aus: Es bleibt nichts zum Anpassen."
 }

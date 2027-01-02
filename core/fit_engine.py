@@ -38,6 +38,7 @@ from core.physics import (
 from core.constants import SEXTET_PARAM_NAMES, isotope, sextet_pattern, uses_model_isotope
 from core.folding import (
     canonical_fold_mode,
+    channel_step,
     fold_integer_or_half,
     is_pair_averaged,
     sine_velocity_axis,
@@ -507,7 +508,7 @@ def model_from_values(
                                curv3=curv3, curv4=curv4,
                                transmission_frac=transmission_frac)
         vel = np.asarray(velocity, dtype=float)
-        dv = float(np.median(np.diff(vel))) if vel.size > 1 else 0.0
+        dv = channel_step(vel)
         x, w = _gauss_legendre(n_sub)
         kw = dict(sat_scale=sat_scale, curv=curv, transmission_src=transmission_src,
                   curv3=curv3, curv4=curv4, transmission_frac=transmission_frac)

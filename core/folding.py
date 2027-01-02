@@ -863,6 +863,23 @@ def canonical_fold_mode(mode: str | None) -> str:
     return mode if mode in FOLD_MODES else "fold"
 
 
+def channel_step(velocity) -> float:
+    """Anchura de un canal (mm/s) para integrar el modelo sobre él.
+
+    Mediana del valor ABSOLUTO de los pasos no nulos entre puntos seguidos.
+    Fuente única para el ajuste discreto y el kernel de distribuciones. Antes
+    se usaba la mediana con signo: con dos ramas (subida y bajada) los pasos
+    positivos y negativos se compensan, la mediana salía 0 y la integración
+    por canal no hacía nada (Γ 0,269 en vez de 0,200).
+    """
+    v = np.asarray(velocity, dtype=float).ravel()
+    if v.size < 2:
+        return 0.0
+    d = np.abs(np.diff(v))
+    d = d[np.isfinite(d) & (d > 0)]
+    return float(np.median(d)) if d.size else 0.0
+
+
 def is_pair_averaged(fold_mode: str | None, drive_form: str = "triangular") -> bool:
     """¿Cada punto es el promedio de dos canales? Solo al doblar en triangular."""
     return drive_form != "sine" and canonical_fold_mode(fold_mode) == "fold"

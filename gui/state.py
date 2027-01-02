@@ -104,10 +104,14 @@ class RuntimeResultState:
     gui_result: Any | None = None
     active_mode: str | None = None
     error_source: str = "covarianza (1σ)"
+    # Canales que usó el ajuste de distribución (bool) o None = todos. El
+    # informe los necesita: la máscara de la ventana puede cambiar después.
+    distribution_mask: Any | None = None
 
     def clear(self) -> None:
         self.fit_result = None
         self.distribution_result = None
+        self.distribution_mask = None
         self.gui_result = None
         self.active_mode = None
         self.error_source = "covarianza (1σ)"
@@ -129,8 +133,10 @@ class RuntimeResultState:
         self.active_mode = "discrete"
         self.error_source = error_source
 
-    def set_distribution_fit(self, result: Any, *, gui_result: Any | None = None) -> None:
+    def set_distribution_fit(self, result: Any, *, gui_result: Any | None = None,
+                             mask_keep: Any | None = None) -> None:
         self.distribution_result = result
+        self.distribution_mask = None if mask_keep is None else mask_keep.copy()
         self.gui_result = gui_result
         self.active_mode = "distribution"
 

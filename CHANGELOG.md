@@ -5,6 +5,37 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **Arreglos de la segunda revisión externa: distribuciones, integración por canal,
+  máscaras e informes (68afbd5, FB-15 a FB-26).** Tests en
+  `tests/test_revision_68afbd5.py`.
+  - *Integración por canal con dos ramas*: la anchura del canal salía de la mediana de
+    los pasos con signo, y con subida y bajada valía 0, así que no se integraba nada (Γ
+    0,269 en vez de 0,200). Ahora hay una fuente única, `core.folding.channel_step`
+    (mediana de |Δv|), para el ajuste discreto (FB-16), el kernel de distribuciones
+    (FB-17) y el ancho que declara el CLI.
+  - *Le Caër* se promedia sobre el canal como los demás kernels; antes solo se evaluaba
+    en el centro del canal (FB-18).
+  - *P(δ) y P(ΔEQ) con el Hamiltoniano*: se aplica el tratamiento pedido; antes se
+    aceptaba y se calculaba en primer orden. La fuente polarizada sigue siendo solo para
+    P(BHF) (FB-19).
+  - *Refinado de globales*: el bucle exterior minimiza el χ² ponderado por σ, el mismo
+    que el ajuste interno. Con σ muy distintas, liberar δ daba χ² 4061 en vez de 3,6
+    (FB-15).
+  - *Máscara que lo excluye todo*: se rechaza antes de ajustar. En la ventana se aceptaba
+    un ajuste sin datos, con fondo 0 (FB-20).
+  - *Anclaje de los bordes*: cuenta en los grados de libertad efectivos y en la σ de los
+    pesos (k = 7,03, no 9) (FB-21).
+  - *Curva L en la ventana*: barre con la misma textura (D23) que el ajuste; antes usaba
+    siempre D23 = 2 y recomendaba el α de otro modelo (FB-22).
+  - *CLI*: `--free sharp_int2` solo afecta a los nítidos sextete, no al doblete ni al
+    singlete (FB-23). `--reverse-velocity` conserva `--norm-percentile`; antes pasaba al
+    percentil 90 (FB-24).
+  - *RMS del resultado*: con máscara, el de los canales usados, el mismo que el informe
+    (FB-25).
+  - *Informe tras cambiar la máscara*: usa la máscara con la que se hizo el ajuste, que se
+    guarda con el resultado (también en la sesión). Antes, el mismo ajuste exportado dos
+    veces daba dos χ² (FB-26).
+
 - **Arreglos de la revisión externa de la 6.2.0 (f51ec6b, FB-01 a FB-14).** Test por
   incidencia en `tests/test_revision_f51ec6b.py`.
   - *Espectros con eje propio* (`.fld`, columnas velocidad–intensidad): una sola

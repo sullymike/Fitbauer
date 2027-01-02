@@ -716,6 +716,9 @@ class SessionIOMixin:
                 "error_source": rr.error_source,
                 "fit_result": result_io.encode(rr.fit_result),
                 "distribution_result": result_io.encode(rr.distribution_result),
+                # Canales que usó el ajuste de distribución (None = todos).
+                "distribution_mask": (None if rr.distribution_mask is None
+                                      else [bool(x) for x in rr.distribution_mask]),
                 "gui_result": result_io.encode(gui),
                 "checks": result_io.encode(list(getattr(self, "_fit_checks", None) or [])),
                 "checks_note": getattr(self, "_fit_checks_note", "") or "",
@@ -752,7 +755,15 @@ class SessionIOMixin:
             raw = dist if block.get("active_mode") == "distribution" else fit
             gui = dataclasses.replace(gui, raw_result=raw)
         if block.get("active_mode") == "distribution" and dist is not None:
-            rr.set_distribution_fit(dist, gui_result=gui)
+            mk = block.get("distribution_mask")
+            if mk is not None and np.size(mk) == np.size(self.file.y_data):
+                mk = np.asarray(mk, dtype=bool)
+            elif "distribution_mask" in block:
+                mk = None
+            else:
+                # Sesiones anteriores: la máscara guardada era la del ajuste.
+                mk = self._dist_mask_keep() if hasattr(self, "_dist_mask_keep") else None
+            rr.set_distribution_fit(dist, gui_result=gui, mask_keep=mk)
         elif fit is not None:
             rr.set_discrete_fit(fit, error_source=str(block.get("error_source")
                                                        or rr.error_source),

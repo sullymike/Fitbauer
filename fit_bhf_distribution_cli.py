@@ -504,8 +504,13 @@ def outer_specs_for(args, sharp_components) -> list[tuple[str, str, float, float
         # Razón 2-5/3-4 del kernel (0 = momentos ∥ γ, 4 = ⊥, 2 = polvo).
         specs.append(("dist_d23", "lin", 0.0, 4.0))
     if "sharp_int2" in free:
-        # Razón 2-5/3-4 de cada nítido (convenio del motor: int2_rel = D23/2).
+        # Razón 2-5/3-4 de cada nítido SEXTETE (convenio del motor: int2_rel =
+        # D23/2). Un doblete usaría ese valor para su segunda línea y un
+        # singlete no la tiene: antes se añadían también y contaban como
+        # parámetros externos.
         for pos, comp in enumerate(sharp_components):
+            if comp.get("kind", "Sextete") != "Sextete":
+                continue
             comp.setdefault("int2_rel", 1.0)
             specs.append((f"sharp:{pos}:int2_rel", "lin", 0.0, 2.0))
     sharp_names = [p for key, p in SHARP_FREE.items() if "sharp" in free or key in free]
@@ -547,6 +552,7 @@ def refine_globals(args, fit_at, specs, base, sigma=None,
     def refine(b):
         return refine_distribution_globals(
             fit_at, specs, b, is_2d=bool(args.dist_2d), run_fit_outer=fit_outer,
+            sigma=sigma,        # mismo χ² ponderado que el ajuste interno
             # Ajuste interno no lineal: paso de la jacobiana mayor que su tolerancia.
             diff_step=None if args.shape == "histograma" else OUTER_DIFF_STEP_PARAMETRIC)
 
@@ -1273,8 +1279,16 @@ def load_spectrum(in_path: Path, args):
     prep = prepare_spectrum(np.asarray(imp.y, dtype=float),
                             Acquisition("triangular", args.fold, bool(args.reverse_velocity)),
                             abs(float(vmax)), center=args.center, path=in_path)
-    return (prep.velocity, prep.y, prep.folded, prep.center, abs(float(vmax)),
-            prep.norm, prep.sigma)
+    # La normalización pedida (--norm-percentile), como en el sentido directo:
+    # prepare_spectrum usa siempre el percentil 90, y al invertir el eje el
+    # factor cambiaba. Se reescalan intensidad y σ con el mismo factor.
+    folded_arr = np.asarray(prep.folded, dtype=float)
+    norm = float(np.percentile(folded_arr, args.norm_percentile)) if folded_arr.size else 0.0
+    if not (np.isfinite(norm) and norm > 0):
+        norm = float(prep.norm)
+    k = float(prep.norm) / norm
+    return (prep.velocity, np.asarray(prep.y, dtype=float) * k, prep.folded, prep.center,
+            abs(float(vmax)), norm, np.asarray(prep.sigma, dtype=float) * k)
 
 
 def grid_info(lo: float, hi: float, n: int, centers) -> dict:
@@ -1302,7 +1316,8 @@ def data_convention(args, v, center=None) -> dict:
     recalcular la estadística (p. ej. la devianza de Poisson) sin suponerlo."""
     src = dict(getattr(args, "data_source", None) or {})
     vel = np.asarray(v, dtype=float)
-    dv = float(np.median(np.abs(np.diff(vel)))) if vel.size > 1 else 0.0
+    from core.folding import channel_step
+    dv = channel_step(vel)          # la misma que aplica el kernel
     n_sub = int(args.channel_sub)
     conv = {
         "data": src.get("kind"),
