@@ -83,3 +83,20 @@ def test_gui_1024_center_not_clipped(qapp, tmp_path):
     finally:
         win.close()
         win.deleteLater()
+
+import numpy as _np
+from core.folding import detect_fold_center as _detect, fold_center_window as _window
+
+
+def test_centro_detectado_dentro_de_la_ventana_aunque_el_simetrico_este_fuera():
+    # 512 canales simétricos alrededor de ~277.5 (fuera de 236–276): antes, el
+    # refinado se salía de la ventana, el control lo recortaba a 276 y los datos
+    # quedaban doblados en otro punto del que se ve y se guarda en la sesión.
+    n = 512
+    i = _np.arange(1, n + 1, dtype=float)
+    d = _np.abs(i - 277.5)
+    rng = _np.random.default_rng(3)
+    counts = 1e6 - 4e4 * _np.exp(-((d - 120.0) / 6.0) ** 2) + rng.normal(0, 300, n)
+    lo, hi = _window(n)
+    c = _detect(counts)
+    assert lo <= c <= hi

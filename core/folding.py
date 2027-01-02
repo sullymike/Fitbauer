@@ -604,6 +604,10 @@ def find_best_integer_or_half_center(counts: np.ndarray, cmin: float | None = No
         cmax = hi if cmax is None else cmax
     work = np.asarray(counts, dtype=float)
     best = 0.5 * counts.size
+    # Los ciclos de refinado no salen de la ventana inicial: si no, el centro
+    # detectado podía quedar fuera del rango del control (que lo recorta) y los
+    # datos se doblaban en un punto distinto del que se ve y se guarda.
+    win_lo, win_hi = float(cmin), float(cmax)
     for cycle in range(max(1, int(cycles))):
         found = _scan_center(work, cmin, cmax, order)
         if found is None:
@@ -614,11 +618,11 @@ def find_best_integer_or_half_center(counts: np.ndarray, cmin: float | None = No
         # Ciclo siguiente (como NORMOS): se resta el efecto geométrico estimado
         # con el centro recién hallado y se reduce la ventana a su entorno.
         work, _amp = remove_geometry_effect(work, best)
-        cmin = max(1.5, best - CENTER_REFINE_HALF_WINDOW)
-        cmax = min(counts.size - 0.5, best + CENTER_REFINE_HALF_WINDOW)
+        cmin = max(1.5, win_lo, best - CENTER_REFINE_HALF_WINDOW)
+        cmax = min(counts.size - 0.5, win_hi, best + CENTER_REFINE_HALF_WINDOW)
         if cmax - cmin < 1.0:
             break
-    return best
+    return float(min(max(best, win_lo), win_hi))
 
 
 def _scan_center(counts: np.ndarray, cmin: float, cmax: float,

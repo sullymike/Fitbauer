@@ -5,6 +5,12 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **El punto de plegado detectado ya no sale de la ventana del control.** El refinado
+  (segundo ciclo, como NORMOS) podía salirse del rango N/2 ± margen: el control lo
+  recortaba, así que los datos se doblaban en un punto (276.99) y el panel y la sesión
+  guardaban otro (276.0); al recargar la sesión los datos cambiaban y el ajuste no se
+  reproducía. Pasaba en 1 de 957 espectros de la web del laboratorio (un `.ws5`).
+
 - **Datos procesados: Vmax y punto de plegado desactivados.** Con un fichero que trae su
   propio eje de velocidad, además de forma de onda, plegado y sentido, se desactivan la
   Vmax, el punto de plegado, «Ajustar Vmax» y «Ajustar punto de plegado» (el globo lo
