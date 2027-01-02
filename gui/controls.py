@@ -150,9 +150,12 @@ class ParamControl(QtWidgets.QWidget):
         self.updateGeometry()
 
     def value(self) -> float:
+        """El valor EXACTO puesto por ``set_value`` (p. ej. el de un ajuste)
+        mientras lo que se ve siga siendo él redondeado; si el usuario escribe
+        otro, el escrito. Antes, sin desplazamiento ni escala de vista, se
+        devolvía lo que se ve (redondeado a los decimales del control), y el
+        modelo exportado o guardado no era exactamente el ajustado."""
         shown = float(self.spin.value())
-        if not self._offset and self._scale == 1.0:
-            return shown
         tol = 0.5 * 10.0 ** -self.spin.decimals() + 1e-12
         if self._raw is not None and abs(self.to_display(self._raw) - shown) <= tol:
             return self._raw

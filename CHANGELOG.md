@@ -5,6 +5,23 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **Revisión de la física de `core/physics.py` y valores exactos en los paneles.** Tests
+  en `tests/test_revision_fisica.py`.
+  - *Área de una línea según el perfil* (`core.physics.profile_area`): Lorentziana πΓ/2;
+    Voigt 1/V(0). El convenio de intensidad «area» y las anchuras por dispersión
+    suponían área ∝ Γ, que solo vale para la Lorentziana: con Voigt σ = 0,2, dos líneas
+    de áreas pedidas iguales salían 0,57:1 y la dispersión perdía un 16 % de área.
+    Afecta también al motor de distribuciones, que usa la misma función.
+  - *Convenio «area» en el Hamiltoniano y en la relajación* (Blume–Tjon, Néel): antes se
+    ignoraba y las líneas con Γ2 ≠ Γ1 salían con Γ2/Γ1 veces el área pedida.
+  - *Relajación de Blume–Tjon con Voigt*: la forma de dos estados se convoluciona con la
+    Gaussiana de forma exacta (fracciones simples y función de Faddeeva); el límite lento
+    es el sextete Voigt estático. Antes iba siempre en Lorentziana.
+  - *Paneles*: `ParamControl.value()` devuelve el valor exacto que puso el ajuste o la
+    sesión mientras lo que se ve sea ese valor redondeado; antes devolvía el redondeado
+    (p. ej. fondo 0,9996 en vez de 0,99963) y el modelo exportado o guardado no era
+    exactamente el ajustado (χ² 303,4 frente a 302,4).
+
 - **Arreglos de una revisión interna de `core/` (tras FB-26).** Tests en
   `tests/test_revision_core.py`.
   - *Curva exportada, dibujada y resumida = la ajustada*: nueva

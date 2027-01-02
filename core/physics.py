@@ -119,18 +119,39 @@ def intensity_convention(name: str):
         INTENSITY_CONVENTION = previous
 
 
-def _area_to_depth_weights(weights: np.ndarray, gammas: np.ndarray) -> np.ndarray:
+def profile_area(gamma) -> np.ndarray:
+    """Área de la línea normalizada en PICO (:func:`lorentzian`) con el perfil
+    activo, sin asimetría.
+
+    Lorentziana: πΓ/2. Voigt: 1/V(0), con V la Voigt normalizada en área
+    (Lorentziana de FWHM Γ ⊗ Gaussiana de σ = ``VOIGT_SIGMA``); ya no es
+    proporcional a Γ, porque la parte gaussiana es común a todas las líneas.
+    """
+    g = np.maximum(np.asarray(gamma, dtype=float), 1e-9) / 2.0
+    if LINE_PROFILE_KIND == "Voigt":
+        sigma = max(float(VOIGT_SIGMA), 1e-9)
+        peak = np.real(wofz(1j * g / (sigma * np.sqrt(2.0)))) / (sigma * np.sqrt(2.0 * np.pi))
+        return 1.0 / np.maximum(peak, 1e-300)
+    return np.pi * g
+
+
+def _area_to_depth_weights(weights: np.ndarray, gammas: np.ndarray,
+                           ref_gamma: float | None = None) -> np.ndarray:
     """Convierte razones de ÁREA en los pesos de pico que usa ``lorentzian``.
 
-    Un perfil normalizado en pico tiene área ∝ profundidad·Γ, así que para que
-    las áreas queden en la razón pedida basta dividir por la anchura RELATIVA a
-    la primera línea. Con todas las anchuras iguales es la identidad, de modo
-    que el convenio ``"area"`` solo se separa del histórico cuando el usuario
-    libera ``gamma2``/``gamma3``.
+    Para que las áreas queden en la razón pedida, cada peso se divide por el
+    área de su línea RELATIVA a la de referencia (la primera, o ``ref_gamma``).
+    Con todas las anchuras iguales es la identidad, de modo que el convenio
+    ``"area"`` solo se separa del histórico cuando se liberan ``gamma2``/
+    ``gamma3``. El área sale del perfil activo (:func:`profile_area`): antes se
+    suponía ∝ Γ, que solo vale para la Lorentziana (con Voigt σ = 0,2, áreas
+    pedidas iguales salían 0,57:1).
     """
     g = np.asarray(gammas, dtype=float)
-    ref = float(g[0]) if g.size and g[0] > 0 else 1.0
-    rel = np.where(g > 0, g / ref, 1.0)
+    ref = float(ref_gamma) if ref_gamma is not None else (float(g[0]) if g.size else 1.0)
+    if not ref > 0:
+        ref = 1.0
+    rel = np.where(g > 0, profile_area(g) / profile_area(ref), 1.0)
     return np.asarray(weights, dtype=float) / rel
 
 
@@ -277,7 +298,8 @@ def sextet_absorption(
         # Una dispersión ENSANCHA cada línea conservando su ÁREA (el número de
         # átomos no cambia), así que el peso de pico baja en proporción. Sin
         # esto el área crecía un 40 % con σ_B = 1 T.
-        weights = weights * (float(gamma1) / np.maximum(gammas, 1e-12))
+        # El área de cada línea sale del perfil activo (con Voigt no es ∝ Γ).
+        weights = weights * (profile_area(float(gamma1)) / profile_area(gammas))
         g1, g2, g3 = float(gammas[0]), float(gammas[1]), float(gammas[2])
     elif str(width_model) != "free":
         raise ValueError(f"width_model desconocido: {width_model!r}")
@@ -291,6 +313,10 @@ def sextet_absorption(
             int1=i1, int2=i2)
         g_by_class = {1: g1, 2: g2, 3: g3}
         gam8 = np.array([g_by_class[int(c)] for c in wclass], dtype=float)
+        if INTENSITY_CONVENTION == "area":
+            # Intensidades del Hamiltoniano como ÁREAS (antes se ignoraba el
+            # convenio y las líneas 2-5 salían con Γ2/Γ1 veces su área).
+            inten = _area_to_depth_weights(inten, gam8, ref_gamma=g1)
         return depth * sum_lorentzian_lines(v, positions, inten, gam8)
 
     if treatment == "hamiltonian_sc":
@@ -302,6 +328,8 @@ def sextet_absorption(
             beam_theta=beam_theta, beam_phi=beam_phi)
         g_by_class = {1: g1, 2: g2, 3: g3}
         gam8 = np.array([g_by_class[int(c)] for c in wclass], dtype=float)
+        if INTENSITY_CONVENTION == "area":
+            inten = _area_to_depth_weights(inten, gam8, ref_gamma=g1)
         return depth * sum_lorentzian_lines(v, positions, inten, gam8)
 
     if treatment == "kundig_fixed":
@@ -520,6 +548,51 @@ def neel_size_relaxation_absorption(
     return float(depth) * total
 
 
+def _voigt_peak_normalized(v: np.ndarray, center: float, g: float) -> np.ndarray:
+    """Voigt de semianchura lorentziana ``g`` y σ = ``VOIGT_SIGMA``, con la
+    normalización de :func:`lorentzian` (pico 1), sin asimetría."""
+    sigma = max(float(VOIGT_SIGMA), 1e-9)
+    s2 = sigma * np.sqrt(2.0)
+    return (np.real(wofz(((v - center) + 1j * g) / s2))
+            / float(np.real(wofz(1j * g / s2))))
+
+
+def _two_state_voigt(v: np.ndarray, c_a: float, c_b: float, g: float,
+                     p_a: float, p_b: float, w_a: float, w_b: float) -> np.ndarray:
+    """Forma de dos estados de Blume convolucionada con la Gaussiana de Voigt.
+
+    ``g·N(v)/D(v)`` es racional con ``D`` cuadrático en ``v``: en fracciones
+    simples es una suma de dos «lorentzianas complejas» ``A_k/(v − r_k)``, y la
+    convolución de cada una con la Gaussiana es exacta con la función de
+    Faddeeva. Se normaliza como :func:`lorentzian` en Voigt (pico 1 de la línea
+    estática), así que el límite lento es el sextete Voigt estático. Antes la
+    relajación iba siempre en Lorentziana aunque el perfil fuera Voigt.
+    """
+    sigma = max(float(VOIGT_SIGMA), 1e-9)
+    s2 = sigma * np.sqrt(2.0)
+    a_a, a_b = c_a + 1j * g, c_b + 1j * g
+    # D(v) = z_a z_b + z_a w_b + z_b w_a, con z_j = i (v − a_j)
+    #      = −v² + v (a_a + a_b + i (w_a + w_b)) − a_a a_b − i (a_a w_b + a_b w_a)
+    coeffs = [-1.0, a_a + a_b + 1j * (w_a + w_b), -a_a * a_b - 1j * (a_a * w_b + a_b * w_a)]
+    r1, r2 = np.roots(coeffs)
+    if abs(r1 - r2) < 1e-12 * max(1.0, abs(r1)):
+        r2 = r2 + 1e-9 * (1.0 + 1j)                 # polo doble: se separa un poco
+
+    def numer(x):                                   # N(v) = p_a z_b + p_b z_a + w_a + w_b
+        return 1j * (p_a * (x - a_b) + p_b * (x - a_a)) + w_a + w_b
+    out = np.zeros_like(v, dtype=complex)
+    for r, other in ((r1, r2), (r2, r1)):
+        amp = numer(r) / (-(r - other))            # N/D = Σ A_k/(v − r_k), D = −(v−r1)(v−r2)
+        if r.imag > 0:
+            conv = 1j * np.pi * wofz((r - v) / s2)
+        else:
+            conv = -1j * np.pi * wofz((v - r) / s2)
+        out += amp * conv
+    # ⟨G, 1/(v−r)⟩ = conv / (σ√(2π)); a pico 1 de la línea estática: ÷ (π g V(0)).
+    peak = float(np.real(wofz(1j * g / s2))) / (sigma * np.sqrt(2.0 * np.pi))
+    return np.real(g * out / (sigma * np.sqrt(2.0 * np.pi))) / (np.pi * g * peak)
+
+
 def two_state_exchange_profile(
     v: np.ndarray,
     center_a: float,
@@ -572,8 +645,12 @@ def two_state_exchange_profile(
     p_b = 0.5 * (1.0 - pol)
     z_a = g + 1j * (vv - float(center_a))
     z_b = g + 1j * (vv - float(center_b))
+    voigt = LINE_PROFILE_KIND == "Voigt"
     if k <= 0.0:
         # Sin saltos: cada estado aporta según su población.
+        if voigt:
+            return (p_a * _voigt_peak_normalized(vv, float(center_a), g)
+                    + p_b * _voigt_peak_normalized(vv, float(center_b), g))
         return p_a * np.real(g / z_a) + p_b * np.real(g / z_b)
     normos = RELAX_CONVENTION == "normos"
     if normos:
@@ -582,6 +659,10 @@ def two_state_exchange_profile(
     else:
         w_a = 2.0 * k * p_b
         w_b = 2.0 * k * p_a
+    if voigt:
+        resp = _two_state_voigt(vv, float(center_a), float(center_b), g,
+                                p_a, p_b, w_a, w_b)
+        return resp if normos else np.maximum(resp, 0.0)
     det = z_a * z_b + z_a * w_b + z_b * w_a
     det = np.where(np.abs(det) < 1e-300, 1e-300 + 0j, det)
     resp = g * (p_a * z_b + p_b * z_a + w_a + w_b) / det
@@ -643,6 +724,9 @@ def relaxation_blume_tjon_two_state_absorption(
     """
     weights = np.array([int3 * int1, int3 * int2, int3, int3, int3 * int2, int3 * int1], dtype=float)
     gammas = float(gamma1) * np.array([1.0, gamma2, gamma3, gamma3, gamma2, 1.0], dtype=float)
+    if INTENSITY_CONVENTION == "area":
+        # Como en el sextete estático: antes se ignoraba el convenio.
+        weights = _area_to_depth_weights(weights, gammas)
     return float(depth) * two_state_sextet_absorption(
         v, delta, quad, bhf, weights, gammas, log10_nu, polarization, bext)
 
