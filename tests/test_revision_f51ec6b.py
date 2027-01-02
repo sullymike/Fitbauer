@@ -348,3 +348,77 @@ def test_fb14_perfil_con_un_solo_parametro_libre():
     assert d == pytest.approx(ref, abs=1e-6)
     for k, m in (("minus_1s", 1), ("plus_1s", 1), ("minus_2s", 2), ("plus_2s", 2)):
         assert r[k] == pytest.approx(m * s, rel=1e-3)
+
+
+# ── Seguimiento de adc768b: FB-03 con equipo y FB-05 al reajustar ───────────
+@pytest.mark.parametrize("instrument,expected", [(None, 10.0), ("SinCal", 10.0),
+                                                 ("ConCal", 11.5)])
+@pytest.mark.parametrize("n_fld", [0, 1, 2])
+def test_fb03_vmax_tras_fld_con_y_sin_equipo(fld, tmp_path, instrument, expected, n_fld):
+    import datetime as dt
+    import shutil
+    from pathlib import Path
+    from core.instruments import CalibrationRecord, InstrumentLibrary, InstrumentProfile
+    raw = tmp_path / "hematita_Fe2O3.adt"
+    shutil.copy(Path(__file__).resolve().parents[1] / "data_sample" / raw.name, raw)
+    lib = InstrumentLibrary(tmp_path / "equipos")
+    for key in ("SinCal", "ConCal"):
+        lib.save(InstrumentProfile(key, calibration_rule="latest"))
+    lib.add_calibration("ConCal", CalibrationRecord(date=dt.date(2021, 1, 1), vmax=11.5))
+    s = HeadlessSession()
+    s.apply_template_model_state(_fixed_template())
+    if instrument:
+        s.use_instrument(instrument, lib)
+    for _ in range(n_fld):
+        s.load_ws5(fld)
+    s.load_ws5(raw)
+    assert s.model.vars["vmax"] == pytest.approx(expected, abs=1e-6)
+    assert float(np.max(np.abs(s._velocity()))) == pytest.approx(expected, abs=1e-6)
+    if instrument == "SinCal":
+        assert "has no calibrations" in (s.calibration_warning or "")
+
+
+@pytest.mark.parametrize("with_original", [False, True])
+@pytest.mark.parametrize("fit_velocity", [True, False])
+def test_fb05_sesion_del_cli_se_reajusta_en_la_ventana(win, fld, tmp_path,
+                                                       with_original, fit_velocity):
+    from mossbauer_fit_cli import fit_spectrum
+    tpl = tmp_path / "plantilla.json"
+    tpl.write_text(json.dumps({"model_state": _model_state()}))
+    fit_spectrum(tpl, fld, tmp_path / "fit.json")
+    caso = json.loads((tmp_path / "fit.json").read_text())
+    caso["model_state"]["fit_velocity"] = fit_velocity
+    if not with_original:
+        fld.rename(tmp_path / "lamina.offline")
+    ses = tmp_path / "caso.json"
+    ses.write_text(json.dumps(caso))
+    w = win()
+    assert w.load_session_file(ses)
+    assert w.file.velocity.size == 512 and w._has_own_velocity_axis()
+    assert not w.calib.fit_velocity.isChecked() and not w.calib.fit_velocity.isEnabled()
+    assert not w.calib.fit_center.isChecked() and not w.calib.fit_center.isEnabled()
+    before = w.runtime_results.fit_result
+    win.asked.clear()
+    w.on_fit()
+    assert w.runtime_results.fit_result is not None
+    assert w.runtime_results.fit_result is not before
+    assert abs(w.runtime_results.fit_result.values["s1_bhf"] - B_TRUE) < 0.05
+
+
+def test_fb05_cuentas_por_canal_siguen_pidiendo_bhf_fijo(win, monkeypatch):
+    from pathlib import Path
+    from PySide6 import QtWidgets
+    w = win()
+    w._load_file(Path(__file__).resolve().parents[1] / "data_sample" / "hematita_Fe2O3.adt")
+    assert w.file.counts is not None
+    w.calib.fit_velocity.blockSignals(True)
+    w.calib.fit_velocity.setChecked(True)
+    w.calib.fit_velocity.blockSignals(False)
+    if all(w._active_bhf_fixed_flags()):
+        pytest.skip("la plantilla por defecto trae BHF fijo")
+    warned = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning",
+                        staticmethod(lambda *a, **k: warned.append(a[1:3])))
+    before = w.runtime_results.fit_result
+    w.on_fit()
+    assert warned and w.runtime_results.fit_result is before

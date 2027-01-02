@@ -259,9 +259,17 @@ class CalibrationActionsMixin:
             self._set_vmax_quiet(vmax)
 
     def _has_own_velocity_axis(self) -> bool:
-        """¿El espectro abierto trae su propio eje de velocidad (procesado)?"""
-        imported = getattr(getattr(self, "file", None), "imported", None)
-        return getattr(imported, "x_kind", None) == "velocity"
+        """¿El espectro abierto trae su propio eje de velocidad (procesado)?
+
+        Por lo leído del fichero o, si se restauró de una sesión sin el
+        original (no hay lectura), porque hay datos sin cuentas por canal.
+        """
+        f = getattr(self, "file", None)
+        imported = getattr(f, "imported", None)
+        if imported is not None:
+            return getattr(imported, "x_kind", None) == "velocity"
+        return bool(f is not None and getattr(f, "counts", None) is None
+                    and getattr(f, "y_data", None) is not None)
 
     def on_clear_calibration(self) -> None:
         """*Datos › Quitar calibración*: el espectro abierto queda sin calibrar

@@ -540,9 +540,11 @@ class HeadlessSession:
                                 edge_trim=_EDGE_TRIM)
         stashed = getattr(self, "_vmax_before_own_axis", None)
         self._vmax_before_own_axis = None
-        if (stashed is not None and vmax is None and not with_instrument
+        if (stashed is not None and vmax is None
                 and self.spectrum is not None and self.spectrum.velocity is not None):
             # Venía de un fichero con eje propio: su Vmax no es una calibración.
+            # Vuelve la de antes también con equipo; si el equipo tiene una
+            # calibración aplicable, la sustituye después (y si no, avisa).
             self.model.vars["vmax"], self.calibration_info = stashed
         self.spectrum = LoadedSpectrum(
             path=path, counts=prep.counts, center=prep.center,

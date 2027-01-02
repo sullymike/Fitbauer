@@ -35,6 +35,16 @@ La versión estable publicada sigue siendo la 6.1.0.
   - *Metadatos de la serie*: con una alternativa sin grupo capturado, p. ej.
     `(?P<v>\d+)K|RT` con «muestra_RT», la serie se paraba. Ahora se toma el texto de la
     coincidencia («RT») (FB-12).
+  - *Seguimiento de adc768b*:
+    - FB-03 con un equipo sin calibración aplicable: tras un `.fld` se quedaba su
+      Vmax (9,30 en vez de 10) y la serie daba «ok». Ahora vuelve la Vmax de antes
+      aunque haya equipo. Si el equipo tiene una calibración aplicable, manda ella;
+      si no, sigue el aviso.
+    - FB-05 al reajustar una sesión con eje propio en la ventana: «Ajustar» pedía
+      fijar el BHF por la casilla «Ajustar Vmax», que no interviene con eje propio.
+      Ahora la condición solo aplica a cuentas por canal. Además, el eje restaurado
+      sin el original se reconoce, y las casillas de Vmax y centro quedan desmarcadas
+      e inactivas; lo guardado vuelve con unas cuentas posteriores.
   - *Grados de libertad*: el control previo cuenta también los globales que se ajustan
     (σ de Voigt, Vmax, centro), y sin grados de libertad no se inventa un χ² reducido
     (antes se forzaba dof = 1). Con máscara, 6 canales para 6 parámetros daban

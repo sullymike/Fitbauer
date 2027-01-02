@@ -265,6 +265,12 @@ class SessionIOMixin:
                     ctl.set_fixed(bool(f))
             self.calib.fit_velocity.setChecked(bool(state.get("fit_velocity", False)))
             self.calib.fit_center.setChecked(bool(state.get("fit_center", False)))
+            if hasattr(self, "_refresh_acquisition_enabled"):
+                # Con eje propio, lo guardado vale para unas cuentas posteriores:
+                # se reserva y las casillas quedan desmarcadas e inactivas.
+                for cb in (self.calib.fit_velocity, self.calib.fit_center):
+                    cb.setProperty("_checked_cuentas", None)
+                self._refresh_acquisition_enabled()
             lp = state.get("line_profile")
             if lp in ("Lorentziana", "Voigt"):
                 self.calib._set_line_profile(lp)
