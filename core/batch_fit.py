@@ -20,6 +20,10 @@ def extract_metadata(name: str, pattern: str) -> float | str | None:
     capturador, se devuelve el primer grupo capturado como float si convertible;
     si no, como cadena. Devuelve ``None`` si no hay coincidencia o si el
     patrón es inválido.
+
+    Si hay coincidencia pero el grupo no participó (alternativas, p. ej.
+    ``(?P<v>\\d+)K|RT`` con «muestra_RT»), se devuelve el texto de la
+    coincidencia completa («RT»), no un error.
     """
     if not pattern:
         return None
@@ -34,6 +38,8 @@ def extract_metadata(name: str, pattern: str) -> float | str | None:
         text = m.group("v")
     except (IndexError, KeyError):
         text = m.group(1) if m.groups() else m.group(0)
+    if text is None:            # el grupo no participó en la alternativa elegida
+        text = m.group(0)
     text = text.strip()
     try:
         return float(text)
@@ -216,13 +222,24 @@ def component_areas(model, values: dict, velocity, free_keys=(), cov=None) -> di
     if not comps:
         return {}
 
+    from contextlib import nullcontext
+    from core.constants import sextet_pattern
+    from core.physics import intensity_convention, relaxation_convention
+    pattern = getattr(model, "sextet_pattern", None)
+
     def calc(vals: dict):
         for c in comps:
             c._values = vals
-        return component_area_percentages(
-            comps, velocity, vals, constraints=model.constraints,
-            line_profile_kind=model.line_profile,
-            voigt_sigma=float(vals.get("voigt_sigma", 0.05)))
+        # Los convenios son del modelo, como en el ajuste: fuera de él quedaba
+        # el global (p. ej. «depth»), y con «area» las áreas de dos dobletes
+        # de igual área salían 60/40.
+        with intensity_convention(getattr(model, "intensity_convention", "depth")), \
+                relaxation_convention(getattr(model, "relax_convention", "blume")), \
+                (sextet_pattern(pattern) if pattern else nullcontext()):
+            return component_area_percentages(
+                comps, velocity, vals, constraints=model.constraints,
+                line_profile_kind=model.line_profile,
+                voigt_sigma=float(vals.get("voigt_sigma", 0.05)))
 
     active, area0, pct0 = calc(values)
     out = {int(i): {"area": float(a), "area_err": None, "pct": float(p), "pct_err": None}
@@ -356,7 +373,8 @@ def prepare_series_spectrum(path, reading: SeriesReading, library=None):
 def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
                         norm_factor=None, center=None, vmax=None,
                         sigma_vmax=None, progress_cb=None,
-                        previous: dict | None = None) -> tuple[dict, object]:
+                        previous: dict | None = None,
+                        is_counts: bool = False) -> tuple[dict, object]:
     """Ajusta un espectro de la serie partiendo de ``model`` (``ModelState``).
 
     Devuelve ``(resultado, modelo_ajustado)``. El resultado lleva valores,
@@ -373,7 +391,7 @@ def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
     import copy
     import numpy as np
     from core.fit_diagnostics import check_series, diagnose_discrete, verdict
-    from core.fit_engine import fit_discrete
+    from core.fit_engine import fit_discrete, restrict_to_own_axis
 
     start = copy.deepcopy(model)
     if center is not None:
@@ -383,11 +401,10 @@ def fit_series_spectrum(model, *, velocity, y_data, sigma_data, counts=None,
     state = start.build_fit_state(velocity=velocity, y_data=y_data, sigma_data=sigma_data,
                                   counts=counts, norm_factor=norm_factor)
     if counts is None:
-        # Eje de velocidad del fichero: no hay plegado ni Poisson.
-        state.fold_mode = "single_sweep"
-        state.fit_center = False
-        state.likelihood = "gauss"
-        state.norm_factor = None
+        # Eje de velocidad del fichero: sin Vmax, centro, plegado ni forma de
+        # onda (antes se quedaba «ajustar Vmax», que escalaba un eje ya dado).
+        # ``is_counts`` = son cuentas y cabe Poisson; por defecto, sin Poisson.
+        restrict_to_own_axis(state, is_counts=is_counts)
     state.sigma_vmax = sigma_vmax
     # Un valor de partida libre fuera de sus cotas se lleva a la cota (como
     # en la ventana); si no, el optimizador ni arranca.

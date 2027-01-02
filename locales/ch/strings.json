@@ -2507,5 +2507,6 @@
   "openinstr.choose_instrument_first": "— 请先选择仪器 —",
   "import.date_from_name": "（文件名中的日期）",
   "instr.label_name_date": "仪器 {name}：{cal} 的校准（测量于 {measured}，来自文件名）",
-  "openinstr.why_date_name": "按仪器规则：测量日期（{date}，从文件名读取）当天或之前的最新一次。"
+  "openinstr.why_date_name": "按仪器规则：测量日期（{date}，从文件名读取）当天或之前的最新一次。",
+  "file.points_session": "{n} 个点（自带速度轴，来自会话）"
 }

@@ -143,6 +143,35 @@ class FitState:
     fit_mask: list = field(default_factory=list)
 
 
+def restrict_to_own_axis(state: "FitState", *, is_counts: bool = True) -> "FitState":
+    """Deja ``state`` listo para un espectro con eje de velocidad propio.
+
+    Fuente única para la ventana, la serie y la sesión sin ventana. El eje del
+    fichero ya es la velocidad de cada punto, así que:
+
+    - no hay Vmax ni centro que ajustar (ni cuentas por canal que volver a
+      doblar);
+    - cada punto es una medida, no el promedio de dos canales: ``single_sweep``
+      (si no, la σ de Poisson se dividía por dos);
+    - la forma de onda no interviene: con ``sine`` el residuo construía otro eje
+      con ``sine_velocity_axis`` en vez de usar el del fichero;
+    - sin cuentas (transmisión, absorción) no hay Poisson: pesos con la σ del
+      fichero.
+
+    Modifica ``state`` y lo devuelve.
+    """
+    state.fit_velocity = False
+    state.fit_center = False
+    state.counts = None
+    state.fold_mode = "single_sweep"
+    state.drive_form = "triangular"
+    state.reverse_velocity = False
+    if not is_counts:
+        state.likelihood = "gauss"
+        state.norm_factor = None
+    return state
+
+
 def fit_kept_channels(state: "FitState") -> np.ndarray | None:
     """Canales que usa el ajuste, o ``None`` si no hay máscara."""
     from core.fit_mask import kept_channels, normalize_ranges
@@ -1235,6 +1264,31 @@ class BootstrapResult:
     n_rep: int                            # nº de réplicas solicitadas
 
 
+def model_for_state(state: FitState, values: dict[str, float],
+                    velocity: np.ndarray | None = None) -> np.ndarray:
+    """El modelo de ``state`` con ``values``, evaluado como en el ajuste.
+
+    Fija lo mismo que :func:`fit_discrete` durante la optimización: perfil de
+    línea (y σ de Voigt, la ajustada si viene en ``values``), convenios de
+    intensidad y relajación, patrón, isótopo, cotas e integración por canal.
+    Sin esto, el bootstrap generaba sus réplicas con el perfil global que
+    hubiera fuera del ajuste (p. ej. Lorentz para un ajuste Voigt).
+    """
+    from core.physics import line_profile
+    v = state.velocity if velocity is None else velocity
+    pattern = getattr(state, "sextet_pattern", None)
+    iso = getattr(state, "isotope", None)
+    sigma = float(values.get("voigt_sigma", state.voigt_sigma))
+    with line_profile(state.line_profile, sigma), \
+            intensity_convention(state.intensity_convention), \
+            relaxation_convention(getattr(state, "relax_convention", "blume")), \
+            (sextet_pattern(pattern) if pattern else nullcontext()), \
+            (isotope(iso) if iso else nullcontext()):
+        return model_from_values(v, values, state.components, state.constraints,
+                                 absorber_model=state.absorber_model,
+                                 bounds=state.bounds, channel_sub=state.channel_sub)
+
+
 def _replica_state(
     state: FitState, values: dict[str, float], y_data: np.ndarray,
     sigma_data: np.ndarray | None, *,
@@ -1266,6 +1320,9 @@ def _replica_state(
         absorber_model=state.absorber_model, multistart_n=multistart_n,
         norm_factor=state.norm_factor, drive_form=state.drive_form,
         fold_mode=state.fold_mode, reverse_velocity=state.reverse_velocity,
+        # Misma integración por canal: sin ella, el perfil y las réplicas se
+        # evaluaban con el centro del canal aunque el ajuste base no.
+        channel_sub=int(getattr(state, "channel_sub", 1) or 1),
         # Los convenios son del MODELO: sin copiarlos, las réplicas se
         # ajustaban con los de por defecto aunque el ajuste base no.
         intensity_convention=state.intensity_convention,
@@ -1299,8 +1356,7 @@ def bootstrap_errors(
         return BootstrapResult(base=base, std={}, samples={}, n_ok=0, n_rep=n_rep)
 
     v = state.velocity
-    model0 = model_from_values(v, base.values, state.components,
-                               state.constraints, absorber_model=state.absorber_model)
+    model0 = model_for_state(state, base.values, v)
     sigma = state.sigma_data if state.sigma_data is not None else np.ones_like(model0) * 0.005
     rng = np.random.default_rng(seed)
     poisson = state.likelihood == "poisson" and state.norm_factor not in (None, 0)

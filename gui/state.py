@@ -254,18 +254,33 @@ class SpectrumState:
     counts: tuple[float, ...] | None = None
     import_hints: dict | None = None
     instrument: str | None = None
+    # Espectro con eje de velocidad propio (sin cuentas por canal): velocidad,
+    # intensidad medida, su σ (en la escala de la intensidad) y el tipo. Se
+    # guardan para reabrir la sesión sin el fichero original sin doblarlos.
+    velocity: tuple[float, ...] | None = None
+    intensity: tuple[float, ...] | None = None
+    sigma: tuple[float, ...] | None = None
+    y_kind: str = "counts"
 
     @classmethod
     def from_file_state(cls, file: FileState) -> "SpectrumState":
+        own_axis = (file.counts is None and file.velocity is not None
+                    and file.folded is not None)
+        def _tuple(a):
+            return tuple(float(x) for x in np.asarray(a, dtype=float).ravel())
+        sigma = None
+        if own_axis and file.sigma is not None:
+            sigma = _tuple(np.asarray(file.sigma, dtype=float) * float(file.norm_factor or 1.0))
         return cls(
             path=file.path,
             file_name=file.path.name if file.path else None,
-            counts=(
-                tuple(float(x) for x in np.asarray(file.counts, dtype=float))
-                if file.counts is not None else None
-            ),
+            counts=_tuple(file.counts) if file.counts is not None else None,
             import_hints=dict(file.import_hints) if file.import_hints else None,
             instrument=file.instrument,
+            velocity=_tuple(file.velocity) if own_axis else None,
+            intensity=_tuple(file.folded) if own_axis else None,
+            sigma=sigma,
+            y_kind=str(file.y_kind or "counts"),
         )
 
     def to_session_fragment(self) -> dict[str, Any]:
@@ -274,6 +289,12 @@ class SpectrumState:
             "file_name": self.file_name,
             "counts": list(self.counts) if self.counts is not None else None,
         }
+        if self.velocity is not None and self.intensity is not None:
+            out["velocity"] = list(self.velocity)
+            out["intensity"] = list(self.intensity)
+            if self.sigma is not None:
+                out["sigma"] = list(self.sigma)
+            out["y_kind"] = self.y_kind
         if self.import_hints:
             out["import_hints"] = dict(self.import_hints)
         if self.instrument:
@@ -806,6 +827,18 @@ class ProjectState:
     def from_session_payload(cls, payload: dict[str, Any]) -> "ProjectState":
         file_path = payload.get("file_path")
         counts = payload.get("counts")
+        # Eje propio: la GUI guarda «intensity»; el CLI (core.session), las
+        # intensidades en «counts» junto a «velocity».
+        velocity = payload.get("velocity")
+        intensity = payload.get("intensity")
+        if (velocity is not None and intensity is None and counts is not None
+                and len(counts) == len(velocity)):
+            intensity, counts = counts, None
+        own_axis = (velocity is not None and intensity is not None
+                    and len(velocity) == len(intensity))
+        sigma = payload.get("sigma") if own_axis else None
+        if sigma is not None and len(sigma) != len(velocity):
+            sigma = None
         return cls(
             version=int(payload.get("version", 1)),
             program=str(payload.get("program", "mossbauer_qt.py")),
@@ -816,6 +849,10 @@ class ProjectState:
                 import_hints=(dict(payload["import_hints"])
                               if isinstance(payload.get("import_hints"), dict) else None),
                 instrument=payload.get("instrument") or None,
+                velocity=tuple(float(x) for x in velocity) if own_axis else None,
+                intensity=tuple(float(x) for x in intensity) if own_axis else None,
+                sigma=tuple(float(x) for x in sigma) if sigma is not None else None,
+                y_kind=str(payload.get("y_kind") or "counts"),
             ),
             calibration=CalibrationState(
                 payload.get("calibration") if isinstance(payload.get("calibration"), dict) else None

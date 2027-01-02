@@ -1503,14 +1503,11 @@ class ModelWorkflowMixin:
             sigma_data=self.file.sigma, counts=self.file.counts,
             norm_factor=self.file.norm_factor)
         if self.file.counts is None:
-            # Eje de velocidad del fichero: cada punto es una medida, no un
-            # promedio de dos canales, y no hay punto de plegado.
-            state.fold_mode = "single_sweep"
-            state.fit_center = False
-            if self.file.y_kind != "counts":
-                # Sin cuentas no hay Poisson: pesos con la σ del fichero/estimada.
-                state.likelihood = "gauss"
-                state.norm_factor = None
+            # Eje de velocidad del fichero: cada punto es una medida, sin
+            # plegado, Vmax, centro ni forma de onda (con «seno» el residuo
+            # construía otro eje); sin cuentas, pesos con la σ del fichero.
+            from core.fit_engine import restrict_to_own_axis
+            restrict_to_own_axis(state, is_counts=self.file.y_kind == "counts")
         # «Propagar incertidumbre de calibración» necesita σ(vmax): sin este
         # cableado el flag era un no-op silencioso (sigma_vmax quedaba None).
         state.sigma_vmax = self._calibration_sigma_vmax()

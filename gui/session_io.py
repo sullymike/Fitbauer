@@ -132,6 +132,8 @@ class SessionIOMixin:
                     spectrum.instrument)
             except Exception:
                 pass
+        elif spectrum.velocity is not None and spectrum.intensity is not None:
+            self._restore_own_axis_spectrum(spectrum)
         elif spectrum.counts is not None:
             self.file = FileState(
                 path=spectrum.path,
@@ -536,9 +538,52 @@ class SessionIOMixin:
         self._autosave_timer.timeout.connect(self._autosave_now)
         self._autosave_timer.start()
 
+    def _restore_own_axis_spectrum(self, spectrum) -> None:
+        """Reabre un espectro con eje propio guardado en la sesión, sin el
+        fichero original: mismos pares velocidad–intensidad, sin plegar.
+
+        Antes esa rama no existía: las intensidades se tomaban por cuentas por
+        canal, se buscaba un centro y se doblaban (512 puntos → 256).
+        """
+        vel = np.asarray(spectrum.velocity, dtype=float)
+        y_raw = np.asarray(spectrum.intensity, dtype=float)
+        order = np.argsort(vel, kind="stable")
+        vel, y_raw = vel[order], y_raw[order]
+        is_counts = spectrum.y_kind == "counts"
+        if spectrum.sigma is not None:
+            sig_raw = np.asarray(spectrum.sigma, dtype=float)[order]
+        elif is_counts:
+            sig_raw = np.sqrt(np.maximum(y_raw, 1.0))
+        else:
+            sig_raw = np.full_like(y_raw, float(np.std(np.diff(y_raw))) / np.sqrt(2) or 1e-3)
+        norm = (float(np.percentile(y_raw, 90)) or 1.0) if is_counts else 1.0
+        self.file = FileState(
+            path=spectrum.path, counts=None, folded=y_raw, sigma=sig_raw / norm,
+            norm_factor=norm, center=None, velocity=vel, y_data=y_raw / norm,
+            y_kind=spectrum.y_kind,
+            import_hints=dict(spectrum.import_hints) if spectrum.import_hints else None,
+            instrument=spectrum.instrument)
+        self.file_label.setText(
+            f"<b>{spectrum.file_name or '—'}</b><br>"
+            + tr("file.points_session", n=int(vel.size),
+                 default="{n} puntos (eje propio, de la sesión)"))
+        self.act_fit.setEnabled(True)
+        self._set_quick_action_buttons_enabled(True)
+        self.runtime_results.clear()
+        if hasattr(self, "_set_fit_diagnostics"):
+            self._set_fit_diagnostics(None)
+        if hasattr(self, "_refresh_acquisition_enabled"):
+            self._refresh_acquisition_enabled()
+
+    def _has_spectrum(self) -> bool:
+        """¿Hay un espectro cargado? Cuentas por canal o eje propio."""
+        f = getattr(self, "file", None)
+        return bool(f is not None and (getattr(f, "counts", None) is not None
+                                       or getattr(f, "y_data", None) is not None))
+
     def _autosave_now(self) -> None:
         """Vuelca la sesión al fichero de recuperación. Nunca interrumpe."""
-        if getattr(self.file, "counts", None) is None:
+        if not self._has_spectrum():
             return
         try:
             CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -728,8 +773,7 @@ class SessionIOMixin:
 
     def has_unsaved_work(self) -> bool:
         """¿Hay un espectro cargado y cambios sin guardar?"""
-        return bool(getattr(self, "_dirty", False)
-                    and getattr(self.file, "counts", None) is not None)
+        return bool(getattr(self, "_dirty", False) and self._has_spectrum())
 
     def confirm_discard(self) -> bool:
         """Pregunta antes de perder el trabajo. Devuelve si se puede continuar.

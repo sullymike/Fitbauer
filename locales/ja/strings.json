@@ -2507,5 +2507,6 @@
   "openinstr.choose_instrument_first": "— まず装置を選択してください —",
   "import.date_from_name": "(ファイル名の日付)",
   "instr.label_name_date": "装置 {name}: {cal} の校正（測定 {measured}、ファイル名より）",
-  "openinstr.why_date_name": "装置の規則: 測定日（{date}、ファイル名から読み取り）以前で最新のもの。"
+  "openinstr.why_date_name": "装置の規則: 測定日（{date}、ファイル名から読み取り）以前で最新のもの。",
+  "file.points_session": "{n} 点（独自の軸、セッションから）"
 }

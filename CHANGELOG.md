@@ -5,6 +5,39 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **Arreglos de la revisión externa de la 6.2.0 (f51ec6b, FB-01 a FB-12).** Test por
+  incidencia en `tests/test_revision_f51ec6b.py`.
+  - *Espectros con eje propio* (`.fld`, columnas velocidad–intensidad): una sola
+    función, `core.fit_engine.restrict_to_own_axis`, deja el ajuste igual en la
+    ventana, la serie y sin ventana: sin Vmax, centro, plegado ni forma de onda, y sin
+    Poisson si no son cuentas.
+    - Con la forma de onda «seno» se ajustaba sobre otro eje (BHF 31 T en vez de 26,4;
+      también en la ventana) (FB-02).
+    - Sin ventana, Poisson con «fold» dividía la varianza por dos (FB-07), una
+      transmisión con Poisson ignoraba la σ de la columna (FB-08) y la serie ajustaba la
+      Vmax de un eje ya dado (FB-06).
+  - *La Vmax de un `.fld` ya no pasa al siguiente fichero de cuentas* en la sesión sin
+    ventana y la serie del CLI: se devuelve la calibración anterior, como en la ventana
+    (FB-03).
+  - *Trabajo sin guardar con un eje propio*: la ventana no lo veía. Cerraba sin preguntar y
+    no hacía copia de recuperación (FB-04).
+  - *Sesiones con eje propio*: guardan velocidad, intensidad, σ y tipo, y se reabren sin
+    el fichero original con los mismos pares, sin doblarlos (512 puntos, no 256). Vale
+    también para el JSON del CLI, que ahora guarda también la σ y el tipo (FB-05).
+  - *CLI*: `--series`, `--table` y `--export-job` ya no pueden pisar la plantilla, un
+    espectro ni otra salida; antes se sobrescribían con código 0 (FB-09).
+  - *Bootstrap*: las réplicas se generan con el perfil del ajuste (Voigt), no con el
+    global. `core.fit_engine.model_for_state` (FB-10).
+  - *Perfil de verosimilitud y bootstrap*: conservan la integración por canal; antes, con
+    «Integración por canal» > 1, el óptimo no daba Δχ² = 0 (FB-11).
+  - *Áreas relativas* sin ventana (servidor, CLI, serie): se calculan con el convenio de
+    intensidades del modelo. Con «area», dos dobletes de igual área salían 60/40 (FB-01).
+  - *Metadatos de la serie*: con una alternativa sin grupo capturado, p. ej.
+    `(?P<v>\d+)K|RT` con «muestra_RT», la serie se paraba. Ahora se toma el texto de la
+    coincidencia («RT») (FB-12).
+  - Quedan sin arreglar FB-13 (grados de libertad con σ de Voigt libre y máscara) y
+    FB-14 (perfil con un solo parámetro libre), casos límite.
+
 - **La fecha de medida se lee también del nombre del fichero.** Sin fecha dentro
   (los `.ws5` no la guardan), la regla «por fecha» usaba la de modificación del
   fichero, y una copia o una descarga la ponen a hoy: se elegía la última

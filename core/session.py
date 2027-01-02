@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from core.constants import NATURAL_WIDTH
-from core.fit_engine import Component, FitState, fit_discrete
+from core.fit_engine import Component, FitState, fit_discrete, restrict_to_own_axis
 from core.folding import (
     EDGE_TRIM_DEFAULT,
     canonical_fold_mode,
@@ -470,6 +470,9 @@ class LoadedSpectrum:
     #: eje propio, ``counts``/``folded`` son las intensidades medidas en ese
     #: orden: no hay canales que doblar ni centro que ajustar.
     velocity: np.ndarray | None = None
+    #: Con eje propio: ¿son cuentas (Poisson posible) o transmisión/absorción
+    #: (pesos con la σ de la columna)? Sin eje propio siempre son cuentas.
+    is_counts: bool = True
 
 
 class HeadlessSession:
@@ -535,6 +538,12 @@ class HeadlessSession:
         prep = prepare_spectrum(opened.imported.y, acquisition, None,
                                 path=path,
                                 edge_trim=_EDGE_TRIM)
+        stashed = getattr(self, "_vmax_before_own_axis", None)
+        self._vmax_before_own_axis = None
+        if (stashed is not None and vmax is None and not with_instrument
+                and self.spectrum is not None and self.spectrum.velocity is not None):
+            # Venía de un fichero con eje propio: su Vmax no es una calibración.
+            self.model.vars["vmax"], self.calibration_info = stashed
         self.spectrum = LoadedSpectrum(
             path=path, counts=prep.counts, center=prep.center,
             folded=prep.folded, y_data=prep.y, sigma=prep.sigma, norm_factor=prep.norm)
@@ -671,9 +680,16 @@ class HeadlessSession:
         order = np.argsort(v, kind="stable")
         v, yy, sg = v[order], yy[order], sg[order]
         norm = (float(np.percentile(yy, 90)) or 1.0) if is_counts else 1.0
+        # La Vmax de un eje propio describe solo este fichero: se guarda la
+        # calibración que había para devolverla al cargar después cuentas por
+        # canal (como ``calibration_after_load`` en la ventana).
+        if self.spectrum is None or self.spectrum.velocity is None:
+            self._vmax_before_own_axis = (float(self.model.vars.get("vmax", 12.0)),
+                                          self.calibration_info)
         self.spectrum = LoadedSpectrum(
             path=Path(path) if path is not None else Path(name), counts=yy, center=0.0,
-            folded=yy, y_data=yy / norm, sigma=sg / norm, norm_factor=norm, velocity=v)
+            folded=yy, y_data=yy / norm, sigma=sg / norm, norm_factor=norm, velocity=v,
+            is_counts=bool(is_counts))
         # El efecto geométrico es de las cuentas por canal: aquí no aplica.
         self.geometry_effect = {"amplitude": 0.0, "relative": 0.0}
         self.calibration_info = None
@@ -737,9 +753,9 @@ class HeadlessSession:
             velocity=self._velocity(), y_data=sp.y_data, sigma_data=sp.sigma,
             counts=None if own_axis else sp.counts, norm_factor=sp.norm_factor)
         if own_axis:
-            # Eje propio del fichero: no hay Vmax ni centro de doblado que ajustar.
-            state.fit_velocity = False
-            state.fit_center = False
+            # Eje propio del fichero: sin Vmax, centro, plegado ni forma de onda;
+            # sin cuentas, pesos con la σ del fichero (como la ventana).
+            restrict_to_own_axis(state, is_counts=sp.is_counts)
         return state
 
     def run_fit(self) -> dict:
@@ -838,7 +854,9 @@ class HeadlessSession:
             "file_path": str(sp.path) if sp else None,
             "file_name": sp.path.name if sp else None,
             "counts": sp.counts.tolist() if sp is not None else None,
-            **({"velocity": sp.velocity.tolist()}
+            **({"velocity": sp.velocity.tolist(),
+                "sigma": (sp.sigma * sp.norm_factor).tolist(),
+                "y_kind": "counts" if sp.is_counts else "transmission"}
                if sp is not None and sp.velocity is not None else {}),
             "calibration": self.calibration_info,
             "geometry_effect": dict(self.geometry_effect),
@@ -928,10 +946,16 @@ class HeadlessSession:
                         row["warning"] = self.calibration_warning
                 start, origin, j = series_start(i, template, entries, chain)
                 sp = self._require_spectrum()
+                own_axis = sp.velocity is not None
+                # Con eje propio no hay cuentas por canal ni centro que pasar, y
+                # la Vmax (la del eje) no se ajusta: igual que el individual.
                 result, fitted = fit_series_spectrum(
                     start, velocity=self._velocity(), y_data=sp.y_data,
-                    sigma_data=sp.sigma, counts=sp.counts, norm_factor=sp.norm_factor,
-                    center=sp.center, vmax=float(self.model.vars.get("vmax", 12.0)),
+                    sigma_data=sp.sigma, counts=None if own_axis else sp.counts,
+                    norm_factor=sp.norm_factor,
+                    center=None if own_axis else sp.center,
+                    vmax=float(self.model.vars.get("vmax", 12.0)),
+                    is_counts=sp.is_counts,
                     previous=previous_result(i, entries))
                 e.update(model=fitted, result=result, status="ok",
                          start_from={"origin": origin, "j": j})

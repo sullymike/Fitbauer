@@ -2507,5 +2507,6 @@
   "openinstr.choose_instrument_first": "— choose an instrument first —",
   "import.date_from_name": "(date from the file name)",
   "instr.label_name_date": "Instrument {name}: calibration of {cal} (measured {measured}, from the file name)",
-  "openinstr.why_date_name": "By the instrument's rule: the latest one dated on or before the measurement ({date}, read from the file name)."
+  "openinstr.why_date_name": "By the instrument's rule: the latest one dated on or before the measurement ({date}, read from the file name).",
+  "file.points_session": "{n} points (own axis, from the session)"
 }
