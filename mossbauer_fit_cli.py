@@ -402,7 +402,8 @@ def _print_single_summary(args, session: dict) -> None:
         if cal.get("calibration_rule") == "latest":
             cuando = "la más reciente"
         else:
-            nota = " (fecha del fichero)" if cal.get("measurement_date_source") == "file" else ""
+            nota = {"file": " (fecha del fichero)", "name": " (fecha del nombre del fichero)"}.get(
+                cal.get("measurement_date_source"), "")
             cuando = f"medida {cal['measurement_date']}{nota}"
         print(f"  equipo {cal['instrument']}: {cuando} → "
               f"calibración del {cal['calibration_date']}, "
@@ -554,14 +555,27 @@ def serve(stdin=None, out=None) -> int:
 
 
 def _run(args) -> int:
-    # --out no puede pisar la plantilla ni un espectro de entrada: antes el
-    # resultado sobreescribía la plantilla en silencio con rc=0.
-    out_resolved = args.out.resolve()
-    for src in (args.template, *args.spectrum):
-        if src is not None and src.resolve() == out_resolved:
-            print(f"FAIL  --out coincide con el fichero de entrada {src}; "
-                  "elige otra ruta de salida", file=sys.stderr)
+    # Ninguna salida puede pisar una entrada ni otra salida: antes el
+    # resultado sobreescribía la plantilla en silencio con rc=0, y --series,
+    # --table y --export-job no se comprobaban.
+    inputs = [p for p in (args.template, *args.spectrum) if p is not None]
+    outputs = [(opt, p) for opt, p in (
+        ("--out", args.out), ("--series", getattr(args, "series", None)),
+        ("--table", getattr(args, "table", None)),
+        ("--export-job", getattr(args, "export_job", None))) if p is not None]
+    seen: dict = {}
+    for opt, p in outputs:
+        r = p.resolve()
+        for src in inputs:
+            if src.resolve() == r:
+                print(f"FAIL  {opt} coincide con el fichero de entrada {src}; "
+                      "elige otra ruta de salida", file=sys.stderr)
+                return 2
+        if r in seen:
+            print(f"FAIL  {opt} y {seen[r]} escriben en el mismo fichero {p}; "
+                  "elige rutas distintas", file=sys.stderr)
             return 2
+        seen[r] = opt
     if args.instrument and args.vmax is not None:
         print("FAIL  --vmax y --instrument son incompatibles: con equipo, la Vmax "
               "es la de su calibración vigente en la fecha de cada medida",

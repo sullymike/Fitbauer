@@ -604,6 +604,10 @@ def find_best_integer_or_half_center(counts: np.ndarray, cmin: float | None = No
         cmax = hi if cmax is None else cmax
     work = np.asarray(counts, dtype=float)
     best = 0.5 * counts.size
+    # Los ciclos de refinado no salen de la ventana inicial: si no, el centro
+    # detectado podía quedar fuera del rango del control (que lo recorta) y los
+    # datos se doblaban en un punto distinto del que se ve y se guarda.
+    win_lo, win_hi = float(cmin), float(cmax)
     for cycle in range(max(1, int(cycles))):
         found = _scan_center(work, cmin, cmax, order)
         if found is None:
@@ -614,11 +618,11 @@ def find_best_integer_or_half_center(counts: np.ndarray, cmin: float | None = No
         # Ciclo siguiente (como NORMOS): se resta el efecto geométrico estimado
         # con el centro recién hallado y se reduce la ventana a su entorno.
         work, _amp = remove_geometry_effect(work, best)
-        cmin = max(1.5, best - CENTER_REFINE_HALF_WINDOW)
-        cmax = min(counts.size - 0.5, best + CENTER_REFINE_HALF_WINDOW)
+        cmin = max(1.5, win_lo, best - CENTER_REFINE_HALF_WINDOW)
+        cmax = min(counts.size - 0.5, win_hi, best + CENTER_REFINE_HALF_WINDOW)
         if cmax - cmin < 1.0:
             break
-    return best
+    return float(min(max(best, win_lo), win_hi))
 
 
 def _scan_center(counts: np.ndarray, cmin: float, cmax: float,
@@ -857,6 +861,23 @@ FOLD_MODES = ("fold", "single_sweep", "two_branches")
 def canonical_fold_mode(mode: str | None) -> str:
     """Modo de plegado válido (``"fold"`` si falta o no se reconoce)."""
     return mode if mode in FOLD_MODES else "fold"
+
+
+def channel_step(velocity) -> float:
+    """Anchura de un canal (mm/s) para integrar el modelo sobre él.
+
+    Mediana del valor ABSOLUTO de los pasos no nulos entre puntos seguidos.
+    Fuente única para el ajuste discreto y el kernel de distribuciones. Antes
+    se usaba la mediana con signo: con dos ramas (subida y bajada) los pasos
+    positivos y negativos se compensan, la mediana salía 0 y la integración
+    por canal no hacía nada (Γ 0,269 en vez de 0,200).
+    """
+    v = np.asarray(velocity, dtype=float).ravel()
+    if v.size < 2:
+        return 0.0
+    d = np.abs(np.diff(v))
+    d = d[np.isfinite(d) & (d > 0)]
+    return float(np.median(d)) if d.size else 0.0
 
 
 def is_pair_averaged(fold_mode: str | None, drive_form: str = "triangular") -> bool:

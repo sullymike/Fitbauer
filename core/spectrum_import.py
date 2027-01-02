@@ -566,13 +566,53 @@ def axis_referred_to_alpha_fe(velocity: np.ndarray, iso_ref: float | None,
     return abs(center + iso_ref) < tol
 
 
+#: Nombre con la fecha al final, como en el laboratorio: 1–4 caracteres (el
+#: primero, letra) y seis cifras (``PL160421``, ``Ta031224``, ``Z2030323``).
+_NAME_DATE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,3}?(\d{6})$")
+
+
+def date_from_filename(path: str | Path, date_order: str = "dmy"):
+    """Fecha escrita en el nombre del fichero (``datetime.date`` o ``None``).
+
+    Solo la forma corta «letras + seis cifras» (DDMMAA con ``date_order``
+    ``"dmy"``; MMDDAA con ``"mdy"``; AAMMDD con ``"ymd"``). Se descarta si no
+    es una fecha válida, es futura o anterior a 1990.
+    """
+    import datetime as _dt
+    m = _NAME_DATE_RE.match(Path(path).stem)
+    if not m:
+        return None
+    d = m.group(1)
+    a, b, c = int(d[:2]), int(d[2:4]), int(d[4:])
+    order = (date_order or "dmy").lower()
+    if order == "mdy":
+        month, day, yy = a, b, c
+    elif order == "ymd":
+        yy, month, day = a, b, c
+    else:
+        day, month, yy = a, b, c
+    today = _dt.date.today()
+    year = 2000 + yy if 2000 + yy <= today.year else 1900 + yy
+    try:
+        date = _dt.date(year, month, day)
+    except ValueError:
+        return None
+    if date > today or date.year < 1990:
+        return None
+    return date
+
+
 def measurement_date(spectrum: "ImportedSpectrum", path: str | Path | None = None,
                      date_order: str = "dmy"):
-    """Fecha de medida: ``(fecha, origen)``, con origen ``"header"`` o ``"file"``.
+    """Fecha de medida: ``(fecha, origen)``, con origen ``"header"``,
+    ``"name"`` o ``"file"``.
 
     Se busca en la cabecera y el pie (primero en las líneas que hablan de
-    fecha); si no hay, la fecha de modificación del fichero, que es solo una
-    aproximación (una copia la cambia). ``(None, None)`` si no hay ninguna.
+    fecha); si no hay, en el nombre del fichero (:func:`date_from_filename`:
+    «letras + DDMMAA», la costumbre del laboratorio; los ``.ws5`` no guardan
+    fecha); y si tampoco, la fecha de modificación del fichero, que es solo una
+    aproximación (una copia o una descarga la cambian). ``(None, None)`` si no
+    hay ninguna.
     """
     import datetime as _dt
     lines = list(spectrum.header) + list(spectrum.footer)
@@ -582,6 +622,9 @@ def measurement_date(spectrum: "ImportedSpectrum", path: str | Path | None = Non
         if found is not None:
             return found, "header"
     if path is not None:
+        found = date_from_filename(path, date_order)
+        if found is not None:
+            return found, "name"
         try:
             return _dt.date.fromtimestamp(Path(path).stat().st_mtime), "file"
         except OSError:

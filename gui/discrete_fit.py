@@ -69,7 +69,9 @@ class DiscreteFitMixin:
         if hasattr(self, "dist_panel"):
             self.dist_panel.btn_show_map.setVisible(False)
         calib_state = self.calib.to_view_state()
-        if (calib_state.fit_velocity
+        # Con eje propio no se ajusta la Vmax (restrict_to_own_axis): la
+        # condición de BHF fijo no aplica aunque la casilla venga marcada.
+        if (calib_state.fit_velocity and self.file.counts is not None
                 and not all(self._active_bhf_fixed_flags())):
             QtWidgets.QMessageBox.warning(
                 self,

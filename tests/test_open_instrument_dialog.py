@@ -180,3 +180,20 @@ def test_aplicar_calibracion_del_equipo_aplica_su_sentido(win, lib, monkeypatch)
     # El eje se invierte (y la Vmax cambia de escala): v(canal) cambia de signo.
     assert np.sign(despues[0]) == -np.sign(antes[0])
     assert tr("status.reverse_from_instrument", name="Lab R") in win.statusBar().currentMessage()
+
+
+def test_sin_equipo_los_desplegables_se_ven_y_la_calibracion_explica(qapp, lib):
+    """Sin equipo elegido, los dos desplegables tienen su altura normal y el de
+    calibración, vacío, dice que antes hay que elegir un equipo."""
+    otro = Path("data_sample/Fe3O4.adt")                   # no lo reconoce nadie
+    dlg = OpenInstrumentDialog(None, otro, lib, lib.recognize(otro))
+    assert dlg.instrument_name() is None
+    cal = dlg.calibration_combo
+    assert cal.currentIndex() == -1
+    assert cal.placeholderText() == tr("openinstr.choose_instrument_first")
+    for combo in (dlg.instrument_combo, cal):
+        assert combo.minimumHeight() >= combo.fontMetrics().height() + 12
+    dlg.instrument_combo.setCurrentIndex(1)                # con equipo: la de la regla
+    assert cal.currentIndex() == 0 and cal.isEnabled()
+    dlg.instrument_combo.setCurrentIndex(0)
+    assert cal.currentIndex() == -1 and not cal.isEnabled()

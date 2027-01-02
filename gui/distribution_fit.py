@@ -257,6 +257,9 @@ class DistributionFitMixin:
                 source_bhf=dist_state.source_bhf,
                 source_theta=dist_state.source_theta,
                 absorber_theta=dist_state.absorber_theta,
+                # La misma textura (D23) que el ajuste: antes el barrido usaba
+                # siempre D23 = 2 y el α recomendado era para otro modelo.
+                int2_rel=0.5 * (dist_state.d23 if d.uses_d23() else 2.0),
             )
             if var == "quad":
                 extra = dict(variable="quad", bhf=dist_state.kernel_bhf)
@@ -931,6 +934,7 @@ class DistributionFitMixin:
                     return refine_distribution_globals(
                         fit_values, outer_specs, bv, is_2d=is_2d, progress=notify,
                         run_fit_outer=fit_outer, fit_mask=mask_keep,
+                        sigma=dist_sigma,   # χ² ponderado, como el ajuste interno
                         # Ajuste interno no lineal: paso de la jacobiana mayor
                         # que su tolerancia (ver OUTER_DIFF_STEP_PARAMETRIC).
                         diff_step=(None if shape in ("Histograma", "2D", "Fija")
@@ -1218,7 +1222,8 @@ class DistributionFitMixin:
             ),
             message=msg,
         )
-        self.runtime_results.set_distribution_fit(result, gui_result=gui_result)
+        self.runtime_results.set_distribution_fit(result, gui_result=gui_result,
+                                                  mask_keep=mask_keep)
         self._finish_gui_fit_result(gui_result)
         self._refresh_minima_overlay()
         class _R:
@@ -1480,7 +1485,13 @@ class DistributionFitMixin:
         cov = getattr(result, "global_cov", None) or {}
         free = set(gv.get("free") or ())
         sigma = getattr(self.file, "sigma", None)
-        keep = self._dist_mask_keep()
+        # La máscara CON la que se hizo este ajuste, no la de ahora: cambiarla
+        # después no debe cambiar la bondad que documenta el informe.
+        rr = getattr(self, "runtime_results", None)
+        if rr is not None and getattr(rr, "distribution_result", None) is result:
+            keep = getattr(rr, "distribution_mask", None)
+        else:
+            keep = self._dist_mask_keep()
         if sigma is not None and keep is not None and np.asarray(sigma).size == keep.size:
             from mossbauer_distribution import apply_fit_mask
             sigma = apply_fit_mask(sigma, keep, keep.size)   # solo canales usados

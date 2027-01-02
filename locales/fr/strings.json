@@ -2503,5 +2503,11 @@
   "autofit_rules.region_fe25": "Fe²·⁵⁺ (valence mixte)",
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ bas spin",
   "autofit_rules.region_fe0": "Fe métallique et alliages",
-  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺"
+  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
+  "openinstr.choose_instrument_first": "— choisissez d'abord un instrument —",
+  "import.date_from_name": "(date tirée du nom du fichier)",
+  "instr.label_name_date": "Instrument {name} : étalonnage du {cal} (mesure {measured}, d'après le nom du fichier)",
+  "openinstr.why_date_name": "Selon la règle de l'instrument : la dernière datée au plus tard de la mesure ({date}, lue dans le nom du fichier).",
+  "file.points_session": "{n} points (axe propre, depuis la session)",
+  "mask.no_channels_left": "Le masque exclut tous les canaux : il ne reste rien à ajuster."
 }

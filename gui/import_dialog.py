@@ -510,7 +510,9 @@ class ImportDialog(QtWidgets.QDialog):
             else:
                 when = date.isoformat() + (
                     " " + tr("import.date_from_file", default="(fecha del fichero)")
-                    if origin == "file" else "")
+                    if origin == "file" else
+                    " " + tr("import.date_from_name", default="(fecha del nombre del fichero)")
+                    if origin == "name" else "")
                 if record is None:
                     parts.append("⚠ " + tr(
                         "import.no_calibration", date=when,

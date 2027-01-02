@@ -5,6 +5,104 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **Arreglos de la segunda revisión externa: distribuciones, integración por canal,
+  máscaras e informes (68afbd5, FB-15 a FB-26).** Tests en
+  `tests/test_revision_68afbd5.py`.
+  - *Integración por canal con dos ramas*: la anchura del canal salía de la mediana de
+    los pasos con signo, y con subida y bajada valía 0, así que no se integraba nada (Γ
+    0,269 en vez de 0,200). Ahora hay una fuente única, `core.folding.channel_step`
+    (mediana de |Δv|), para el ajuste discreto (FB-16), el kernel de distribuciones
+    (FB-17) y el ancho que declara el CLI.
+  - *Le Caër* se promedia sobre el canal como los demás kernels; antes solo se evaluaba
+    en el centro del canal (FB-18).
+  - *P(δ) y P(ΔEQ) con el Hamiltoniano*: se aplica el tratamiento pedido; antes se
+    aceptaba y se calculaba en primer orden. La fuente polarizada sigue siendo solo para
+    P(BHF) (FB-19).
+  - *Refinado de globales*: el bucle exterior minimiza el χ² ponderado por σ, el mismo
+    que el ajuste interno. Con σ muy distintas, liberar δ daba χ² 4061 en vez de 3,6
+    (FB-15).
+  - *Máscara que lo excluye todo*: se rechaza antes de ajustar. En la ventana se aceptaba
+    un ajuste sin datos, con fondo 0 (FB-20).
+  - *Anclaje de los bordes*: cuenta en los grados de libertad efectivos y en la σ de los
+    pesos (k = 7,03, no 9) (FB-21).
+  - *Curva L en la ventana*: barre con la misma textura (D23) que el ajuste; antes usaba
+    siempre D23 = 2 y recomendaba el α de otro modelo (FB-22).
+  - *CLI*: `--free sharp_int2` solo afecta a los nítidos sextete, no al doblete ni al
+    singlete (FB-23). `--reverse-velocity` conserva `--norm-percentile`; antes pasaba al
+    percentil 90 (FB-24).
+  - *RMS del resultado*: con máscara, el de los canales usados, el mismo que el informe
+    (FB-25).
+  - *Informe tras cambiar la máscara*: usa la máscara con la que se hizo el ajuste, que se
+    guarda con el resultado (también en la sesión). Antes, el mismo ajuste exportado dos
+    veces daba dos χ² (FB-26).
+
+- **Arreglos de la revisión externa de la 6.2.0 (f51ec6b, FB-01 a FB-14).** Test por
+  incidencia en `tests/test_revision_f51ec6b.py`.
+  - *Espectros con eje propio* (`.fld`, columnas velocidad–intensidad): una sola
+    función, `core.fit_engine.restrict_to_own_axis`, deja el ajuste igual en la
+    ventana, la serie y sin ventana: sin Vmax, centro, plegado ni forma de onda, y sin
+    Poisson si no son cuentas.
+    - Con la forma de onda «seno» se ajustaba sobre otro eje (BHF 31 T en vez de 26,4;
+      también en la ventana) (FB-02).
+    - Sin ventana, Poisson con «fold» dividía la varianza por dos (FB-07), una
+      transmisión con Poisson ignoraba la σ de la columna (FB-08) y la serie ajustaba la
+      Vmax de un eje ya dado (FB-06).
+  - *La Vmax de un `.fld` ya no pasa al siguiente fichero de cuentas* en la sesión sin
+    ventana y la serie del CLI: se devuelve la calibración anterior, como en la ventana
+    (FB-03).
+  - *Trabajo sin guardar con un eje propio*: la ventana no lo veía. Cerraba sin preguntar y
+    no hacía copia de recuperación (FB-04).
+  - *Sesiones con eje propio*: guardan velocidad, intensidad, σ y tipo, y se reabren sin
+    el fichero original con los mismos pares, sin doblarlos (512 puntos, no 256). Vale
+    también para el JSON del CLI, que ahora guarda también la σ y el tipo (FB-05).
+  - *CLI*: `--series`, `--table` y `--export-job` ya no pueden pisar la plantilla, un
+    espectro ni otra salida; antes se sobrescribían con código 0 (FB-09).
+  - *Bootstrap*: las réplicas se generan con el perfil del ajuste (Voigt), no con el
+    global. `core.fit_engine.model_for_state` (FB-10).
+  - *Perfil de verosimilitud y bootstrap*: conservan la integración por canal; antes, con
+    «Integración por canal» > 1, el óptimo no daba Δχ² = 0 (FB-11).
+  - *Áreas relativas* sin ventana (servidor, CLI, serie): se calculan con el convenio de
+    intensidades del modelo. Con «area», dos dobletes de igual área salían 60/40 (FB-01).
+  - *Metadatos de la serie*: con una alternativa sin grupo capturado, p. ej.
+    `(?P<v>\d+)K|RT` con «muestra_RT», la serie se paraba. Ahora se toma el texto de la
+    coincidencia («RT») (FB-12).
+  - *Seguimiento de adc768b*:
+    - FB-03 con un equipo sin calibración aplicable: tras un `.fld` se quedaba su
+      Vmax (9,30 en vez de 10) y la serie daba «ok». Ahora vuelve la Vmax de antes
+      aunque haya equipo. Si el equipo tiene una calibración aplicable, manda ella;
+      si no, sigue el aviso.
+    - FB-05 al reajustar una sesión con eje propio en la ventana: «Ajustar» pedía
+      fijar el BHF por la casilla «Ajustar Vmax», que no interviene con eje propio.
+      Ahora la condición solo aplica a cuentas por canal. Además, el eje restaurado
+      sin el original se reconoce, y las casillas de Vmax y centro quedan desmarcadas
+      e inactivas; lo guardado vuelve con unas cuentas posteriores.
+  - *Grados de libertad*: el control previo cuenta también los globales que se ajustan
+    (σ de Voigt, Vmax, centro), y sin grados de libertad no se inventa un χ² reducido
+    (antes se forzaba dof = 1). Con máscara, 6 canales para 6 parámetros daban
+    χ²ᵣ = 0,68 y «éxito»; ahora el ajuste se rechaza (FB-13).
+  - *Perfil con un solo parámetro libre*: al fijarlo no queda nada que ajustar y el
+    coste salía infinito en toda la rejilla. Ahora es el χ² del modelo fijado y los
+    intervalos coinciden con el cálculo analítico (FB-14).
+
+- **La fecha de medida se lee también del nombre del fichero.** Sin fecha dentro
+  (los `.ws5` no la guardan), la regla «por fecha» usaba la de modificación del
+  fichero, y una copia o una descarga la ponen a hoy: se elegía la última
+  calibración. Ahora, antes de esa, se prueba el nombre «letras + DDMMAA» del
+  laboratorio (`Ta031224` → 03-12-2024; con el orden de fechas del equipo). La
+  ventana «Abrir con equipo», la etiqueta de calibración, *Importar…* y el CLI dicen
+  de dónde salió. `core.spectrum_import.date_from_filename`.
+
+- **El punto de plegado detectado ya no sale de la ventana del control.** El refinado
+  (segundo ciclo, como NORMOS) podía salirse del rango N/2 ± margen: el control lo
+  recortaba, así que los datos se doblaban en un punto (276.99) y el panel y la sesión
+  guardaban otro (276.0); al recargar la sesión los datos cambiaban y el ajuste no se
+  reproducía. Pasaba en 1 de 957 espectros de la web del laboratorio (un `.ws5`).
+
+- **«Abrir con equipo»: desplegables legibles sin equipo elegido.** Los dos desplegables
+  tienen una altura mínima explícita (en algún escritorio se veían como una línea fina
+  mientras no había equipo) y el de calibración, vacío, dice «— primero elige un
+  equipo —». La ventana se ajusta al cambiar de equipo.
+
 - **Datos procesados: Vmax y punto de plegado desactivados.** Con un fichero que trae su
   propio eje de velocidad, además de forma de onda, plegado y sentido, se desactivan la
   Vmax, el punto de plegado, «Ajustar Vmax» y «Ajustar punto de plegado» (el globo lo

@@ -2503,5 +2503,11 @@
   "autofit_rules.region_fe25": "Fe²·⁵⁺ (смешанная валентность)",
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ низкоспиновое",
   "autofit_rules.region_fe0": "Металлическое Fe и сплавы",
-  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺"
+  "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
+  "openinstr.choose_instrument_first": "— сначала выберите прибор —",
+  "import.date_from_name": "(дата из имени файла)",
+  "instr.label_name_date": "Прибор {name}: калибровка от {cal} (измерено {measured}, по имени файла)",
+  "openinstr.why_date_name": "По правилу прибора: последняя с датой не позже измерения ({date}, из имени файла).",
+  "file.points_session": "{n} точек (собственная ось, из сеанса)",
+  "mask.no_channels_left": "Маска исключает все каналы: подгонять нечего."
 }
