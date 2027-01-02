@@ -2504,5 +2504,8 @@
   "autofit_rules.region_fe_ls": "Fe²⁺/Fe³⁺ bajo espín",
   "autofit_rules.region_fe0": "Fe metálico y aleaciones",
   "autofit_rules.region_fe_high": "Fe⁴⁺ – Fe⁶⁺",
-  "openinstr.choose_instrument_first": "— primero elige un equipo —"
+  "openinstr.choose_instrument_first": "— primero elige un equipo —",
+  "import.date_from_name": "(fecha del nombre del fichero)",
+  "instr.label_name_date": "Equipo {name}: calibración del {cal} (medida {measured}, según el nombre del fichero)",
+  "openinstr.why_date_name": "Según la regla del equipo: la última con fecha anterior o igual a la de medida ({date}, leída del nombre del fichero)."
 }

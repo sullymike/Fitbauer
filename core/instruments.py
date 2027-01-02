@@ -242,7 +242,7 @@ class CalibrationChoice:
     """Calibración elegida para un espectro y por qué.
 
     ``rule``: ``"date"``, ``"latest"`` o ``"manual"``. ``date``/``origin`` son
-    la fecha de medida y de dónde salió (``"header"``/``"file"``); pueden
+    la fecha de medida y de dónde salió (``"header"``/``"name"``/``"file"``); pueden
     faltar sin que eso impida elegir con ``"latest"`` o ``"manual"``.
     """
     record: CalibrationRecord | None

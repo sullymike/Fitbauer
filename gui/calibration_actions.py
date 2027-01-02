@@ -343,8 +343,8 @@ class CalibrationActionsMixin:
         if rule == "manual":
             return tr("instr.label_manual", name=name, cal=cal,
                       default="Equipo {name}: calibración del {cal} (elegida a mano)")
-        key = ("instr.label_file_date" if info.get("measurement_date_source") == "file"
-               else "instr.label")
+        key = {"file": "instr.label_file_date", "name": "instr.label_name_date"}.get(
+            info.get("measurement_date_source"), "instr.label")
         return tr(key, name=name, cal=cal, measured=info.get("measurement_date") or "",
                   default=("Equipo {name}: calibración del {cal} (medida {measured})"
                            if key == "instr.label" else

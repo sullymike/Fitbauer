@@ -389,3 +389,24 @@ def test_sesion_sin_gui_y_serie_con_equipo_de_sn(tmp_path):
     assert "Sn119" in s.calibration_warning
     vmax, cal, _p = prepare_series_spectrum(f, s.series_reading(), lib)
     assert vmax is None and cal["date"] == ""
+
+
+def test_measurement_date_from_file_name_before_mtime(tmp_path):
+    """Sin fecha dentro (los .ws5 no la guardan), la del nombre «letras +
+    DDMMAA» del laboratorio manda sobre la de modificación: una copia o una
+    descarga ponen la de hoy y elegían la última calibración."""
+    from core.spectrum_import import date_from_filename, read_spectrum_file
+    p = tmp_path / "Ta031224.dat"
+    p.write_text(_counts_text("Sample X\n"))
+    stamp = dt.datetime(2026, 12, 17, 12).timestamp()
+    os.utime(p, (stamp, stamp))
+    assert measurement_date(read_spectrum_file(p), p) == (dt.date(2024, 12, 3), "name")
+    assert date_from_filename("Z2030323.ws5") == dt.date(2023, 3, 3)
+    assert date_from_filename("PL160421.ADT", "ymd") == dt.date(2016, 4, 21)   # AAMMDD
+    assert date_from_filename("kk2.ws5") is None
+    assert date_from_filename("calibration.adt") is None
+    assert date_from_filename("AB999999.adt") is None                 # no es una fecha
+    # Dentro del fichero sigue mandando la cabecera.
+    q = tmp_path / "Ta031224b.dat"
+    q.write_text(_counts_text("Acquisition date: 2025-03-14\n"))
+    assert measurement_date(read_spectrum_file(q), q)[1] == "header"

@@ -402,7 +402,8 @@ def _print_single_summary(args, session: dict) -> None:
         if cal.get("calibration_rule") == "latest":
             cuando = "la más reciente"
         else:
-            nota = " (fecha del fichero)" if cal.get("measurement_date_source") == "file" else ""
+            nota = {"file": " (fecha del fichero)", "name": " (fecha del nombre del fichero)"}.get(
+                cal.get("measurement_date_source"), "")
             cuando = f"medida {cal['measurement_date']}{nota}"
         print(f"  equipo {cal['instrument']}: {cuando} → "
               f"calibración del {cal['calibration_date']}, "

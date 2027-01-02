@@ -166,6 +166,7 @@ class OpenInstrumentDialog(QtWidgets.QDialog):
         elif choice.rule == "latest":
             why = tr("openinstr.why_latest")
         else:
-            why = tr("openinstr.why_date_file" if choice.origin == "file" else "openinstr.why_date",
+            why = tr({"file": "openinstr.why_date_file", "name": "openinstr.why_date_name"}
+                     .get(choice.origin, "openinstr.why_date"),
                      date=choice.date.isoformat() if choice.date else "")
         return tr("openinstr.cal_details", details=calibration_details(choice.record), why=why)

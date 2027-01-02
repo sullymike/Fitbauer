@@ -5,6 +5,14 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **La fecha de medida se lee también del nombre del fichero.** Sin fecha dentro
+  (los `.ws5` no la guardan), la regla «por fecha» usaba la de modificación del
+  fichero, y una copia o una descarga la ponen a hoy: se elegía la última
+  calibración. Ahora, antes de esa, se prueba el nombre «letras + DDMMAA» del
+  laboratorio (`Ta031224` → 03-12-2024; con el orden de fechas del equipo). La
+  ventana «Abrir con equipo», la etiqueta de calibración, *Importar…* y el CLI dicen
+  de dónde salió. `core.spectrum_import.date_from_filename`.
+
 - **El punto de plegado detectado ya no sale de la ventana del control.** El refinado
   (segundo ciclo, como NORMOS) podía salirse del rango N/2 ± margen: el control lo
   recortaba, así que los datos se doblaban en un punto (276.99) y el panel y la sesión
