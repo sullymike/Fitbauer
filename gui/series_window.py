@@ -1044,24 +1044,17 @@ class SeriesWindow(QtWidgets.QDialog):
                      for idx, lbl, yy in c.get("components") or []]
             return v, y, SimpleNamespace(model_dense=model, model_v=v,
                                          residual=y - model, components=comps)
-        from core.constants import isotope, sextet_pattern
-        from core.fit_engine import Component
-        from core.reconstruction import reconstruct_discrete_model
+        from core.reconstruction import reconstruct_for_state
         model = e.get("model")
         if model is None or not self._ensure_data(e):
             return None
-        v, y, _s = e["data"]
-        comps = [Component(idx=idx, enabled=bool(model.sextet_enabled.get(idx)),
-                           kind=model.component_kind.get(idx, "Sextete"),
-                           intensity_mode=model.intensity_mode.get(idx, "free"),
-                           quad_treatment=model.quad_treatment.get(idx, "1st_order"))
-                 for idx in sorted(model.sextet_enabled)]
-        with isotope(model.isotope), sextet_pattern(model.sextet_pattern):
-            rec = reconstruct_discrete_model(
-                v, y, dict(model.vars), comps, model.constraints,
-                absorber_model=model.absorber_model,
-                line_profile_kind=model.line_profile,
-                voigt_sigma=float(model.vars.get("voigt_sigma", 0.05)))
+        v, y, s = e["data"]
+        # Mismo estado que el ajuste de la serie: perfil, σ, integración por
+        # canal, convenios, patrón e isótopo (core.reconstruction).
+        state = model.build_fit_state(velocity=np.asarray(v, float), y_data=np.asarray(y, float),
+                                      sigma_data=np.asarray(s, float) if s is not None else None,
+                                      counts=None, norm_factor=None)
+        rec = reconstruct_for_state(state, np.asarray(y, float), dict(model.vars))
         return v, y, rec
 
     def _style(self) -> dict:

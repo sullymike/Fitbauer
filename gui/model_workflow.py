@@ -26,6 +26,7 @@ from core.reconstruction import (
     component_params_array,
     dense_velocity_grid,
     reconstruct_discrete_model,
+    reconstruct_for_state,
 )
 from core.session import ModelState
 from core.validation import format_validation_issues, validate_fit_state
@@ -1101,14 +1102,7 @@ class ModelWorkflowMixin:
         if state is None:
             return float("nan")
         try:
-            reconstruction = reconstruct_discrete_model(
-                state.velocity,
-                self.file.y_data,
-                state.values,
-                state.components,
-                state.constraints,
-                absorber_model=state.absorber_model,
-            )
+            reconstruction = reconstruct_for_state(state, self.file.y_data)
         except Exception:
             return float("nan")
         return float(np.sqrt(np.mean(reconstruction.residual ** 2)))
@@ -2110,16 +2104,7 @@ class ModelWorkflowMixin:
             self._refresh_minima_overlay()
             return
         try:
-            reconstruction = reconstruct_discrete_model(
-                v,
-                y,
-                state.values,
-                state.components,
-                state.constraints,
-                absorber_model=state.absorber_model,
-                line_profile_kind=state.line_profile,
-                voigt_sigma=state.voigt_sigma,
-            )
+            reconstruction = reconstruct_for_state(state, y, velocity=v)
         except Exception:
             self._render_fit_result(GuiFitRenderState(velocity=v, y_data=y))
             self._update_info_panel()
@@ -2146,10 +2131,7 @@ class ModelWorkflowMixin:
         if state is None or not state.components:
             return GuiFitRenderState(velocity=v, y_data=y)
         try:
-            rec = reconstruct_discrete_model(
-                v, y, state.values, state.components, state.constraints,
-                absorber_model=state.absorber_model, line_profile_kind=state.line_profile,
-                voigt_sigma=state.voigt_sigma)
+            rec = reconstruct_for_state(state, y, velocity=v)
         except Exception:      # noqa: BLE001 (parámetros a medio escribir)
             return GuiFitRenderState(velocity=v, y_data=y)
         curves = [(c.idx, c.kind, c.y) for c in rec.components if c.idx in set(active)]
@@ -2189,10 +2171,7 @@ class ModelWorkflowMixin:
         merged = dict(state.values)
         merged.update(zip(free_keys, free_values))
         try:
-            reconstruction = reconstruct_discrete_model(
-                v, y, merged, state.components, state.constraints,
-                absorber_model=state.absorber_model,
-            )
+            reconstruction = reconstruct_for_state(state, y, merged, velocity=v)
         except Exception:
             return
         from gui.fit_workflow import GuiFitRenderState

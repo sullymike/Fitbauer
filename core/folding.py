@@ -880,6 +880,22 @@ def channel_step(velocity) -> float:
     return float(np.median(d)) if d.size else 0.0
 
 
+
+def channel_widths(velocity, drive_form: str = "triangular"):
+    """Anchura de cada canal en velocidad, para integrar sobre el canal.
+
+    Con forma de onda triangular (doblado, un barrido, dos ramas) el paso es
+    constante: :func:`channel_step`. Con forma de onda senoidal el paso varía
+    de canal a canal (∝ |cos| de la fase, máximo en v = 0 y casi nulo en
+    ±vmax): se usa la derivada local en el orden de canal. Antes se usaba la
+    mediana para todos y la integración salía mal (Γ 0,1168 en vez de 0,12
+    con datos exactos).
+    """
+    v = np.asarray(velocity, dtype=float).ravel()
+    if str(drive_form) != "sine" or v.size < 3:
+        return channel_step(v)
+    return np.abs(np.gradient(v))
+
 def is_pair_averaged(fold_mode: str | None, drive_form: str = "triangular") -> bool:
     """¿Cada punto es el promedio de dos canales? Solo al doblar en triangular."""
     return drive_form != "sine" and canonical_fold_mode(fold_mode) == "fold"

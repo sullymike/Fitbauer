@@ -1120,11 +1120,14 @@ def fit_proposal(base, prop: Proposal) -> Proposal:
 
 
 def _fitted_model(base, prop: Proposal) -> np.ndarray:
-    from core.fit_engine import model_from_values
+    """El modelo de la propuesta ya ajustada, evaluado como en su ajuste
+    (perfil, σ de Voigt, integración por canal, convenios). Antes iba sin
+    ellos y el residuo sobre el que se proponen componentes nuevas tenía
+    estructura que el ajuste no deja."""
+    from core.fit_engine import model_for_state
     st = _proposal_state(base, prop)
     st.values.update(prop.values)
-    return model_from_values(st.velocity, st.values, st.components, [],
-                             absorber_model=st.absorber_model)
+    return model_for_state(st, st.values)
 
 
 def _residual_candidates(base, prop: Proposal, peaks: list[dict]) -> list[Proposal]:

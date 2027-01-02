@@ -13,7 +13,7 @@ from core.spectrum_import import (
     ImportHints, axis_referred_to_alpha_fe, intensity_column_choices, read_spectrum_file,
     with_intensity_column,
 )
-from core.reconstruction import reconstruct_discrete_model
+from core.reconstruction import reconstruct_for_state
 from gui.isotope_ui import plain_name, ref_tr
 from gui.state import ComparisonSpectrum
 
@@ -112,7 +112,6 @@ class FileActionsMixin:
         """Escribe el TSV de datos y ajuste en ``path`` (sin diálogo; los
         errores se propagan)."""
         from datetime import datetime
-        from core.fit_engine import model_from_values
 
         v = self.file.velocity
         y = self.file.y_data
@@ -124,10 +123,9 @@ class FileActionsMixin:
         model = None
         residual = np.zeros_like(y)
         try:
-            reconstruction = reconstruct_discrete_model(
-                v, y, state.values, state.components, state.constraints,
-                absorber_model=state.absorber_model,
-            ) if state else None
+            # El modelo del ajuste, con su perfil, integración por canal y
+            # convenios (antes iba sin perfil ni integración: no era el ajustado).
+            reconstruction = reconstruct_for_state(state, y, velocity=v) if state else None
             if reconstruction is not None:
                 model = reconstruction.model
                 residual = reconstruction.residual
@@ -153,10 +151,8 @@ class FileActionsMixin:
             enabled = [c for c in state.components if getattr(c, "enabled", False)]
             for comp in enabled:
                 try:
-                    c_y = model_from_values(
-                        v, state.values, [comp], state.constraints or [],
-                        absorber_model=state.absorber_model,
-                    )
+                    c_y = reconstruct_for_state(state, y, velocity=v,
+                                                components=[comp]).model
                     comp_curves.append((int(comp.idx), _KIND_EN.get(comp.kind, comp.kind), c_y))
                 except Exception:
                     pass

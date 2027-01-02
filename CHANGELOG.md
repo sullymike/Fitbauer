@@ -5,6 +5,44 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
+- **Revisión de la física de `core/physics.py` y valores exactos en los paneles.** Tests
+  en `tests/test_revision_fisica.py`.
+  - *Área de una línea según el perfil* (`core.physics.profile_area`): Lorentziana πΓ/2;
+    Voigt 1/V(0). El convenio de intensidad «area» y las anchuras por dispersión
+    suponían área ∝ Γ, que solo vale para la Lorentziana: con Voigt σ = 0,2, dos líneas
+    de áreas pedidas iguales salían 0,57:1 y la dispersión perdía un 16 % de área.
+    Afecta también al motor de distribuciones, que usa la misma función.
+  - *Convenio «area» en el Hamiltoniano y en la relajación* (Blume–Tjon, Néel): antes se
+    ignoraba y las líneas con Γ2 ≠ Γ1 salían con Γ2/Γ1 veces el área pedida.
+  - *Relajación de Blume–Tjon con Voigt*: la forma de dos estados se convoluciona con la
+    Gaussiana de forma exacta (fracciones simples y función de Faddeeva); el límite lento
+    es el sextete Voigt estático. Antes iba siempre en Lorentziana.
+  - *Paneles*: `ParamControl.value()` devuelve el valor exacto que puso el ajuste o la
+    sesión mientras lo que se ve sea ese valor redondeado; antes devolvía el redondeado
+    (p. ej. fondo 0,9996 en vez de 0,99963) y el modelo exportado o guardado no era
+    exactamente el ajustado (χ² 303,4 frente a 302,4).
+
+- **Arreglos de una revisión interna de `core/` (tras FB-26).** Tests en
+  `tests/test_revision_core.py`.
+  - *Curva exportada, dibujada y resumida = la ajustada*: nueva
+    `core.reconstruction.reconstruct_for_state`, con el perfil, la σ de Voigt, la
+    integración por canal, los convenios, el patrón y el isótopo del ajuste. La usan el
+    dibujo, la exportación de datos (TSV), el RMS del panel, la vista previa durante el
+    ajuste, el ajuste del residuo y la serie. Antes la exportación iba sin perfil ni
+    integración (χ² 17 277 del modelo exportado frente a 1080 del ajuste con Voigt).
+  - *Integral de transmisión con el eje descendente* («doblar» + «sentido invertido»):
+    el paso del kernel de la fuente va en valor absoluto. Antes se saltaba la
+    convolución entera (Γ 0,454 en vez de 0,250).
+  - *«Propagar σ de calibración (Vmax)»*: con la Vmax fija suma a los errores, en
+    cuadratura, lo que mueve cada parámetro la incertidumbre de la Vmax (linealizado en
+    el óptimo). Antes no hacía nada con la Vmax fija, y con la Vmax libre cambiaba los
+    pesos del ajuste; ahora con la Vmax libre no se aplica (su error sale del ajuste).
+  - *Integración por canal con forma de onda senoidal*: cada canal con su anchura
+    (`core.folding.channel_widths`); antes la mediana para todos (Γ 0,1168 en vez de
+    0,12 y χ²ᵣ 18 con datos exactos).
+  - *Detección de mínimos*: el residuo con el que propone componentes nuevas se calcula
+    con el modelo de la propuesta tal como se ajustó (perfil, integración, convenios).
+
 - **Arreglos de la segunda revisión externa: distribuciones, integración por canal,
   máscaras e informes (68afbd5, FB-15 a FB-26).** Tests en
   `tests/test_revision_68afbd5.py`.

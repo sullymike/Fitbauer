@@ -207,6 +207,9 @@ def reconstruct_discrete_model(
     absorber_model: str = "thin",
     line_profile_kind: str | None = None,
     voigt_sigma: float = 0.05,
+    channel_sub: int = 1,
+    bounds: Mapping[str, tuple[float, float]] | None = None,
+    drive_form: str = "triangular",
 ) -> DiscreteReconstruction:
     """Reconstruye modelo, residuos y subcomponentes de un ajuste discreto.
 
@@ -214,19 +217,23 @@ def reconstruct_discrete_model(
     de línea (Lorentziana/Voigt) durante la reconstrucción, para que la
     previsualización refleje el perfil y la σ actuales del panel. Si es ``None``
     se respeta el estado global vigente (retrocompatibilidad).
+
+    ``channel_sub``/``drive_form``: integración por canal como en el ajuste
+    (la curva densa de dibujo, que no son canales, va sin integrar). Para
+    reconstruir exactamente lo ajustado, usa :func:`reconstruct_for_state`.
     """
     v = np.asarray(velocity, dtype=float)
     y = np.asarray(y_data, dtype=float)
     constraints = constraints or []
     ctx = (line_profile(line_profile_kind, voigt_sigma)
            if line_profile_kind is not None else nullcontext())
+    kw = dict(absorber_model=absorber_model, bounds=dict(bounds) if bounds else None)
     with ctx:
         model = model_from_values(v, values, components, constraints,
-                                  absorber_model=absorber_model)
+                                  channel_sub=channel_sub, drive_form=drive_form, **kw)
         mv = dense_velocity_grid(v)
         if mv is not None:
-            model_dense = model_from_values(mv, values, components, constraints,
-                                            absorber_model=absorber_model)
+            model_dense = model_from_values(mv, values, components, constraints, **kw)
         else:
             model_dense = model
         residual = y - model
@@ -235,8 +242,7 @@ def reconstruct_discrete_model(
         if len(enabled) >= 2:
             grid = mv if mv is not None else v
             for comp in enabled:
-                only_this = model_from_values(grid, values, [comp], constraints,
-                                              absorber_model=absorber_model)
+                only_this = model_from_values(grid, values, [comp], constraints, **kw)
                 curves.append(ReconstructedCurve(int(comp.idx), str(comp.kind), only_this))
     return DiscreteReconstruction(
         model=model,
@@ -245,6 +251,41 @@ def reconstruct_discrete_model(
         model_dense=model_dense,
         components=curves,
     )
+
+
+def reconstruct_for_state(state: Any, y_data: np.ndarray | None = None,
+                          values: Mapping[str, float] | None = None, *,
+                          velocity: np.ndarray | None = None,
+                          components: list[Any] | None = None,
+                          constraints: list[dict] | None = None) -> DiscreteReconstruction:
+    """Modelo, residuo y subcomponentes de ``state`` (un ``FitState``) evaluados
+    COMO EN EL AJUSTE: perfil y σ de Voigt (la ajustada si viene en
+    ``values``), integración por canal, convenios de intensidad y relajación,
+    patrón, isótopo y cotas. Fuente única de la curva que se dibuja, exporta y
+    resume: antes cada sitio pasaba una parte (la exportación ni el perfil) y
+    el modelo exportado no era el ajustado.
+    """
+    from core.constants import isotope, sextet_pattern
+    from core.physics import intensity_convention, relaxation_convention
+    vals = dict(state.values if values is None else values)
+    v = state.velocity if velocity is None else velocity
+    y = state.y_data if y_data is None else y_data
+    pattern = getattr(state, "sextet_pattern", None)
+    iso = getattr(state, "isotope", None)
+    with intensity_convention(getattr(state, "intensity_convention", "depth")), \
+            relaxation_convention(getattr(state, "relax_convention", "blume")), \
+            (sextet_pattern(pattern) if pattern else nullcontext()), \
+            (isotope(iso) if iso else nullcontext()):
+        return reconstruct_discrete_model(
+            v, y, vals,
+            state.components if components is None else components,
+            state.constraints if constraints is None else constraints,
+            absorber_model=state.absorber_model,
+            line_profile_kind=state.line_profile,
+            voigt_sigma=float(vals.get("voigt_sigma", state.voigt_sigma)),
+            channel_sub=int(getattr(state, "channel_sub", 1) or 1),
+            bounds=getattr(state, "bounds", None),
+            drive_form=getattr(state, "drive_form", "triangular"))
 
 
 def sharp_component_params(component: Mapping[str, Any], weight: float | None = None) -> np.ndarray:
