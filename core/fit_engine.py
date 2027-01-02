@@ -38,7 +38,7 @@ from core.physics import (
 from core.constants import SEXTET_PARAM_NAMES, isotope, sextet_pattern, uses_model_isotope
 from core.folding import (
     canonical_fold_mode,
-    channel_step,
+    channel_widths,
     fold_integer_or_half,
     is_pair_averaged,
     sine_velocity_axis,
@@ -465,6 +465,7 @@ def model_from_values(
     absorber_model: str = "thin",
     bounds: dict[str, tuple[float, float]] | None = None,
     channel_sub: int = 1,
+    drive_form: str = "triangular",
 ) -> np.ndarray:
     """Evalúa el modelo total dado un estado de parámetros plano.
 
@@ -508,7 +509,8 @@ def model_from_values(
                                curv3=curv3, curv4=curv4,
                                transmission_frac=transmission_frac)
         vel = np.asarray(velocity, dtype=float)
-        dv = channel_step(vel)
+        # Anchura de cada canal (constante salvo con forma de onda senoidal).
+        dv = channel_widths(vel, drive_form)
         x, w = _gauss_legendre(n_sub)
         kw = dict(sat_scale=sat_scale, curv=curv, transmission_src=transmission_src,
                   curv3=curv3, curv4=curv4, transmission_frac=transmission_frac)
@@ -547,8 +549,6 @@ def _make_residual(state: FitState, free_keys: list[str], *,
     base_values = dict(state.values)
     y = state.y_data
     sigma_data = state.sigma_data
-    propagate = state.propagate_calib and state.sigma_vmax is not None
-    sigma_vmax = float(state.sigma_vmax) if state.sigma_vmax is not None else 0.0
     likelihood = state.likelihood
     profile = state.line_profile
     # Los flags solo activan un parámetro extra en x si la clave existe en
@@ -615,7 +615,7 @@ def _make_residual(state: FitState, free_keys: list[str], *,
             v = state.velocity
         m = model_from_values(v, vals, state.components, state.constraints,
                               absorber_model=state.absorber_model, bounds=state.bounds,
-                              channel_sub=state.channel_sub)
+                              channel_sub=state.channel_sub, drive_form=state.drive_form)
         # 4. Datos: re-doblar las cuentas en el centro de prueba si procede; así
         #    el ajuste del centro es físicamente real (cambia y y σ por iteración).
         if can_refold:
@@ -644,15 +644,8 @@ def _make_residual(state: FitState, free_keys: list[str], *,
             sig_use = np.ones_like(m)
         else:
             sig_use = np.asarray(sig, dtype=float)
-        _v_monotonic = v.size < 2 or bool(np.all(np.diff(v) > 0) or np.all(np.diff(v) < 0))
-        if propagate and fit_velocity and vmax > 0 and _v_monotonic:
-            # Sensibilidad a la ESCALA vmax (portado del Tk, forma correcta):
-            #   ∂T/∂v_max|_i = (∂T/∂v)|_i · (v_i/v_max),  pues v_i = v_max·(…),
-            # de modo que σ_eff² = σ² + (∂T/∂v_max · σ_vmax)². Pesa en los flancos.
-            # En modo seno (v no monótono) se omite: np.gradient exige eje ordenado.
-            dT_dv = np.gradient(m, v)
-            dT_dvmax = dT_dv * (v / vmax)
-            sig_use = np.sqrt(sig_use ** 2 + (dT_dvmax * sigma_vmax) ** 2)
+        # σ(Vmax) de la calibración ya no entra en los pesos: se propaga a los
+        # errores después del ajuste (ver _propagate_vmax_uncertainty).
         r = (m - y_use) / np.maximum(sig_use, 1e-12)
         return r if keep is None else r[keep]
 
@@ -1081,6 +1074,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     cov = None
     errors: dict[str, float] = {}
     correlations: dict[str, object] = {}
+    stats_extra: dict[str, float] = {}
     n_obs = n_used
     n_par = len(result.x)
     if n_obs > n_par and result.jac.size:
@@ -1111,6 +1105,8 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         except Exception:
             cov = None
             errors = {}
+    if errors and result.jac.size:
+        _propagate_vmax_uncertainty(state, free_keys, progress_keys, result, errors, stats_extra)
     _propagate_constraint_errors(errors, state.constraints)
 
     # 7. Aplica los valores finales (sin tocar state).
@@ -1150,6 +1146,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     }
     if getattr(result, "stalled", False):
         stats["stalled"] = 1.0
+    stats.update(stats_extra)
     # Diagnóstico del residuo (lag-1, rachas) sobre los canales de datos en
     # orden de velocidad: en modo seno el orden de canal no es el de v.
     data_resid = np.asarray(final_residual[:n_obs], dtype=float)
@@ -1271,6 +1268,45 @@ class BootstrapResult:
     n_rep: int                            # nº de réplicas solicitadas
 
 
+def _propagate_vmax_uncertainty(state: FitState, free_keys: list[str],
+                                progress_keys: list[str], result, errors: dict,
+                                stats_extra: dict) -> None:
+    """Suma en cuadratura a ``errors`` la incertidumbre σ(Vmax) de la calibración.
+
+    Solo con la Vmax FIJA (si se ajusta, su error ya sale del propio ajuste).
+    La sensibilidad de cada parámetro a la Vmax sale de linealizar en el
+    óptimo: ∂p/∂Vmax = −(JᵀJ)⁻¹ Jᵀ ∂r/∂Vmax, con ∂r/∂Vmax por diferencias
+    centradas (el eje se escala con la Vmax; en seno y dos ramas el residuo
+    reconstruye el eje desde ``values["vmax"]``). Antes la opción solo actuaba
+    con la Vmax libre, y cambiando los pesos del ajuste.
+    """
+    if not (state.propagate_calib and state.sigma_vmax is not None):
+        return
+    s_v = float(state.sigma_vmax)
+    vmax = float(state.values.get("vmax", 0.0) or 0.0)
+    if not (np.isfinite(s_v) and s_v > 0 and vmax != 0 and "vmax" in state.values):
+        return
+    if state.fit_velocity:
+        return
+    try:
+        x = np.asarray(result.x, dtype=float)
+        h = 1e-4 * abs(vmax)
+
+        def r_at(scale: float) -> np.ndarray:
+            st = replace(state, values=dict(state.values, vmax=vmax * scale),
+                         velocity=np.asarray(state.velocity, dtype=float) * scale)
+            return _make_residual(st, free_keys)(x)
+        dr = (r_at(1.0 + h / abs(vmax)) - r_at(1.0 - h / abs(vmax))) / (2.0 * h)
+        J = np.asarray(result.jac, dtype=float)
+        sens = -np.linalg.lstsq(J, dr, rcond=None)[0]
+    except Exception:                                   # noqa: BLE001
+        return
+    for key, d in zip(progress_keys, sens):
+        if key in errors and np.isfinite(errors[key]) and np.isfinite(d):
+            errors[key] = float(np.hypot(errors[key], d * s_v))
+    stats_extra["sigma_vmax_propagated"] = s_v
+
+
 def model_for_state(state: FitState, values: dict[str, float],
                     velocity: np.ndarray | None = None) -> np.ndarray:
     """El modelo de ``state`` con ``values``, evaluado como en el ajuste.
@@ -1293,7 +1329,8 @@ def model_for_state(state: FitState, values: dict[str, float],
             (isotope(iso) if iso else nullcontext()):
         return model_from_values(v, values, state.components, state.constraints,
                                  absorber_model=state.absorber_model,
-                                 bounds=state.bounds, channel_sub=state.channel_sub)
+                                 bounds=state.bounds, channel_sub=state.channel_sub,
+                                 drive_form=state.drive_form)
 
 
 def _chi2_all_fixed(state: FitState) -> float:

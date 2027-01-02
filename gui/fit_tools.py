@@ -33,7 +33,7 @@ class FitToolsMixin:
            al terminar restaura el «fijo» que tenía cada uno, para que un
            ajuste normal posterior pueda refinarlo todo junto.
         """
-        from core.reconstruction import reconstruct_discrete_model
+        from core.reconstruction import reconstruct_for_state
         from gui.panels import ComponentPanel
         if self.is_distribution_mode or self.file.velocity is None or self.file.y_data is None:
             return
@@ -46,13 +46,8 @@ class FitToolsMixin:
             return
         v, y = self.file.velocity, self.file.y_data
         try:
-            con = reconstruct_discrete_model(
-                v, y, state.values, state.components, state.constraints,
-                absorber_model=state.absorber_model, line_profile_kind=state.line_profile,
-                voigt_sigma=state.voigt_sigma)
-            sin = reconstruct_discrete_model(
-                v, y, state.values, [], [], absorber_model=state.absorber_model,
-                line_profile_kind=state.line_profile, voigt_sigma=state.voigt_sigma)
+            con = reconstruct_for_state(state, y, velocity=v)
+            sin = reconstruct_for_state(state, y, velocity=v, components=[], constraints=[])
         except Exception as exc:
             QtWidgets.QMessageBox.warning(self, tr("fit.auto_residual"), str(exc))
             return

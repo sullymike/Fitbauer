@@ -735,7 +735,10 @@ def _source_kernel(v: np.ndarray, fwhm: float) -> np.ndarray | None:
     """
     if v.size < 5 or fwhm <= 0:
         return None
-    dv = float(np.median(np.diff(v)))
+    # Paso en valor absoluto: con el eje descendente («sentido invertido») la
+    # mediana con signo es negativa y antes se saltaba la convolución entera.
+    # El kernel es simétrico, así que vale igual en los dos sentidos.
+    dv = abs(float(np.median(np.diff(v))))
     if dv <= 0 or fwhm < 0.05 * dv:
         return None
     # Cota superior por tamaño: más allá del propio rango de datos la cola ya
