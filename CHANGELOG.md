@@ -5,7 +5,7 @@
 En `main` para que otros desarrolladores la prueben; sin release ni anuncio.
 La versión estable publicada sigue siendo la 6.1.0.
 
-- **Arreglos de la revisión externa de la 6.2.0 (f51ec6b, FB-01 a FB-12).** Test por
+- **Arreglos de la revisión externa de la 6.2.0 (f51ec6b, FB-01 a FB-14).** Test por
   incidencia en `tests/test_revision_f51ec6b.py`.
   - *Espectros con eje propio* (`.fld`, columnas velocidad–intensidad): una sola
     función, `core.fit_engine.restrict_to_own_axis`, deja el ajuste igual en la
@@ -35,8 +35,13 @@ La versión estable publicada sigue siendo la 6.1.0.
   - *Metadatos de la serie*: con una alternativa sin grupo capturado, p. ej.
     `(?P<v>\d+)K|RT` con «muestra_RT», la serie se paraba. Ahora se toma el texto de la
     coincidencia («RT») (FB-12).
-  - Quedan sin arreglar FB-13 (grados de libertad con σ de Voigt libre y máscara) y
-    FB-14 (perfil con un solo parámetro libre), casos límite.
+  - *Grados de libertad*: el control previo cuenta también los globales que se ajustan
+    (σ de Voigt, Vmax, centro), y sin grados de libertad no se inventa un χ² reducido
+    (antes se forzaba dof = 1). Con máscara, 6 canales para 6 parámetros daban
+    χ²ᵣ = 0,68 y «éxito»; ahora el ajuste se rechaza (FB-13).
+  - *Perfil con un solo parámetro libre*: al fijarlo no queda nada que ajustar y el
+    coste salía infinito en toda la rejilla. Ahora es el χ² del modelo fijado y los
+    intervalos coinciden con el cálculo analítico (FB-14).
 
 - **La fecha de medida se lee también del nombre del fichero.** Sin fecha dentro
   (los `.ws5` no la guardan), la regla «por fecha» usaba la de modificación del

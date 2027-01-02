@@ -300,3 +300,51 @@ def test_fb02_ventana_con_seno_usa_el_eje_del_fichero(win, fld):
     st = w._build_state()
     assert st.drive_form == "triangular" and st.fold_mode == "single_sweep"
     assert not st.fit_velocity and not st.fit_center
+
+
+# ── Grados de libertad con globales libres (FB-13) ──────────────────────────
+def _masked_voigt(mask, fit_sigma=True):
+    from tests.test_fit_mask import _synthetic
+    st = _synthetic()
+    st.values["voigt_sigma"] = 0.05
+    st.line_profile = "Voigt"
+    st.fit_sigma = fit_sigma
+    st.fit_mask = mask
+    return st
+
+
+def test_fb13_sigma_voigt_libre_cuenta_como_parametro():
+    from core.fit_engine import fit_discrete, fit_kept_channels
+    st = _masked_voigt([(-9, -0.01), (0.37, 9)])
+    assert int(fit_kept_channels(st).sum()) == 6
+    with pytest.raises(ValueError):
+        fit_discrete(st)          # 6 canales para 6 parámetros: sin grados de libertad
+
+
+@pytest.mark.parametrize("mask,fit_sigma", [
+    ([(-9, -0.08), (0.37, 9)], True),     # un canal más: 7 − 6 = 1
+    ([(-9, -0.01), (0.37, 9)], False),    # σ fija: 6 − 5 = 1
+])
+def test_fb13_el_limite_deja_un_grado_de_libertad(mask, fit_sigma):
+    from core.fit_engine import fit_discrete, fit_kept_channels
+    st = _masked_voigt(mask, fit_sigma)
+    r = fit_discrete(st)
+    n_used = int(fit_kept_channels(st).sum())
+    assert r.stats["dof"] == n_used - r.stats["n_params"] == 1
+
+
+# ── Perfil con un solo parámetro libre (FB-14) ──────────────────────────────
+def test_fb14_perfil_con_un_solo_parametro_libre():
+    from core.fit_engine import fit_discrete, profile_likelihood
+    st = _singlet_state()
+    st.fixed = {k: k != "baseline" for k in st.values}
+    st.bounds = {"baseline": (0.9, 1.1)}
+    base = fit_discrete(st)
+    r = profile_likelihood(st, base=base)["baseline"]
+    s = 5e-4 / 9                                   # σ analítica: 81 puntos
+    d = np.asarray(r["d_chi2"])
+    assert np.all(np.isfinite(d))
+    ref = 81 * ((np.asarray(r["scan_values"]) - 1.0) / 5e-4) ** 2
+    assert d == pytest.approx(ref, abs=1e-6)
+    for k, m in (("minus_1s", 1), ("plus_1s", 1), ("minus_2s", 2), ("plus_2s", 2)):
+        assert r[k] == pytest.approx(m * s, rel=1e-3)

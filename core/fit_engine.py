@@ -812,8 +812,12 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     raw_residual = _make_residual(state, free_keys)
     keep = fit_kept_channels(state)
     n_used = int(np.asarray(state.y_data).size if keep is None else keep.sum())
-    if n_used <= len(free_keys):
-        raise ValueError(tr("mask.too_few_to_fit", kept=n_used, n=len(free_keys),
+    # Todos los parámetros que se optimizan: los del modelo y los globales
+    # (Vmax, centro, σ de Voigt). Antes solo se contaban los del modelo y,
+    # con σ de Voigt libre, 6 canales para 6 parámetros pasaban el control.
+    n_opt = int(x0_arr.size)
+    if n_used <= n_opt:
+        raise ValueError(tr("mask.too_few_to_fit", kept=n_used, n=n_opt,
                             default="La máscara deja {kept} canales para {n} "
                                     "parámetros libres: no se puede ajustar."))
 
@@ -1023,7 +1027,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         # El corte por estancamiento solo procede si el mejor ajuste ya es
         # razonable: abandonar candidatos con χ²red aún malo era una de las
         # causas de la fragilidad multisitio detectada por el banco NORMOS.
-        _dof = max(1, n_used - len(free_keys))
+        _dof = max(1, n_used - n_opt)
         _best_red = 2.0 * float(result.cost) / _dof if result is not None else float("inf")
         if (_stagnation >= _stagnation_patience and n_starts >= 2
                 and _best_red < 2.0):
@@ -1033,7 +1037,7 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     # local terminó claramente mal, una pasada DE + refinado local. No corre
     # si global_opt ya hizo la pre-pasada, ni cuando el ajuste es aceptable.
     if state.auto_global and not state.global_opt and not local and result is not None:
-        _dof = max(1, n_used - len(free_keys))
+        _dof = max(1, n_used - n_opt)
         if 2.0 * float(result.cost) / _dof > float(state.auto_global_chi2):
             progress_state["render"] = False
             progress_state.update({"phase": tr("progress.auto_global"),
@@ -1129,7 +1133,8 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
     # 8. Estadísticos básicos.
     final_residual = residual(result.x)
     rss = float(np.sum(final_residual ** 2))
-    dof = max(1, n_obs - n_par)
+    # Sin grados de libertad no hay χ² reducido (antes se forzaba dof = 1).
+    dof = n_obs - n_par
     red_chi2 = rss / dof if dof > 0 else float("nan")
     aic = n_obs * np.log(max(rss / n_obs, 1e-300)) + 2 * n_par
     bic = n_obs * np.log(max(rss / n_obs, 1e-300)) + n_par * np.log(n_obs)
@@ -1155,7 +1160,8 @@ def _fit_discrete_impl(state: FitState, progress_cb: Callable[[object], None] | 
         n_all = int(full.size)
         stats["n_masked"] = float(n_all - n_obs)
         stats["n_channels"] = float(n_all)
-        stats["red_chi2_all"] = float(np.sum(full ** 2)) / max(1, n_all - n_par)
+        stats["red_chi2_all"] = (float(np.sum(full ** 2)) / (n_all - n_par)
+                                 if n_all > n_par else float("nan"))
     if v_axis.size == data_resid.size:
         data_resid = data_resid[np.argsort(v_axis, kind="stable")]
     stats.update(residual_diagnostics(data_resid))
@@ -1287,6 +1293,28 @@ def model_for_state(state: FitState, values: dict[str, float],
         return model_from_values(v, values, state.components, state.constraints,
                                  absorber_model=state.absorber_model,
                                  bounds=state.bounds, channel_sub=state.channel_sub)
+
+
+def _chi2_all_fixed(state: FitState) -> float:
+    """χ² de ``state`` con todos sus parámetros fijos, sin optimizar.
+
+    Mismo residuo (máscara, pesos, convenios, perfil) que :func:`fit_discrete`.
+    Los globales de calibración no se ajustan: ``_replica_state`` no los libera.
+    """
+    from core import physics as _phys
+    prev_profile = (_phys.LINE_PROFILE_KIND, _phys.VOIGT_SIGMA)
+    st = replace(state, fit_velocity=False, fit_center=False, fit_sigma=False)
+    pattern = getattr(st, "sextet_pattern", None)
+    iso = getattr(st, "isotope", None)
+    try:
+        with intensity_convention(st.intensity_convention), \
+                relaxation_convention(getattr(st, "relax_convention", "blume")), \
+                (sextet_pattern(pattern) if pattern else nullcontext()), \
+                (isotope(iso) if iso else nullcontext()):
+            r = _make_residual(st, [])(np.array([], dtype=float))
+        return float(np.sum(np.asarray(r, dtype=float) ** 2))
+    finally:
+        _phys.LINE_PROFILE_KIND, _phys.VOIGT_SIGMA = prev_profile
 
 
 def _replica_state(
@@ -1438,6 +1466,10 @@ def profile_likelihood(
             sig_prof, extra_fixed={key: True}, multistart_n=2,
         )
         try:
+            if not [k for k in free_keys if k != key]:
+                # Era el único libre: no queda nada que ajustar, el coste es
+                # el χ² del modelo fijado (antes salía ∞ en toda la rejilla).
+                return _chi2_all_fixed(sub)
             r = fit_discrete(sub)
             return float(r.stats.get("chi2", float("inf")))
         except Exception:
